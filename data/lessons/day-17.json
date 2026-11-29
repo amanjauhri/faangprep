@@ -1,0 +1,941 @@
+{
+ "day": 17,
+ "date": "2026-12-12",
+ "phase": "Core patterns",
+ "headline": "Fast and slow pointers, JVM memory, idempotency and structured outputs",
+ "intro": "Today you use pointer tricks to find cycles, middles and nodes from the end. Java goes deeper into JVM memory areas, design tackles the double-payment problem with idempotency, and AI covers getting reliable, typed output from LLMs.",
+ "connections": [
+  "An idempotency key (Design) is a visited set for requests, just as a HashSet of visited nodes detects a cycle (Coding).",
+  "Typed deserialisation into Java records (Java) is where structured LLM output (AI) becomes safe to use in code.",
+  "Knowing what lives on the heap (Java) explains why an in-memory dedup cache can't grow forever and needs expiry (Design)."
+ ],
+ "tracks": {
+  "dsa": {
+   "title": "Linked lists 2",
+   "minutes": 50,
+   "level": "Intermediate",
+   "why": "Cycle detection, Reorder List and Remove Nth Node are frequent at Amazon, Meta, Microsoft and Bloomberg. Together they test the two-pointer tricks on lists: fast/slow pointers to find cycles and middles, and a gap between pointers to reach 'n from the end' in one pass.",
+   "builds_on": "Day 16: reversing and merging lists, the dummy head. Day 7: two pointers.",
+   "next": "Day 18: LRU cache (hash map + doubly linked list) and Add Two Numbers.",
+   "subtopics": [
+    {
+     "id": "fastslow",
+     "title": "Fast and slow pointers",
+     "in_one_line": "Move one pointer two steps and another one step; their relationship reveals structure.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Use",
+        "How",
+        "Why it works"
+       ],
+       "rows": [
+        [
+         "Detect a cycle",
+         "If fast ever equals slow, there is a cycle",
+         "Inside a loop, fast gains one step per move, so it must land on slow"
+        ],
+        [
+         "Find the middle",
+         "When fast reaches the end, slow is in the middle",
+         "slow travels half the distance"
+        ],
+        [
+         "Find where a cycle starts",
+         "After meeting, restart one pointer at head; move both by one",
+         "Distances work out so they meet at the cycle entry"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Analogy",
+       "text": "Two runners on a circular track: the faster runner always laps the slower one eventually. On a straight road, the fast runner simply reaches the finish."
+      }
+     ]
+    },
+    {
+     "id": "gap",
+     "title": "The gap technique",
+     "in_one_line": "To find the n-th node from the end in one pass, start a lead pointer n steps ahead.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Put a dummy before head; set fast = slow = dummy.",
+        "Move fast n + 1 steps ahead.",
+        "Move both until fast is null.",
+        "slow is now just before the node to remove: slow.next = slow.next.next."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "The gap idea also appears in data work: 'compare each value with the value n records earlier' (a lag) can be done with a lead and trail pointer over a stream, without storing the whole sequence."
+      }
+     ]
+    },
+    {
+     "id": "combine",
+     "title": "Combining techniques",
+     "in_one_line": "Hard-looking list problems are usually two or three easy steps in a row.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Problem",
+        "Step 1",
+        "Step 2",
+        "Step 3"
+       ],
+       "rows": [
+        [
+         "Reorder List",
+         "Find the middle (fast/slow)",
+         "Reverse the second half (Day 16)",
+         "Merge alternately"
+        ],
+        [
+         "Palindrome Linked List (234)",
+         "Find the middle",
+         "Reverse the second half",
+         "Compare the halves"
+        ],
+        [
+         "Sort List (148)",
+         "Find the middle and split",
+         "Sort each half recursively",
+         "Merge (Day 16)"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Say the plan first",
+       "text": "For Reorder List, saying 'middle, reverse, merge' before coding earns most of the credit, because each step is a known building block."
+      }
+     ]
+    }
+   ],
+   "problems": [
+    {
+     "num": 141,
+     "title": "Linked List Cycle",
+     "url": "https://leetcode.com/problems/linked-list-cycle/",
+     "difficulty": "Easy",
+     "statement": "Given the head of a linked list, return true if the list contains a cycle (some node can be reached again by following next pointers).",
+     "example": "3 → 2 → 0 → −4 → (back to 2) → true. 1 → 2 → null → false.",
+     "how_to_think": [
+      "Understand: you cannot modify the list; it might be empty.",
+      "Simple option: a HashSet of visited nodes. O(n) space.",
+      "Improve: fast and slow pointers. O(1) space."
+     ],
+     "hints": [
+      "If there is a loop, a faster pointer eventually catches the slower one.",
+      "Check fast != null && fast.next != null before moving fast."
+     ],
+     "solution": {
+      "approach": [
+       "slow = fast = head.",
+       "While fast and fast.next are not null: slow moves 1, fast moves 2.",
+       "If slow == fast, return true.",
+       "Return false when fast reaches the end."
+      ],
+      "code": "public boolean hasCycle(ListNode head) {\n    ListNode slow = head, fast = head;\n    while (fast != null && fast.next != null) {\n        slow = slow.next;\n        fast = fast.next.next;\n        if (slow == fast) return true;   // compare references, not values\n    }\n    return false;                        // fast fell off the end\n}",
+      "time": "O(n)",
+      "space": "O(1)"
+     },
+     "alternatives": [
+      {
+       "name": "HashSet of visited nodes",
+       "time": "O(n)",
+       "space": "O(n)",
+       "note": "Easy, uses memory"
+      },
+      {
+       "name": "Floyd's fast/slow",
+       "time": "O(n)",
+       "space": "O(1)",
+       "note": "Expected answer"
+      }
+     ],
+     "followups": [
+      {
+       "q": "How do you find the node where the cycle begins (LeetCode 142)?",
+       "a": "After slow and fast meet, move one pointer back to head and advance both one step at a time; they meet at the cycle's start."
+      },
+      {
+       "q": "Why compare nodes with == rather than values?",
+       "a": "Different nodes can hold the same value; a cycle means the same node object is revisited."
+      }
+     ]
+    },
+    {
+     "num": 143,
+     "title": "Reorder List",
+     "url": "https://leetcode.com/problems/reorder-list/",
+     "difficulty": "Medium",
+     "statement": "Given a list L0 → L1 → … → Ln, reorder it in place to L0 → Ln → L1 → Ln−1 → L2 → … by changing pointers, not values.",
+     "example": "1 → 2 → 3 → 4 becomes 1 → 4 → 2 → 3. 1 → 2 → 3 → 4 → 5 becomes 1 → 5 → 2 → 4 → 3.",
+     "how_to_think": [
+      "Understand: in place; return nothing.",
+      "Simple option: copy nodes into an ArrayList and relink with two pointers. O(n) space.",
+      "Improve: find the middle, reverse the second half, merge the two halves alternately. O(1) space."
+     ],
+     "hints": [
+      "The second half reversed gives Ln, Ln−1, … in order.",
+      "Cut the list at the middle (slow.next = null) before merging."
+     ],
+     "solution": {
+      "approach": [
+       "Find the middle with slow/fast.",
+       "second = reverse(slow.next); slow.next = null.",
+       "Merge: take one from first, one from second, until second is empty."
+      ],
+      "code": "public void reorderList(ListNode head) {\n    if (head == null || head.next == null) return;\n    ListNode slow = head, fast = head;               // 1. find the middle\n    while (fast.next != null && fast.next.next != null) {\n        slow = slow.next;\n        fast = fast.next.next;\n    }\n    ListNode second = reverseHalf(slow.next);       // 2. reverse the second half\n    slow.next = null;                               //    cut, or you create a cycle\n    ListNode first = head;                          // 3. merge alternately\n    while (second != null) {\n        ListNode n1 = first.next, n2 = second.next;\n        first.next = second;\n        second.next = n1;\n        first = n1;\n        second = n2;\n    }\n}\n\nprivate ListNode reverseHalf(ListNode head) {\n    ListNode prev = null;\n    while (head != null) { ListNode next = head.next; head.next = prev; prev = head; head = next; }\n    return prev;\n}",
+      "time": "O(n)",
+      "space": "O(1)"
+     },
+     "alternatives": [
+      {
+       "name": "Copy nodes to a list, relink",
+       "time": "O(n)",
+       "space": "O(n)",
+       "note": "Simple and acceptable as a first answer"
+      },
+      {
+       "name": "Stack for the second half",
+       "time": "O(n)",
+       "space": "O(n)",
+       "note": "Middle ground"
+      },
+      {
+       "name": "Middle + reverse + merge",
+       "time": "O(n)",
+       "space": "O(1)",
+       "note": "Expected answer"
+      }
+     ],
+     "followups": [
+      {
+       "q": "Why stop the middle loop at fast.next.next?",
+       "a": "It leaves slow at the end of the first half (the first middle for even lengths), so the first half is never shorter than the second, and the merge loop can run while second is not null."
+      },
+      {
+       "q": "How would you check if a list is a palindrome in O(1) space?",
+       "a": "Same first two steps, then compare the first half with the reversed second half (LeetCode 234), and optionally restore the list."
+      }
+     ]
+    },
+    {
+     "num": 19,
+     "title": "Remove Nth Node From End of List",
+     "url": "https://leetcode.com/problems/remove-nth-node-from-end-of-list/",
+     "difficulty": "Medium",
+     "statement": "Remove the n-th node from the end of a linked list and return its head. n is always valid.",
+     "example": "1 → 2 → 3 → 4 → 5, n = 2 → 1 → 2 → 3 → 5. [1], n = 1 → empty. [1,2], n = 2 → [2].",
+     "how_to_think": [
+      "Understand: n can equal the length, meaning the head itself is removed.",
+      "Two-pass option: count the length L, then remove node L − n from the start.",
+      "One pass: lead pointer n + 1 steps ahead of the trailing pointer, both starting at a dummy."
+     ],
+     "hints": [
+      "A dummy head makes removing the first node a normal case.",
+      "When fast is null, slow is right before the node to delete."
+     ],
+     "solution": {
+      "approach": [
+       "dummy.next = head; fast = slow = dummy.",
+       "Move fast n + 1 times.",
+       "Move both until fast is null.",
+       "slow.next = slow.next.next; return dummy.next."
+      ],
+      "code": "public ListNode removeNthFromEnd(ListNode head, int n) {\n    ListNode dummy = new ListNode(0, head);\n    ListNode fast = dummy, slow = dummy;\n    for (int i = 0; i <= n; i++) fast = fast.next;  // n + 1 steps: gap of n nodes between them\n    while (fast != null) {\n        fast = fast.next;\n        slow = slow.next;\n    }\n    slow.next = slow.next.next;                     // unlink the target\n    return dummy.next;                              // correct even if head was removed\n}",
+      "time": "O(L), one pass",
+      "space": "O(1)"
+     },
+     "alternatives": [
+      {
+       "name": "Two passes (count, then remove)",
+       "time": "O(L)",
+       "space": "O(1)",
+       "note": "Perfectly fine; mention first"
+      },
+      {
+       "name": "Store nodes in an array",
+       "time": "O(L)",
+       "space": "O(L)",
+       "note": "Unnecessary memory"
+      },
+      {
+       "name": "One pass with a gap",
+       "time": "O(L)",
+       "space": "O(1)",
+       "note": "Expected answer"
+      }
+     ],
+     "followups": [
+      {
+       "q": "Why n + 1 steps and not n?",
+       "a": "So slow stops at the node before the target, which is the node whose next pointer must change."
+      },
+      {
+       "q": "What if n might be larger than the length?",
+       "a": "Check fast for null while advancing and return head unchanged (or throw), instead of crashing."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "How do you detect a cycle in a linked list in O(1) space?",
+     "a": "Floyd's algorithm: move slow one step and fast two steps. If there is a cycle, fast eventually meets slow inside it; if fast reaches null, there is no cycle. O(n) time, O(1) space."
+    },
+    {
+     "q": "How do you remove the n-th node from the end in one pass?",
+     "a": "Use a dummy head and two pointers. Advance fast n + 1 steps, then move both until fast is null; slow is just before the target, so set slow.next = slow.next.next."
+    },
+    {
+     "q": "How do you find the middle of a linked list?",
+     "a": "Fast and slow pointers from the head: when fast cannot move two more steps, slow is at the middle. For even lengths, the loop condition decides whether you get the first or second middle."
+    }
+   ],
+   "takeaways": [
+    "Fast/slow: cycle detection and finding the middle.",
+    "Gap of n + 1 from a dummy reaches 'n from the end' in one pass.",
+    "Hard list problems = middle + reverse + merge.",
+    "Always handle empty, single-node and remove-the-head cases."
+   ],
+   "resources": [
+    {
+     "title": "NeetCode roadmap: Linked List",
+     "url": "https://neetcode.io/roadmap"
+    },
+    {
+     "title": "Wikipedia: Cycle detection (Floyd)",
+     "url": "https://en.wikipedia.org/wiki/Cycle_detection"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon, Meta, Microsoft and Bloomberg phone screens and onsites",
+    "how_it_comes_up": "\"Does this list have a cycle?\", \"Reorder the list L0 → Ln → L1 → Ln−1…\", \"Remove the n-th node from the end\"",
+    "strong_answer": "Name the technique per step, draw pointers, use a dummy head for removals, and test removing the head itself.",
+    "pitfalls": "Not handling removal of the head; forgetting to cut the first half in Reorder List (creating a cycle); fast.next null checks."
+   }
+  },
+  "java": {
+   "title": "JVM memory areas: heap, stack, metaspace",
+   "minutes": 15,
+   "level": "Intermediate",
+   "why": "You met heap and stack on Days 1–2. Interviewers at banks and at Amazon go further: what lives in each area, which errors each produces, where the string pool and static fields live, and how JVM flags set their sizes. This is the foundation for tomorrow's garbage collection day.",
+   "builds_on": "Day 1: JVM, JIT and bytecode. Day 2: stack vs heap and pass-by-value. Day 3: the string pool.",
+   "next": "Day 18: garbage collection basics. Day 19: GC collectors, tuning and memory leaks.",
+   "subtopics": [
+    {
+     "id": "map",
+     "title": "The full map",
+     "in_one_line": "Per-thread areas for execution; shared areas for objects and class data.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Area",
+        "Shared?",
+        "Holds",
+        "Error when full"
+       ],
+       "rows": [
+        [
+         "Heap",
+         "All threads",
+         "Objects and arrays, the string pool (since Java 7), static field values",
+         "OutOfMemoryError: Java heap space"
+        ],
+        [
+         "Thread stack",
+         "One per thread",
+         "Frames: local primitives, references, return addresses",
+         "StackOverflowError"
+        ],
+        [
+         "Metaspace (native memory)",
+         "All threads",
+         "Class metadata: methods, field layouts, constant pools",
+         "OutOfMemoryError: Metaspace"
+        ],
+        [
+         "Code cache",
+         "All threads",
+         "Machine code produced by the JIT",
+         "JIT stops compiling; warning in logs"
+        ],
+        [
+         "PC register",
+         "One per thread",
+         "Current instruction address",
+         "–"
+        ],
+        [
+         "Direct (off-heap) buffers",
+         "All threads",
+         "NIO ByteBuffer.allocateDirect memory",
+         "OutOfMemoryError: Direct buffer memory"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "example",
+     "title": "Where does each thing live?",
+     "in_one_line": "Trace one method call.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "class PricingService {\n    static final Map<String, Rate> CACHE = new HashMap<>(); // class metadata: Metaspace; the map object: heap\n    double price(Trade t) {                    // frame on this thread's stack\n        int qty = t.qty();                     // primitive local: stack\n        String ccy = \"USD\";                    // reference on stack → literal in string pool (heap)\n        Rate r = CACHE.get(ccy);               // reference on stack → Rate object on heap\n        return qty * r.value();\n    }\n}"
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Escape analysis",
+       "text": "The JIT can skip heap allocation for objects that never leave a method, keeping their fields in registers or on the stack. Mention it to show depth, but the safe answer remains 'objects live on the heap'."
+      }
+     ]
+    },
+    {
+     "id": "heap",
+     "title": "Inside the heap: generations",
+     "in_one_line": "Most objects die young, so the heap is split by age.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Region",
+        "Holds",
+        "Collected by"
+       ],
+       "rows": [
+        [
+         "Young generation: Eden",
+         "Brand-new objects",
+         "Frequent, fast minor GCs"
+        ],
+        [
+         "Young generation: survivor spaces",
+         "Objects that survived a GC or two",
+         "Minor GCs"
+        ],
+        [
+         "Old generation",
+         "Long-lived objects (caches, sessions)",
+         "Less frequent, more expensive collections"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "This 'generational' layout is the starting point for Day 18. Modern collectors like G1 split the heap into many regions, but keep the young/old idea."
+      }
+     ]
+    },
+    {
+     "id": "flags",
+     "title": "Sizing flags and errors",
+     "in_one_line": "Know the common flags and what each OutOfMemoryError message points to.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Flag",
+        "Sets"
+       ],
+       "rows": [
+        [
+         "-Xms / -Xmx",
+         "Initial / maximum heap, e.g. -Xmx4g"
+        ],
+        [
+         "-Xss",
+         "Stack size per thread, e.g. -Xss1m"
+        ],
+        [
+         "-XX:MaxMetaspaceSize",
+         "Cap on metaspace (unbounded by default)"
+        ],
+        [
+         "-XX:MaxRAMPercentage",
+         "Heap as % of container memory (prefer this in containers)"
+        ],
+        [
+         "-XX:+HeapDumpOnOutOfMemoryError",
+         "Write a heap dump when the heap fills up"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "In containerised services, setting -Xmx equal to the pod's memory limit is a classic mistake: metaspace, thread stacks, code cache and direct buffers also need memory, so the pod is killed for exceeding its limit (OOMKilled) without a Java error. Leaving 25% or more headroom, or using MaxRAMPercentage, is the practical answer."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "What are the main JVM memory areas?",
+     "a": "The heap (objects, arrays, string pool, statics; shared, garbage-collected), a stack per thread (frames with locals and references), metaspace in native memory (class metadata), the code cache (JIT-compiled code), PC registers per thread, and off-heap direct buffers."
+    },
+    {
+     "q": "What is the difference between StackOverflowError and OutOfMemoryError?",
+     "a": "StackOverflowError means one thread's stack ran out, usually from deep or infinite recursion. OutOfMemoryError means a shared area is exhausted: the message says which, such as Java heap space, Metaspace or Direct buffer memory."
+    },
+    {
+     "q": "Where are static variables and the string pool stored?",
+     "a": "Since Java 7/8, both the string pool and static field values live in the heap; class metadata such as method code and layout lives in metaspace, which replaced PermGen in Java 8."
+    },
+    {
+     "q": "Why did Java 8 replace PermGen with Metaspace?",
+     "a": "PermGen was a fixed-size part of the heap that often overflowed with many classes, for example on redeploys. Metaspace uses native memory and grows as needed (optionally capped), removing most of those errors."
+    }
+   ],
+   "takeaways": [
+    "Heap: objects, string pool, statics. Stack: per-thread frames.",
+    "Metaspace (native) holds class metadata; replaced PermGen in Java 8.",
+    "Read the OutOfMemoryError message: it names the full area.",
+    "In containers, leave headroom beyond -Xmx or use MaxRAMPercentage."
+   ],
+   "resources": [
+    {
+     "title": "Oracle: Java Virtual Machine Specification, run-time data areas",
+     "url": "https://docs.oracle.com/javase/specs/jvms/se21/html/jvms-2.html#jvms-2.5"
+    },
+    {
+     "title": "Oracle: Troubleshooting memory leaks (OOM messages)",
+     "url": "https://docs.oracle.com/en/java/javase/21/troubleshoot/troubleshooting-memory-leaks.html"
+    },
+    {
+     "title": "Baeldung: Stack memory and heap space in Java",
+     "url": "https://www.baeldung.com/java-stack-heap"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Core-Java rounds at Goldman Sachs, Morgan Stanley, UBS, Barclays; Amazon and Microsoft for senior Java roles",
+    "how_it_comes_up": "\"Explain JVM memory structure\", \"Where are static variables stored?\", \"What was PermGen?\", \"Our pod keeps getting OOMKilled\"",
+    "strong_answer": "Walk the areas with what each holds and the error it throws, mention PermGen → Metaspace, and connect to container memory limits.",
+    "pitfalls": "Saying the string pool lives in PermGen (outdated); thinking -Xmx is total process memory; confusing stack overflow with heap exhaustion."
+   }
+  },
+  "design": {
+   "title": "Idempotency and exactly-once processing",
+   "minutes": 15,
+   "level": "Advanced",
+   "why": "Retries are everywhere in distributed systems, so duplicates are inevitable. Stripe, Amazon, Uber, Google and every payments team at a bank ask how you prevent double charges: idempotency keys, deduplication and why 'exactly-once' really means 'at-least-once plus idempotent processing'.",
+   "builds_on": "Day 16: Kafka's at-least-once delivery. Day 15: consistency. Day 12: replication.",
+   "next": "Day 18: API design, where idempotency keys are part of the contract.",
+   "subtopics": [
+    {
+     "id": "why",
+     "title": "Why duplicates happen",
+     "in_one_line": "A timeout does not tell you whether the other side did the work.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Client sends 'pay ₹5,000'",
+         "note": ""
+        },
+        {
+         "label": "Server debits the account",
+         "note": ""
+        },
+        {
+         "label": "Response is lost",
+         "note": "Network blip or timeout"
+        },
+        {
+         "label": "Client retries",
+         "note": "Second 'pay ₹5,000'"
+        },
+        {
+         "label": "Without protection",
+         "note": "Customer charged twice"
+        }
+       ]
+      },
+      {
+       "type": "p",
+       "text": "An operation is **idempotent** if doing it twice has the same effect as doing it once. 'Set status to PAID' is idempotent; 'add ₹5,000' is not."
+      }
+     ]
+    },
+    {
+     "id": "keys",
+     "title": "Idempotency keys",
+     "in_one_line": "The client sends a unique key per logical operation; the server stores the result and replays it on retries.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Client generates a unique key (UUID) for the payment and sends it in a header, e.g. Idempotency-Key.",
+        "Server tries to insert the key into an idempotency table with a unique constraint.",
+        "First time: do the work and store the response with the key, ideally in the same database transaction.",
+        "Retry with the same key: return the stored response; do not redo the work.",
+        "Expire keys after a window, e.g. 24 hours."
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Situation",
+        "Server behaviour"
+       ],
+       "rows": [
+        [
+         "New key",
+         "Process and record the result"
+        ],
+        [
+         "Key seen, completed",
+         "Return the saved response"
+        ],
+        [
+         "Key seen, still in progress",
+         "Return 409 or 'processing'; client retries later"
+        ],
+        [
+         "Same key, different request body",
+         "Reject: it is a client bug"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "consumers",
+     "title": "Idempotent consumers",
+     "in_one_line": "With at-least-once delivery, every consumer must tolerate the same message twice.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Technique",
+        "How"
+       ],
+       "rows": [
+        [
+         "Processed-ID table",
+         "Store each message or event ID; skip ones already seen (unique key)"
+        ],
+        [
+         "Natural idempotency",
+         "Upserts and 'set to value' instead of increments"
+        ],
+        [
+         "Version checks",
+         "Apply only if event version > stored version"
+        ],
+        [
+         "Transactional outbox",
+         "Write the state change and the outgoing event in one DB transaction, publish later"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "eo",
+     "title": "The truth about exactly-once",
+     "in_one_line": "End to end, exactly-once is at-least-once delivery plus idempotent (deduplicated) processing.",
+     "blocks": [
+      {
+       "type": "list",
+       "items": [
+        "Networks can always lose acknowledgements, so senders must retry: that gives at-least-once.",
+        "Kafka's exactly-once semantics cover read-process-write within Kafka using transactions; side effects outside Kafka (emails, bank APIs) still need idempotency.",
+        "So the interview answer: 'exactly-once effect' via deduplication at the point of the side effect."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "Payment rails and card networks already carry unique references for this reason, such as a transaction reference or end-to-end ID. Using that reference as the dedup key on your ledger posting, protected by a unique constraint, is how a double-delivered message becomes harmless. It is a perfect story to tell from fintech experience."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "What is idempotency and why does it matter?",
+     "a": "An operation is idempotent if repeating it has the same effect as doing it once. Because retries after timeouts are unavoidable, non-idempotent operations like payments must be made idempotent to avoid duplicates such as double charges."
+    },
+    {
+     "q": "How do idempotency keys work?",
+     "a": "The client attaches a unique key to each logical request. The server records the key with the result, atomically with the work, using a unique constraint. A retry with the same key returns the stored result instead of repeating the work; keys expire after a set period."
+    },
+    {
+     "q": "Is exactly-once delivery possible?",
+     "a": "Not end to end over an unreliable network. Systems achieve exactly-once effects by combining at-least-once delivery with idempotent, deduplicating processing; Kafka's exactly-once transactions apply only within Kafka pipelines."
+    },
+    {
+     "q": "What is the transactional outbox pattern?",
+     "a": "Writing a business change and an 'event to publish' row in the same database transaction, then a separate process publishes outbox rows to the broker. It avoids the dual-write problem where the DB commit succeeds but the publish fails, or vice versa."
+    }
+   ],
+   "takeaways": [
+    "Timeouts cause retries; retries cause duplicates.",
+    "Idempotency key + unique constraint + stored response.",
+    "Consumers dedupe by event ID, upsert, or version checks.",
+    "Exactly-once effect = at-least-once + idempotent processing."
+   ],
+   "resources": [
+    {
+     "title": "Stripe docs: Idempotent requests",
+     "url": "https://docs.stripe.com/api/idempotent_requests"
+    },
+    {
+     "title": "microservices.io: Transactional outbox",
+     "url": "https://microservices.io/patterns/data/transactional-outbox.html"
+    },
+    {
+     "title": "Confluent: Exactly-once semantics in Kafka",
+     "url": "https://www.confluent.io/blog/exactly-once-semantics-are-possible-heres-how-apache-kafka-does-it/"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Payments and order system designs at Stripe, Amazon, Uber, Google; every bank payments interview",
+    "how_it_comes_up": "\"How do you avoid charging a customer twice?\", \"The consumer crashed after processing but before committing, what happens?\", \"Can Kafka do exactly-once?\"",
+    "strong_answer": "Explain why duplicates occur, describe idempotency keys with a unique constraint and stored responses, make consumers idempotent, and state the exactly-once truth precisely.",
+    "pitfalls": "Claiming exactly-once delivery exists end to end; checking-then-inserting without a unique constraint (race); storing the key outside the transaction."
+   }
+  },
+  "ai": {
+   "title": "Structured outputs: reliable JSON from LLMs",
+   "minutes": 10,
+   "level": "Intermediate",
+   "why": "When an LLM's output feeds code, such as a classification, an extracted field or a tool argument, free text is not enough. Interviews at Google, Microsoft, Amazon and banks ask how you get valid, schema-conforming output and what you do when it fails.",
+   "builds_on": "Day 14: tool calling with JSON schemas. Day 16: evals.",
+   "next": "Day 18: guardrails and prompt injection.",
+   "subtopics": [
+    {
+     "id": "why",
+     "title": "Why structure matters",
+     "in_one_line": "Code needs fields it can trust, not prose it has to parse.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Free-text output",
+        "Structured output"
+       ],
+       "rows": [
+        [
+         "\"This looks like a refund request, probably urgent.\"",
+         "{\"intent\": \"refund\", \"priority\": \"high\", \"amount\": 5000}"
+        ],
+        [
+         "Fragile regex parsing",
+         "Direct deserialisation into a typed object"
+        ],
+        [
+         "Hard to evaluate",
+         "Field-by-field accuracy in evals"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "how",
+     "title": "Ways to get structured output",
+     "in_one_line": "From weakest to strongest guarantee.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Method",
+        "Guarantee",
+        "Notes"
+       ],
+       "rows": [
+        [
+         "Ask nicely in the prompt + example",
+         "None",
+         "Works often; fails sometimes"
+        ],
+        [
+         "JSON mode",
+         "Valid JSON",
+         "Not necessarily your schema"
+        ],
+        [
+         "Tool / function call with a schema",
+         "Arguments follow the schema closely",
+         "Common way to get typed fields"
+        ],
+        [
+         "Structured outputs / constrained decoding",
+         "Output matches the JSON schema",
+         "Strongest; supported by major APIs"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Design the schema for the model",
+       "text": "Use enums for categories, clear field descriptions, and allow an explicit 'unknown' or null rather than forcing the model to invent a value."
+      }
+     ]
+    },
+    {
+     "id": "validate",
+     "title": "Validate anyway",
+     "in_one_line": "Valid JSON is not the same as correct content.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Deserialise into a typed class (for example a Java record with Jackson).",
+        "Validate business rules: amount > 0, currency in the allowed list, date not in the future.",
+        "On failure: retry once with the validation error in the prompt, then fall back to human review.",
+        "Log failures and add them to the eval set."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "Extracting fields from documents, such as amounts, dates and counterparties from a payment instruction, is a top AI use case in banking. A schema with an 'unknown' option, typed deserialisation, business-rule checks and human review for low-confidence cases is the design that passes a risk review."
+      }
+     ]
+    },
+    {
+     "id": "exercise",
+     "title": "Today's exercise",
+     "in_one_line": "Design a schema and its validations.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Pick a document or message type you see at work.",
+        "Write a JSON schema with 5–7 fields, including enums and an 'unknown' option.",
+        "List 3 business-rule validations.",
+        "Use the prompt below to stress-test it.",
+        "Type QUIZ JAVA to be quizzed on JVM memory areas."
+       ]
+      }
+     ]
+    }
+   ],
+   "prompt": "Coach me on structured outputs. 1) In 3 sentences, explain JSON mode vs schema-enforced structured output. 2) Here is my schema and validations: [paste]. Find fields where the model is likely to guess, and suggest enums or 'unknown' options. 3) Give me one messy input and ask what my system should output. Keep it short.",
+   "interview_qa": [
+    {
+     "q": "How do you get reliable JSON out of an LLM?",
+     "a": "Use the API's structured-output or tool-calling feature with a JSON schema so the output conforms to it, design the schema with enums and explicit unknown values, then deserialise into typed objects and validate business rules, retrying or escalating on failure."
+    },
+    {
+     "q": "If output matches the schema, is it correct?",
+     "a": "No. A schema guarantees shape, not truth: the model can still pick the wrong category or extract the wrong amount. You need business validations, evals measuring field-level accuracy, and human review for risky cases."
+    }
+   ],
+   "takeaways": [
+    "Code needs typed fields, not prose.",
+    "Prefer structured outputs or tool schemas over 'please return JSON'.",
+    "Design schemas with enums and explicit unknowns.",
+    "Schema-valid ≠ correct: validate, retry, escalate, evaluate.",
+    "Remember: in your Interview Coach chat you can type QUIZ JAVA to be quizzed on today's Java topic."
+   ],
+   "resources": [
+    {
+     "title": "Anthropic docs: Structured outputs",
+     "url": "https://docs.claude.com/en/docs/build-with-claude/structured-outputs"
+    },
+    {
+     "title": "OpenAI docs: Structured outputs",
+     "url": "https://platform.openai.com/docs/guides/structured-outputs"
+    },
+    {
+     "title": "JSON Schema: Getting started",
+     "url": "https://json-schema.org/learn/getting-started-step-by-step"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Applied-AI teams at Google, Microsoft, Amazon; bank document-processing and operations-automation teams",
+    "how_it_comes_up": "\"How would you extract fields from payment instructions with an LLM?\", \"What if the JSON is malformed or wrong?\"",
+    "strong_answer": "Use schema-enforced output, typed parsing, business validations, a retry-then-human fallback, and field-level evals.",
+    "pitfalls": "Parsing free text with regex; trusting schema-valid output; forcing values instead of allowing 'unknown'."
+   }
+  }
+ },
+ "glossary": [
+  {
+   "term": "Cycle (linked list)",
+   "meaning": "A loop where following next pointers revisits a node."
+  },
+  {
+   "term": "Middle node",
+   "meaning": "The node halfway along a list, found with fast and slow pointers."
+  },
+  {
+   "term": "Gap technique",
+   "meaning": "Keeping one pointer a fixed distance ahead of another to reach 'n from the end'."
+  },
+  {
+   "term": "Thread stack",
+   "meaning": "The memory each thread uses for method frames, locals and references."
+  },
+  {
+   "term": "Code cache",
+   "meaning": "JVM memory holding machine code produced by the JIT compiler."
+  },
+  {
+   "term": "PermGen",
+   "meaning": "The fixed-size class-metadata area before Java 8, replaced by Metaspace."
+  },
+  {
+   "term": "Escape analysis",
+   "meaning": "A JIT optimisation that avoids heap allocation for objects that never leave a method."
+  },
+  {
+   "term": "Direct buffer",
+   "meaning": "Off-heap memory allocated by NIO, outside the garbage-collected heap."
+  },
+  {
+   "term": "Idempotency key",
+   "meaning": "A unique ID a client sends so retries of the same request are not processed twice."
+  },
+  {
+   "term": "Deduplication",
+   "meaning": "Detecting and discarding repeated messages or requests."
+  },
+  {
+   "term": "Dual-write problem",
+   "meaning": "Updating a database and publishing an event separately, so one can succeed while the other fails."
+  },
+  {
+   "term": "JSON mode",
+   "meaning": "An LLM setting that guarantees syntactically valid JSON but not a specific schema."
+  },
+  {
+   "term": "Constrained decoding",
+   "meaning": "Restricting an LLM's output so it must match a given grammar or JSON schema."
+  }
+ ],
+ "checklist": [
+  "Draw fast/slow pointers on a 5-node list and a cyclic list",
+  "Solve Linked List Cycle (10 minutes, no AI), then Remove Nth Node and Reorder List",
+  "Map one of your services' objects to heap, stack and metaspace",
+  "Explain why -Xmx should be below the container limit",
+  "Design an idempotency table for a payments API",
+  "Run today's structured-output exercise",
+  "Add one line to your mistake log"
+ ]
+}

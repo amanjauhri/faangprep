@@ -1,0 +1,835 @@
+{
+ "day": 14,
+ "date": "2026-12-09",
+ "phase": "Core patterns",
+ "headline": "Binary search on the answer, lambdas, consistent hashing and tool calling",
+ "intro": "Today you search over answers instead of arrays, learn to pass behaviour around with Java lambdas, see how consistent hashing lets clusters grow without chaos, and learn how LLMs call real APIs through tools.",
+ "connections": [
+  "The hash-ring lookup (Design) is TreeMap.ceilingEntry from Day 11 (Java), and the ring itself is a sorted search space (Coding).",
+  "feasible(x) is a Predicate on candidate answers (Coding + Java): binary search on the answer just finds where the predicate flips.",
+  "A tool definition (AI) is like a functional interface (Java): a named contract with typed inputs, implemented by your code."
+ ],
+ "tracks": {
+  "dsa": {
+   "title": "Binary search on the answer",
+   "minutes": 45,
+   "level": "Intermediate",
+   "why": "'Minimise the maximum' and 'smallest speed or capacity that works' problems are favourites at Google, Amazon and Meta because the binary search is hidden: you search over possible answers, not over the array. Koko and Ship Packages are the two classic entry points.",
+   "builds_on": "Day 13: binary search templates and lower bound.",
+   "next": "Day 15: binary search on rotated arrays and timestamp lookups.",
+   "subtopics": [
+    {
+     "id": "idea",
+     "title": "Search the answer, not the array",
+     "in_one_line": "If 'can we do it with X?' is false then true as X grows, binary search the smallest X that works.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "**Analogy:** finding the lowest oven temperature that cooks a cake in an hour. Too low fails, high enough succeeds, and once one temperature succeeds every higher one does too. You do not need to try every temperature: halve the range."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Speed k (bananas/hour)",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+       ],
+       "rows": [
+        [
+         "Finishes in h = 8 hours?",
+         "No",
+         "No",
+         "No",
+         "Yes",
+         "Yes",
+         "Yes"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "The shape you are looking for",
+       "text": "A yes/no check that flips exactly once (no, no, no, yes, yes). That is called monotonic, and it is the signal for binary search on the answer."
+      }
+     ]
+    },
+    {
+     "id": "recipe",
+     "title": "The recipe",
+     "in_one_line": "Bounds, a feasibility check, and a lower-bound search.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Find the smallest possible answer lo and the largest possible answer hi.",
+        "Write feasible(x): can we succeed with x? Usually a greedy O(n) simulation.",
+        "Lower-bound search: if feasible(mid), hi = mid; else lo = mid + 1.",
+        "When lo == hi, that is the smallest feasible answer."
+       ]
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "int lo = MIN_ANSWER, hi = MAX_ANSWER;      // hi must be feasible\nwhile (lo < hi) {\n    int mid = lo + (hi - lo) / 2;\n    if (feasible(mid)) hi = mid;            // mid works: try smaller\n    else lo = mid + 1;                      // mid fails: need bigger\n}\nreturn lo;"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Problem",
+        "Answer range",
+        "feasible(x)"
+       ],
+       "rows": [
+        [
+         "Koko Eating Bananas",
+         "1 … max pile",
+         "Total hours at speed x ≤ h"
+        ],
+        [
+         "Ship Within D Days",
+         "max weight … sum of weights",
+         "Greedy loading needs ≤ D days"
+        ],
+        [
+         "Split Array Largest Sum (410)",
+         "max … sum",
+         "Can split into ≤ m parts each ≤ x"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "cost",
+     "title": "Complexity",
+     "in_one_line": "log(range) checks, each O(n).",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Total time is O(n · log(range)). For Koko with piles up to 10⁹, that is about 30 checks of n piles each: fast."
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "'What is the smallest batch size or the fewest workers that still clears the overnight queue before the cut-off?' is a binary search on the answer: simulate one candidate in O(n), and halve the range of candidates. It is a neat way to describe capacity planning in an interview."
+      }
+     ]
+    }
+   ],
+   "problems": [
+    {
+     "num": 875,
+     "title": "Koko Eating Bananas",
+     "url": "https://leetcode.com/problems/koko-eating-bananas/",
+     "difficulty": "Medium",
+     "statement": "There are n piles of bananas and h hours. Each hour Koko picks one pile and eats k bananas from it (or the whole pile if it has fewer). Return the minimum integer k so she finishes all piles within h hours.",
+     "example": "piles = [3,6,7,11], h = 8 → 4. piles = [30,11,23,4,20], h = 5 → 30.",
+     "how_to_think": [
+      "Understand: h ≥ number of piles, so the largest pile as speed always works.",
+      "Brute force: try k = 1, 2, 3, … until it works. O(max · n).",
+      "Improve: hours needed only decreases as k grows: binary search k in [1, max(piles)]."
+     ],
+     "hints": [
+      "Hours for one pile at speed k is ceil(p / k) = (p + k − 1) / k.",
+      "Use long for the hour total."
+     ],
+     "solution": {
+      "approach": [
+       "lo = 1, hi = max(piles).",
+       "feasible(k): sum of ceil(p / k) ≤ h.",
+       "Lower-bound search; return lo."
+      ],
+      "code": "public int minEatingSpeed(int[] piles, int h) {\n    int lo = 1, hi = 0;\n    for (int p : piles) hi = Math.max(hi, p);       // max pile always works\n    while (lo < hi) {\n        int mid = lo + (hi - lo) / 2;\n        if (hoursAt(piles, mid) <= h) hi = mid;     // fast enough: try slower\n        else lo = mid + 1;\n    }\n    return lo;\n}\n\nprivate long hoursAt(int[] piles, int k) {\n    long hours = 0;\n    for (int p : piles) hours += (p + k - 1) / k;   // ceil(p / k)\n    return hours;\n}",
+      "time": "O(n log m), where m = largest pile",
+      "space": "O(1)"
+     },
+     "alternatives": [
+      {
+       "name": "Try every speed from 1",
+       "time": "O(n · m)",
+       "space": "O(1)",
+       "note": "Too slow when m is 10⁹"
+      },
+      {
+       "name": "Binary search on k",
+       "time": "O(n log m)",
+       "space": "O(1)",
+       "note": "Expected answer"
+      }
+     ],
+     "followups": [
+      {
+       "q": "Why can (p + k − 1) / k overflow and how do you avoid it?",
+       "a": "If p is near Integer.MAX_VALUE, p + k − 1 can overflow; use (p - 1) / k + 1 for p ≥ 1, or long arithmetic."
+      },
+      {
+       "q": "What if Koko could eat from several piles in one hour?",
+       "a": "Then hours = ceil(total / k) and you could compute k directly; the binary search is only needed because each hour is tied to one pile."
+      }
+     ]
+    },
+    {
+     "num": 1011,
+     "title": "Capacity To Ship Packages Within D Days",
+     "url": "https://leetcode.com/problems/capacity-to-ship-packages-within-d-days/",
+     "difficulty": "Medium",
+     "statement": "Packages with given weights must be shipped in order. Each day you load packages onto the ship, in the given order, without exceeding its capacity. Return the least capacity that ships everything within days days.",
+     "example": "weights = [1,2,3,4,5,6,7,8,9,10], days = 5 → 15. weights = [3,2,2,4,1,4], days = 3 → 6.",
+     "how_to_think": [
+      "Understand: order is fixed; a package cannot be split.",
+      "Bounds: capacity must be at least the heaviest package and at most the total weight (one day).",
+      "Check: greedily fill each day; count days needed. More capacity never needs more days, so binary search."
+     ],
+     "hints": [
+      "lo = max(weights), hi = sum(weights).",
+      "Greedy: start a new day when the next package does not fit."
+     ],
+     "solution": {
+      "approach": [
+       "Compute lo and hi.",
+       "daysNeeded(cap): walk weights, start a new day when load + w > cap.",
+       "Lower-bound search on cap with daysNeeded(cap) ≤ days."
+      ],
+      "code": "public int shipWithinDays(int[] weights, int days) {\n    int lo = 0, hi = 0;\n    for (int w : weights) { lo = Math.max(lo, w); hi += w; }\n    while (lo < hi) {\n        int mid = lo + (hi - lo) / 2;\n        if (daysNeeded(weights, mid) <= days) hi = mid;\n        else lo = mid + 1;\n    }\n    return lo;\n}\n\nprivate int daysNeeded(int[] weights, int cap) {\n    int d = 1, load = 0;\n    for (int w : weights) {\n        if (load + w > cap) { d++; load = 0; }   // ship today's load, start a new day\n        load += w;\n    }\n    return d;\n}",
+      "time": "O(n log(sum))",
+      "space": "O(1)"
+     },
+     "alternatives": [
+      {
+       "name": "Try every capacity from max to sum",
+       "time": "O(n · sum)",
+       "space": "O(1)",
+       "note": "Too slow"
+      },
+      {
+       "name": "Binary search on capacity",
+       "time": "O(n log(sum))",
+       "space": "O(1)",
+       "note": "Expected answer"
+      }
+     ],
+     "followups": [
+      {
+       "q": "Which harder problem is this the same as?",
+       "a": "Split Array Largest Sum (LeetCode 410): split into m contiguous parts minimising the largest part sum. Same check, same search."
+      },
+      {
+       "q": "What if packages could be reordered?",
+       "a": "Then it becomes bin packing, which is NP-hard; you would use heuristics like first-fit decreasing rather than this exact method."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "When can you binary search on the answer?",
+     "a": "When the answer lies in a known numeric range and a feasibility check is monotonic: if x works, every larger x also works (or every smaller one). Then you binary search for the boundary using the check."
+    },
+    {
+     "q": "What is the complexity of binary search on the answer?",
+     "a": "O(log(range) × cost of the check). Usually the check is a linear greedy pass, so O(n log(range))."
+    },
+    {
+     "q": "How do you choose the bounds?",
+     "a": "lo is the smallest value that could possibly work (e.g. the heaviest single package), and hi is a value guaranteed to work (e.g. the sum of all weights). hi must be feasible for the lower-bound template."
+    }
+   ],
+   "takeaways": [
+    "Signal: 'minimum X such that…' with a yes/no check that flips once.",
+    "Binary search over the answer range with a feasibility check.",
+    "Lower-bound template: feasible → hi = mid, else lo = mid + 1.",
+    "Cost: O(n log(range))."
+   ],
+   "resources": [
+    {
+     "title": "NeetCode roadmap: Binary Search",
+     "url": "https://neetcode.io/roadmap"
+    },
+    {
+     "title": "LeetCode: Koko Eating Bananas",
+     "url": "https://leetcode.com/problems/koko-eating-bananas/"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Google, Amazon and Meta onsites; Koko is a well-known Google Medium, Ship Packages a common Amazon one",
+    "how_it_comes_up": "\"Find the minimum speed / capacity / days so that…\", \"Minimise the largest…\"",
+    "strong_answer": "Spot the monotonic check, state the answer range, write feasible() first, then the lower-bound loop, and give O(n log range).",
+    "pitfalls": "Searching the array instead of the answer range; wrong bounds (lo = 0 for Koko); integer overflow when summing hours."
+   }
+  },
+  "java": {
+   "title": "Lambdas and functional interfaces",
+   "minutes": 15,
+   "level": "Intermediate",
+   "why": "Lambdas are everywhere in modern Java, and interviewers at Amazon, Microsoft and the banks ask what a functional interface is, which built-in ones exist, what 'effectively final' means and how method references work. It is also the gateway to the Streams API (Day 15).",
+   "builds_on": "Day 11: Comparator, the most common functional interface. Day 12: generics.",
+   "next": "Day 15: the Streams API, built on these interfaces.",
+   "subtopics": [
+    {
+     "id": "what",
+     "title": "From anonymous class to lambda",
+     "in_one_line": "A lambda is a short way to pass behaviour: an implementation of a one-method interface.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "// Before Java 8: anonymous class\nCollections.sort(trades, new Comparator<Trade>() {\n    @Override public int compare(Trade a, Trade b) {\n        return Double.compare(a.notional(), b.notional());\n    }\n});\n\n// Java 8+: lambda\ntrades.sort((a, b) -> Double.compare(a.notional(), b.notional()));\n\n// Even shorter: method reference + Comparator helper\ntrades.sort(Comparator.comparingDouble(Trade::notional));"
+      },
+      {
+       "type": "p",
+       "text": "A **functional interface** has exactly one abstract method (default and static methods do not count). Annotate it with @FunctionalInterface so the compiler checks this."
+      }
+     ]
+    },
+    {
+     "id": "builtin",
+     "title": "The built-in functional interfaces",
+     "in_one_line": "Five shapes cover most needs: take nothing, take one, take two, return a boolean, return nothing.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Interface",
+        "Method",
+        "Shape",
+        "Example"
+       ],
+       "rows": [
+        [
+         "Supplier<T>",
+         "T get()",
+         "() → T",
+         "() -> UUID.randomUUID()"
+        ],
+        [
+         "Consumer<T>",
+         "void accept(T)",
+         "T → nothing",
+         "t -> log.info(t)"
+        ],
+        [
+         "Function<T, R>",
+         "R apply(T)",
+         "T → R",
+         "Trade::book"
+        ],
+        [
+         "Predicate<T>",
+         "boolean test(T)",
+         "T → boolean",
+         "t -> t.notional() > 1_000_000"
+        ],
+        [
+         "BiFunction<T, U, R>",
+         "R apply(T, U)",
+         "T, U → R",
+         "(a, b) -> a + b"
+        ],
+        [
+         "UnaryOperator / BinaryOperator",
+         "T → T / T, T → T",
+         "Same type in and out",
+         "Integer::sum"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Primitive versions",
+       "text": "IntPredicate, IntFunction, ToIntFunction and friends avoid autoboxing in hot code."
+      }
+     ]
+    },
+    {
+     "id": "refs",
+     "title": "Method references and capturing variables",
+     "in_one_line": "Four kinds of method reference; captured locals must be effectively final.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Kind",
+        "Syntax",
+        "Equivalent lambda"
+       ],
+       "rows": [
+        [
+         "Static method",
+         "Integer::parseInt",
+         "s -> Integer.parseInt(s)"
+        ],
+        [
+         "Instance method of a given object",
+         "System.out::println",
+         "x -> System.out.println(x)"
+        ],
+        [
+         "Instance method of the parameter",
+         "String::toUpperCase",
+         "s -> s.toUpperCase()"
+        ],
+        [
+         "Constructor",
+         "ArrayList::new",
+         "() -> new ArrayList<>()"
+        ]
+       ]
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "int limit = 1_000_000;                       // effectively final: never reassigned\nPredicate<Trade> large = t -> t.notional() > limit;\n// limit = 2_000_000;                        // would break the lambda: compile error"
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Effectively final",
+       "text": "A lambda can read a local variable only if it is never reassigned. This avoids confusing behaviour when the lambda runs later or on another thread. Fields and array contents can still change, which is a source of bugs."
+      }
+     ]
+    },
+    {
+     "id": "compose",
+     "title": "Composing behaviour",
+     "in_one_line": "Predicates and functions can be combined like building blocks.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "Predicate<Payment> highValue = p -> p.amount().compareTo(LIMIT) > 0;\nPredicate<Payment> crossBorder = p -> !p.fromCountry().equals(p.toCountry());\nPredicate<Payment> needsReview = highValue.or(crossBorder).and(p -> !p.whitelisted());\n\nFunction<String, String> clean = String::trim;\nFunction<String, String> norm = clean.andThen(String::toUpperCase);"
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "Rules engines for payment screening or approval routing are naturally a list of Predicates combined with and/or. Building rules as small named predicates makes each one testable and makes the combination read like the business policy."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "What is a functional interface?",
+     "a": "An interface with exactly one abstract method, such as Runnable, Comparator or Function. Lambdas and method references can be used wherever one is expected; @FunctionalInterface asks the compiler to enforce the rule."
+    },
+    {
+     "q": "Name the core functional interfaces in java.util.function.",
+     "a": "Supplier (no input, returns T), Consumer (takes T, returns nothing), Function (T to R), Predicate (T to boolean), plus BiFunction, UnaryOperator, BinaryOperator and primitive versions like IntPredicate."
+    },
+    {
+     "q": "Why must captured variables be effectively final?",
+     "a": "A lambda captures the value of a local variable, not the variable itself, and may run later or on another thread. Allowing reassignment would make it unclear which value the lambda sees, so Java forbids it."
+    },
+    {
+     "q": "Lambda vs anonymous class?",
+     "a": "A lambda is shorter, has no own 'this' (this refers to the enclosing instance), cannot hold state fields, and is compiled with invokedynamic rather than a separate class file. An anonymous class can implement interfaces with several methods and keep state."
+    }
+   ],
+   "takeaways": [
+    "A lambda implements a functional interface: one abstract method.",
+    "Know Supplier, Consumer, Function, Predicate, BiFunction, UnaryOperator.",
+    "Method references: static, bound instance, unbound instance, constructor.",
+    "Captured locals must be effectively final; compose with and/or/andThen."
+   ],
+   "resources": [
+    {
+     "title": "Oracle Java tutorial: Lambda expressions",
+     "url": "https://docs.oracle.com/javase/tutorial/java/javaOO/lambdaexpressions.html"
+    },
+    {
+     "title": "Oracle Java docs: java.util.function",
+     "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/function/package-summary.html"
+    },
+    {
+     "title": "Baeldung: Functional interfaces in Java",
+     "url": "https://www.baeldung.com/java-8-functional-interfaces"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Java rounds at Amazon, Microsoft, Goldman Sachs, Morgan Stanley, Barclays; code-review questions",
+    "how_it_comes_up": "\"What is a functional interface?\", \"Rewrite this anonymous class as a lambda\", \"Why do I get 'variable must be effectively final'?\"",
+    "strong_answer": "Define functional interfaces, list the core five, show a method reference, and explain effectively final with the thread example.",
+    "pitfalls": "Thinking a lambda creates a new scope for 'this'; not knowing Predicate/Function; mutating shared state from inside lambdas."
+   }
+  },
+  "design": {
+   "title": "Consistent hashing",
+   "minutes": 15,
+   "level": "Intermediate",
+   "why": "Consistent hashing is the standard answer to 'how do you add a cache or database node without reshuffling everything?'. It is asked at Amazon (DynamoDB's design is built on it), Google, Meta and Uber, often inside a distributed cache or key-value store design.",
+   "builds_on": "Day 13: hash partitioning and its weakness when the number of shards changes. Days 7–8: caching.",
+   "next": "Day 15: CAP theorem and quorums, which complete the key-value store story.",
+   "subtopics": [
+    {
+     "id": "problem",
+     "title": "Why hash % N breaks",
+     "in_one_line": "Changing N moves almost every key.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Key hash",
+        "% 4 (4 nodes)",
+        "% 5 (add 1 node)",
+        "Moved?"
+       ],
+       "rows": [
+        [
+         "10",
+         "2",
+         "0",
+         "Yes"
+        ],
+        [
+         "11",
+         "3",
+         "1",
+         "Yes"
+        ],
+        [
+         "12",
+         "0",
+         "2",
+         "Yes"
+        ],
+        [
+         "13",
+         "1",
+         "3",
+         "Yes"
+        ],
+        [
+         "20",
+         "0",
+         "0",
+         "No"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "With modulo hashing, adding one server to N moves roughly N/(N+1) of all keys, about 80% here. For a cache that means a sudden wave of misses hitting the database; for a database it means a massive data migration."
+      }
+     ]
+    },
+    {
+     "id": "ring",
+     "title": "The hash ring",
+     "in_one_line": "Place nodes and keys on the same circle; each key belongs to the next node clockwise.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Hash each node's ID onto a circle of values 0 … 2³² − 1.",
+        "Hash each key onto the same circle.",
+        "Walk clockwise from the key; the first node you meet owns it.",
+        "Add a node: it takes keys only from its clockwise neighbour, about 1/N of the keys.",
+        "Remove a node: its keys move to the next node only."
+       ]
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "TreeMap<Long, String> ring = new TreeMap<>();      // position → node\nString nodeFor(String key) {\n    Map.Entry<Long, String> e = ring.ceilingEntry(hash(key));\n    return (e != null ? e : ring.firstEntry()).getValue();  // wrap around the circle\n}"
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Connects to Day 11",
+       "text": "The ring lookup is exactly TreeMap.ceilingEntry with a wrap-around: a one-line answer if the interviewer asks you to code it."
+      }
+     ]
+    },
+    {
+     "id": "vnodes",
+     "title": "Virtual nodes",
+     "in_one_line": "Give each physical node many positions on the ring to even out load.",
+     "blocks": [
+      {
+       "type": "list",
+       "items": [
+        "With few nodes, random positions leave some nodes owning big arcs: uneven load.",
+        "Each physical node gets, say, 100–200 virtual positions; arcs average out.",
+        "A more powerful machine can get more virtual nodes, so it takes more keys.",
+        "When a node fails, its many small arcs are spread across many nodes instead of all landing on one neighbour."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "A distributed cache in front of a reference-data or pricing service is the usual example: adding a cache node during a busy period should move only a small slice of keys, otherwise a cache-wide miss storm hits the database. Consistent hashing with virtual nodes is how Redis clients, Cassandra and DynamoDB-style stores avoid that."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "What is consistent hashing?",
+     "a": "A way to map keys to nodes by placing both on a hash ring and assigning each key to the next node clockwise. When nodes are added or removed, only about 1/N of keys move, instead of almost all of them with hash % N."
+    },
+    {
+     "q": "Why use virtual nodes?",
+     "a": "With few physical nodes, ring arcs are uneven, so load is unbalanced. Giving each node many virtual positions evens out the arcs, spreads a failed node's keys across many survivors, and lets bigger machines take more load."
+    },
+    {
+     "q": "Where is consistent hashing used?",
+     "a": "Distributed caches (client-side sharding for Memcached and Redis), Cassandra and DynamoDB-style key-value stores, load balancers that need sticky routing, and CDNs."
+    }
+   ],
+   "takeaways": [
+    "hash % N moves most keys when N changes.",
+    "Ring: key goes to the next node clockwise; changes move ~1/N of keys.",
+    "Virtual nodes even out load and spread failures.",
+    "Lookup = sorted map ceiling with wrap-around."
+   ],
+   "resources": [
+    {
+     "title": "Amazon Dynamo paper (2007)",
+     "url": "https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf"
+    },
+    {
+     "title": "System Design Primer",
+     "url": "https://github.com/donnemartin/system-design-primer"
+    },
+    {
+     "title": "Toptal: A guide to consistent hashing",
+     "url": "https://www.toptal.com/big-data/consistent-hashing"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Distributed cache and key-value store designs at Amazon, Google, Meta, Uber; common follow-up to any sharding answer",
+    "how_it_comes_up": "\"How do you add a cache node without a miss storm?\", \"Design a distributed key-value store\", \"Implement a hash ring\"",
+    "strong_answer": "Show why modulo breaks with numbers, draw the ring, explain the 1/N movement, add virtual nodes, and code the lookup with a TreeMap.",
+    "pitfalls": "Forgetting the wrap-around; not mentioning virtual nodes; claiming no keys move."
+   }
+  },
+  "ai": {
+   "title": "Tool calling: how LLMs use APIs",
+   "minutes": 10,
+   "level": "Intermediate",
+   "why": "Tool calling (also called function calling) is how assistants check balances, query systems or book things. AI teams at Google, Microsoft, Amazon and banks ask candidates to explain the loop and, importantly, where the security and reliability risks are.",
+   "builds_on": "Day 12: RAG (retrieval is one kind of tool). Day 5: system prompts.",
+   "next": "Day 15: agents and MCP, which chain many tool calls together.",
+   "subtopics": [
+    {
+     "id": "loop",
+     "title": "The tool-calling loop",
+     "in_one_line": "The model never runs code itself: it asks your application to run a tool, then reads the result.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Define tools",
+         "note": "Name, description, JSON schema of inputs"
+        },
+        {
+         "label": "Model decides",
+         "note": "Returns a tool call: name + arguments"
+        },
+        {
+         "label": "Your code runs it",
+         "note": "Validates, calls the real API"
+        },
+        {
+         "label": "Return result",
+         "note": "Sent back to the model as a tool result"
+        },
+        {
+         "label": "Model answers",
+         "note": "Or calls another tool"
+        }
+       ]
+      },
+      {
+       "type": "p",
+       "text": "**Analogy:** a manager (the model) who cannot touch the systems directly. They write a request slip ('get_balance, account 123'), an assistant (your code) checks it and runs it, then hands back the answer."
+      }
+     ]
+    },
+    {
+     "id": "schema",
+     "title": "Describing a tool well",
+     "in_one_line": "The model chooses tools from their names, descriptions and schemas, so write them like documentation.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "{\n  \"name\": \"get_fx_rate\",\n  \"description\": \"Returns the latest mid-market rate to convert 1 unit of 'from' into 'to'. Use for currency conversion questions. Does not execute trades.\",\n  \"input_schema\": {\n    \"type\": \"object\",\n    \"properties\": {\n      \"from\": {\"type\": \"string\", \"description\": \"ISO 4217 code, e.g. USD\"},\n      \"to\":   {\"type\": \"string\", \"description\": \"ISO 4217 code, e.g. INR\"}\n    },\n    \"required\": [\"from\", \"to\"]\n  }\n}"
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Good tool design",
+       "text": "Few, well-named tools; clear descriptions saying when to use and not use them; strict schemas with enums; errors returned as readable messages the model can act on."
+      }
+     ]
+    },
+    {
+     "id": "safety",
+     "title": "Safety and reliability",
+     "in_one_line": "Treat every tool call as untrusted input from the model.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Risk",
+        "Control"
+       ],
+       "rows": [
+        [
+         "Wrong or invented arguments",
+         "Validate against the schema and business rules"
+        ],
+        [
+         "Acting beyond the user's rights",
+         "Run tools with the user's permissions, not a super-user"
+        ],
+        [
+         "Irreversible actions",
+         "Require human confirmation for payments, deletes, emails"
+        ],
+        [
+         "Runaway loops",
+         "Limit tool calls per request; timeouts"
+        ],
+        [
+         "Prompt injection via tool results",
+         "Treat returned text as data, not instructions"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "An assistant that can 'look up a payment status' is fine; one that can 'initiate a refund' needs a confirmation step, maker-checker style controls and an audit log of every tool call with its arguments. That framing, read tools vs write tools, is exactly what bank interviewers want."
+      }
+     ]
+    },
+    {
+     "id": "exercise",
+     "title": "Today's exercise",
+     "in_one_line": "Design two tools and their guardrails.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Pick an assistant use case you know.",
+        "Write one read tool and one write tool with names, descriptions and inputs.",
+        "List the checks your code runs before executing each.",
+        "Use the prompt below for a critique.",
+        "Type QUIZ JAVA to be quizzed on lambdas."
+       ]
+      }
+     ]
+    }
+   ],
+   "prompt": "Coach me on tool calling. 1) Explain the tool-calling loop in 4 plain steps. 2) Here are my two tools: [paste names, descriptions, inputs]. Critique the descriptions and schemas and list the guardrails I missed. 3) Give me one tricky user request and ask how my assistant should handle it. Keep it short.",
+   "interview_qa": [
+    {
+     "q": "How does tool calling work?",
+     "a": "You describe tools to the model with names, descriptions and input schemas. When useful, the model returns a structured tool call instead of text; your application validates and executes it, sends the result back, and the model continues, possibly calling more tools, until it answers."
+    },
+    {
+     "q": "What are the main risks with tool calling and how do you control them?",
+     "a": "Invalid or malicious arguments, actions beyond the user's permissions, irreversible side effects, endless loops and prompt injection in tool outputs. Controls: schema and business validation, executing with the user's own permissions, human confirmation for write actions, call limits, and audit logging."
+    }
+   ],
+   "takeaways": [
+    "The model proposes tool calls; your code executes them.",
+    "Names, descriptions and schemas drive tool choice: write them carefully.",
+    "Validate arguments; run with the user's permissions.",
+    "Confirm irreversible actions; log every call.",
+    "Remember: in your Interview Coach chat you can type QUIZ JAVA to be quizzed on today's Java topic."
+   ],
+   "resources": [
+    {
+     "title": "Anthropic docs: Tool use",
+     "url": "https://docs.claude.com/en/docs/agents-and-tools/tool-use/overview"
+    },
+    {
+     "title": "OpenAI docs: Function calling",
+     "url": "https://platform.openai.com/docs/guides/function-calling"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Applied-AI and platform teams at Google, Microsoft, Amazon, Meta; bank assistant and operations-automation teams",
+    "how_it_comes_up": "\"How would the assistant check a customer's balance?\", \"What stops it from moving money on its own?\"",
+    "strong_answer": "Explain the loop with a concrete tool, then cover validation, permissions, confirmation for writes and audit logs.",
+    "pitfalls": "Saying the model calls the API directly; no distinction between read and write tools; trusting tool outputs blindly."
+   }
+  }
+ },
+ "glossary": [
+  {
+   "term": "Monotonic predicate",
+   "meaning": "A yes/no check that flips only once as the input grows, enabling binary search."
+  },
+  {
+   "term": "Feasibility check",
+   "meaning": "A function that tests whether a candidate answer works, often a greedy simulation."
+  },
+  {
+   "term": "Minimise the maximum",
+   "meaning": "A problem type, like splitting work so the largest part is as small as possible."
+  },
+  {
+   "term": "Functional interface",
+   "meaning": "An interface with exactly one abstract method, implementable by a lambda."
+  },
+  {
+   "term": "Method reference",
+   "meaning": "Shorthand such as Trade::book that points to an existing method instead of writing a lambda."
+  },
+  {
+   "term": "Effectively final",
+   "meaning": "A local variable never reassigned after initialisation, so lambdas may capture it."
+  },
+  {
+   "term": "Predicate composition",
+   "meaning": "Combining Predicates with and(), or() and negate() into larger rules."
+  },
+  {
+   "term": "Hash ring",
+   "meaning": "A circle of hash values on which nodes and keys are placed for consistent hashing."
+  },
+  {
+   "term": "Virtual node",
+   "meaning": "One of many ring positions given to a physical node to balance load."
+  },
+  {
+   "term": "Rebalancing",
+   "meaning": "Moving data between nodes when nodes are added, removed or overloaded."
+  },
+  {
+   "term": "Tool schema",
+   "meaning": "A JSON description of a tool's name, purpose and inputs given to an LLM."
+  },
+  {
+   "term": "Tool result",
+   "meaning": "The output of a tool your code executed, sent back to the model."
+  },
+  {
+   "term": "Human-in-the-loop",
+   "meaning": "Requiring a person to approve an AI action before it takes effect."
+  }
+ ],
+ "checklist": [
+  "Read the 'search the answer' recipe",
+  "Solve Koko Eating Bananas (25 minutes, no AI), then Ship Packages",
+  "Rewrite two anonymous classes from your code as lambdas",
+  "Explain effectively final with an example",
+  "Draw a hash ring with 3 nodes and add a 4th",
+  "Run today's tool-calling exercise",
+  "Add one line to your mistake log"
+ ]
+}

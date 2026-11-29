@@ -1,0 +1,907 @@
+{
+ "day": 13,
+ "date": "2026-12-08",
+ "phase": "Core patterns",
+ "headline": "Binary search, exceptions, sharding and better RAG retrieval",
+ "intro": "Core patterns begins. Binary search halves the work on sorted data, Java exceptions make failures explicit, sharding splits data that no longer fits on one machine, and better chunking and re-ranking make RAG answers accurate.",
+ "connections": [
+  "Binary search throws away the half that cannot hold the answer (Coding), just as a shard key sends a query only to the shard that holds the data (Design).",
+  "Range sharding works like a sorted array split into pieces (Design): finding the right shard is itself a binary search over range boundaries (Coding).",
+  "Re-ranking narrows 50 candidates to 5 (AI), a two-stage search like a lower bound then a check (Coding)."
+ ],
+ "tracks": {
+  "dsa": {
+   "title": "Binary search",
+   "minutes": 45,
+   "level": "Beginner",
+   "why": "Binary search appears constantly at Google, Amazon, Meta, Microsoft and the banks, both on its own and hidden inside harder problems. Interviewers watch for off-by-one errors and infinite loops, so a clean, consistent template is worth more than cleverness.",
+   "builds_on": "Day 1: O(log n). Day 7: two pointers on sorted arrays.",
+   "next": "Day 14: binary search on the answer. Day 15: rotated arrays and timestamp lookups.",
+   "subtopics": [
+    {
+     "id": "idea",
+     "title": "Halve the search space each step",
+     "in_one_line": "Compare with the middle; throw away the half that cannot contain the answer.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "**Analogy:** finding a word in a printed dictionary. Open in the middle; if your word comes later, ignore the first half. Twenty halvings cover a million entries."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Array size n",
+        "Linear scan (worst)",
+        "Binary search (worst)"
+       ],
+       "rows": [
+        [
+         "1,000",
+         "1,000 checks",
+         "10 checks"
+        ],
+        [
+         "1,000,000",
+         "1,000,000",
+         "20"
+        ],
+        [
+         "1,000,000,000",
+         "1,000,000,000",
+         "30"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "template",
+     "title": "One template, used consistently",
+     "in_one_line": "Closed interval [lo, hi], loop while lo ≤ hi, move past mid each time.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "int lo = 0, hi = nums.length - 1;          // search space [lo, hi], both included\nwhile (lo <= hi) {\n    int mid = lo + (hi - lo) / 2;          // avoids int overflow of (lo + hi)\n    if (nums[mid] == target) return mid;\n    if (nums[mid] < target) lo = mid + 1;  // answer is to the right of mid\n    else hi = mid - 1;                     // answer is to the left of mid\n}\nreturn -1;                                 // lo is now the insertion point"
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "The three classic bugs",
+       "text": "(lo + hi) / 2 overflowing for large indices; lo = mid instead of mid + 1, which loops forever; mixing a closed interval with a half-open loop condition (lo < hi)."
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Free bonus",
+       "text": "When the loop ends without finding the target, lo is exactly where it would be inserted (LeetCode 35, Search Insert Position)."
+      }
+     ]
+    },
+    {
+     "id": "bounds",
+     "title": "Lower bound and upper bound",
+     "in_one_line": "Find the first position where a condition becomes true.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Goal",
+        "Condition",
+        "Example on [1,2,2,2,5], target 2"
+       ],
+       "rows": [
+        [
+         "First index ≥ target (lower bound)",
+         "nums[mid] >= target",
+         "1"
+        ],
+        [
+         "First index > target (upper bound)",
+         "nums[mid] > target",
+         "4"
+        ],
+        [
+         "Count of target",
+         "upper − lower",
+         "3"
+        ]
+       ]
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "int lowerBound(int[] a, int target) {      // first index with a[i] >= target\n    int lo = 0, hi = a.length;             // half-open: [lo, hi)\n    while (lo < hi) {\n        int mid = lo + (hi - lo) / 2;\n        if (a[mid] >= target) hi = mid; else lo = mid + 1;\n    }\n    return lo;\n}"
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "'Find the first transaction on or after this date' in a sorted list of postings is a lower-bound search. Java gives you Arrays.binarySearch and Collections.binarySearch, but they return any match for duplicates, so for 'first' you write lower bound yourself or use TreeMap.ceilingKey."
+      }
+     ]
+    },
+    {
+     "id": "2d",
+     "title": "Treating a 2D matrix as 1D",
+     "in_one_line": "A row-major sorted matrix is just a sorted array folded into rows.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "1D index i",
+        "Row",
+        "Column"
+       ],
+       "rows": [
+        [
+         "i",
+         "i / cols",
+         "i % cols"
+        ],
+        [
+         "Example: i = 7, cols = 4",
+         "1",
+         "3"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "Binary search over i from 0 to rows × cols − 1, converting mid to (row, col) each step. O(log(m · n))."
+      }
+     ]
+    }
+   ],
+   "problems": [
+    {
+     "num": 704,
+     "title": "Binary Search",
+     "url": "https://leetcode.com/problems/binary-search/",
+     "difficulty": "Easy",
+     "statement": "Given a sorted array of distinct integers and a target, return the target's index, or −1 if it is not present. You must write an O(log n) algorithm.",
+     "example": "nums = [-1,0,3,5,9,12], target = 9 → 4. target = 2 → −1.",
+     "how_to_think": [
+      "Understand: sorted ascending, distinct values, O(log n) required.",
+      "Brute force: linear scan. O(n).",
+      "Improve: classic binary search with a closed interval."
+     ],
+     "hints": [
+      "Compare the middle element with the target and discard half.",
+      "Use lo + (hi − lo) / 2 for mid."
+     ],
+     "solution": {
+      "approach": [
+       "lo = 0, hi = n − 1.",
+       "While lo ≤ hi: compute mid; return mid on a match.",
+       "If nums[mid] < target, lo = mid + 1, else hi = mid − 1.",
+       "Return −1."
+      ],
+      "code": "public int search(int[] nums, int target) {\n    int lo = 0, hi = nums.length - 1;\n    while (lo <= hi) {\n        int mid = lo + (hi - lo) / 2;\n        if (nums[mid] == target) return mid;\n        if (nums[mid] < target) lo = mid + 1;\n        else hi = mid - 1;\n    }\n    return -1;\n}",
+      "time": "O(log n)",
+      "space": "O(1)"
+     },
+     "alternatives": [
+      {
+       "name": "Linear scan",
+       "time": "O(n)",
+       "space": "O(1)",
+       "note": "Fails the requirement"
+      },
+      {
+       "name": "Recursive binary search",
+       "time": "O(log n)",
+       "space": "O(log n) stack",
+       "note": "Fine, but iterative is preferred"
+      },
+      {
+       "name": "Iterative binary search",
+       "time": "O(log n)",
+       "space": "O(1)",
+       "note": "Expected answer"
+      }
+     ],
+     "followups": [
+      {
+       "q": "What changes if the array has duplicates and you need the first index?",
+       "a": "Use lower bound: on nums[mid] ≥ target set hi = mid (half-open), then check nums[lo] == target."
+      },
+      {
+       "q": "How would you search an array whose length you do not know?",
+       "a": "Double the upper bound (1, 2, 4, …) until it passes the target, then binary search inside that range (LeetCode 702)."
+      }
+     ]
+    },
+    {
+     "num": 74,
+     "title": "Search a 2D Matrix",
+     "url": "https://leetcode.com/problems/search-a-2d-matrix/",
+     "difficulty": "Medium",
+     "statement": "An m × n matrix has each row sorted, and each row's first value is greater than the previous row's last value. Return true if target is in the matrix, in O(log(m · n)).",
+     "example": "matrix = [[1,3,5,7],[10,11,16,20],[23,30,34,60]], target = 3 → true; target = 13 → false.",
+     "how_to_think": [
+      "Understand: reading the rows one after another gives one fully sorted list.",
+      "Brute force: check every cell. O(m · n).",
+      "Improve: binary search over virtual index 0 … m·n − 1, mapping mid to (mid / n, mid % n)."
+     ],
+     "hints": [
+      "The whole matrix is a sorted array folded into rows.",
+      "row = mid / cols, col = mid % cols."
+     ],
+     "solution": {
+      "approach": [
+       "lo = 0, hi = m · n − 1.",
+       "While lo ≤ hi: mid; value = matrix[mid / n][mid % n].",
+       "Compare and move lo or hi as usual.",
+       "Return false if not found."
+      ],
+      "code": "public boolean searchMatrix(int[][] matrix, int target) {\n    int rows = matrix.length, cols = matrix[0].length;\n    int lo = 0, hi = rows * cols - 1;\n    while (lo <= hi) {\n        int mid = lo + (hi - lo) / 2;\n        int v = matrix[mid / cols][mid % cols];   // fold 1D index into (row, col)\n        if (v == target) return true;\n        if (v < target) lo = mid + 1;\n        else hi = mid - 1;\n    }\n    return false;\n}",
+      "time": "O(log(m · n))",
+      "space": "O(1)"
+     },
+     "alternatives": [
+      {
+       "name": "Scan all cells",
+       "time": "O(m · n)",
+       "space": "O(1)",
+       "note": "Too slow"
+      },
+      {
+       "name": "Binary search rows, then the row",
+       "time": "O(log m + log n)",
+       "space": "O(1)",
+       "note": "Same complexity, two loops"
+      },
+      {
+       "name": "Single virtual-index search",
+       "time": "O(log(m · n))",
+       "space": "O(1)",
+       "note": "Expected answer"
+      }
+     ],
+     "followups": [
+      {
+       "q": "What if only rows and columns are sorted separately (LeetCode 240)?",
+       "a": "Start at the top-right corner: if the value is too big move left, if too small move down. O(m + n)."
+      },
+      {
+       "q": "Could m · n overflow int?",
+       "a": "For very large matrices, yes; use long for lo, hi and mid in that case."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "Why is binary search O(log n)?",
+     "a": "Each comparison halves the remaining range, so after k steps n / 2^k elements remain. It finishes when that reaches 1, at k = log₂ n."
+    },
+    {
+     "q": "Why write mid = lo + (hi − lo) / 2?",
+     "a": "lo + hi can overflow int when both are large, producing a negative index. lo + (hi − lo) / 2 never exceeds hi."
+    },
+    {
+     "q": "How do you find the first occurrence of a value with duplicates?",
+     "a": "Use a lower-bound search: when nums[mid] ≥ target, move hi to mid instead of returning, so the loop converges on the leftmost position; then check that the value there equals the target."
+    }
+   ],
+   "takeaways": [
+    "Binary search halves the space: O(log n).",
+    "Pick one template (closed [lo, hi] with lo ≤ hi) and use it every time.",
+    "mid = lo + (hi − lo) / 2; always move past mid.",
+    "Lower/upper bound find the first position where a condition flips."
+   ],
+   "resources": [
+    {
+     "title": "NeetCode roadmap: Binary Search",
+     "url": "https://neetcode.io/roadmap"
+    },
+    {
+     "title": "Oracle Java docs: Arrays.binarySearch",
+     "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Arrays.html"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Phone screens and onsites at Google, Amazon, Meta, Microsoft; bank coding rounds",
+    "how_it_comes_up": "\"Search a sorted array\", \"Search a sorted 2D matrix\", \"Find first and last position of an element\"",
+    "strong_answer": "State the loop invariant, write mid safely, and dry-run a two-element array, including a target that is missing.",
+    "pitfalls": "Infinite loops from lo = mid; overflow in (lo + hi) / 2; returning any match when the first was asked for."
+   }
+  },
+  "java": {
+   "title": "Exceptions: checked vs unchecked, try-with-resources",
+   "minutes": 15,
+   "level": "Intermediate",
+   "why": "Exception handling is asked in almost every Java round at banks (Goldman Sachs, Morgan Stanley, Barclays, JPMorgan-style panels) and in Amazon's Java checks: the hierarchy, checked vs unchecked, finally vs try-with-resources, and what good error handling looks like in a service.",
+   "builds_on": "Day 7: equals/hashCode (contracts). Day 12: generics.",
+   "next": "Day 14: lambdas, where checked exceptions become awkward. Later: Spring's @ControllerAdvice for API errors.",
+   "subtopics": [
+    {
+     "id": "tree",
+     "title": "The exception hierarchy",
+     "in_one_line": "Throwable splits into Error (do not catch) and Exception (checked, plus unchecked RuntimeException).",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Type",
+        "Checked by compiler?",
+        "Meaning",
+        "Examples"
+       ],
+       "rows": [
+        [
+         "Error",
+         "No",
+         "JVM-level problem; do not catch",
+         "OutOfMemoryError, StackOverflowError"
+        ],
+        [
+         "Checked Exception",
+         "Yes: must catch or declare",
+         "Recoverable, expected failures",
+         "IOException, SQLException"
+        ],
+        [
+         "RuntimeException (unchecked)",
+         "No",
+         "Programming bugs or invalid input",
+         "NullPointerException, IllegalArgumentException, IllegalStateException"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "choose",
+     "title": "Checked vs unchecked: when to use which",
+     "in_one_line": "Checked when the caller can reasonably recover; unchecked for bugs and broken preconditions.",
+     "blocks": [
+      {
+       "type": "compare",
+       "items": [
+        {
+         "title": "Checked",
+         "points": [
+          "Forces callers to handle it",
+          "Good for expected failures callers can act on",
+          "Clutters code; awkward in lambdas and streams",
+          "Example: file not found, network timeout"
+         ]
+        },
+        {
+         "title": "Unchecked",
+         "points": [
+          "No catch/declare required",
+          "Good for bugs and invalid arguments",
+          "Most modern frameworks (Spring) use these",
+          "Example: negative amount, null account ID"
+         ]
+        }
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Exception translation",
+       "text": "Catch a low-level exception and throw a meaningful one, keeping the cause: throw new PaymentFailedException(\"Gateway timeout for \" + id, e);. Never lose the original stack trace."
+      }
+     ]
+    },
+    {
+     "id": "twr",
+     "title": "finally vs try-with-resources",
+     "in_one_line": "try-with-resources closes anything AutoCloseable automatically, even if an exception is thrown.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "// Old way: easy to leak, verbose\nBufferedReader r = null;\ntry { r = new BufferedReader(new FileReader(path)); return r.readLine(); }\nfinally { if (r != null) r.close(); }        // close() can itself throw and hide the first error\n\n// Java 7+: resources closed automatically, in reverse order\ntry (Connection c = ds.getConnection();\n     PreparedStatement ps = c.prepareStatement(SQL)) {\n    ...\n}                                            // exceptions from close() are added as 'suppressed'"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Trick question",
+        "Answer"
+       ],
+       "rows": [
+        [
+         "Does finally run after return?",
+         "Yes, before the method actually returns"
+        ],
+        [
+         "When does finally not run?",
+         "System.exit(), JVM crash, or the thread is killed"
+        ],
+        [
+         "Return inside finally?",
+         "It overrides the try's return and swallows exceptions: never do it"
+        ],
+        [
+         "Multi-catch",
+         "catch (IOException | SQLException e)"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "good",
+     "title": "Good error handling in services",
+     "in_one_line": "Fail fast, keep the cause, log once, return a clear error.",
+     "blocks": [
+      {
+       "type": "list",
+       "items": [
+        "Validate inputs at the boundary and throw IllegalArgumentException early.",
+        "Do not catch Exception just to log and rethrow: log once, where it is handled.",
+        "Never swallow exceptions with an empty catch block.",
+        "Use custom exceptions that carry business meaning (InsufficientFundsException)."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "In a payments service, an empty catch around a downstream call can turn a failed debit into a 'success'. Mapping exceptions to clear error codes once, at the API edge, and keeping the root cause in logs is exactly what interviewers want to hear."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "What is the difference between checked and unchecked exceptions?",
+     "a": "Checked exceptions extend Exception but not RuntimeException, and the compiler forces you to catch or declare them; they represent recoverable conditions like IOException. Unchecked exceptions extend RuntimeException, need no declaration, and usually indicate bugs or invalid input."
+    },
+    {
+     "q": "What is try-with-resources?",
+     "a": "A try statement that declares AutoCloseable resources; Java closes them automatically in reverse order when the block exits, even on exceptions. Exceptions thrown by close() are attached as suppressed exceptions instead of hiding the original."
+    },
+    {
+     "q": "Should you catch Error or Throwable?",
+     "a": "Generally no. Errors like OutOfMemoryError mean the JVM is in trouble and the application usually cannot recover safely. Catching Throwable also hides them."
+    },
+    {
+     "q": "Does finally always run?",
+     "a": "It runs whether the try completes normally, returns or throws, except when the JVM exits (System.exit), crashes, or the thread is killed."
+    }
+   ],
+   "takeaways": [
+    "Throwable → Error (don't catch) and Exception (checked) → RuntimeException (unchecked).",
+    "Checked for recoverable conditions; unchecked for bugs and bad input.",
+    "Use try-with-resources for anything AutoCloseable.",
+    "Translate exceptions with the cause; never swallow; log once."
+   ],
+   "resources": [
+    {
+     "title": "Oracle Java tutorial: Exceptions",
+     "url": "https://docs.oracle.com/javase/tutorial/essential/exceptions/"
+    },
+    {
+     "title": "Oracle tutorial: try-with-resources",
+     "url": "https://docs.oracle.com/javase/tutorial/essential/exceptions/tryResourceClose.html"
+    },
+    {
+     "title": "Baeldung: Checked and unchecked exceptions",
+     "url": "https://www.baeldung.com/java-checked-unchecked-exceptions"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Core-Java rounds at nearly every bank; Amazon and Microsoft Java checks; code-review style questions",
+    "how_it_comes_up": "\"Checked vs unchecked?\", \"What does this finally block return?\", \"How would you handle errors in this service?\"",
+    "strong_answer": "Draw the hierarchy, give a rule for choosing, show try-with-resources, and describe exception translation with the cause kept.",
+    "pitfalls": "Catching Exception everywhere; empty catch blocks; returning from finally; not knowing about suppressed exceptions."
+   }
+  },
+  "design": {
+   "title": "Sharding and partitioning",
+   "minutes": 15,
+   "level": "Intermediate",
+   "why": "When one database cannot hold all the data or handle all the writes, you shard. Google, Amazon, Meta and Uber interviewers expect you to choose a shard key, explain hotspots, and say what happens to cross-shard queries and transactions.",
+   "builds_on": "Day 11: indexes. Day 12: replication (copies of the same data, not splits).",
+   "next": "Day 14: consistent hashing, which makes adding and removing shards cheap.",
+   "subtopics": [
+    {
+     "id": "what",
+     "title": "Replication vs sharding",
+     "in_one_line": "Replication copies all the data; sharding splits it so each node holds a part.",
+     "blocks": [
+      {
+       "type": "compare",
+       "items": [
+        {
+         "title": "Replication",
+         "points": [
+          "Every node has all the data",
+          "Scales reads, adds availability",
+          "Does not help if data or writes exceed one machine"
+         ]
+        },
+        {
+         "title": "Sharding (partitioning)",
+         "points": [
+          "Each shard holds a subset of rows",
+          "Scales storage and writes",
+          "Each shard is usually replicated too"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "strategies",
+     "title": "How to split",
+     "in_one_line": "Range, hash or directory, each with a different weakness.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Strategy",
+        "How",
+        "Good for",
+        "Weakness"
+       ],
+       "rows": [
+        [
+         "Range",
+         "account_id 1–1M on shard 1, 1M–2M on shard 2",
+         "Range scans",
+         "Hotspots when new data lands in one range"
+        ],
+        [
+         "Hash",
+         "shard = hash(key) % N",
+         "Even spread",
+         "Range queries hit every shard; changing N moves most keys"
+        ],
+        [
+         "Directory / lookup",
+         "A table maps key → shard",
+         "Full flexibility",
+         "The directory is extra infrastructure"
+        ],
+        [
+         "Geo",
+         "Shard by region",
+         "Data residency, latency",
+         "Uneven region sizes"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "key",
+     "title": "Choosing the shard key",
+     "in_one_line": "Pick a key that spreads load evenly and keeps each query on one shard.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "List the most common queries.",
+        "Choose a key present in those queries, such as account_id or user_id.",
+        "Check cardinality: many distinct values, none dominant.",
+        "Check it does not concentrate new writes (a timestamp key sends all new writes to one shard).",
+        "State what becomes expensive (cross-shard queries)."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Celebrity / hot key",
+       "text": "If one key is huge (a very large merchant or a famous user), one shard melts. Fixes: split that key with a suffix, or give it a dedicated shard."
+      }
+     ]
+    },
+    {
+     "id": "costs",
+     "title": "What sharding costs you",
+     "in_one_line": "Cross-shard queries, transactions and rebalancing get hard.",
+     "blocks": [
+      {
+       "type": "list",
+       "items": [
+        "Joins across shards must be done in the application or avoided by denormalising.",
+        "Transactions across shards need two-phase commit or sagas (later days).",
+        "Global secondary indexes and global uniqueness need extra machinery.",
+        "Rebalancing when adding shards moves data: consistent hashing (Day 14) limits it."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "For a ledger, sharding by account_id keeps every posting for an account on one shard, so balance queries and single-account transactions stay local. A transfer between two accounts on different shards becomes the hard case, which is where sagas or a two-phase approach come in."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "What is sharding and why do it?",
+     "a": "Splitting a dataset across several databases so each holds a subset of the rows. You do it when data size or write throughput exceeds a single machine; each shard is typically also replicated for availability."
+    },
+    {
+     "q": "How do you choose a shard key?",
+     "a": "From the dominant access patterns: a high-cardinality key present in most queries, which spreads load evenly and keeps each query on one shard, such as user_id or account_id. Avoid monotonically increasing keys and watch for hot keys."
+    },
+    {
+     "q": "What problems does sharding introduce?",
+     "a": "Cross-shard joins and transactions, hot shards from skewed keys, harder global indexes and uniqueness, and data movement when adding shards."
+    }
+   ],
+   "takeaways": [
+    "Replication copies data; sharding splits it.",
+    "Range, hash, directory or geo partitioning.",
+    "Shard key: high cardinality, in most queries, no write hotspot.",
+    "Costs: cross-shard joins/transactions, hot keys, rebalancing."
+   ],
+   "resources": [
+    {
+     "title": "Designing Data-Intensive Applications, chapter 6",
+     "url": "https://dataintensive.net/"
+    },
+    {
+     "title": "System Design Primer: Sharding",
+     "url": "https://github.com/donnemartin/system-design-primer"
+    },
+    {
+     "title": "MongoDB docs: Choose a shard key",
+     "url": "https://www.mongodb.com/docs/manual/core/sharding-choose-a-shard-key/"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "System design rounds at Google, Amazon, Meta, Uber and Stripe; bank designs for large ledgers and trade stores",
+    "how_it_comes_up": "\"Your database is at 10 TB and growing, what now?\", \"What is your shard key?\", \"How do you query across shards?\"",
+    "strong_answer": "Choose a shard key from the queries, explain hash vs range, handle hot keys, and acknowledge cross-shard costs.",
+    "pitfalls": "Sharding too early; picking a timestamp key; ignoring cross-shard transactions."
+   }
+  },
+  "ai": {
+   "title": "Making RAG good: chunking, retrieval, re-ranking",
+   "minutes": 10,
+   "level": "Intermediate",
+   "why": "Building a RAG demo is easy; making it accurate is the real interview topic. AI-platform teams at Google, Microsoft, Amazon and banks ask how you choose chunk sizes, improve retrieval and use re-rankers, because poor retrieval is the most common cause of wrong answers.",
+   "builds_on": "Day 12: the RAG pipeline. Day 11: hybrid search.",
+   "next": "Day 14: tool calling. Day 16: evals to measure whether these changes actually help.",
+   "subtopics": [
+    {
+     "id": "chunk",
+     "title": "Chunking",
+     "in_one_line": "Split documents into pieces small enough to be specific but large enough to make sense alone.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Chunk size",
+        "Upside",
+        "Downside"
+       ],
+       "rows": [
+        [
+         "Small (~100–200 tokens)",
+         "Precise matches",
+         "Loses surrounding context"
+        ],
+        [
+         "Medium (~300–800 tokens)",
+         "Good default balance",
+         "Some noise"
+        ],
+        [
+         "Large (1,000+ tokens)",
+         "Full context",
+         "Diluted embedding, fewer chunks fit in the prompt"
+        ]
+       ]
+      },
+      {
+       "type": "list",
+       "items": [
+        "Split on structure first: headings, sections, paragraphs, not fixed character counts.",
+        "Overlap chunks slightly (e.g. 10–15%) so sentences are not cut in half.",
+        "Attach context: document title and section heading to each chunk (Anthropic calls a version of this contextual retrieval)."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "retrieve",
+     "title": "Better retrieval",
+     "in_one_line": "Combine methods and rewrite the question when needed.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Technique",
+        "What it fixes"
+       ],
+       "rows": [
+        [
+         "Hybrid (keyword + vector)",
+         "Exact IDs, codes and acronyms vectors miss"
+        ],
+        [
+         "Query rewriting",
+         "Vague or conversational follow-up questions"
+        ],
+        [
+         "Metadata filters",
+         "Wrong product, region, date or permission scope"
+        ],
+        [
+         "Retrieve more, then re-rank",
+         "Good chunk ranked 15th instead of top 5"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "rerank",
+     "title": "Re-ranking",
+     "in_one_line": "Retrieve ~50 candidates cheaply, then score each against the question with a stronger model and keep the best 5.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Retrieve",
+         "note": "Top 50 by vector/hybrid search (fast)"
+        },
+        {
+         "label": "Re-rank",
+         "note": "Cross-encoder scores each (question, chunk) pair"
+        },
+        {
+         "label": "Select",
+         "note": "Keep top 5"
+        },
+        {
+         "label": "Generate",
+         "note": "LLM answers from those 5"
+        }
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "Policy documents are full of exact references such as section numbers, product codes and regulation names. Hybrid search catches those exact strings, and a re-ranker puts the clause that actually answers the question first, which is the difference between a demo and something an operations team trusts."
+      }
+     ]
+    },
+    {
+     "id": "exercise",
+     "title": "Today's exercise",
+     "in_one_line": "Diagnose a bad RAG answer.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Take one question your RAG sketch from Day 12 might get wrong.",
+        "Decide: is it a chunking, retrieval, ranking or generation problem?",
+        "Use the prompt below to test your diagnosis.",
+        "Type QUIZ JAVA to be quizzed on exceptions."
+       ]
+      }
+     ]
+    }
+   ],
+   "prompt": "Coach me on improving RAG. 1) Give me a short RAG failure story and ask me which stage failed (chunking, retrieval, ranking, generation). 2) Grade my diagnosis and fix. 3) Explain re-ranking in plain words in 3 sentences. Then ask me one more scenario. Keep it short.",
+   "interview_qa": [
+    {
+     "q": "How do you choose a chunk size?",
+     "a": "Start from the document structure: split on sections and paragraphs, aim for a few hundred tokens with small overlap, and attach the title and heading. Then tune using evals: smaller for precise fact lookup, larger when answers need surrounding context."
+    },
+    {
+     "q": "What is a re-ranker and why use one?",
+     "a": "A model, often a cross-encoder, that scores each question-chunk pair together, which is more accurate than comparing separate embeddings. You retrieve many candidates cheaply, re-rank them, and pass only the best few to the LLM, improving precision without slowing the first search."
+    }
+   ],
+   "takeaways": [
+    "Chunk by structure, a few hundred tokens, small overlap, with title and heading attached.",
+    "Hybrid search + query rewriting + filters improve recall.",
+    "Retrieve wide, re-rank, keep the best few.",
+    "Diagnose failures: chunking, retrieval, ranking or generation.",
+    "Remember: in your Interview Coach chat you can type QUIZ JAVA to be quizzed on today's Java topic."
+   ],
+   "resources": [
+    {
+     "title": "Anthropic: Contextual Retrieval",
+     "url": "https://www.anthropic.com/news/contextual-retrieval"
+    },
+    {
+     "title": "Pinecone: Chunking strategies",
+     "url": "https://www.pinecone.io/learn/chunking-strategies/"
+    },
+    {
+     "title": "Cohere docs: Rerank",
+     "url": "https://docs.cohere.com/docs/rerank-overview"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "AI platform and applied-AI teams at Google, Microsoft, Amazon, Meta; bank knowledge-assistant teams",
+    "how_it_comes_up": "\"Your RAG bot gives wrong answers, how do you debug it?\", \"How would you pick chunk size?\", \"What does a re-ranker add?\"",
+    "strong_answer": "Split the pipeline into stages, find which stage failed, and propose a targeted fix (structure-aware chunks, hybrid search, re-ranking), measured with evals.",
+    "pitfalls": "Blaming the LLM before checking retrieval; one fixed chunk size for every document; no measurement."
+   }
+  }
+ },
+ "glossary": [
+  {
+   "term": "Search space",
+   "meaning": "The range of positions or values that could still contain the answer."
+  },
+  {
+   "term": "Midpoint overflow",
+   "meaning": "The bug where (lo + hi) / 2 exceeds the int range; use lo + (hi − lo) / 2."
+  },
+  {
+   "term": "Lower bound / upper bound",
+   "meaning": "The first index whose value is ≥ (lower) or > (upper) the target."
+  },
+  {
+   "term": "Row-major order",
+   "meaning": "Storing a matrix row after row, so index i maps to (i / cols, i % cols)."
+  },
+  {
+   "term": "Error (Java)",
+   "meaning": "A Throwable for serious JVM problems, such as OutOfMemoryError, that apps should not catch."
+  },
+  {
+   "term": "Suppressed exception",
+   "meaning": "An exception from close() attached to the main exception by try-with-resources."
+  },
+  {
+   "term": "Exception translation",
+   "meaning": "Catching a low-level exception and throwing a meaningful one with the original as its cause."
+  },
+  {
+   "term": "finally",
+   "meaning": "A block that runs after try/catch whether or not an exception was thrown."
+  },
+  {
+   "term": "Shard",
+   "meaning": "One partition of a dataset, stored on its own database node."
+  },
+  {
+   "term": "Shard key",
+   "meaning": "The field used to decide which shard a row belongs to."
+  },
+  {
+   "term": "Range partitioning",
+   "meaning": "Splitting data by contiguous key ranges, such as IDs 1–1M on one shard."
+  },
+  {
+   "term": "Hash partitioning",
+   "meaning": "Assigning rows to shards by hashing the key, spreading load evenly."
+  },
+  {
+   "term": "Hot shard",
+   "meaning": "A shard receiving far more traffic than others because of a skewed key."
+  },
+  {
+   "term": "Chunk overlap",
+   "meaning": "Repeating a little text between neighbouring chunks so ideas are not cut in half."
+  },
+  {
+   "term": "Cross-encoder",
+   "meaning": "A model that reads a question and a passage together to score relevance precisely."
+  },
+  {
+   "term": "Query rewriting",
+   "meaning": "Rephrasing a user's question so retrieval finds better matches."
+  }
+ ],
+ "checklist": [
+  "Learn one binary search template and write it from memory twice",
+  "Solve Binary Search (10 minutes, no AI), then Search a 2D Matrix",
+  "Draw the exception hierarchy and explain checked vs unchecked",
+  "Rewrite one old finally block as try-with-resources",
+  "Pick a shard key for a ledger and defend it",
+  "Run today's RAG diagnosis exercise",
+  "Add one line to your mistake log"
+ ]
+}

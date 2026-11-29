@@ -1,0 +1,904 @@
+{
+ "day": 20,
+ "date": "2026-12-16",
+ "phase": "Core patterns",
+ "headline": "Tree DFS patterns, Java threads, rate limiting and thinking aloud with AI",
+ "intro": "Today finishes the first block of tree problems with DFS that returns one value while recording another. Java opens the concurrency block with threads, design covers rate limiting, and AI teaches you to narrate your use of an assistant so interviewers can see your judgement.",
+ "connections": [
+  "The −1 sentinel in Balanced Binary Tree (Coding) short-circuits work once a limit is broken, just as a rate limiter returns 429 early instead of doing the work (Design).",
+  "Token buckets are shared state updated by many threads (Design), so tryAcquire needs synchronisation: the race from today's count++ example (Java).",
+  "Narrating plan → check → decide (AI) is exactly how to talk through Diameter's 'return height, record the best' idea (Coding)."
+ ],
+ "tracks": {
+  "dsa": {
+   "title": "Trees: DFS patterns",
+   "minutes": 50,
+   "level": "Intermediate",
+   "why": "Diameter, Balanced Tree and Subtree of Another Tree are frequent at Meta, Amazon, Google and Microsoft because they test one key idea: a recursive function can return one thing to its parent while updating a separate answer on the side. Meta in particular asks Diameter often.",
+   "builds_on": "Day 19: tree recursion, height and Same Tree.",
+   "next": "Later tree days cover BFS by level, binary search trees and lowest common ancestor.",
+   "subtopics": [
+    {
+     "id": "two",
+     "title": "Return one thing, record another",
+     "in_one_line": "Many tree problems need the height from each child, while the real answer is computed at every node.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Problem",
+        "Recursion returns to parent",
+        "Recorded on the side"
+       ],
+       "rows": [
+        [
+         "Diameter",
+         "Height of this subtree",
+         "Best left height + right height seen so far"
+        ],
+        [
+         "Balanced tree",
+         "Height, or −1 meaning 'unbalanced'",
+         "Nothing extra: −1 propagates up"
+        ],
+        [
+         "Max path sum (124, Hard)",
+         "Best single downward path",
+         "Best path through each node"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Why not just call height() inside?",
+       "text": "Calling a separate height function at every node recomputes subtrees again and again: O(n²) for skewed trees. Computing height and the answer in the same post-order pass is O(n)."
+      }
+     ]
+    },
+    {
+     "id": "sentinel",
+     "title": "Early exit with a sentinel value",
+     "in_one_line": "Return a special value (like −1) to mean 'already failed', so ancestors stop doing work.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "int check(TreeNode n) {               // height if balanced, else -1\n    if (n == null) return 0;\n    int l = check(n.left);\n    if (l == -1) return -1;           // left subtree already unbalanced\n    int r = check(n.right);\n    if (r == -1 || Math.abs(l - r) > 1) return -1;\n    return 1 + Math.max(l, r);\n}"
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "The same pattern appears in hierarchy validation: walk an entity tree bottom-up, return each subtree's total, and return a 'failed' marker the moment a limit is breached, so the whole check stops early instead of finishing the walk."
+      }
+     ]
+    },
+    {
+     "id": "subtree",
+     "title": "Tree inside a tree",
+     "in_one_line": "Try every node of the big tree as a starting point and compare with Same Tree.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Subtree of Another Tree combines two recursions: an outer DFS over the big tree and an inner Same Tree check (Day 19). Worst case O(m · n); an O(m + n) version serialises both trees with null markers and does a string search."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Approach",
+        "Time",
+        "Notes"
+       ],
+       "rows": [
+        [
+         "DFS + isSameTree at each node",
+         "O(m · n)",
+         "Expected first answer"
+        ],
+        [
+         "Serialise with null markers + substring search",
+         "O(m + n) with KMP",
+         "Strong follow-up"
+        ],
+        [
+         "Merkle-style hashing of subtrees",
+         "O(m + n) expected",
+         "Mention for big data; handle collisions"
+        ]
+       ]
+      }
+     ]
+    }
+   ],
+   "problems": [
+    {
+     "num": 543,
+     "title": "Diameter of Binary Tree",
+     "url": "https://leetcode.com/problems/diameter-of-binary-tree/",
+     "difficulty": "Easy",
+     "statement": "Return the length of the diameter of a binary tree: the number of edges on the longest path between any two nodes. The path may or may not pass through the root.",
+     "example": "[1,2,3,4,5] → 3 (path 4 → 2 → 1 → 3 or 5 → 2 → 1 → 3). [1,2] → 1.",
+     "how_to_think": [
+      "Understand: count edges, not nodes; the longest path can sit entirely inside one subtree.",
+      "Brute force: for each node compute left and right heights separately. O(n²) for skewed trees.",
+      "Improve: one post-order pass returning height and updating the best left + right."
+     ],
+     "hints": [
+      "The longest path through a node = height(left) + height(right), measured in edges.",
+      "Keep the best value in a field or a one-element array."
+     ],
+     "solution": {
+      "approach": [
+       "best = 0.",
+       "height(node): null → 0; l = height(left); r = height(right); best = max(best, l + r); return 1 + max(l, r).",
+       "Call height(root); return best."
+      ],
+      "code": "private int best;\n\npublic int diameterOfBinaryTree(TreeNode root) {\n    best = 0;\n    height(root);\n    return best;\n}\n\nprivate int height(TreeNode n) {          // height in nodes: null = 0, leaf = 1\n    if (n == null) return 0;\n    int l = height(n.left), r = height(n.right);\n    best = Math.max(best, l + r);         // edges on the longest path through n\n    return 1 + Math.max(l, r);\n}",
+      "time": "O(n)",
+      "space": "O(h)"
+     },
+     "alternatives": [
+      {
+       "name": "Height computed separately at every node",
+       "time": "O(n²) worst case",
+       "space": "O(h)",
+       "note": "Correct but slow"
+      },
+      {
+       "name": "Single post-order pass",
+       "time": "O(n)",
+       "space": "O(h)",
+       "note": "Expected answer"
+      }
+     ],
+     "followups": [
+      {
+       "q": "Why does l + r count edges when height counts nodes?",
+       "a": "With null = 0 and leaf = 1, l is the number of edges from n down to the deepest node on the left, including the edge into the left child. The same holds for r, so l + r is the edge count of the path through n."
+      },
+      {
+       "q": "How would you return the path itself?",
+       "a": "Return the deepest node (or path) along with the height, and when best improves, record the two endpoints; then rebuild the path with parent pointers or a second DFS."
+      }
+     ]
+    },
+    {
+     "num": 110,
+     "title": "Balanced Binary Tree",
+     "url": "https://leetcode.com/problems/balanced-binary-tree/",
+     "difficulty": "Easy",
+     "statement": "Return true if the binary tree is height-balanced: for every node, the heights of the left and right subtrees differ by at most 1.",
+     "example": "[3,9,20,null,null,15,7] → true. [1,2,2,3,3,null,null,4,4] → false. [] → true.",
+     "how_to_think": [
+      "Understand: the rule applies at every node, not only the root.",
+      "Brute force: at each node compute both heights and recurse. O(n²) on skewed trees.",
+      "Improve: return height or −1 for 'unbalanced' in one pass."
+     ],
+     "hints": [
+      "−1 cannot be a real height, so it works as a failure flag.",
+      "Check the left result before computing the right, to exit early."
+     ],
+     "solution": {
+      "approach": [
+       "check(null) = 0.",
+       "l = check(left); if −1 return −1.",
+       "r = check(right); if −1 or |l − r| > 1 return −1.",
+       "Return 1 + max(l, r); answer is check(root) != −1."
+      ],
+      "code": "public boolean isBalanced(TreeNode root) {\n    return balancedHeight(root) != -1;\n}\n\nprivate int balancedHeight(TreeNode n) {   // height, or -1 if unbalanced anywhere below\n    if (n == null) return 0;\n    int l = balancedHeight(n.left);\n    if (l == -1) return -1;\n    int r = balancedHeight(n.right);\n    if (r == -1 || Math.abs(l - r) > 1) return -1;\n    return 1 + Math.max(l, r);\n}",
+      "time": "O(n)",
+      "space": "O(h)"
+     },
+     "alternatives": [
+      {
+       "name": "Top-down: compare heights at every node",
+       "time": "O(n²) worst, O(n log n) balanced",
+       "space": "O(h)",
+       "note": "Common first answer"
+      },
+      {
+       "name": "Bottom-up with −1 sentinel",
+       "time": "O(n)",
+       "space": "O(h)",
+       "note": "Expected answer"
+      }
+     ],
+     "followups": [
+      {
+       "q": "Why is the top-down version O(n²) in the worst case?",
+       "a": "For a skewed tree, height() costs O(n) at the root, O(n − 1) at the next node, and so on, which sums to O(n²)."
+      },
+      {
+       "q": "Where do balanced trees matter in practice?",
+       "a": "Self-balancing trees such as red-black trees (inside TreeMap, Day 11) keep height O(log n) so every operation stays O(log n)."
+      }
+     ]
+    },
+    {
+     "num": 572,
+     "title": "Subtree of Another Tree",
+     "url": "https://leetcode.com/problems/subtree-of-another-tree/",
+     "difficulty": "Easy",
+     "statement": "Given the roots of two binary trees root and subRoot, return true if root contains a subtree with exactly the same structure and values as subRoot.",
+     "example": "root = [3,4,5,1,2], subRoot = [4,1,2] → true. root = [3,4,5,1,2,null,null,null,null,0], subRoot = [4,1,2] → false.",
+     "how_to_think": [
+      "Understand: a subtree means a node and all its descendants, so extra nodes below the match make it false.",
+      "Approach: at each node of root, check whether the tree starting there is the same as subRoot.",
+      "Reuse Same Tree from Day 19."
+     ],
+     "hints": [
+      "Outer recursion walks root; inner recursion compares two trees.",
+      "If root is null, it cannot contain a non-empty subRoot."
+     ],
+     "solution": {
+      "approach": [
+       "If root is null, return false.",
+       "If sameTree(root, subRoot), return true.",
+       "Otherwise return isSubtree(root.left, subRoot) || isSubtree(root.right, subRoot)."
+      ],
+      "code": "public boolean isSubtree(TreeNode root, TreeNode subRoot) {\n    if (root == null) return false;\n    if (same(root, subRoot)) return true;\n    return isSubtree(root.left, subRoot) || isSubtree(root.right, subRoot);\n}\n\nprivate boolean same(TreeNode a, TreeNode b) {   // Day 19's Same Tree\n    if (a == null && b == null) return true;\n    if (a == null || b == null || a.val != b.val) return false;\n    return same(a.left, b.left) && same(a.right, b.right);\n}",
+      "time": "O(m · n) worst case",
+      "space": "O(h) of the larger tree"
+     },
+     "alternatives": [
+      {
+       "name": "DFS + same-tree check",
+       "time": "O(m · n)",
+       "space": "O(h)",
+       "note": "Expected first answer"
+      },
+      {
+       "name": "Serialise both with null markers + KMP search",
+       "time": "O(m + n)",
+       "space": "O(m + n)",
+       "note": "Strong follow-up"
+      },
+      {
+       "name": "Subtree hashing",
+       "time": "O(m + n) expected",
+       "space": "O(m)",
+       "note": "Handle hash collisions"
+      }
+     ],
+     "followups": [
+      {
+       "q": "Why must the serialisation include null markers and separators?",
+       "a": "Without nulls, different shapes can serialise the same; without separators, values like 2 and 12 can create false matches such as ',12' containing '2'. Use something like ',12,#,#'."
+      },
+      {
+       "q": "How does this relate to finding duplicate subtrees (LeetCode 652)?",
+       "a": "Serialise every subtree bottom-up and count the strings in a HashMap; any string seen twice is a duplicate."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "How do you compute the diameter of a binary tree in O(n)?",
+     "a": "Post-order DFS that returns each subtree's height. At every node, left height + right height is the longest path through that node; keep the maximum in a variable. Each node is visited once."
+    },
+    {
+     "q": "How do you check whether a tree is height-balanced efficiently?",
+     "a": "One post-order pass returning the height, or −1 as soon as any subtree is unbalanced (height difference > 1). The −1 short-circuits upward, giving O(n) instead of O(n²)."
+    },
+    {
+     "q": "How do you check whether one tree is a subtree of another?",
+     "a": "For each node in the big tree, check isSameTree(node, small). That is O(m · n) in the worst case; serialising both with null markers and using a linear substring search gives O(m + n)."
+    }
+   ],
+   "takeaways": [
+    "Return height upward; record the real answer on the side.",
+    "Avoid calling height() per node: that is O(n²).",
+    "Use a sentinel like −1 to short-circuit failures.",
+    "Subtree = outer DFS + Same Tree."
+   ],
+   "resources": [
+    {
+     "title": "NeetCode roadmap: Trees",
+     "url": "https://neetcode.io/roadmap"
+    },
+    {
+     "title": "LeetCode: Diameter of Binary Tree",
+     "url": "https://leetcode.com/problems/diameter-of-binary-tree/"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Meta (Diameter is a frequent phone-screen question), Amazon, Google and Microsoft",
+    "how_it_comes_up": "\"Find the longest path between any two nodes\", \"Is this tree balanced?\", \"Does this tree contain that tree?\"",
+    "strong_answer": "Explain why the naive version is O(n²), then show the single post-order pass that returns height and updates the answer, and test on a skewed tree.",
+    "pitfalls": "Counting nodes instead of edges for diameter; assuming the diameter passes through the root; recomputing heights at every node."
+   }
+  },
+  "java": {
+   "title": "Threads 101: Thread, Runnable, lifecycle",
+   "minutes": 15,
+   "level": "Intermediate",
+   "why": "Concurrency is a heavily weighted topic in Java interviews at banks and trading firms (Goldman Sachs, Morgan Stanley, JPMorgan-style panels) and appears in Amazon and Microsoft senior rounds. Everything starts with the basics: creating threads, start vs run, the lifecycle states, join and interrupts.",
+   "builds_on": "Day 17: each thread has its own stack; the heap is shared. Day 14: lambdas (a Runnable is a lambda).",
+   "next": "Later concurrency days: synchronized, volatile, the Java Memory Model, ExecutorService, locks and concurrent collections.",
+   "subtopics": [
+    {
+     "id": "create",
+     "title": "Creating threads",
+     "in_one_line": "Pass a Runnable (the task) to a Thread (the worker), then call start().",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "Runnable task = () -> System.out.println(\"running on \" + Thread.currentThread().getName());\n\nThread t = new Thread(task, \"settlement-worker\");\nt.start();      // new thread runs task.run()\n// t.run();     // WRONG: runs on the CURRENT thread, no concurrency\n\n// Java 21: virtual thread (cheap, for blocking I/O tasks)\nThread v = Thread.ofVirtual().start(task);"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Option",
+        "Use"
+       ],
+       "rows": [
+        [
+         "implements Runnable (or a lambda)",
+         "Preferred: separates the task from the thread"
+        ],
+        [
+         "extends Thread",
+         "Rarely: you can't extend anything else"
+        ],
+        [
+         "Callable<V>",
+         "A task that returns a value or throws; used with executors"
+        ],
+        [
+         "ExecutorService",
+         "Real code: a pool of reusable threads (later day)"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "life",
+     "title": "The thread lifecycle",
+     "in_one_line": "NEW → RUNNABLE → (BLOCKED / WAITING / TIMED_WAITING) → TERMINATED.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "State",
+        "Meaning",
+        "Gets there by"
+       ],
+       "rows": [
+        [
+         "NEW",
+         "Created, not started",
+         "new Thread(...)"
+        ],
+        [
+         "RUNNABLE",
+         "Running or ready to run",
+         "start()"
+        ],
+        [
+         "BLOCKED",
+         "Waiting to enter a synchronized block",
+         "Another thread holds the lock"
+        ],
+        [
+         "WAITING",
+         "Waiting indefinitely for another thread",
+         "join(), wait(), LockSupport.park()"
+        ],
+        [
+         "TIMED_WAITING",
+         "Waiting with a timeout",
+         "sleep(ms), join(ms), wait(ms)"
+        ],
+        [
+         "TERMINATED",
+         "Finished",
+         "run() returns or throws"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "start() twice",
+       "text": "Calling start() on the same Thread a second time throws IllegalThreadStateException. A finished thread cannot be restarted; create a new one or use a pool."
+      }
+     ]
+    },
+    {
+     "id": "coord",
+     "title": "join, sleep, interrupt, daemon",
+     "in_one_line": "The basic coordination tools.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Method",
+        "Does"
+       ],
+       "rows": [
+        [
+         "t.join()",
+         "Current thread waits until t finishes"
+        ],
+        [
+         "Thread.sleep(ms)",
+         "Pauses the current thread; keeps any locks it holds"
+        ],
+        [
+         "t.interrupt()",
+         "Politely asks t to stop: sets a flag or wakes it from sleep/wait with InterruptedException"
+        ],
+        [
+         "setDaemon(true)",
+         "JVM may exit while this thread is still running (background helpers)"
+        ]
+       ]
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "public void run() {\n    while (!Thread.currentThread().isInterrupted()) {\n        try {\n            processNextBatch();\n            Thread.sleep(1_000);\n        } catch (InterruptedException e) {\n            Thread.currentThread().interrupt();   // restore the flag, then exit\n            return;\n        }\n    }\n}"
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Never swallow InterruptedException",
+       "text": "Either rethrow it or restore the flag with Thread.currentThread().interrupt(). Swallowing it means shutdown requests are ignored, a common bug interviewers probe."
+      }
+     ]
+    },
+    {
+     "id": "why",
+     "title": "Why concurrency is hard (preview)",
+     "in_one_line": "Threads share the heap, so unsynchronised updates can be lost.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "int count = 0;                       // shared field\n// two threads each run: for (i < 100_000) count++;\n// expected 200,000; actual is often less: count++ is read, add, write (not atomic)"
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "Batch jobs that split work across threads, for example settling accounts in parallel, are where a shared counter or a shared HashMap silently loses updates. The fixes (AtomicLong, ConcurrentHashMap, synchronized) come in the next concurrency days; spotting the race is today's skill."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "What is the difference between start() and run()?",
+     "a": "start() creates a new thread of execution and the JVM calls run() on it. Calling run() directly just executes the method on the current thread, with no concurrency."
+    },
+    {
+     "q": "Runnable vs Thread: which do you prefer?",
+     "a": "Implementing Runnable (often as a lambda): it separates the task from the execution mechanism, lets the class extend something else, and works with executors. Extending Thread couples them and is rarely needed."
+    },
+    {
+     "q": "Describe the thread lifecycle states.",
+     "a": "NEW after construction; RUNNABLE after start(), whether running or ready; BLOCKED while waiting for a monitor lock; WAITING or TIMED_WAITING in join, wait, sleep or park; TERMINATED when run() ends."
+    },
+    {
+     "q": "How do you stop a thread correctly?",
+     "a": "Cooperatively: call interrupt(), and have the thread check isInterrupted() and handle InterruptedException by cleaning up and exiting. Thread.stop() is deprecated because it can leave shared data corrupted."
+    }
+   ],
+   "takeaways": [
+    "Runnable = task; Thread = worker; call start(), not run().",
+    "States: NEW, RUNNABLE, BLOCKED, WAITING, TIMED_WAITING, TERMINATED.",
+    "join waits; sleep pauses (keeps locks); interrupt asks to stop.",
+    "Never swallow InterruptedException; count++ is not atomic."
+   ],
+   "resources": [
+    {
+     "title": "Oracle Java tutorial: Concurrency",
+     "url": "https://docs.oracle.com/javase/tutorial/essential/concurrency/"
+    },
+    {
+     "title": "Oracle Java docs: Thread.State",
+     "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Thread.State.html"
+    },
+    {
+     "title": "Java Concurrency in Practice (Goetz)",
+     "url": "https://jcip.net/"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Core-Java rounds at Goldman Sachs, Morgan Stanley, Citi, Barclays, trading firms; Amazon and Microsoft senior Java",
+    "how_it_comes_up": "\"start() vs run()?\", \"Thread lifecycle?\", \"How do you stop a thread?\", \"What's wrong with this counter?\"",
+    "strong_answer": "Define each concept precisely, show the interrupt-handling loop, and explain why count++ races, setting up the next topics.",
+    "pitfalls": "Saying run() starts a thread; calling start() twice; swallowing InterruptedException; using Thread.stop()."
+   }
+  },
+  "design": {
+   "title": "Rate limiting algorithms",
+   "minutes": 15,
+   "level": "Intermediate",
+   "why": "'Design a rate limiter' is one of the most common system design questions at Google, Amazon, Meta, Stripe and Uber, and banks ask it for API gateways and fraud controls. You need the algorithms, their trade-offs, and how to run them across many servers.",
+   "builds_on": "Day 19: estimating QPS. Day 18: API design (429 status). Day 7: Redis.",
+   "next": "Later design days: API gateways, observability and full case studies.",
+   "subtopics": [
+    {
+     "id": "why",
+     "title": "Why rate limit",
+     "in_one_line": "Protect services from overload, abuse and unfair use.",
+     "blocks": [
+      {
+       "type": "list",
+       "items": [
+        "Stop a buggy client or attacker from overwhelming the service.",
+        "Share capacity fairly between customers or tenants.",
+        "Control cost (e.g. calls to a paid LLM or third-party API).",
+        "Slow brute-force attempts on logins and OTPs."
+       ]
+      },
+      {
+       "type": "p",
+       "text": "When a client is over its limit, return **HTTP 429 Too Many Requests** with a Retry-After header, so clients back off instead of retrying immediately."
+      }
+     ]
+    },
+    {
+     "id": "algos",
+     "title": "The four main algorithms",
+     "in_one_line": "Each trades accuracy, memory and burst handling differently.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Algorithm",
+        "How it works",
+        "Pros",
+        "Cons"
+       ],
+       "rows": [
+        [
+         "Token bucket",
+         "Bucket holds up to B tokens, refilled at R/second; each request takes one",
+         "Allows short bursts; simple; common (AWS, Stripe)",
+         "Two parameters to tune"
+        ],
+        [
+         "Leaky bucket",
+         "Requests join a queue drained at a fixed rate",
+         "Smooth, constant output",
+         "Bursts wait or are dropped"
+        ],
+        [
+         "Fixed window counter",
+         "Count per calendar minute; reset each minute",
+         "Tiny memory, very simple",
+         "Double burst at window edges"
+        ],
+        [
+         "Sliding window log / counter",
+         "Count over the last 60 seconds (exact log, or weighted estimate of two windows)",
+         "Accurate, no edge burst",
+         "Log uses memory; counter is approximate"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "bucket",
+     "title": "Token bucket in detail",
+     "in_one_line": "Refill lazily on each request based on elapsed time.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "class TokenBucket {\n    private final long capacity;            // max burst\n    private final double refillPerMs;       // tokens per millisecond\n    private double tokens;\n    private long lastRefill = System.currentTimeMillis();\n\n    TokenBucket(long capacity, double perSecond) {\n        this.capacity = capacity;\n        this.refillPerMs = perSecond / 1000.0;\n        this.tokens = capacity;\n    }\n    synchronized boolean tryAcquire() {\n        long now = System.currentTimeMillis();\n        tokens = Math.min(capacity, tokens + (now - lastRefill) * refillPerMs);\n        lastRefill = now;\n        if (tokens >= 1) { tokens -= 1; return true; }\n        return false;                       // caller returns 429\n    }\n}"
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Edge-burst example",
+       "text": "Fixed window, limit 100/minute: 100 requests at 12:00:59 and 100 at 12:01:00 means 200 in two seconds. Token bucket and sliding windows avoid this."
+      }
+     ]
+    },
+    {
+     "id": "dist",
+     "title": "Rate limiting across many servers",
+     "in_one_line": "Keep counters in a shared fast store, or accept approximate local limits.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Approach",
+        "How",
+        "Trade-off"
+       ],
+       "rows": [
+        [
+         "Central Redis counters",
+         "INCR + EXPIRE per key, or a Lua script for token bucket atomically",
+         "Accurate; adds a network hop; Redis must be highly available"
+        ],
+        [
+         "Local limits per server",
+         "Each of N servers allows limit ÷ N",
+         "No coordination; inaccurate if traffic is uneven"
+        ],
+        [
+         "Gateway-level",
+         "API gateway or service mesh enforces limits",
+         "Centralised policy; less app code"
+        ]
+       ]
+      },
+      {
+       "type": "list",
+       "items": [
+        "Key by user ID, API key or IP, and by endpoint for expensive routes.",
+        "Decide fail-open (allow if Redis is down) vs fail-closed (deny): availability vs protection.",
+        "Return limit headers (remaining, reset time) so good clients self-throttle."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "A payments or OTP endpoint is the classic case: strict per-user and per-device limits slow brute force and abuse, while partner APIs get per-client token buckets that match their contract. Choosing fail-closed for OTP verification and fail-open for read-only balance queries shows you match the trade-off to the risk."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "Compare token bucket and fixed window rate limiting.",
+     "a": "Fixed window counts requests per calendar window and resets; it is simple but allows double bursts at window edges. Token bucket refills tokens continuously up to a capacity, allowing controlled bursts while enforcing the average rate, with no edge effect."
+    },
+    {
+     "q": "How do you rate limit across many servers?",
+     "a": "Store counters or buckets in a shared low-latency store like Redis, updating them atomically (INCR with EXPIRE, or a Lua script), keyed by client and endpoint. Alternatives are approximate per-server limits or enforcement at the API gateway."
+    },
+    {
+     "q": "What should the API return when a client is rate limited?",
+     "a": "HTTP 429 Too Many Requests with a Retry-After header, ideally plus headers showing the limit, remaining requests and reset time."
+    }
+   ],
+   "takeaways": [
+    "Rate limit for protection, fairness, cost and security.",
+    "Token bucket: bursts up to capacity, steady refill rate.",
+    "Fixed window is simple but has edge bursts; sliding window fixes it.",
+    "Distributed: atomic Redis counters or gateway limits; decide fail-open vs fail-closed."
+   ],
+   "resources": [
+    {
+     "title": "Stripe engineering: Scaling your API with rate limiters",
+     "url": "https://stripe.com/blog/rate-limiters"
+    },
+    {
+     "title": "Cloudflare: How we built rate limiting",
+     "url": "https://blog.cloudflare.com/counting-things-a-lot-of-different-things/"
+    },
+    {
+     "title": "Redis docs: INCR rate limiter pattern",
+     "url": "https://redis.io/docs/latest/commands/incr/"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "'Design a rate limiter' at Google, Amazon, Meta, Stripe and Uber; bank API gateway and fraud-control discussions",
+    "how_it_comes_up": "\"Design a rate limiter for our public API\", \"How do you limit OTP attempts?\", \"What if Redis goes down?\"",
+    "strong_answer": "Clarify the limits and keys, compare algorithms and pick token bucket with reasons, make it distributed with atomic Redis operations, and state the failure mode.",
+    "pitfalls": "Only describing fixed window; non-atomic read-then-write counters; ignoring what happens when the limiter's store fails."
+   }
+  },
+  "ai": {
+   "title": "Thinking aloud while using AI",
+   "minutes": 10,
+   "level": "Beginner",
+   "why": "In AI-enabled interviews, such as Meta's AI-enabled coding round and Google's code-comprehension pilot with Gemini,, interviewers cannot see your thoughts, only your prompts and what you say. Narrating your intent, your checks and your decisions turns AI use from a red flag into evidence of good engineering judgement.",
+   "builds_on": "Day 6: thinking aloud and the mistake log. Day 19: code comprehension with AI.",
+   "next": "Later days: full mock interviews with and without AI.",
+   "subtopics": [
+    {
+     "id": "why",
+     "title": "Why narration matters even more with AI",
+     "in_one_line": "If you go silent and paste, it looks like the AI did the work.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Silent AI use looks like…",
+        "Narrated AI use shows…"
+       ],
+       "rows": [
+        [
+         "Copying answers",
+         "You knew what to ask and why"
+        ],
+        [
+         "No understanding",
+         "You checked the output against your own reasoning"
+        ],
+        [
+         "Luck if it works",
+         "A repeatable process"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "script",
+     "title": "A simple narration script",
+     "in_one_line": "Plan → ask → check → decide, out loud.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Plan",
+         "note": "\"I'll use a hash map; let me get a quick draft of the loop\""
+        },
+        {
+         "label": "Ask",
+         "note": "\"I'm asking for just the helper, with this signature\""
+        },
+        {
+         "label": "Check",
+         "note": "\"It handles empty input, but it uses < where I need ≤\""
+        },
+        {
+         "label": "Decide",
+         "note": "\"I'll fix that and add a test for duplicates\""
+        }
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Say what you are NOT delegating",
+       "text": "For example: 'I'll pick the approach myself; I'll use the assistant for boilerplate and to suggest edge-case tests.' It shows ownership."
+      }
+     ]
+    },
+    {
+     "id": "mistakes",
+     "title": "Common mistakes",
+     "in_one_line": "What makes interviewers lose confidence.",
+     "blocks": [
+      {
+       "type": "list",
+       "items": [
+        "Asking the AI to solve the whole problem before saying your own approach.",
+        "Accepting output without reading it, then being unable to explain a line.",
+        "Long silent prompting while the interviewer waits.",
+        "Arguing with the AI instead of making a decision.",
+        "Not testing: 'it compiled' is not 'it works'."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "This is the same habit as reviewing a junior colleague's pull request or a vendor's analysis: state what you expected, check the key parts, note what you changed and why. Framing AI use that way, in words a stakeholder would recognise, is natural from a product role."
+      }
+     ]
+    },
+    {
+     "id": "exercise",
+     "title": "Today's exercise",
+     "in_one_line": "Record yourself.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Pick a Medium you solved this week (e.g. Koko or Reorder List).",
+        "Solve it again using an AI assistant, narrating with plan → ask → check → decide.",
+        "Record 10 minutes of audio or video and listen back.",
+        "Count silent gaps over 20 seconds and moments you accepted output unchecked.",
+        "Use the prompt below for feedback; type QUIZ JAVA to be quizzed on threads."
+       ]
+      }
+     ]
+    }
+   ],
+   "prompt": "Act as an interviewer in an AI-enabled coding round. 1) Give me a Medium problem. 2) I will narrate my plan, then paste what I'd ask my AI assistant and its answer; respond as the interviewer, asking me to justify my checks. 3) At the end grade me on plan, delegation, verification and communication (weak / ok / strong each) with one tip for each. Keep replies short.",
+   "interview_qa": [
+    {
+     "q": "How should you use an AI assistant in a coding interview where it is allowed?",
+     "a": "State your own approach first, use the AI for well-scoped pieces like boilerplate, a helper or test ideas, read and verify every output out loud, fix what is wrong, and test. The interviewer should hear your plan, your checks and your decisions throughout."
+    },
+    {
+     "q": "What do interviewers look for in AI-enabled rounds?",
+     "a": "Problem decomposition, good judgement about what to delegate, precise prompts, critical verification of outputs, debugging skill and clear communication, rather than whether the AI produced correct code."
+    }
+   ],
+   "takeaways": [
+    "Silence + paste looks like the AI did the work.",
+    "Narrate: plan → ask → check → decide.",
+    "Say what you are not delegating.",
+    "Verify and test every AI output out loud.",
+    "Remember: in your Interview Coach chat you can type QUIZ JAVA to be quizzed on today's Java topic."
+   ],
+   "resources": [
+    {
+     "title": "Anthropic: Claude Code best practices",
+     "url": "https://www.anthropic.com/engineering/claude-code-best-practices"
+    },
+    {
+     "title": "interviewing.io blog",
+     "url": "https://interviewing.io/blog"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Meta's AI-enabled coding round, Google's code comprehension pilot, Canva's AI-assisted round; any interview where AI tools are allowed",
+    "how_it_comes_up": "\"You may use the AI assistant; walk me through what you're doing\"",
+    "strong_answer": "Your own plan first, scoped requests, out-loud verification of each output, fixes with reasons, and tests at the end.",
+    "pitfalls": "Silent prompting; delegating the whole problem; unable to explain generated code; no testing."
+   }
+  }
+ },
+ "glossary": [
+  {
+   "term": "Diameter (tree)",
+   "meaning": "The number of edges on the longest path between any two nodes of a tree."
+  },
+  {
+   "term": "Height-balanced",
+   "meaning": "A tree where, at every node, the left and right subtree heights differ by at most 1."
+  },
+  {
+   "term": "Sentinel return value",
+   "meaning": "A special result, such as −1, that signals failure and lets recursion stop early."
+  },
+  {
+   "term": "Post-order DFS",
+   "meaning": "Visiting children before the node itself, so child results are ready to combine."
+  },
+  {
+   "term": "Thread lifecycle",
+   "meaning": "The states a Java thread moves through: NEW, RUNNABLE, BLOCKED, WAITING, TIMED_WAITING, TERMINATED."
+  },
+  {
+   "term": "join()",
+   "meaning": "A method that makes the current thread wait until another thread finishes."
+  },
+  {
+   "term": "Interrupt",
+   "meaning": "A polite request for a thread to stop, delivered as a flag or InterruptedException."
+  },
+  {
+   "term": "Daemon thread",
+   "meaning": "A background thread that does not stop the JVM from exiting."
+  },
+  {
+   "term": "Fixed window counter",
+   "meaning": "A rate limit that counts requests per calendar window and resets each window."
+  },
+  {
+   "term": "Sliding window (rate limiting)",
+   "meaning": "A rate limit counted over the last N seconds, avoiding edge bursts."
+  },
+  {
+   "term": "HTTP 429",
+   "meaning": "The 'Too Many Requests' status code returned when a client exceeds its rate limit."
+  },
+  {
+   "term": "Fail-open / fail-closed",
+   "meaning": "Whether a protective system allows (open) or blocks (closed) traffic when it fails."
+  },
+  {
+   "term": "Narration",
+   "meaning": "Saying your plan, checks and decisions out loud while you solve a problem."
+  }
+ ],
+ "checklist": [
+  "Explain 'return one thing, record another' with Diameter",
+  "Solve Diameter (20 minutes, no AI), then Balanced Binary Tree and Subtree of Another Tree",
+  "Write the interrupt-handling loop from memory",
+  "Explain start() vs run() and the six thread states",
+  "Compare token bucket with fixed window, including the edge burst",
+  "Record today's narration exercise and review it",
+  "Add one line to your mistake log"
+ ]
+}

@@ -1,0 +1,952 @@
+{
+ "day": 19,
+ "date": "2026-12-15",
+ "phase": "Core patterns",
+ "headline": "Binary trees, GC collectors and leaks, sizing systems and reading code with AI",
+ "intro": "Today you start trees with three recursive warm-ups. Java covers choosing a garbage collector and finding memory leaks, design teaches a repeatable way to estimate scale, and AI prepares you for code-comprehension rounds where reading and verifying matter more than typing.",
+ "connections": [
+  "A post-order tree computation adds up children before the parent (Coding), the same way a heap dump analyser computes the retained size of an object from everything below it (Java).",
+  "Estimating storage and QPS (Design) tells you whether a cache needs an eviction policy, the missing piece in most Java memory leaks (Java).",
+  "Reading unfamiliar code top-down (AI) is a depth-first walk of the call tree: entry point first, then the children that matter (Coding)."
+ ],
+ "tracks": {
+  "dsa": {
+   "title": "Trees: the basics",
+   "minutes": 45,
+   "level": "Beginner",
+   "why": "Binary tree questions make up a large share of interviews at Google, Meta, Amazon, Microsoft and Apple. Invert, Maximum Depth and Same Tree are the warm-ups that check whether you can think recursively; almost every harder tree problem builds on them.",
+   "builds_on": "Days 16–18: linked lists (a tree is a list where each node can have two 'next' pointers). Day 2: the call stack.",
+   "next": "Day 20: DFS patterns that return information up the tree (diameter, balance, subtree).",
+   "subtopics": [
+    {
+     "id": "what",
+     "title": "Tree vocabulary",
+     "in_one_line": "A tree is nodes connected by parent-child links, with one root and no cycles.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "public class TreeNode {                  // LeetCode provides this class\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\n//        3          root = 3\n//       / \\         leaves = 9, 15, 7\n//      9   20       depth of 15 = 2 (edges from the root)\n//         /  \\      height of the tree = 2, 'max depth' = 3 nodes\n//        15   7"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Term",
+        "Meaning"
+       ],
+       "rows": [
+        [
+         "Root",
+         "The top node, with no parent"
+        ],
+        [
+         "Leaf",
+         "A node with no children"
+        ],
+        [
+         "Depth of a node",
+         "Number of edges from the root down to it"
+        ],
+        [
+         "Height of a tree",
+         "Edges on the longest root-to-leaf path"
+        ],
+        [
+         "Subtree",
+         "A node and all its descendants"
+        ],
+        [
+         "Binary tree",
+         "Each node has at most two children"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "recursion",
+     "title": "Thinking recursively about trees",
+     "in_one_line": "Solve it for the children, then combine at the current node.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Base case: what is the answer for an empty tree (null)?",
+        "Trust the recursion: assume left and right calls return correct answers.",
+        "Combine: compute this node's answer from the two child answers.",
+        "Complexity: each node visited once, O(n) time; O(h) stack, where h is the height."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Leap of faith",
+       "text": "Do not trace the whole recursion in your head. Check the base case, check one combine step on a tiny tree, and trust the rest. Interviewers want to hear that reasoning."
+      }
+     ]
+    },
+    {
+     "id": "traversals",
+     "title": "DFS vs BFS",
+     "in_one_line": "Depth-first goes down a branch first (recursion or a stack); breadth-first goes level by level (a queue).",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Traversal",
+        "Order on the tree above",
+        "Typical use"
+       ],
+       "rows": [
+        [
+         "Pre-order (node, left, right)",
+         "3, 9, 20, 15, 7",
+         "Copy or serialise a tree"
+        ],
+        [
+         "In-order (left, node, right)",
+         "9, 3, 15, 20, 7",
+         "Sorted order in a binary search tree"
+        ],
+        [
+         "Post-order (left, right, node)",
+         "9, 15, 7, 20, 3",
+         "Combine child results (height, diameter)"
+        ],
+        [
+         "Level-order (BFS)",
+         "3 | 9, 20 | 15, 7",
+         "Shortest paths, level views"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "Org charts, product hierarchies and nested account structures are trees. 'Total exposure of a parent entity and all its subsidiaries' is a post-order sum: compute each child's total first, then add the parent's own amount."
+      }
+     ]
+    }
+   ],
+   "problems": [
+    {
+     "num": 226,
+     "title": "Invert Binary Tree",
+     "url": "https://leetcode.com/problems/invert-binary-tree/",
+     "difficulty": "Easy",
+     "statement": "Given the root of a binary tree, invert it (mirror it left to right) and return its root.",
+     "example": "[4,2,7,1,3,6,9] → [4,7,2,9,6,3,1]. [] → [].",
+     "how_to_think": [
+      "Understand: every node's left and right children swap, at every level.",
+      "Recursive idea: invert the left subtree, invert the right subtree, then swap them.",
+      "Iterative alternative: BFS with a queue, swapping children of each node."
+     ],
+     "hints": [
+      "Base case: null stays null.",
+      "Swap first or recurse first: both work as long as each node is swapped once."
+     ],
+     "solution": {
+      "approach": [
+       "If root is null, return null.",
+       "Swap root.left and root.right.",
+       "Recurse into both children.",
+       "Return root."
+      ],
+      "code": "public TreeNode invertTree(TreeNode root) {\n    if (root == null) return null;\n    TreeNode tmp = root.left;         // swap the children\n    root.left = root.right;\n    root.right = tmp;\n    invertTree(root.left);            // then mirror each subtree\n    invertTree(root.right);\n    return root;\n}",
+      "time": "O(n)",
+      "space": "O(h) call stack"
+     },
+     "alternatives": [
+      {
+       "name": "Recursive DFS",
+       "time": "O(n)",
+       "space": "O(h)",
+       "note": "Shortest; expected answer"
+      },
+      {
+       "name": "Iterative BFS with a queue",
+       "time": "O(n)",
+       "space": "O(w), w = max width",
+       "note": "Avoids deep recursion"
+      }
+     ],
+     "followups": [
+      {
+       "q": "Could deep recursion be a problem?",
+       "a": "For a skewed tree with 100,000 nodes, yes: StackOverflowError. Use the iterative queue version in that case."
+      },
+      {
+       "q": "How would you check if a tree is symmetric (LeetCode 101)?",
+       "a": "Compare the left subtree with the mirror of the right: isMirror(a, b) checks a.val == b.val, isMirror(a.left, b.right) and isMirror(a.right, b.left)."
+      }
+     ]
+    },
+    {
+     "num": 104,
+     "title": "Maximum Depth of Binary Tree",
+     "url": "https://leetcode.com/problems/maximum-depth-of-binary-tree/",
+     "difficulty": "Easy",
+     "statement": "Return the maximum depth of a binary tree: the number of nodes on the longest path from the root down to a leaf.",
+     "example": "[3,9,20,null,null,15,7] → 3. [1,null,2] → 2. [] → 0.",
+     "how_to_think": [
+      "Understand: depth here counts nodes, so an empty tree is 0 and a single node is 1.",
+      "Recursive: depth = 1 + max(depth(left), depth(right)).",
+      "Iterative: BFS, counting levels."
+     ],
+     "hints": [
+      "Base case: null has depth 0.",
+      "This is a post-order computation: children first, then the node."
+     ],
+     "solution": {
+      "approach": [
+       "If root is null return 0.",
+       "Return 1 + max(maxDepth(left), maxDepth(right))."
+      ],
+      "code": "public int maxDepth(TreeNode root) {\n    if (root == null) return 0;\n    return 1 + Math.max(maxDepth(root.left), maxDepth(root.right));\n}\n\n// BFS version: count levels\npublic int maxDepthBfs(TreeNode root) {\n    if (root == null) return 0;\n    Deque<TreeNode> q = new ArrayDeque<>();\n    q.add(root);\n    int depth = 0;\n    while (!q.isEmpty()) {\n        depth++;\n        for (int i = q.size(); i > 0; i--) {         // one full level\n            TreeNode n = q.poll();\n            if (n.left != null) q.add(n.left);\n            if (n.right != null) q.add(n.right);\n        }\n    }\n    return depth;\n}",
+      "time": "O(n)",
+      "space": "O(h) recursive; O(w) BFS"
+     },
+     "alternatives": [
+      {
+       "name": "Recursive DFS",
+       "time": "O(n)",
+       "space": "O(h)",
+       "note": "One line; expected"
+      },
+      {
+       "name": "BFS by levels",
+       "time": "O(n)",
+       "space": "O(w)",
+       "note": "Good when asked for iterative"
+      },
+      {
+       "name": "Iterative DFS with (node, depth) stack",
+       "time": "O(n)",
+       "space": "O(h)",
+       "note": "Also fine"
+      }
+     ],
+     "followups": [
+      {
+       "q": "How is minimum depth (LeetCode 111) different?",
+       "a": "A node with only one child is not a leaf, so you cannot take min of a null side's 0. BFS that stops at the first leaf is the cleanest answer."
+      },
+      {
+       "q": "Why record the queue size before the inner loop?",
+       "a": "The queue grows while you process the level; capturing its size first ensures you process exactly one level per outer iteration."
+      }
+     ]
+    },
+    {
+     "num": 100,
+     "title": "Same Tree",
+     "url": "https://leetcode.com/problems/same-tree/",
+     "difficulty": "Easy",
+     "statement": "Given the roots of two binary trees p and q, return true if they are structurally identical with the same node values.",
+     "example": "[1,2,3] and [1,2,3] → true. [1,2] and [1,null,2] → false. [1,2,1] and [1,1,2] → false.",
+     "how_to_think": [
+      "Understand: both shape and values must match.",
+      "Recursive: two trees are the same if both roots are null, or both non-null with equal values and the same left and right subtrees."
+     ],
+     "hints": [
+      "Handle the null cases first: both null → true; exactly one null → false.",
+      "Then compare values and recurse."
+     ],
+     "solution": {
+      "approach": [
+       "If p and q are both null, return true.",
+       "If one is null or values differ, return false.",
+       "Return isSameTree(p.left, q.left) && isSameTree(p.right, q.right)."
+      ],
+      "code": "public boolean isSameTree(TreeNode p, TreeNode q) {\n    if (p == null && q == null) return true;\n    if (p == null || q == null || p.val != q.val) return false;\n    return isSameTree(p.left, q.left) && isSameTree(p.right, q.right);\n}",
+      "time": "O(min(m, n)): stops at the first difference",
+      "space": "O(h)"
+     },
+     "alternatives": [
+      {
+       "name": "Serialise both trees and compare strings",
+       "time": "O(m + n)",
+       "space": "O(m + n)",
+       "note": "Must include null markers to capture shape"
+      },
+      {
+       "name": "Simultaneous recursion",
+       "time": "O(min(m, n))",
+       "space": "O(h)",
+       "note": "Expected answer"
+      }
+     ],
+     "followups": [
+      {
+       "q": "Why isn't comparing in-order traversals enough?",
+       "a": "Different shapes can give the same in-order sequence, e.g. [1,2] and [2,null,1]. You need null markers or a structural comparison."
+      },
+      {
+       "q": "Where will you reuse this?",
+       "a": "Day 20's Subtree of Another Tree calls isSameTree at every node of the bigger tree."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "What is the time and space complexity of a recursive tree traversal?",
+     "a": "O(n) time because each node is visited once. Space is O(h) for the call stack, where h is the height: O(log n) for a balanced tree and O(n) for a skewed one."
+    },
+    {
+     "q": "When would you use BFS instead of DFS on a tree?",
+     "a": "When the question is about levels or the nearest node, such as level-order output, minimum depth or right-side view. DFS is simpler for questions that combine child results, such as height or path sums."
+    },
+    {
+     "q": "What is the difference between depth and height?",
+     "a": "Depth is measured from the root down to a node; height is measured from a node down to its deepest leaf. The tree's height equals the maximum depth of any node."
+    }
+   ],
+   "takeaways": [
+    "Base case on null, trust the recursion, combine at the node.",
+    "Each node once: O(n) time, O(h) stack.",
+    "Pre/in/post-order are DFS; level-order is BFS with a queue.",
+    "Post-order is the shape for 'compute from children' problems."
+   ],
+   "resources": [
+    {
+     "title": "NeetCode roadmap: Trees",
+     "url": "https://neetcode.io/roadmap"
+    },
+    {
+     "title": "VisuAlgo: Binary search tree visualisation",
+     "url": "https://visualgo.net/en/bst"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Phone screens at Google, Meta, Amazon, Microsoft and Apple; warm-ups before harder tree questions",
+    "how_it_comes_up": "\"Invert a binary tree\", \"Find the maximum depth\", \"Check if two trees are identical\"",
+    "strong_answer": "State the base case and the combine step, write a short recursive solution, then offer the iterative BFS version and discuss stack depth.",
+    "pitfalls": "Missing the null base case; mixing up depth and height; forgetting that recursion uses O(h) space."
+   }
+  },
+  "java": {
+   "title": "GC collectors (G1, ZGC), tuning and memory leaks",
+   "minutes": 15,
+   "level": "Advanced",
+   "why": "Senior Java interviews at banks, trading firms and Amazon go beyond 'how does GC work' to 'which collector would you choose and why', 'how would you diagnose a memory leak' and 'what is in a heap dump'. Production stories about GC pauses and leaks are highly valued.",
+   "builds_on": "Day 17: JVM memory areas and OutOfMemoryError types. Day 18: GC roots, generations, stop-the-world.",
+   "next": "Day 20: threads, the start of the concurrency block.",
+   "subtopics": [
+    {
+     "id": "collectors",
+     "title": "The main HotSpot collectors",
+     "in_one_line": "Pick by your priority: throughput, balanced pauses, or ultra-low pauses.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Collector",
+        "Flag",
+        "Pauses",
+        "Best for"
+       ],
+       "rows": [
+        [
+         "Serial",
+         "-XX:+UseSerialGC",
+         "Long, single-threaded",
+         "Tiny heaps, small containers, CLI tools"
+        ],
+        [
+         "Parallel",
+         "-XX:+UseParallelGC",
+         "Longer, multi-threaded",
+         "Batch jobs where total throughput matters"
+        ],
+        [
+         "G1 (default since Java 9)",
+         "-XX:+UseG1GC",
+         "Target ~200 ms by default (tunable)",
+         "Most services; balanced default"
+        ],
+        [
+         "ZGC",
+         "-XX:+UseZGC",
+         "Typically around a millisecond or less, regardless of heap size",
+         "Latency-sensitive services, large heaps"
+        ],
+        [
+         "Shenandoah",
+         "-XX:+UseShenandoahGC",
+         "Very low, concurrent compaction",
+         "Low latency (in some OpenJDK builds)"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "g1zgc",
+     "title": "How G1 and ZGC keep pauses short",
+     "in_one_line": "G1 collects the regions with the most garbage first; ZGC does almost everything concurrently.",
+     "blocks": [
+      {
+       "type": "compare",
+       "items": [
+        {
+         "title": "G1 (Garbage First)",
+         "points": [
+          "Heap split into many equal regions (young, old, humongous)",
+          "Collects regions with the most garbage first to meet a pause goal",
+          "Tune with -XX:MaxGCPauseMillis",
+          "Large objects (≥ half a region) are 'humongous': watch for them"
+         ]
+        },
+        {
+         "title": "ZGC",
+         "points": [
+          "Marks and moves objects concurrently with the application",
+          "Uses coloured pointers and load barriers to fix references on the fly",
+          "Generational since Java 21 (default from Java 23)",
+          "Costs some CPU and throughput for tiny pauses"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "tune",
+     "title": "Tuning without guessing",
+     "in_one_line": "Measure first, change one thing, measure again.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Turn on GC logging: -Xlog:gc*:file=gc.log.",
+        "Look at pause times (p99), GC frequency and how full the old generation stays after collections.",
+        "Most fixes: right-size the heap (-Xms = -Xmx for servers), reduce allocation rate, or switch collector.",
+        "Only then tune flags like MaxGCPauseMillis.",
+        "Verify under realistic load."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "If memory after full GCs keeps rising",
+       "text": "That is not a tuning problem; it is a leak. More heap only delays the OutOfMemoryError."
+      }
+     ]
+    },
+    {
+     "id": "leaks",
+     "title": "Memory leaks in Java",
+     "in_one_line": "A leak is an object that is still reachable but no longer needed.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Common cause",
+        "Example",
+        "Fix"
+       ],
+       "rows": [
+        [
+         "Unbounded caches / static maps",
+         "static Map<String, Session> grows forever",
+         "Bounded cache with eviction (Caffeine, LRU)"
+        ],
+        [
+         "Listeners never removed",
+         "Registering callbacks on each request",
+         "Unregister, or use weak references"
+        ],
+        [
+         "ThreadLocal in thread pools",
+         "Pool threads keep values forever",
+         "Always remove() in finally"
+        ],
+        [
+         "Unclosed resources",
+         "Streams, connections, result sets",
+         "try-with-resources (Day 13)"
+        ],
+        [
+         "Bad equals/hashCode as map keys",
+         "Duplicate keys pile up",
+         "Correct contract (Day 7)"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "**Diagnosing:** take a heap dump (jcmd <pid> GC.heap_dump file.hprof, or automatically on OOM), open it in Eclipse MAT or VisualVM, find the biggest retained objects and follow the path to the GC root that keeps them alive."
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "A classic production story: a service caches per-request objects in a static map keyed by request ID and never removes them; the heap climbs for days, full GCs get longer, latency spikes, then OutOfMemoryError. The heap dump points to the static map. Telling it with that before/after evidence lands very well in interviews."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "Which garbage collector would you choose and why?",
+     "a": "G1 for most services: it is the default and balances throughput and pause times. ZGC when tail latency matters, such as trading or payment APIs with large heaps, accepting some CPU overhead. Parallel for batch jobs where throughput is all that matters. I would confirm the choice with GC logs under load."
+    },
+    {
+     "q": "Can Java have memory leaks if it has a garbage collector?",
+     "a": "Yes. The GC frees only unreachable objects. If code keeps references it no longer needs, such as an unbounded static cache, listeners never removed or ThreadLocals in pools, those objects stay reachable and memory grows until OutOfMemoryError."
+    },
+    {
+     "q": "How would you diagnose a memory leak?",
+     "a": "Watch heap usage after full GCs over time; if the floor keeps rising, take heap dumps (on OOM or with jcmd), analyse them in Eclipse MAT for the largest retained sets and their paths to GC roots, find the owning code, and fix it with eviction, removal or closing resources."
+    },
+    {
+     "q": "What does -Xms equal to -Xmx achieve?",
+     "a": "It allocates the full heap up front, avoiding resize pauses and making memory use predictable, which is common for servers."
+    }
+   ],
+   "takeaways": [
+    "G1: default, balanced. ZGC: tiny pauses, large heaps. Parallel: throughput.",
+    "Tune from GC logs: measure, change one thing, re-measure.",
+    "A Java leak = reachable but unneeded objects.",
+    "Heap dump → largest retained set → path to GC root → fix."
+   ],
+   "resources": [
+    {
+     "title": "Oracle: HotSpot GC tuning guide",
+     "url": "https://docs.oracle.com/en/java/javase/21/gctuning/"
+    },
+    {
+     "title": "OpenJDK Wiki: ZGC",
+     "url": "https://wiki.openjdk.org/display/zgc/Main"
+    },
+    {
+     "title": "Eclipse Memory Analyzer (MAT)",
+     "url": "https://eclipse.dev/mat/"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Senior Java rounds at banks and trading firms (Goldman Sachs, Morgan Stanley, Citadel), Amazon and Microsoft; production-incident questions",
+    "how_it_comes_up": "\"Our service has latency spikes every few minutes\", \"G1 vs ZGC?\", \"How would you find a memory leak?\"",
+    "strong_answer": "Pick a collector with reasons, describe GC-log-driven tuning, and walk through a leak investigation with a heap dump to a concrete fix.",
+    "pitfalls": "Increasing -Xmx as the fix for a leak; tuning flags without logs; claiming Java cannot leak memory."
+   }
+  },
+  "design": {
+   "title": "Back-of-the-envelope estimation",
+   "minutes": 15,
+   "level": "Intermediate",
+   "why": "Google and Amazon interviewers expect a quick sizing step: 'how many servers, how much storage, how much bandwidth?'. Day 3 introduced the idea; today you get the numbers and a repeatable method so you can size any system in under five minutes, out loud.",
+   "builds_on": "Day 3: first estimates. Days 11–16: databases, sharding, caching and queues you are now sizing.",
+   "next": "Day 20: rate limiting, where you size limits from these numbers.",
+   "subtopics": [
+    {
+     "id": "numbers",
+     "title": "Numbers worth memorising",
+     "in_one_line": "A few anchors make every estimate fast.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Quantity",
+        "Approximate value"
+       ],
+       "rows": [
+        [
+         "Seconds in a day",
+         "86,400 ≈ 10⁵ (use 100,000)"
+        ],
+        [
+         "1 million requests/day",
+         "≈ 12 per second on average"
+        ],
+        [
+         "Peak vs average",
+         "Assume 2–5× average"
+        ],
+        [
+         "Read from memory",
+         "~100 ns"
+        ],
+        [
+         "Round trip within a data centre",
+         "~0.5 ms"
+        ],
+        [
+         "SSD random read",
+         "~0.1 ms"
+        ],
+        [
+         "Cross-continent round trip",
+         "~150 ms"
+        ],
+        [
+         "One app server (simple API)",
+         "Roughly 1,000–10,000 requests/second, depending on work"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Powers of ten",
+       "text": "Thousand (10³), million (10⁶), billion (10⁹). KB, MB, GB, TB, PB step by 1,000 each. Round aggressively: the goal is the order of magnitude."
+      }
+     ]
+    },
+    {
+     "id": "method",
+     "title": "A five-step method",
+     "in_one_line": "Users → requests → storage → bandwidth → machines.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Users: daily active users (DAU) and actions per user per day.",
+        "Requests: DAU × actions ÷ 10⁵ = average QPS; × 3 for peak. Split reads vs writes.",
+        "Storage: writes per day × size per record × retention days (× replication factor).",
+        "Bandwidth: QPS × response size.",
+        "Machines: peak QPS ÷ per-server capacity, plus headroom; storage ÷ per-node capacity."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "example",
+     "title": "Worked example: transaction history API",
+     "in_one_line": "Sizing a mobile app's 'recent transactions' feature.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Step",
+        "Calculation",
+        "Result"
+       ],
+       "rows": [
+        [
+         "Users",
+         "20M DAU, 5 history views each",
+         "100M reads/day"
+        ],
+        [
+         "Read QPS",
+         "100M ÷ 10⁵ = 1,000 avg; × 3",
+         "~3,000 peak QPS"
+        ],
+        [
+         "Writes",
+         "20M users × 2 transactions/day",
+         "40M writes/day ≈ 400/s avg"
+        ],
+        [
+         "Storage per year",
+         "40M × 500 bytes × 365",
+         "~7.3 TB/year; × 3 replicas ≈ 22 TB"
+        ],
+        [
+         "Bandwidth",
+         "3,000 QPS × 20 KB per page",
+         "~60 MB/s peak"
+        ],
+        [
+         "App servers",
+         "3,000 ÷ ~1,000 per server, × 2 headroom",
+         "~6 servers"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "Using your own product's real scale, such as the daily active users of the mobile app and transactions per user, makes this exercise concrete and memorable. Interviewers value an estimate tied to a system you actually know, with the assumptions stated out loud."
+      }
+     ]
+    },
+    {
+     "id": "use",
+     "title": "Use the numbers to decide",
+     "in_one_line": "Estimates matter only if they change the design.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "If the estimate shows…",
+        "Design consequence"
+       ],
+       "rows": [
+        [
+         "Read QPS ≫ write QPS",
+         "Cache and read replicas (Days 6–8, 12)"
+        ],
+        [
+         "Storage > a few TB and growing",
+         "Sharding or tiered/cold storage (Day 13)"
+        ],
+        [
+         "Peaks 10× the average",
+         "Queue to absorb bursts (Day 16), autoscaling"
+        ],
+        [
+         "Cross-region users",
+         "CDN or regional replicas (Days 9, 12)"
+        ]
+       ]
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "How do you estimate QPS from daily users?",
+     "a": "Multiply daily active users by actions per user per day to get requests per day, divide by about 100,000 seconds to get average QPS, then multiply by 2–5 for peak. Split reads and writes because they scale differently."
+    },
+    {
+     "q": "How would you estimate storage for a year?",
+     "a": "New records per day × average record size × 365 × replication factor, plus indexes and headroom. Then compare against per-node capacity to decide on sharding or archiving."
+    },
+    {
+     "q": "Why do interviewers ask for estimates?",
+     "a": "To see whether you can reason about scale and let numbers drive design choices, such as caching, sharding or queues, rather than to check exact arithmetic."
+    }
+   ],
+   "takeaways": [
+    "Anchor: 1 day ≈ 10⁵ s; 1M/day ≈ 12/s; peak = 2–5× average.",
+    "Users → QPS → storage → bandwidth → machines.",
+    "State assumptions aloud and round hard.",
+    "Each number should drive a design decision."
+   ],
+   "resources": [
+    {
+     "title": "Google: Latency numbers every programmer should know (Jeff Dean)",
+     "url": "https://gist.github.com/jboner/2841832"
+    },
+    {
+     "title": "ByteByteGo: Back-of-the-envelope estimation",
+     "url": "https://bytebytego.com/courses/system-design-interview/back-of-the-envelope-estimation"
+    },
+    {
+     "title": "System Design Primer: Powers of two table",
+     "url": "https://github.com/donnemartin/system-design-primer"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "The opening of most system design rounds at Google, Amazon, Meta and Microsoft; bank architecture interviews",
+    "how_it_comes_up": "\"How much storage will this need?\", \"How many servers?\", \"What QPS should we plan for?\"",
+    "strong_answer": "State DAU and per-user actions, compute average and peak QPS, storage with replication, then say what each number changes in the design.",
+    "pitfalls": "Spending ten minutes on precise arithmetic; forgetting peak and replication; numbers that never influence the design."
+   }
+  },
+  "ai": {
+   "title": "Code comprehension with AI (Google's new round)",
+   "minutes": 10,
+   "level": "Intermediate",
+   "why": "Google is piloting a 'code comprehension' round for some junior and mid-level software roles from the second half of 2026: candidates read, debug and improve an unfamiliar codebase with Google's approved AI assistant (Gemini) available, and are judged partly on AI fluency. Meta runs a similar AI-enabled coding round, and Canva has piloted one. The skill tested is understanding and verifying code quickly, not typing it from memory.",
+   "builds_on": "Day 5: AI-enabled interviews. Day 16: evals. Day 18: treating AI output as untrusted.",
+   "next": "Day 20: thinking aloud while using AI.",
+   "subtopics": [
+    {
+     "id": "format",
+     "title": "What these rounds test",
+     "in_one_line": "Read unfamiliar code, explain it, find bugs, extend it, and use AI as a helper, not an oracle.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Task",
+        "What the interviewer watches"
+       ],
+       "rows": [
+        [
+         "Explain what this code does",
+         "Top-down reading: entry points, data flow, key structures"
+        ],
+        [
+         "Find the bug",
+         "Hypothesis, then a small test that proves it"
+        ],
+        [
+         "Extend or improve it (add a feature, make it faster)",
+         "Minimal, safe changes that fit the existing design"
+        ],
+        [
+         "Use the AI assistant",
+         "Good questions, and verifying its answers"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "Prep sites describe Google's version as about 60 minutes in a shared editor with a multi-file codebase of a few hundred lines and Gemini in a side panel. Treat those details as unconfirmed and check the format with your recruiter; the reading-and-verifying skill helps in every variant."
+      }
+     ]
+    },
+    {
+     "id": "method",
+     "title": "A reading method",
+     "in_one_line": "Map first, then trace one path, then zoom in.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Skim structure: files, classes, public methods, what calls what.",
+        "Name the main data structures and their invariants.",
+        "Trace one concrete input through the main path, writing down values.",
+        "Mark suspicious spots: edge cases, off-by-one, null handling, shared state.",
+        "Confirm with a tiny test or by asking the AI for a targeted check, then verify."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Good AI questions",
+       "text": "Ask narrow, checkable questions: 'Which callers pass a null here?', 'What does this regex match? Give 3 examples', 'Write a unit test for the empty-list case'. Avoid 'explain everything', then accepting it blindly."
+      }
+     ]
+    },
+    {
+     "id": "verify",
+     "title": "Verify, don't trust",
+     "in_one_line": "AI explanations of code can sound right and be wrong.",
+     "blocks": [
+      {
+       "type": "list",
+       "items": [
+        "Cross-check AI claims against the code: open the function it mentions.",
+        "Prefer running a test over reasoning about it when you can.",
+        "Watch for hallucinated APIs or methods that do not exist in the codebase.",
+        "Say out loud what you verified and how."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "Joining a large codebase, such as a legacy payments or reporting service, is the real-world version of this round. Describing how you used AI to map an unfamiliar module, then confirmed its claims with tests before changing anything, is a strong, honest answer for both interviews and stakeholder conversations."
+      }
+     ]
+    },
+    {
+     "id": "exercise",
+     "title": "Today's exercise",
+     "in_one_line": "Practise on real, unfamiliar code.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Pick a small open-source Java file you have never seen (100–200 lines).",
+        "Spend 10 minutes explaining it in writing without AI.",
+        "Then use the prompt below and compare your explanation with the AI's, verifying each difference.",
+        "Note one thing the AI got wrong or vague.",
+        "Type QUIZ JAVA to be quizzed on GC collectors and memory leaks."
+       ]
+      }
+     ]
+    }
+   ],
+   "prompt": "Act as an interviewer for a code comprehension round. 1) Give me a 60–100 line Java class with one subtle bug (do not tell me where). 2) Let me explain what it does, then ask me to find the bug, and let me ask you up to 3 narrow questions as my AI assistant. 3) Grade my reading method and verification (weak / ok / strong) and reveal the bug. Keep your replies short.",
+   "interview_qa": [
+    {
+     "q": "How do you approach reading unfamiliar code under time pressure?",
+     "a": "Top-down: find the entry points and main data structures, trace one concrete input through the main path, then zoom into suspicious areas such as edge cases and shared state, confirming hypotheses with small tests."
+    },
+    {
+     "q": "How should you use an AI assistant in a code comprehension round?",
+     "a": "As a fast helper for narrow, checkable questions such as what a function's callers pass or a test for an edge case, while verifying every claim against the code or by running it, and saying out loud what you checked."
+    }
+   ],
+   "takeaways": [
+    "Map structure → trace one input → zoom into suspicious spots.",
+    "Ask the AI narrow, checkable questions.",
+    "Verify claims against code and with tests.",
+    "Narrate what you verified and how.",
+    "Remember: in your Interview Coach chat you can type QUIZ JAVA to be quizzed on today's Java topic."
+   ],
+   "resources": [
+    {
+     "title": "Entrepreneur: Google is testing AI in its coding interviews",
+     "url": "https://www.entrepreneur.com/business-news/google-is-testing-a-new-rule-transform-job-interviews"
+    },
+    {
+     "title": "Google: How we hire (interview process)",
+     "url": "https://www.google.com/about/careers/applications/how-we-hire/"
+    },
+    {
+     "title": "Anthropic: Claude Code best practices",
+     "url": "https://www.anthropic.com/engineering/claude-code-best-practices"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Google (code comprehension pilot with Gemini, from H2 2026, junior/mid roles); Meta's AI-enabled coding round; Canva and AI-first companies",
+    "how_it_comes_up": "\"Here is a module you've never seen: what does it do, where's the bug, add this feature\", with or without an AI assistant",
+    "strong_answer": "Read top-down, trace an example, form hypotheses, ask the AI targeted questions, verify each answer, and explain the change and its tests.",
+    "pitfalls": "Pasting everything into the AI and repeating its answer; not running anything; rewriting code instead of making minimal changes."
+   }
+  }
+ },
+ "glossary": [
+  {
+   "term": "Root / leaf",
+   "meaning": "The top node of a tree, and a node with no children."
+  },
+  {
+   "term": "Height / depth",
+   "meaning": "Height: edges from a node down to its deepest leaf. Depth: edges from the root down to a node."
+  },
+  {
+   "term": "Subtree",
+   "meaning": "A node together with all of its descendants."
+  },
+  {
+   "term": "Leap of faith (recursion)",
+   "meaning": "Trusting recursive calls on children to be correct and focusing on the base case and combine step."
+  },
+  {
+   "term": "G1 GC",
+   "meaning": "Java's default garbage collector; region-based, collecting the most garbage-filled regions first."
+  },
+  {
+   "term": "ZGC",
+   "meaning": "A Java garbage collector with very short pauses that does most work concurrently."
+  },
+  {
+   "term": "Humongous object",
+   "meaning": "In G1, an object at least half a region in size, allocated specially."
+  },
+  {
+   "term": "Retained size",
+   "meaning": "The memory that would be freed if an object were collected, shown in heap analysers."
+  },
+  {
+   "term": "GC log",
+   "meaning": "The JVM's record of each collection: type, duration and memory before and after."
+  },
+  {
+   "term": "DAU",
+   "meaning": "Daily active users: the starting number for most capacity estimates."
+  },
+  {
+   "term": "Peak factor",
+   "meaning": "How much busier the peak is than the average, usually 2–5×."
+  },
+  {
+   "term": "Replication factor",
+   "meaning": "How many copies of each piece of data are stored, multiplying storage needs."
+  },
+  {
+   "term": "Code comprehension round",
+   "meaning": "An interview where you read, explain, debug and extend unfamiliar code, sometimes with AI available."
+  }
+ ],
+ "checklist": [
+  "Draw the example tree and list pre/in/post/level order",
+  "Solve Invert Binary Tree, Maximum Depth and Same Tree (35 minutes total, no AI)",
+  "Explain G1 vs ZGC and when to pick each",
+  "Describe a memory-leak investigation from heap dump to fix",
+  "Size a system you know with the five-step method",
+  "Run today's code-comprehension exercise",
+  "Add one line to your mistake log"
+ ]
+}

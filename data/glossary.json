@@ -2244,6 +2244,676 @@
    "term": "Membership check",
    "category": "Coding",
    "meaning": "Asking whether a value is present in a collection; O(1) on average with a HashSet."
+  },
+  {
+   "term": "LIFO",
+   "category": "Coding",
+   "meaning": "Last in, first out: the newest item is removed first, as in a stack."
+  },
+  {
+   "term": "Push / pop / peek",
+   "category": "Coding",
+   "meaning": "Add to the top, remove from the top, and look at the top of a stack."
+  },
+  {
+   "term": "Reverse Polish Notation",
+   "category": "Coding",
+   "meaning": "Writing operators after their operands, e.g. 2 1 + 3 *, so no brackets are needed."
+  },
+  {
+   "term": "Min Stack",
+   "category": "Coding",
+   "meaning": "A stack that also returns its minimum in O(1) by storing the minimum so far with each entry."
+  },
+  {
+   "term": "Access order",
+   "category": "Java",
+   "meaning": "LinkedHashMap mode where each get moves the entry to the end, used for LRU caches."
+  },
+  {
+   "term": "floorKey / ceilingKey",
+   "category": "Java",
+   "meaning": "TreeMap methods returning the nearest key at or below, or at or above, a given key."
+  },
+  {
+   "term": "Natural ordering",
+   "category": "Java",
+   "meaning": "The default order a class defines by implementing Comparable."
+  },
+  {
+   "term": "Composite index",
+   "category": "System design",
+   "meaning": "A database index on several columns, usable from the leftmost column onwards."
+  },
+  {
+   "term": "Covering index",
+   "category": "System design",
+   "meaning": "An index containing every column a query needs, so table rows are not read."
+  },
+  {
+   "term": "Index selectivity",
+   "category": "System design",
+   "meaning": "How well an index narrows rows; unique IDs are highly selective, booleans are not."
+  },
+  {
+   "term": "EXPLAIN plan",
+   "category": "System design",
+   "meaning": "The database's description of how it will run a query, showing scans and index use."
+  },
+  {
+   "term": "Approximate nearest neighbour (ANN)",
+   "category": "AI",
+   "meaning": "Fast vector search that returns nearly the closest matches by checking a small subset."
+  },
+  {
+   "term": "HNSW",
+   "category": "AI",
+   "meaning": "Hierarchical Navigable Small World: a layered-graph ANN index used by most vector databases."
+  },
+  {
+   "term": "Recall (search)",
+   "category": "AI",
+   "meaning": "Of the true best matches, the fraction a search actually returns."
+  },
+  {
+   "term": "Hybrid search",
+   "category": "AI",
+   "meaning": "Combining keyword and vector search scores to get both exact and meaning-based matches."
+  },
+  {
+   "term": "Next greater element",
+   "category": "Coding",
+   "meaning": "For each item, the first item to its right that is larger; solved with a monotonic stack."
+  },
+  {
+   "term": "Car fleet",
+   "category": "Coding",
+   "meaning": "A group of cars moving together because a faster car caught a slower one ahead."
+  },
+  {
+   "term": "Amortised analysis",
+   "category": "Coding",
+   "meaning": "Averaging cost over a whole run, e.g. each stack element is pushed and popped once in total."
+  },
+  {
+   "term": "Type parameter",
+   "category": "Java",
+   "meaning": "A placeholder type such as T in List<T>, filled in when the generic is used."
+  },
+  {
+   "term": "Bounded type",
+   "category": "Java",
+   "meaning": "A type parameter with a limit, such as <T extends Comparable<T>>."
+  },
+  {
+   "term": "Invariance",
+   "category": "Java",
+   "meaning": "Generics rule that List<Integer> is not a subtype of List<Number>."
+  },
+  {
+   "term": "Raw type",
+   "category": "Java",
+   "meaning": "A generic class used without type arguments, such as plain List; unsafe legacy code."
+  },
+  {
+   "term": "Synchronous replication",
+   "category": "System design",
+   "meaning": "The leader confirms a write only after replicas store it: no loss, slower writes."
+  },
+  {
+   "term": "Asynchronous replication",
+   "category": "System design",
+   "meaning": "The leader confirms first and copies later: fast, but recent writes can be lost."
+  },
+  {
+   "term": "Failover",
+   "category": "System design",
+   "meaning": "Promoting a replica to leader when the current leader fails."
+  },
+  {
+   "term": "Split brain",
+   "category": "System design",
+   "meaning": "Two nodes both acting as leader after a failure, causing diverging data."
+  },
+  {
+   "term": "Read-your-writes",
+   "category": "System design",
+   "meaning": "A guarantee that a user always sees their own latest updates."
+  },
+  {
+   "term": "Top-k retrieval",
+   "category": "AI",
+   "meaning": "Fetching the k chunks most similar to the question for the LLM's context."
+  },
+  {
+   "term": "Citation (AI)",
+   "category": "AI",
+   "meaning": "A reference from an AI answer back to the source chunk it used."
+  },
+  {
+   "term": "Search space",
+   "category": "Coding",
+   "meaning": "The range of positions or values that could still contain the answer."
+  },
+  {
+   "term": "Midpoint overflow",
+   "category": "Coding",
+   "meaning": "The bug where (lo + hi) / 2 exceeds the int range; use lo + (hi − lo) / 2."
+  },
+  {
+   "term": "Lower bound / upper bound",
+   "category": "Coding",
+   "meaning": "The first index whose value is ≥ (lower) or > (upper) the target."
+  },
+  {
+   "term": "Row-major order",
+   "category": "Coding",
+   "meaning": "Storing a matrix row after row, so index i maps to (i / cols, i % cols)."
+  },
+  {
+   "term": "Error (Java)",
+   "category": "Java",
+   "meaning": "A Throwable for serious JVM problems, such as OutOfMemoryError, that apps should not catch."
+  },
+  {
+   "term": "Suppressed exception",
+   "category": "Java",
+   "meaning": "An exception from close() attached to the main exception by try-with-resources."
+  },
+  {
+   "term": "Exception translation",
+   "category": "Java",
+   "meaning": "Catching a low-level exception and throwing a meaningful one with the original as its cause."
+  },
+  {
+   "term": "finally",
+   "category": "Java",
+   "meaning": "A block that runs after try/catch whether or not an exception was thrown."
+  },
+  {
+   "term": "Shard",
+   "category": "System design",
+   "meaning": "One partition of a dataset, stored on its own database node."
+  },
+  {
+   "term": "Shard key",
+   "category": "System design",
+   "meaning": "The field used to decide which shard a row belongs to."
+  },
+  {
+   "term": "Range partitioning",
+   "category": "System design",
+   "meaning": "Splitting data by contiguous key ranges, such as IDs 1–1M on one shard."
+  },
+  {
+   "term": "Hash partitioning",
+   "category": "System design",
+   "meaning": "Assigning rows to shards by hashing the key, spreading load evenly."
+  },
+  {
+   "term": "Hot shard",
+   "category": "System design",
+   "meaning": "A shard receiving far more traffic than others because of a skewed key."
+  },
+  {
+   "term": "Chunk overlap",
+   "category": "AI",
+   "meaning": "Repeating a little text between neighbouring chunks so ideas are not cut in half."
+  },
+  {
+   "term": "Cross-encoder",
+   "category": "AI",
+   "meaning": "A model that reads a question and a passage together to score relevance precisely."
+  },
+  {
+   "term": "Query rewriting",
+   "category": "AI",
+   "meaning": "Rephrasing a user's question so retrieval finds better matches."
+  },
+  {
+   "term": "Monotonic predicate",
+   "category": "Coding",
+   "meaning": "A yes/no check that flips only once as the input grows, enabling binary search."
+  },
+  {
+   "term": "Feasibility check",
+   "category": "Coding",
+   "meaning": "A function that tests whether a candidate answer works, often a greedy simulation."
+  },
+  {
+   "term": "Minimise the maximum",
+   "category": "Coding",
+   "meaning": "A problem type, like splitting work so the largest part is as small as possible."
+  },
+  {
+   "term": "Method reference",
+   "category": "Java",
+   "meaning": "Shorthand such as Trade::book that points to an existing method instead of writing a lambda."
+  },
+  {
+   "term": "Effectively final",
+   "category": "Java",
+   "meaning": "A local variable never reassigned after initialisation, so lambdas may capture it."
+  },
+  {
+   "term": "Predicate composition",
+   "category": "Java",
+   "meaning": "Combining Predicates with and(), or() and negate() into larger rules."
+  },
+  {
+   "term": "Hash ring",
+   "category": "System design",
+   "meaning": "A circle of hash values on which nodes and keys are placed for consistent hashing."
+  },
+  {
+   "term": "Virtual node",
+   "category": "System design",
+   "meaning": "One of many ring positions given to a physical node to balance load."
+  },
+  {
+   "term": "Rebalancing",
+   "category": "System design",
+   "meaning": "Moving data between nodes when nodes are added, removed or overloaded."
+  },
+  {
+   "term": "Tool schema",
+   "category": "AI",
+   "meaning": "A JSON description of a tool's name, purpose and inputs given to an LLM."
+  },
+  {
+   "term": "Tool result",
+   "category": "AI",
+   "meaning": "The output of a tool your code executed, sent back to the model."
+  },
+  {
+   "term": "Human-in-the-loop",
+   "category": "AI",
+   "meaning": "Requiring a person to approve an AI action before it takes effect."
+  },
+  {
+   "term": "Rotation point",
+   "category": "Coding",
+   "meaning": "The index of the smallest element in a rotated sorted array."
+  },
+  {
+   "term": "Sorted half",
+   "category": "Coding",
+   "meaning": "In a rotated array, the side of mid that is in order, used to decide where to search."
+  },
+  {
+   "term": "Point-in-time lookup",
+   "category": "Coding",
+   "meaning": "Finding the value that was in effect at a given timestamp."
+  },
+  {
+   "term": "Stream pipeline",
+   "category": "Java",
+   "meaning": "A source, lazy intermediate operations and one terminal operation."
+  },
+  {
+   "term": "Terminal operation",
+   "category": "Java",
+   "meaning": "A stream step such as collect or count that runs the pipeline and produces a result."
+  },
+  {
+   "term": "Collector",
+   "category": "Java",
+   "meaning": "A recipe for gathering stream elements into a result, such as groupingBy or toList."
+  },
+  {
+   "term": "flatMap",
+   "category": "Java",
+   "meaning": "Mapping each element to zero or more elements and flattening them into one stream."
+  },
+  {
+   "term": "Partition (network)",
+   "category": "System design",
+   "meaning": "A failure where some nodes cannot communicate with others."
+  },
+  {
+   "term": "Linearisability",
+   "category": "System design",
+   "meaning": "The strongest consistency: the system behaves as if there is one up-to-date copy."
+  },
+  {
+   "term": "PACELC",
+   "category": "System design",
+   "meaning": "Extension of CAP: if Partition, choose A or C; Else, choose Latency or Consistency."
+  },
+  {
+   "term": "Causal consistency",
+   "category": "System design",
+   "meaning": "A guarantee that causally related events are seen in the same order by everyone."
+  },
+  {
+   "term": "Agent loop",
+   "category": "AI",
+   "meaning": "The cycle of an AI agent: decide, call a tool, observe the result, repeat."
+  },
+  {
+   "term": "MCP server",
+   "category": "AI",
+   "meaning": "A program exposing a system's tools, resources and prompts through the Model Context Protocol."
+  },
+  {
+   "term": "Least privilege",
+   "category": "AI",
+   "meaning": "Giving a user, service or agent only the permissions its task requires."
+  },
+  {
+   "term": "Node",
+   "category": "Coding",
+   "meaning": "One element of a linked structure, holding a value and pointers to other nodes."
+  },
+  {
+   "term": "Head / tail",
+   "category": "Coding",
+   "meaning": "The first and last nodes of a linked list."
+  },
+  {
+   "term": "Null pointer",
+   "category": "Coding",
+   "meaning": "A reference that points to nothing; following it in Java throws NullPointerException."
+  },
+  {
+   "term": "Splicing",
+   "category": "Coding",
+   "meaning": "Reconnecting existing nodes to build a new list without copying values."
+  },
+  {
+   "term": "Compact constructor",
+   "category": "Java",
+   "meaning": "A record constructor without a parameter list, used for validation."
+  },
+  {
+   "term": "Exhaustive switch",
+   "category": "Java",
+   "meaning": "A switch the compiler checks covers every possible case, such as all subtypes of a sealed type."
+  },
+  {
+   "term": "Pattern matching",
+   "category": "Java",
+   "meaning": "Testing a value's type or shape and extracting parts in one step, e.g. case Approved a ->."
+  },
+  {
+   "term": "Topic (Kafka)",
+   "category": "System design",
+   "meaning": "A named stream of events, split into partitions."
+  },
+  {
+   "term": "Partition (Kafka)",
+   "category": "System design",
+   "meaning": "An ordered, append-only log within a topic; the unit of parallelism and ordering."
+  },
+  {
+   "term": "Retention",
+   "category": "System design",
+   "meaning": "How long Kafka keeps messages, allowing replay even after they are read."
+  },
+  {
+   "term": "Message key",
+   "category": "System design",
+   "meaning": "The value Kafka hashes to choose a partition, keeping related events in order."
+  },
+  {
+   "term": "Eval set",
+   "category": "AI",
+   "meaning": "A fixed collection of test inputs and expected outcomes for an AI feature."
+  },
+  {
+   "term": "LLM-as-judge",
+   "category": "AI",
+   "meaning": "Using a model with a rubric to grade another model's output."
+  },
+  {
+   "term": "Faithfulness",
+   "category": "AI",
+   "meaning": "Whether an AI answer is fully supported by its source documents."
+  },
+  {
+   "term": "Cycle (linked list)",
+   "category": "Coding",
+   "meaning": "A loop where following next pointers revisits a node."
+  },
+  {
+   "term": "Middle node",
+   "category": "Coding",
+   "meaning": "The node halfway along a list, found with fast and slow pointers."
+  },
+  {
+   "term": "Gap technique",
+   "category": "Coding",
+   "meaning": "Keeping one pointer a fixed distance ahead of another to reach 'n from the end'."
+  },
+  {
+   "term": "Thread stack",
+   "category": "Java",
+   "meaning": "The memory each thread uses for method frames, locals and references."
+  },
+  {
+   "term": "Code cache",
+   "category": "Java",
+   "meaning": "JVM memory holding machine code produced by the JIT compiler."
+  },
+  {
+   "term": "PermGen",
+   "category": "Java",
+   "meaning": "The fixed-size class-metadata area before Java 8, replaced by Metaspace."
+  },
+  {
+   "term": "Escape analysis",
+   "category": "Java",
+   "meaning": "A JIT optimisation that avoids heap allocation for objects that never leave a method."
+  },
+  {
+   "term": "Direct buffer",
+   "category": "Java",
+   "meaning": "Off-heap memory allocated by NIO, outside the garbage-collected heap."
+  },
+  {
+   "term": "Idempotency key",
+   "category": "System design",
+   "meaning": "A unique ID a client sends so retries of the same request are not processed twice."
+  },
+  {
+   "term": "Deduplication",
+   "category": "System design",
+   "meaning": "Detecting and discarding repeated messages or requests."
+  },
+  {
+   "term": "Dual-write problem",
+   "category": "System design",
+   "meaning": "Updating a database and publishing an event separately, so one can succeed while the other fails."
+  },
+  {
+   "term": "JSON mode",
+   "category": "AI",
+   "meaning": "An LLM setting that guarantees syntactically valid JSON but not a specific schema."
+  },
+  {
+   "term": "Constrained decoding",
+   "category": "AI",
+   "meaning": "Restricting an LLM's output so it must match a given grammar or JSON schema."
+  },
+  {
+   "term": "Sentinel node",
+   "category": "Coding",
+   "meaning": "A dummy node at the start or end of a list that removes edge-case checks."
+  },
+  {
+   "term": "Carry",
+   "category": "Coding",
+   "meaning": "The amount passed to the next digit when a column sum is 10 or more."
+  },
+  {
+   "term": "Eviction",
+   "category": "Coding",
+   "meaning": "Removing an entry from a cache to make room for a new one."
+  },
+  {
+   "term": "GC root",
+   "category": "Java",
+   "meaning": "A starting point for reachability, such as a stack local, static field or live thread."
+  },
+  {
+   "term": "Reachability",
+   "category": "Java",
+   "meaning": "Whether an object can be reached by following references from a GC root."
+  },
+  {
+   "term": "Mark and sweep",
+   "category": "Java",
+   "meaning": "GC algorithm: mark live objects from the roots, then free the unmarked ones."
+  },
+  {
+   "term": "Promotion (GC)",
+   "category": "Java",
+   "meaning": "Moving an object that survived several young collections into the old generation."
+  },
+  {
+   "term": "Generational hypothesis",
+   "category": "Java",
+   "meaning": "The observation that most objects die young, behind generational GC."
+  },
+  {
+   "term": "Resource (REST)",
+   "category": "System design",
+   "meaning": "A noun-like entity exposed by an API, such as /payments/{id}."
+  },
+  {
+   "term": "Cursor pagination",
+   "category": "System design",
+   "meaning": "Paging by continuing after the last seen key instead of skipping N rows."
+  },
+  {
+   "term": "Protocol Buffers",
+   "category": "System design",
+   "meaning": "Google's compact binary format with schemas, used by gRPC."
+  },
+  {
+   "term": "API versioning",
+   "category": "System design",
+   "meaning": "Marking API versions, such as /v1, so changes do not break existing clients."
+  },
+  {
+   "term": "Indirect prompt injection",
+   "category": "AI",
+   "meaning": "Malicious instructions hidden in content an AI reads, such as a document or web page."
+  },
+  {
+   "term": "Red-teaming",
+   "category": "AI",
+   "meaning": "Deliberately attacking your own system to find weaknesses before others do."
+  },
+  {
+   "term": "PII",
+   "category": "AI",
+   "meaning": "Personally identifiable information, such as names, account numbers and addresses."
+  },
+  {
+   "term": "Subtree",
+   "category": "Coding",
+   "meaning": "A node together with all of its descendants."
+  },
+  {
+   "term": "Leap of faith (recursion)",
+   "category": "Coding",
+   "meaning": "Trusting recursive calls on children to be correct and focusing on the base case and combine step."
+  },
+  {
+   "term": "Humongous object",
+   "category": "Java",
+   "meaning": "In G1, an object at least half a region in size, allocated specially."
+  },
+  {
+   "term": "Retained size",
+   "category": "Java",
+   "meaning": "The memory that would be freed if an object were collected, shown in heap analysers."
+  },
+  {
+   "term": "GC log",
+   "category": "Java",
+   "meaning": "The JVM's record of each collection: type, duration and memory before and after."
+  },
+  {
+   "term": "DAU",
+   "category": "System design",
+   "meaning": "Daily active users: the starting number for most capacity estimates."
+  },
+  {
+   "term": "Peak factor",
+   "category": "System design",
+   "meaning": "How much busier the peak is than the average, usually 2–5×."
+  },
+  {
+   "term": "Replication factor",
+   "category": "System design",
+   "meaning": "How many copies of each piece of data are stored, multiplying storage needs."
+  },
+  {
+   "term": "Diameter (tree)",
+   "category": "Coding",
+   "meaning": "The number of edges on the longest path between any two nodes of a tree."
+  },
+  {
+   "term": "Height-balanced",
+   "category": "Coding",
+   "meaning": "A tree where, at every node, the left and right subtree heights differ by at most 1."
+  },
+  {
+   "term": "Sentinel return value",
+   "category": "Coding",
+   "meaning": "A special result, such as −1, that signals failure and lets recursion stop early."
+  },
+  {
+   "term": "Post-order DFS",
+   "category": "Coding",
+   "meaning": "Visiting children before the node itself, so child results are ready to combine."
+  },
+  {
+   "term": "Thread lifecycle",
+   "category": "Java",
+   "meaning": "The states a Java thread moves through: NEW, RUNNABLE, BLOCKED, WAITING, TIMED_WAITING, TERMINATED."
+  },
+  {
+   "term": "join()",
+   "category": "Java",
+   "meaning": "A method that makes the current thread wait until another thread finishes."
+  },
+  {
+   "term": "Interrupt",
+   "category": "Java",
+   "meaning": "A polite request for a thread to stop, delivered as a flag or InterruptedException."
+  },
+  {
+   "term": "Daemon thread",
+   "category": "Java",
+   "meaning": "A background thread that does not stop the JVM from exiting."
+  },
+  {
+   "term": "Fixed window counter",
+   "category": "System design",
+   "meaning": "A rate limit that counts requests per calendar window and resets each window."
+  },
+  {
+   "term": "Sliding window (rate limiting)",
+   "category": "System design",
+   "meaning": "A rate limit counted over the last N seconds, avoiding edge bursts."
+  },
+  {
+   "term": "HTTP 429",
+   "category": "System design",
+   "meaning": "The 'Too Many Requests' status code returned when a client exceeds its rate limit."
+  },
+  {
+   "term": "Fail-open / fail-closed",
+   "category": "System design",
+   "meaning": "Whether a protective system allows (open) or blocks (closed) traffic when it fails."
+  },
+  {
+   "term": "Narration",
+   "category": "AI",
+   "meaning": "Saying your plan, checks and decisions out loud while you solve a problem."
   }
  ]
 }

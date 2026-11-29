@@ -1,0 +1,965 @@
+{
+ "day": 11,
+ "date": "2026-12-05",
+ "phase": "Foundations",
+ "headline": "Stacks, sorted maps, database indexes and vector search",
+ "intro": "Today is about structures that make the right item easy to reach. Stacks keep the most recent item on top, TreeMap keeps keys sorted, database indexes keep rows findable, and vector databases keep similar meanings close together.",
+ "connections": [
+  "A B-tree index (Design) is a disk-friendly version of TreeMap's sorted tree (Java): both give O(log n) lookups and range queries.",
+  "Min Stack stores extra state per entry (Coding), just as a covering index stores extra columns to avoid table reads (Design).",
+  "Vector indexes (AI) do for meaning what B-tree indexes (Design) do for exact values: avoid scanning everything."
+ ],
+ "tracks": {
+  "dsa": {
+   "title": "Stacks",
+   "minutes": 45,
+   "level": "Beginner",
+   "why": "Stack problems are a staple of phone screens at Amazon, Meta, Microsoft and Bloomberg, and banks love Valid Parentheses as a warm-up. They test whether you spot the 'most recent unmatched thing' shape and can use a stack cleanly in Java.",
+   "builds_on": "Day 8: ArrayDeque as Java's go-to stack and queue. Day 2: the call stack in memory.",
+   "next": "Day 12: the monotonic stack, which answers 'next greater element' questions in O(n).",
+   "subtopics": [
+    {
+     "id": "lifo",
+     "title": "What a stack is",
+     "in_one_line": "Last in, first out: you only ever touch the top.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "**Analogy:** a pile of plates. You put a plate on top (push) and take the top one off (pop). You can look at the top plate without removing it (peek)."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Operation",
+        "ArrayDeque method",
+        "Cost"
+       ],
+       "rows": [
+        [
+         "Push",
+         "push(x)",
+         "O(1) amortised"
+        ],
+        [
+         "Pop",
+         "pop()",
+         "O(1)"
+        ],
+        [
+         "Peek",
+         "peek()",
+         "O(1)"
+        ],
+        [
+         "Empty?",
+         "isEmpty()",
+         "O(1)"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Do not use java.util.Stack",
+       "text": "Stack extends Vector, so every call is synchronized and it allows index access. Interviewers notice. Use Deque<Integer> st = new ArrayDeque<>(); and note that ArrayDeque does not accept null."
+      }
+     ]
+    },
+    {
+     "id": "when",
+     "title": "When to reach for a stack",
+     "in_one_line": "Whenever the next thing to handle is the most recent unfinished thing.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Signal in the problem",
+        "Example"
+       ],
+       "rows": [
+        [
+         "Matching pairs that nest",
+         "Brackets, HTML tags"
+        ],
+        [
+         "Undo / go back",
+         "Browser back, text editor undo"
+        ],
+        [
+         "Evaluate an expression",
+         "Reverse Polish Notation, calculators"
+        ],
+        [
+         "Simulate recursion",
+         "Iterative DFS on trees and graphs"
+        ],
+        [
+         "Next greater / smaller",
+         "Monotonic stack (Day 12)"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Say the invariant",
+       "text": "Before coding, say what the stack holds, for example 'open brackets not yet closed, most recent on top'. Interviewers score this clarity."
+      }
+     ]
+    },
+    {
+     "id": "design",
+     "title": "Designing a stack with extra powers",
+     "in_one_line": "Store extra information with each element so queries stay O(1).",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "**Min Stack** asks for getMin() in O(1). The trick: alongside each value, remember the minimum at the time it was pushed. When you pop, the previous minimum is automatically restored."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Push",
+        "Stack of (value, minSoFar)"
+       ],
+       "rows": [
+        [
+         "5",
+         "(5,5)"
+        ],
+        [
+         "3",
+         "(5,5) (3,3)"
+        ],
+        [
+         "7",
+         "(5,5) (3,3) (7,3)"
+        ],
+        [
+         "pop → 7",
+         "(5,5) (3,3): min still 3"
+        ],
+        [
+         "pop → 3",
+         "(5,5): min back to 5"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "An approval or booking workflow with 'undo the last step' is a stack: each action pushes, undo pops. Storing a snapshot of a running value (like the running total or the lowest limit) with each entry is the Min Stack trick in production clothes."
+      }
+     ]
+    }
+   ],
+   "problems": [
+    {
+     "num": 20,
+     "title": "Valid Parentheses",
+     "url": "https://leetcode.com/problems/valid-parentheses/",
+     "difficulty": "Easy",
+     "statement": "Given a string containing only the characters ( ) { } [ ], decide whether it is valid: every open bracket is closed by the same type, in the correct order.",
+     "example": "\"()[]{}\" → true. \"(]\" → false. \"([)]\" → false. \"{[]}\" → true.",
+     "how_to_think": [
+      "Understand: order matters, so counting brackets is not enough (\"([)]\" has equal counts).",
+      "Brute force: repeatedly delete \"()\", \"[]\", \"{}\" pairs until nothing changes. O(n²).",
+      "Improve: a stack of open brackets; each closing bracket must match the top."
+     ],
+     "hints": [
+      "The most recent unclosed bracket must close first.",
+      "Push the expected closing bracket instead of the opening one, then just compare."
+     ],
+     "solution": {
+      "approach": [
+       "For each character: if it is an opener, push its matching closer.",
+       "Otherwise, if the stack is empty or the popped value differs, return false.",
+       "At the end, return whether the stack is empty."
+      ],
+      "code": "public boolean isValid(String s) {\n    Deque<Character> st = new ArrayDeque<>();\n    for (char c : s.toCharArray()) {\n        if (c == '(') st.push(')');          // remember what must close it\n        else if (c == '[') st.push(']');\n        else if (c == '{') st.push('}');\n        else if (st.isEmpty() || st.pop() != c) return false;\n    }\n    return st.isEmpty();                     // leftovers mean unclosed openers\n}",
+      "time": "O(n)",
+      "space": "O(n) in the worst case (all openers)"
+     },
+     "alternatives": [
+      {
+       "name": "Repeated pair removal",
+       "time": "O(n²)",
+       "space": "O(n)",
+       "note": "Simple but slow"
+      },
+      {
+       "name": "Counters per type",
+       "time": "O(n)",
+       "space": "O(1)",
+       "note": "Wrong: fails on \"([)]\""
+      },
+      {
+       "name": "Stack",
+       "time": "O(n)",
+       "space": "O(n)",
+       "note": "Expected answer"
+      }
+     ],
+     "followups": [
+      {
+       "q": "What if there is only one bracket type?",
+       "a": "A single counter works: +1 for '(' and −1 for ')', failing if it goes negative and requiring 0 at the end. O(1) space."
+      },
+      {
+       "q": "How would you return the length of the longest valid substring?",
+       "a": "LeetCode 32: push indices instead of characters, with a base index of −1, and measure the distance to the stack top after each match."
+      }
+     ]
+    },
+    {
+     "num": 155,
+     "title": "Min Stack",
+     "url": "https://leetcode.com/problems/min-stack/",
+     "difficulty": "Medium",
+     "statement": "Design a stack that supports push, pop, top and getMin, each in O(1) time.",
+     "example": "push(-2), push(0), push(-3), getMin() → -3, pop(), top() → 0, getMin() → -2.",
+     "how_to_think": [
+      "Understand: every operation must be O(1); pop and getMin are only called on a non-empty stack.",
+      "Brute force: scan the whole stack in getMin. O(n).",
+      "Improve: store the minimum-so-far next to each value."
+     ],
+     "hints": [
+      "When a value is pushed, the new minimum is min(value, previous minimum).",
+      "Popping must restore the previous minimum with no extra work."
+     ],
+     "solution": {
+      "approach": [
+       "Keep a stack of int[] {value, minSoFar}.",
+       "push: minSoFar = empty ? val : min(val, top's minSoFar).",
+       "pop removes the pair; top returns pair[0]; getMin returns pair[1]."
+      ],
+      "code": "class MinStack {\n    private final Deque<int[]> st = new ArrayDeque<>();   // {value, min so far}\n\n    public void push(int val) {\n        int min = st.isEmpty() ? val : Math.min(val, st.peek()[1]);\n        st.push(new int[]{val, min});\n    }\n    public void pop()    { st.pop(); }\n    public int top()     { return st.peek()[0]; }\n    public int getMin()  { return st.peek()[1]; }\n}",
+      "time": "O(1) for every operation",
+      "space": "O(n)"
+     },
+     "alternatives": [
+      {
+       "name": "Scan on getMin",
+       "time": "O(n) getMin",
+       "space": "O(n)",
+       "note": "Fails the requirement"
+      },
+      {
+       "name": "Two stacks (values + mins)",
+       "time": "O(1)",
+       "space": "O(n)",
+       "note": "Equally good; min stack can store only new minimums"
+      },
+      {
+       "name": "Pairs (value, minSoFar)",
+       "time": "O(1)",
+       "space": "O(n)",
+       "note": "Simplest to explain"
+      }
+     ],
+     "followups": [
+      {
+       "q": "Can you save memory?",
+       "a": "Use a second stack that pushes only when val ≤ current min, and pops only when the popped value equals the current min. Note the ≤, so duplicate minimums are handled."
+      },
+      {
+       "q": "How would you also support getMax?",
+       "a": "Store a third field, maxSoFar, with each entry in exactly the same way."
+      }
+     ]
+    },
+    {
+     "num": 150,
+     "title": "Evaluate Reverse Polish Notation",
+     "url": "https://leetcode.com/problems/evaluate-reverse-polish-notation/",
+     "difficulty": "Medium",
+     "statement": "Evaluate an arithmetic expression given in Reverse Polish Notation (operators come after their operands). Operators are + − * /, and division truncates toward zero.",
+     "example": "[\"2\",\"1\",\"+\",\"3\",\"*\"] → 9, because (2 + 1) × 3. [\"4\",\"13\",\"5\",\"/\",\"+\"] → 6, because 4 + 13 / 5.",
+     "how_to_think": [
+      "Understand: the input is always valid; numbers can be negative, such as \"-11\".",
+      "Key insight: each operator applies to the two most recent values, which is exactly a stack's top two.",
+      "Approach: push numbers; on an operator pop two, compute, push the result."
+     ],
+     "hints": [
+      "Pop order matters: the first pop is the right operand.",
+      "\"-11\" is a number, not the minus operator: compare the whole token."
+     ],
+     "solution": {
+      "approach": [
+       "For each token: if it is an operator, b = pop(), a = pop(), push(a op b).",
+       "Otherwise push Integer.parseInt(token).",
+       "The answer is the single value left on the stack."
+      ],
+      "code": "public int evalRPN(String[] tokens) {\n    Deque<Integer> st = new ArrayDeque<>();\n    for (String t : tokens) {\n        switch (t) {\n            case \"+\" -> st.push(st.pop() + st.pop());\n            case \"*\" -> st.push(st.pop() * st.pop());\n            case \"-\" -> { int b = st.pop(), a = st.pop(); st.push(a - b); }\n            case \"/\" -> { int b = st.pop(), a = st.pop(); st.push(a / b); }  // Java truncates toward zero\n            default  -> st.push(Integer.parseInt(t));\n        }\n    }\n    return st.pop();\n}",
+      "time": "O(n)",
+      "space": "O(n)"
+     },
+     "alternatives": [
+      {
+       "name": "Recursion from the end",
+       "time": "O(n)",
+       "space": "O(n) call stack",
+       "note": "Works but harder to explain"
+      },
+      {
+       "name": "Explicit stack",
+       "time": "O(n)",
+       "space": "O(n)",
+       "note": "Expected answer"
+      }
+     ],
+     "followups": [
+      {
+       "q": "Why does nobody need brackets in RPN?",
+       "a": "The order of tokens already fixes the order of operations, which is why old calculators and some compilers use it."
+      },
+      {
+       "q": "How would you evaluate a normal infix expression like 3 + 4 * 2?",
+       "a": "Use two stacks (numbers and operators) with precedence rules, the shunting-yard idea, or convert to RPN first (LeetCode 224 and 227)."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "When would you use a stack in an interview problem?",
+     "a": "When the most recently seen unfinished item must be handled first: matching nested brackets, undo, evaluating expressions, iterative DFS, and next-greater-element problems."
+    },
+    {
+     "q": "How do you implement getMin() in O(1) for a stack?",
+     "a": "Store, with each pushed value, the minimum of the stack at that moment, either as pairs or in a second stack. getMin() reads the top's stored minimum, and popping restores the previous one."
+    },
+    {
+     "q": "Why ArrayDeque instead of Stack in Java?",
+     "a": "Stack is a legacy class built on Vector, so it is synchronized (slower) and exposes index access. ArrayDeque is faster, implements Deque, and is the recommended stack and queue."
+    }
+   ],
+   "takeaways": [
+    "A stack is LIFO: push, pop, peek in O(1).",
+    "Signal: the newest unfinished item must be resolved first.",
+    "Use Deque + ArrayDeque, not java.util.Stack.",
+    "Store extra state per element (like minSoFar) for O(1) queries."
+   ],
+   "resources": [
+    {
+     "title": "NeetCode roadmap: Stack",
+     "url": "https://neetcode.io/roadmap"
+    },
+    {
+     "title": "Oracle Java docs: ArrayDeque",
+     "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ArrayDeque.html"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Phone screens at Amazon, Meta, Microsoft and Bloomberg; bank coding warm-ups (Valid Parentheses is very common)",
+    "how_it_comes_up": "\"Check whether a string of brackets is balanced\", \"Design a stack that returns its minimum in O(1)\", \"Evaluate this RPN expression\"",
+    "strong_answer": "State the stack's invariant, handle the empty-stack cases explicitly, and mention ArrayDeque and the O(n) / O(1) costs.",
+    "pitfalls": "Popping an empty stack; forgetting to check the stack is empty at the end; operand order for minus and divide in RPN."
+   }
+  },
+  "java": {
+   "title": "TreeMap, LinkedHashMap, Comparable vs Comparator",
+   "minutes": 15,
+   "level": "Intermediate",
+   "why": "Picking the right map is a frequent follow-up in Java rounds at banks (Goldman Sachs, Morgan Stanley, Barclays) and in Amazon coding rounds: 'keep it sorted', 'keep insertion order', 'build an LRU cache with the JDK'. Comparable vs Comparator is a classic definition question.",
+   "builds_on": "Day 8: the Collections framework and TreeMap basics. Day 10: HashMap internals.",
+   "next": "Day 12: generics, which explain the <K, V> and Comparator<? super T> you see in these signatures.",
+   "subtopics": [
+    {
+     "id": "three",
+     "title": "Three maps, three orders",
+     "in_one_line": "HashMap: no order. LinkedHashMap: insertion (or access) order. TreeMap: sorted by key.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "",
+        "HashMap",
+        "LinkedHashMap",
+        "TreeMap"
+       ],
+       "rows": [
+        [
+         "Order",
+         "None guaranteed",
+         "Insertion, or access order",
+         "Sorted by key"
+        ],
+        [
+         "get / put",
+         "O(1) average",
+         "O(1) average",
+         "O(log n)"
+        ],
+        [
+         "Built on",
+         "Hash table",
+         "Hash table + doubly linked list",
+         "Red-black tree"
+        ],
+        [
+         "null key",
+         "One allowed",
+         "One allowed",
+         "Not with natural ordering"
+        ],
+        [
+         "Use when",
+         "Default choice",
+         "Predictable iteration, LRU caches",
+         "Range queries, floor/ceiling, sorted output"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "treemap",
+     "title": "TreeMap navigation",
+     "in_one_line": "A sorted map can answer 'nearest key' questions in O(log n).",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Method",
+        "Returns"
+       ],
+       "rows": [
+        [
+         "floorKey(k)",
+         "Greatest key ≤ k"
+        ],
+        [
+         "ceilingKey(k)",
+         "Smallest key ≥ k"
+        ],
+        [
+         "firstKey() / lastKey()",
+         "Smallest / largest key"
+        ],
+        [
+         "headMap(k) / tailMap(k)",
+         "View of keys < k / ≥ k"
+        ],
+        [
+         "subMap(a, b)",
+         "View of keys in [a, b)"
+        ]
+       ]
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "// FX rate in effect at a given time: the latest rate at or before t\nTreeMap<Long, Double> rates = new TreeMap<>();\nrates.put(900L, 83.10); rates.put(1000L, 83.25); rates.put(1100L, 83.18);\nMap.Entry<Long, Double> e = rates.floorEntry(1030L);   // 1000 → 83.25"
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "'What was the price or rate at time t?' is a floorEntry lookup. Day 15's Time Based Key-Value Store is the same idea, and so is looking up the fee schedule or limit that was in force on a given date."
+      }
+     ]
+    },
+    {
+     "id": "lhm",
+     "title": "LinkedHashMap and access order",
+     "in_one_line": "With accessOrder = true, every get moves the entry to the end, so the first entry is the least recently used.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "class LruCache<K, V> extends LinkedHashMap<K, V> {\n    private final int capacity;\n    LruCache(int capacity) {\n        super(16, 0.75f, true);              // true = access order\n        this.capacity = capacity;\n    }\n    @Override\n    protected boolean removeEldestEntry(Map.Entry<K, V> eldest) {\n        return size() > capacity;            // evict the least recently used\n    }\n}"
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "In an interview",
+       "text": "Mention this as the 'JDK answer' to LRU Cache, then offer to build it by hand with a HashMap and a doubly linked list (Day 18), which is what most interviewers want to see."
+      }
+     ]
+    },
+    {
+     "id": "compare",
+     "title": "Comparable vs Comparator",
+     "in_one_line": "Comparable: the class's one natural order. Comparator: any number of external orders.",
+     "blocks": [
+      {
+       "type": "compare",
+       "items": [
+        {
+         "title": "Comparable<T>",
+         "points": [
+          "Implemented by the class itself",
+          "One method: compareTo(T other)",
+          "Defines the natural order, e.g. String, Integer, LocalDate",
+          "Used by TreeMap, Collections.sort with no comparator"
+         ]
+        },
+        {
+         "title": "Comparator<T>",
+         "points": [
+          "A separate object or lambda",
+          "One method: compare(T a, T b)",
+          "Many orders for the same class",
+          "Build with Comparator.comparing(...).thenComparing(...).reversed()"
+         ]
+        }
+       ]
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "record Trade(String book, double notional, long time) {}\ntrades.sort(Comparator.comparing(Trade::book)\n                      .thenComparing(Trade::notional, Comparator.reverseOrder()));"
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Do not subtract to compare",
+       "text": "return a.x - b.x; overflows for large or negative ints. Use Integer.compare(a.x, b.x). Also keep compareTo consistent with equals, or TreeSet will treat 'equal-comparing' objects as duplicates."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "When would you use TreeMap instead of HashMap?",
+     "a": "When I need keys in sorted order or nearest-key queries such as floorKey, ceilingKey and range views. The cost is O(log n) per operation instead of O(1) average."
+    },
+    {
+     "q": "How can you build an LRU cache with the JDK?",
+     "a": "Extend LinkedHashMap with accessOrder = true and override removeEldestEntry to return size() > capacity. Every get moves the entry to the end, and the eldest entry is evicted."
+    },
+    {
+     "q": "What is the difference between Comparable and Comparator?",
+     "a": "Comparable is implemented by the class itself and defines its single natural order via compareTo. Comparator is a separate strategy object with compare(a, b), so you can define many orders and chain them with thenComparing."
+    },
+    {
+     "q": "Why is 'return a - b' a bad comparator?",
+     "a": "Integer subtraction can overflow, for example a large positive minus a large negative, which flips the sign and breaks the sort. Integer.compare avoids that."
+    }
+   ],
+   "takeaways": [
+    "HashMap: fastest, unordered. LinkedHashMap: insertion/access order. TreeMap: sorted, O(log n).",
+    "TreeMap's floor/ceiling answer 'value at time t' questions.",
+    "LinkedHashMap(accessOrder=true) + removeEldestEntry = LRU cache.",
+    "Comparable = natural order; Comparator = pluggable orders; never subtract."
+   ],
+   "resources": [
+    {
+     "title": "Oracle Java docs: TreeMap",
+     "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/TreeMap.html"
+    },
+    {
+     "title": "Oracle Java docs: LinkedHashMap",
+     "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/LinkedHashMap.html"
+    },
+    {
+     "title": "Baeldung: Comparator and Comparable in Java",
+     "url": "https://www.baeldung.com/java-comparator-comparable"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Core-Java rounds at Goldman Sachs, Morgan Stanley, Barclays and Deutsche Bank; Amazon coding follow-ups",
+    "how_it_comes_up": "\"Which map keeps keys sorted?\", \"How would you get the rate effective at time t?\", \"Comparable vs Comparator?\", \"LRU cache using the JDK?\"",
+    "strong_answer": "Compare the three maps on order, cost and structure, show floorEntry for a real lookup, and give the LinkedHashMap LRU in a few lines.",
+    "pitfalls": "Saying LinkedHashMap is sorted; using a - b in comparators; not knowing the floor/ceiling methods exist."
+   }
+  },
+  "design": {
+   "title": "Database indexes",
+   "minutes": 15,
+   "level": "Intermediate",
+   "why": "'Why is this query slow?' and 'what index would you add?' come up in nearly every backend and design interview at Amazon, Google and the banks. Knowing how B-tree and LSM-tree storage works lets you justify read/write trade-offs instead of guessing.",
+   "builds_on": "Day 10: SQL vs NoSQL. Day 6: read replicas for scaling reads.",
+   "next": "Day 12: replication. Day 13: sharding, where the partition key acts like a top-level index.",
+   "subtopics": [
+    {
+     "id": "what",
+     "title": "What an index is",
+     "in_one_line": "A sorted side structure that points to rows, so the database can jump instead of scanning.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "**Analogy:** the index at the back of a book. To find 'Kafka' you do not read all 600 pages; you look it up alphabetically and jump to page 412."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Query on 10 million rows",
+        "Without index",
+        "With B-tree index"
+       ],
+       "rows": [
+        [
+         "WHERE account_id = 42",
+         "Full scan: 10 million rows",
+         "~3–4 page reads to find it"
+        ],
+        [
+         "Cost",
+         "O(n)",
+         "O(log n)"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "btree",
+     "title": "B-trees vs LSM trees",
+     "in_one_line": "B-trees update pages in place (read-friendly); LSM trees append and merge later (write-friendly).",
+     "blocks": [
+      {
+       "type": "compare",
+       "items": [
+        {
+         "title": "B-tree (Postgres, MySQL, Oracle)",
+         "points": [
+          "Wide, shallow sorted tree of disk pages",
+          "Reads: a few page hops, very predictable",
+          "Writes: update pages in place, more random I/O",
+          "Great for read-heavy and range queries"
+         ]
+        },
+        {
+         "title": "LSM tree (Cassandra, RocksDB)",
+         "points": [
+          "Writes go to memory, then flushed as sorted files",
+          "Background compaction merges files",
+          "Writes: very fast and sequential",
+          "Reads may check several files; Bloom filters help"
+         ]
+        }
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "One-liner for interviews",
+       "text": "B-tree: optimise reads, pay on writes. LSM: optimise writes, pay on reads and compaction."
+      }
+     ]
+    },
+    {
+     "id": "composite",
+     "title": "Composite indexes and the leftmost-prefix rule",
+     "in_one_line": "An index on (a, b) helps queries on a, or a and b, but not on b alone.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Index on (account_id, trade_date)",
+        "Uses index?"
+       ],
+       "rows": [
+        [
+         "WHERE account_id = 42",
+         "Yes"
+        ],
+        [
+         "WHERE account_id = 42 AND trade_date > '2026-01-01'",
+         "Yes, and the range is efficient"
+        ],
+        [
+         "WHERE trade_date > '2026-01-01'",
+         "No: account_id is the leftmost column"
+        ],
+        [
+         "ORDER BY account_id, trade_date",
+         "Can avoid a sort"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "A **covering index** contains every column a query needs, so the database never reads the table rows at all."
+      }
+     ]
+    },
+    {
+     "id": "cost",
+     "title": "The cost of indexes",
+     "in_one_line": "Every index speeds some reads and slows every write.",
+     "blocks": [
+      {
+       "type": "list",
+       "items": [
+        "Each INSERT/UPDATE/DELETE must also update every index on the table.",
+        "Indexes use disk and memory.",
+        "Low-selectivity columns (like a boolean status) rarely benefit.",
+        "Functions on the column (WHERE UPPER(name) = …) can stop the index being used."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If a statement or reporting query filters by account and date range, a composite index on (account_id, posting_date) is the textbook fix. Run EXPLAIN before and after: going from a full scan to an index range scan is a strong, concrete story for an interview."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "How does a database index speed up queries?",
+     "a": "It keeps a sorted structure, usually a B-tree, of the indexed column values with pointers to the rows. Lookups and ranges take O(log n) page reads instead of a full table scan."
+    },
+    {
+     "q": "Why not index every column?",
+     "a": "Each index must be updated on every write, uses storage and memory, and low-selectivity indexes are rarely used. You index for the queries you actually run."
+    },
+    {
+     "q": "B-tree vs LSM tree?",
+     "a": "B-trees update sorted pages in place, giving fast, predictable reads, good for read-heavy relational workloads. LSM trees buffer writes in memory and flush sorted files, merging them by compaction, which makes writes very fast at some cost to reads; Cassandra and RocksDB use them."
+    }
+   ],
+   "takeaways": [
+    "An index is a sorted side structure: O(log n) instead of a full scan.",
+    "B-tree favours reads; LSM tree favours writes.",
+    "Composite index (a, b) follows the leftmost-prefix rule.",
+    "Indexes cost write speed and storage: index for real queries, verify with EXPLAIN."
+   ],
+   "resources": [
+    {
+     "title": "Use The Index, Luke (SQL indexing guide)",
+     "url": "https://use-the-index-luke.com/"
+    },
+    {
+     "title": "PostgreSQL docs: Indexes",
+     "url": "https://www.postgresql.org/docs/current/indexes.html"
+    },
+    {
+     "title": "Designing Data-Intensive Applications, chapter 3",
+     "url": "https://dataintensive.net/"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Backend and system design rounds at Amazon, Google, Microsoft; database-heavy bank roles",
+    "how_it_comes_up": "\"This query is slow, what would you do?\", \"Which index for this access pattern?\", \"Why does Cassandra write so fast?\"",
+    "strong_answer": "Ask for the query, propose a specific composite index with the leftmost-prefix reasoning, mention EXPLAIN, and state the write cost.",
+    "pitfalls": "'Add an index on everything'; ignoring column order in composite indexes; not knowing writes get slower."
+   }
+  },
+  "ai": {
+   "title": "Vector databases and similarity search",
+   "minutes": 10,
+   "level": "Intermediate",
+   "why": "Vector search is the retrieval engine behind RAG and semantic search, and AI-platform interviews at Google, Meta, Amazon, Microsoft and bank AI teams ask how it scales: why exact search is too slow, what approximate indexes do, and how to combine vectors with filters.",
+   "builds_on": "Day 10: embeddings and cosine similarity.",
+   "next": "Day 12: RAG end to end. Day 13: making retrieval good with chunking and re-ranking.",
+   "subtopics": [
+    {
+     "id": "problem",
+     "title": "Why a special database?",
+     "in_one_line": "Comparing a query against every stored vector is too slow at millions of vectors.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Vectors stored",
+        "Exact search (compare all)",
+        "Approximate index"
+       ],
+       "rows": [
+        [
+         "10,000",
+         "Fine",
+         "Not needed"
+        ],
+        [
+         "10 million × 1,024 numbers",
+         "~10 billion multiplications per query",
+         "Checks a tiny fraction; milliseconds"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "Vector databases trade a little accuracy for a huge speed-up using **approximate nearest neighbour (ANN)** indexes. The accuracy measure is **recall**: of the true top 10, how many did we return?"
+      }
+     ]
+    },
+    {
+     "id": "ann",
+     "title": "How ANN indexes work (in plain words)",
+     "in_one_line": "Organise vectors so a search only visits the promising neighbourhood.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Index",
+        "Idea",
+        "Analogy"
+       ],
+       "rows": [
+        [
+         "HNSW",
+         "A layered graph: long jumps on top layers, fine steps at the bottom",
+         "Motorway first, then local roads"
+        ],
+        [
+         "IVF",
+         "Cluster vectors; search only the closest few clusters",
+         "Check only the nearest few post offices"
+        ],
+        [
+         "Product quantization",
+         "Compress vectors into short codes",
+         "Store a sketch instead of the photo"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "filters",
+     "title": "Metadata filters and hybrid search",
+     "in_one_line": "Real queries say 'similar, but only in these documents'.",
+     "blocks": [
+      {
+       "type": "list",
+       "items": [
+        "Store metadata (owner, date, region, access group) with each vector.",
+        "Filter before or during search, for example only documents this user is allowed to see.",
+        "Hybrid search combines keyword (BM25) and vector scores: keywords catch exact IDs and codes, vectors catch meaning."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "For an internal assistant over policies and runbooks, entitlement filters are non-negotiable: a user must never retrieve a chunk from a document they cannot open. Filtering on an access-group field inside the vector search is the design answer."
+      }
+     ]
+    },
+    {
+     "id": "exercise",
+     "title": "Today's exercise",
+     "in_one_line": "Decide index and filters for a realistic case.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Pick a corpus you know, such as 50,000 internal policy pages.",
+        "Decide: exact search or ANN? Which metadata fields?",
+        "Use the prompt below to check your reasoning.",
+        "Explain recall vs speed in 30 seconds.",
+        "Type QUIZ JAVA to be quizzed on TreeMap and Comparator."
+       ]
+      }
+     ]
+    }
+   ],
+   "prompt": "Coach me on vector databases. 1) Explain in plain words why exact nearest-neighbour search does not scale and what HNSW does. 2) My case: [describe corpus and users]. Ask me 3 questions about scale, freshness and permissions, then critique my design. 3) Quiz me on recall vs latency with one scenario. Keep answers short.",
+   "interview_qa": [
+    {
+     "q": "Why do we need a vector database instead of comparing against every vector?",
+     "a": "Exact search is linear in the number of vectors and too slow at millions per query. Vector databases use approximate nearest-neighbour indexes like HNSW or IVF to check a small, promising subset, trading a little recall for large speed-ups, and they add filtering, updates and scaling."
+    },
+    {
+     "q": "What is hybrid search?",
+     "a": "Combining keyword search such as BM25 with vector similarity, then merging the scores. Keywords catch exact terms like account codes or error IDs, and vectors catch paraphrases."
+    }
+   ],
+   "takeaways": [
+    "Exact vector search is O(n) per query: too slow at scale.",
+    "ANN indexes (HNSW, IVF) trade a little recall for big speed.",
+    "Metadata filters enforce scope and permissions.",
+    "Hybrid search = keywords + vectors.",
+    "Remember: in your Interview Coach chat you can type QUIZ JAVA to be quizzed on today's Java topic."
+   ],
+   "resources": [
+    {
+     "title": "Pinecone: What is a vector database?",
+     "url": "https://www.pinecone.io/learn/vector-database/"
+    },
+    {
+     "title": "pgvector (vector search in Postgres)",
+     "url": "https://github.com/pgvector/pgvector"
+    },
+    {
+     "title": "FAISS wiki",
+     "url": "https://github.com/facebookresearch/faiss/wiki"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "AI platform and search teams at Google, Meta, Amazon, Microsoft; bank internal-assistant teams",
+    "how_it_comes_up": "\"How would you search 50 million embeddings in under 100 ms?\", \"How do you make sure users only retrieve documents they can see?\"",
+    "strong_answer": "Explain ANN with one index type, recall vs latency, metadata filtering for permissions, and hybrid search for exact terms.",
+    "pitfalls": "Assuming exact search scales; ignoring permissions; claiming vectors alone handle exact IDs well."
+   }
+  }
+ },
+ "glossary": [
+  {
+   "term": "LIFO",
+   "meaning": "Last in, first out: the newest item is removed first, as in a stack."
+  },
+  {
+   "term": "Push / pop / peek",
+   "meaning": "Add to the top, remove from the top, and look at the top of a stack."
+  },
+  {
+   "term": "Reverse Polish Notation",
+   "meaning": "Writing operators after their operands, e.g. 2 1 + 3 *, so no brackets are needed."
+  },
+  {
+   "term": "Min Stack",
+   "meaning": "A stack that also returns its minimum in O(1) by storing the minimum so far with each entry."
+  },
+  {
+   "term": "Access order",
+   "meaning": "LinkedHashMap mode where each get moves the entry to the end, used for LRU caches."
+  },
+  {
+   "term": "floorKey / ceilingKey",
+   "meaning": "TreeMap methods returning the nearest key at or below, or at or above, a given key."
+  },
+  {
+   "term": "Natural ordering",
+   "meaning": "The default order a class defines by implementing Comparable."
+  },
+  {
+   "term": "Composite index",
+   "meaning": "A database index on several columns, usable from the leftmost column onwards."
+  },
+  {
+   "term": "Covering index",
+   "meaning": "An index containing every column a query needs, so table rows are not read."
+  },
+  {
+   "term": "Index selectivity",
+   "meaning": "How well an index narrows rows; unique IDs are highly selective, booleans are not."
+  },
+  {
+   "term": "EXPLAIN plan",
+   "meaning": "The database's description of how it will run a query, showing scans and index use."
+  },
+  {
+   "term": "Approximate nearest neighbour (ANN)",
+   "meaning": "Fast vector search that returns nearly the closest matches by checking a small subset."
+  },
+  {
+   "term": "HNSW",
+   "meaning": "Hierarchical Navigable Small World: a layered-graph ANN index used by most vector databases."
+  },
+  {
+   "term": "Recall (search)",
+   "meaning": "Of the true best matches, the fraction a search actually returns."
+  },
+  {
+   "term": "Hybrid search",
+   "meaning": "Combining keyword and vector search scores to get both exact and meaning-based matches."
+  }
+ ],
+ "checklist": [
+  "Read the stack basics and the invariant tip",
+  "Solve Valid Parentheses (15 minutes, no AI), then Min Stack and Evaluate RPN",
+  "Write a Comparator chain for trades by book then notional descending",
+  "Explain B-tree vs LSM tree in 60 seconds",
+  "Design a composite index for one slow query you know",
+  "Run today's vector database exercise",
+  "Add one line to your mistake log"
+ ]
+}

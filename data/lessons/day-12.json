@@ -1,0 +1,940 @@
+{
+ "day": 12,
+ "date": "2026-12-07",
+ "phase": "Foundations",
+ "headline": "Monotonic stacks, generics, replication and RAG, plus your week 2 review",
+ "intro": "Today closes the Foundations phase. You learn the monotonic stack, Java generics and type erasure, database replication and the RAG pipeline, then review everything from week 2 so it sticks before Core patterns begins tomorrow.",
+ "connections": [
+  "Daily Temperatures holds unfinished items until something resolves them (Coding), like an async replica holding writes it has not applied yet (Design).",
+  "RAG (AI) depends on a vector store that is itself replicated (Design): a stale replica means stale answers.",
+  "Type erasure (Java) is a compile-time-only guarantee, just as a prompt instruction to 'only use context' (AI) is a guideline, not a runtime guarantee: both need checks."
+ ],
+ "tracks": {
+  "dsa": {
+   "title": "Monotonic stack + week 2 review",
+   "minutes": 45,
+   "level": "Intermediate",
+   "why": "'Next greater element' problems are a favourite at Amazon, Google, Meta and Bloomberg because the O(n) monotonic-stack solution separates people who memorise from people who understand. Daily Temperatures and Car Fleet are both common Mediums.",
+   "builds_on": "Day 11: stacks and the 'most recent unfinished item' signal. Days 7–10: two pointers and sliding windows.",
+   "next": "Day 13 starts the Core patterns phase with binary search.",
+   "subtopics": [
+    {
+     "id": "idea",
+     "title": "The monotonic stack idea",
+     "in_one_line": "Keep the stack sorted; each new item pops everything it 'beats', and those pops are answers.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "For 'next warmer day', scan left to right and keep a stack of days still waiting for a warmer day. Their temperatures are decreasing from bottom to top. When a warmer day arrives, it is the answer for every waiting day it beats, so pop them."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Day (temp)",
+        "Action",
+        "Stack after (day:temp)",
+        "Answers found"
+       ],
+       "rows": [
+        [
+         "0 (73)",
+         "push",
+         "0:73",
+         "–"
+        ],
+        [
+         "1 (74)",
+         "74 > 73: pop 0",
+         "1:74",
+         "ans[0] = 1"
+        ],
+        [
+         "2 (75)",
+         "75 > 74: pop 1",
+         "2:75",
+         "ans[1] = 1"
+        ],
+        [
+         "3 (71)",
+         "push",
+         "2:75, 3:71",
+         "–"
+        ],
+        [
+         "4 (69)",
+         "push",
+         "2:75, 3:71, 4:69",
+         "–"
+        ],
+        [
+         "5 (72)",
+         "pop 4, pop 3",
+         "2:75, 5:72",
+         "ans[4] = 1, ans[3] = 2"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Why O(n)?",
+       "text": "Each index is pushed once and popped at most once, so the total work is 2n, even though there is a loop inside a loop."
+      }
+     ]
+    },
+    {
+     "id": "variants",
+     "title": "Four variants",
+     "in_one_line": "Choose the stack order from what you are looking for.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Looking for",
+        "Scan",
+        "Stack holds",
+        "Pop when new value is…"
+       ],
+       "rows": [
+        [
+         "Next greater",
+         "Left to right",
+         "Decreasing values",
+         "Greater than top"
+        ],
+        [
+         "Next smaller",
+         "Left to right",
+         "Increasing values",
+         "Smaller than top"
+        ],
+        [
+         "Previous greater",
+         "Left to right",
+         "Decreasing values",
+         "Answer = top after popping"
+        ],
+        [
+         "Circular array",
+         "Loop 2n times with i % n",
+         "Same",
+         "Same"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "'For each day, how many days until the balance goes above today's?' or 'next day the price exceeded this level' are next-greater questions. Spotting the pattern in a data task turns an O(n²) nested loop into one pass."
+      }
+     ]
+    },
+    {
+     "id": "review",
+     "title": "Week 2 review: which pattern?",
+     "in_one_line": "Match the problem's wording to the pattern before writing code.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Problem says…",
+        "Pattern",
+        "Day"
+       ],
+       "rows": [
+        [
+         "Sorted array, find a pair or triplet",
+         "Two pointers",
+         "7"
+        ],
+        [
+         "Best time / max profit / running best",
+         "Greedy + running min",
+         "8"
+        ],
+        [
+         "Longest/shortest substring with a rule",
+         "Sliding window",
+         "9–10"
+        ],
+        [
+         "Brackets, undo, evaluate",
+         "Stack",
+         "11"
+        ],
+        [
+         "Next greater / warmer / taller",
+         "Monotonic stack",
+         "12"
+        ]
+       ]
+      },
+      {
+       "type": "steps",
+       "items": [
+        "Without notes, re-solve one problem from each of Days 7–11 in 15 minutes each.",
+        "For each, say the pattern name and its signal before coding.",
+        "Log any problem that took over 20 minutes in your mistake log."
+       ]
+      }
+     ]
+    }
+   ],
+   "problems": [
+    {
+     "num": 739,
+     "title": "Daily Temperatures",
+     "url": "https://leetcode.com/problems/daily-temperatures/",
+     "difficulty": "Medium",
+     "statement": "Given daily temperatures, return an array where answer[i] is the number of days you have to wait after day i for a warmer temperature, or 0 if there is none.",
+     "example": "[73,74,75,71,69,72,76,73] → [1,1,4,2,1,1,0,0].",
+     "how_to_think": [
+      "Understand: strictly warmer; up to 100,000 days.",
+      "Brute force: for each day scan forward until warmer. O(n²).",
+      "Improve: a stack of indices still waiting for a warmer day; temperatures in it are decreasing."
+     ],
+     "hints": [
+      "Store indices on the stack so the answer is i − index.",
+      "Pop while today is warmer than the day on top."
+     ],
+     "solution": {
+      "approach": [
+       "ans = new int[n]; stack of indices.",
+       "For each i: while stack not empty and t[i] > t[top]: j = pop; ans[j] = i − j.",
+       "Push i.",
+       "Indices left on the stack keep 0."
+      ],
+      "code": "public int[] dailyTemperatures(int[] t) {\n    int n = t.length;\n    int[] ans = new int[n];\n    Deque<Integer> st = new ArrayDeque<>();      // indices, temperatures decreasing\n    for (int i = 0; i < n; i++) {\n        while (!st.isEmpty() && t[i] > t[st.peek()]) {\n            int j = st.pop();                    // day j finally found a warmer day\n            ans[j] = i - j;\n        }\n        st.push(i);\n    }\n    return ans;                                  // days never popped stay 0\n}",
+      "time": "O(n): each index pushed and popped once",
+      "space": "O(n)"
+     },
+     "alternatives": [
+      {
+       "name": "Scan forward from each day",
+       "time": "O(n²)",
+       "space": "O(1)",
+       "note": "Too slow at 10⁵"
+      },
+      {
+       "name": "Scan from the right with jumps",
+       "time": "O(n)",
+       "space": "O(1) extra",
+       "note": "Clever: reuse ans[] to skip ahead"
+      },
+      {
+       "name": "Monotonic stack",
+       "time": "O(n)",
+       "space": "O(n)",
+       "note": "Expected answer"
+      }
+     ],
+     "followups": [
+      {
+       "q": "How would you return the next warmer temperature instead of the wait?",
+       "a": "Same loop: set ans[j] = t[i] instead of i − j."
+      },
+      {
+       "q": "What if the array is circular?",
+       "a": "Loop i from 0 to 2n − 1 using i % n, and only push during the first pass (Next Greater Element II, LeetCode 503)."
+      }
+     ]
+    },
+    {
+     "num": 853,
+     "title": "Car Fleet",
+     "url": "https://leetcode.com/problems/car-fleet/",
+     "difficulty": "Medium",
+     "statement": "n cars drive toward the same target on a one-lane road. Car i starts at position[i] with speed[i]. A car can never pass another; if it catches up, it joins it and they move together as one fleet. Return the number of fleets that arrive at the target.",
+     "example": "target = 12, position = [10,8,0,5,3], speed = [2,4,1,1,3] → 3.",
+     "how_to_think": [
+      "Understand: a faster car behind slows down to the car ahead; positions are distinct.",
+      "Key insight: sort by position, nearest to the target first, and compute each car's arrival time if it were alone.",
+      "A car behind with an arrival time ≤ the fleet ahead's time catches it and merges; a larger time starts a new fleet."
+     ],
+     "hints": [
+      "Time alone = (target − position) / speed, as a double.",
+      "Process cars from closest to the target to farthest; keep the slowest time ahead."
+     ],
+     "solution": {
+      "approach": [
+       "Pair positions with times; sort by position descending.",
+       "fleets = 0, slowest = 0.",
+       "For each car: if time > slowest, it is a new fleet: fleets++, slowest = time.",
+       "Otherwise it merges with the fleet ahead."
+      ],
+      "code": "public int carFleet(int target, int[] position, int[] speed) {\n    int n = position.length;\n    Integer[] idx = new Integer[n];\n    for (int i = 0; i < n; i++) idx[i] = i;\n    Arrays.sort(idx, (a, b) -> Integer.compare(position[b], position[a])); // closest to target first\n\n    int fleets = 0;\n    double slowest = 0;                          // arrival time of the fleet just ahead\n    for (int i : idx) {\n        double time = (double) (target - position[i]) / speed[i];\n        if (time > slowest) {                    // cannot catch the fleet ahead\n            fleets++;\n            slowest = time;\n        }                                        // else: merges, fleet time unchanged\n    }\n    return fleets;\n}",
+      "time": "O(n log n) for the sort",
+      "space": "O(n)"
+     },
+     "alternatives": [
+      {
+       "name": "Simulate step by step",
+       "time": "O(n · T)",
+       "space": "O(n)",
+       "note": "Slow and fiddly"
+      },
+      {
+       "name": "Sort + stack of times",
+       "time": "O(n log n)",
+       "space": "O(n)",
+       "note": "NeetCode's version; same logic"
+      },
+      {
+       "name": "Sort + one variable",
+       "time": "O(n log n)",
+       "space": "O(n)",
+       "note": "Simplest"
+      }
+     ],
+     "followups": [
+      {
+       "q": "Where is the stack in this solution?",
+       "a": "The stack version pushes each time and pops when it is ≤ the time below; since only the top matters, one variable 'slowest' replaces the stack."
+      },
+      {
+       "q": "Why use double for time?",
+       "a": "Integer division would round times down and merge cars that never actually meet."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "What is a monotonic stack?",
+     "a": "A stack kept in increasing or decreasing order. Each new element pops the elements it beats, which resolves their 'next greater (or smaller)' answer. Every element is pushed and popped at most once, so it runs in O(n)."
+    },
+    {
+     "q": "How do you recognise a monotonic-stack problem?",
+     "a": "The question asks, for each element, about the nearest element to the left or right that is greater or smaller: next warmer day, next greater element, stock span, largest rectangle in a histogram."
+    },
+    {
+     "q": "Why is a loop inside a loop still O(n) here?",
+     "a": "Amortised analysis: across the whole run, each index enters the stack once and leaves once, so the inner while loop runs at most n times in total."
+    }
+   ],
+   "takeaways": [
+    "Monotonic stack: each new value pops what it beats; pops are answers.",
+    "Store indices, not values, so you can compute distances.",
+    "O(n) because each index is pushed and popped once.",
+    "Week 2: two pointers, greedy, sliding window, stack, monotonic stack."
+   ],
+   "resources": [
+    {
+     "title": "NeetCode roadmap: Stack",
+     "url": "https://neetcode.io/roadmap"
+    },
+    {
+     "title": "LeetCode: Daily Temperatures",
+     "url": "https://leetcode.com/problems/daily-temperatures/"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon, Google, Meta and Bloomberg phone screens and onsites; Car Fleet is a known Google and Amazon Medium",
+    "how_it_comes_up": "\"For each day, how long until a warmer day?\", \"How many car fleets reach the destination?\"",
+    "strong_answer": "Start with the O(n²) brute force, name the monotonic stack, dry-run a short example, and explain the amortised O(n).",
+    "pitfalls": "Storing values instead of indices; wrong comparison (≥ vs >); for Car Fleet, sorting by the wrong key or using integer division for time."
+   }
+  },
+  "java": {
+   "title": "Generics and type erasure + week 2 review",
+   "minutes": 15,
+   "level": "Intermediate",
+   "why": "Generics questions ('what is type erasure?', 'what does ? extends T mean?', 'why can't I create new T[]?') appear in core-Java rounds at Goldman Sachs, Morgan Stanley and JPMorgan-style interviews, and in Amazon's Java checks. PECS is a favourite senior-level probe.",
+   "builds_on": "Day 8: collections. Day 11: TreeMap<K, V> and Comparator<T>.",
+   "next": "Day 13: exceptions. Day 14: lambdas, which lean heavily on generic functional interfaces.",
+   "subtopics": [
+    {
+     "id": "why",
+     "title": "Why generics exist",
+     "in_one_line": "Catch type mistakes at compile time and remove casts.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "List raw = new ArrayList();          // before Java 5\nraw.add(\"USD\"); raw.add(42);         // compiles\nString s = (String) raw.get(1);      // ClassCastException at runtime\n\nList<String> ccys = new ArrayList<>();\nccys.add(42);                        // compile error: caught early"
+      },
+      {
+       "type": "p",
+       "text": "A generic method declares its own type parameter: static <T extends Comparable<T>> T max(List<T> xs). The bound 'extends Comparable<T>' lets the body call compareTo."
+      }
+     ]
+    },
+    {
+     "id": "erasure",
+     "title": "Type erasure",
+     "in_one_line": "Generic types exist for the compiler only; at runtime List<String> and List<Integer> are both just List.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Because of erasure you cannot…",
+        "Why",
+        "Workaround"
+       ],
+       "rows": [
+        [
+         "new T() or new T[10]",
+         "T is unknown at runtime",
+         "Pass a Class<T> or a Supplier<T>"
+        ],
+        [
+         "obj instanceof List<String>",
+         "Type argument erased",
+         "instanceof List<?>"
+        ],
+        [
+         "Overload m(List<String>) and m(List<Integer>)",
+         "Same erased signature",
+         "Use different method names"
+        ],
+        [
+         "Use primitives: List<int>",
+         "Type arguments must be objects",
+         "List<Integer> (autoboxing) or int[]"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Why Java chose erasure",
+       "text": "Backward compatibility: Java 5 generic code had to run with older libraries and JVMs, so the compiler checks types and then erases them, inserting casts where needed."
+      }
+     ]
+    },
+    {
+     "id": "pecs",
+     "title": "Wildcards and PECS",
+     "in_one_line": "Producer extends, consumer super.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Declaration",
+        "You can read as",
+        "You can add",
+        "Use when the collection…"
+       ],
+       "rows": [
+        [
+         "List<? extends Number>",
+         "Number",
+         "Nothing (except null)",
+         "Produces values for you"
+        ],
+        [
+         "List<? super Integer>",
+         "Object",
+         "Integer",
+         "Consumes values you give it"
+        ],
+        [
+         "List<?>",
+         "Object",
+         "Nothing",
+         "You only need size, clear, etc."
+        ]
+       ]
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "// Collections.copy: reads from src (producer), writes to dest (consumer)\nstatic <T> void copy(List<? super T> dest, List<? extends T> src) { ... }\n\ndouble total(List<? extends Number> xs) {   // accepts List<Integer>, List<BigDecimal>…\n    double t = 0; for (Number x : xs) t += x.doubleValue(); return t;\n}"
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "A reusable validation or aggregation utility that accepts List<? extends Amount> works for every subtype of amount without copying lists. That is PECS in a real code review."
+      }
+     ]
+    },
+    {
+     "id": "review",
+     "title": "Week 2 Java review",
+     "in_one_line": "Say each answer out loud in under 60 seconds.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Day",
+        "Question to answer cold"
+       ],
+       "rows": [
+        [
+         "7",
+         "The equals/hashCode contract and what breaks if you violate it"
+        ],
+        [
+         "8",
+         "ArrayList vs LinkedList vs ArrayDeque; fail-fast iterators"
+        ],
+        [
+         "9",
+         "How ArrayList grows; why amortised O(1)"
+        ],
+        [
+         "10",
+         "HashMap put() end to end, treeification thresholds"
+        ],
+        [
+         "11",
+         "TreeMap vs LinkedHashMap; Comparable vs Comparator"
+        ],
+        [
+         "12",
+         "Type erasure and PECS"
+        ]
+       ]
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "What is type erasure?",
+     "a": "The compiler uses generic type information for checks and inserts casts, then erases type arguments from the bytecode, so List<String> and List<Integer> are the same class at runtime. It was chosen for backward compatibility with pre-Java 5 code."
+    },
+    {
+     "q": "Why can't you write new T[] in a generic class?",
+     "a": "T is erased at runtime, so the JVM does not know which array type to create. You can pass Class<T> and use Array.newInstance, or use a List<T> instead."
+    },
+    {
+     "q": "Explain PECS.",
+     "a": "Producer extends, consumer super. If a parameter only supplies values to you, use ? extends T so subtypes are accepted; if it only receives values from you, use ? super T. Collections.copy(dest ? super T, src ? extends T) is the classic example."
+    },
+    {
+     "q": "Is List<Integer> a subtype of List<Number>?",
+     "a": "No. Generics are invariant; otherwise you could add a Double into a List<Integer>. List<? extends Number> is the supertype that accepts both."
+    }
+   ],
+   "takeaways": [
+    "Generics move type errors from runtime to compile time.",
+    "Type erasure: type arguments vanish at runtime (no new T[], no instanceof List<String>).",
+    "PECS: ? extends to read, ? super to write.",
+    "Generics are invariant: List<Integer> is not a List<Number>."
+   ],
+   "resources": [
+    {
+     "title": "Oracle Java tutorial: Generics",
+     "url": "https://docs.oracle.com/javase/tutorial/java/generics/index.html"
+    },
+    {
+     "title": "Baeldung: Type erasure in Java",
+     "url": "https://www.baeldung.com/java-type-erasure"
+    },
+    {
+     "title": "Effective Java, Item 31: bounded wildcards",
+     "url": "https://www.oreilly.com/library/view/effective-java-3rd/9780134686097/"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Core-Java rounds at Goldman Sachs, Morgan Stanley, Citi and Barclays; Amazon and Microsoft Java checks",
+    "how_it_comes_up": "\"What is type erasure?\", \"Difference between List<?>, List<Object> and List<? extends T>?\", \"What does PECS mean?\"",
+    "strong_answer": "Define erasure with its consequences, give PECS with Collections.copy, and explain invariance with the 'add a Double to a List<Integer>' example.",
+    "pitfalls": "Thinking generics exist at runtime; mixing up extends and super; claiming List<Integer> is a List<Number>."
+   }
+  },
+  "design": {
+   "title": "Replication + week 2 review",
+   "minutes": 15,
+   "level": "Intermediate",
+   "why": "Replication comes up in every design round that involves a database: 'what happens if the primary dies?', 'can users read stale data?'. Google, Amazon and banks (where losing a committed payment is unacceptable) all probe sync vs async replication and failover.",
+   "builds_on": "Day 6: read replicas and single points of failure. Day 10: SQL vs NoSQL. Day 11: indexes.",
+   "next": "Day 13: sharding. Day 15: the CAP theorem and consistency models.",
+   "subtopics": [
+    {
+     "id": "why",
+     "title": "Why replicate",
+     "in_one_line": "Copies of the data on several machines give availability, read scale and durability.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Goal",
+        "How replication helps"
+       ],
+       "rows": [
+        [
+         "Availability",
+         "If one node dies, another has the data"
+        ],
+        [
+         "Read scaling",
+         "Spread reads across replicas"
+        ],
+        [
+         "Durability",
+         "Data survives a disk or machine loss"
+        ],
+        [
+         "Latency",
+         "Put a replica near users in another region"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "modes",
+     "title": "Sync vs async replication",
+     "in_one_line": "Sync waits for replicas before confirming; async confirms first and copies later.",
+     "blocks": [
+      {
+       "type": "compare",
+       "items": [
+        {
+         "title": "Synchronous",
+         "points": [
+          "Leader waits for replica(s) to confirm the write",
+          "No data loss if the leader dies",
+          "Slower writes; a slow replica blocks writes",
+          "Used for money: payments, ledgers"
+         ]
+        },
+        {
+         "title": "Asynchronous",
+         "points": [
+          "Leader confirms immediately, ships changes later",
+          "Fast writes",
+          "Replicas lag; recent writes can be lost on failover",
+          "Used for read replicas, analytics, cross-region copies"
+         ]
+        }
+       ]
+      },
+      {
+       "type": "p",
+       "text": "A common middle ground is **semi-synchronous**: wait for one replica (or a quorum), not all of them."
+      }
+     ]
+    },
+    {
+     "id": "topologies",
+     "title": "Topologies and failover",
+     "in_one_line": "Single leader is simplest; multi-leader and leaderless trade simplicity for availability.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Topology",
+        "Writes go to",
+        "Main risk",
+        "Examples"
+       ],
+       "rows": [
+        [
+         "Single leader",
+         "One primary",
+         "Failover handling",
+         "Postgres, MySQL, Oracle Data Guard"
+        ],
+        [
+         "Multi-leader",
+         "Several primaries (e.g. per region)",
+         "Write conflicts to resolve",
+         "Multi-region setups"
+        ],
+        [
+         "Leaderless",
+         "Any node, with quorums",
+         "Stale reads without quorum",
+         "Cassandra, DynamoDB"
+        ]
+       ]
+      },
+      {
+       "type": "list",
+       "items": [
+        "**Failover:** detect the leader is dead (timeouts), promote the most up-to-date replica, redirect clients.",
+        "**Split brain:** two nodes both believe they are leader. Prevent with fencing or consensus (Raft) so only one can write.",
+        "**Read-your-writes:** after a user writes, read their data from the leader for a short time so they do not see stale data."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "For a payments ledger the answer is usually synchronous replication within a region (no committed payment lost) and asynchronous to a disaster-recovery region, with a stated RPO. Being able to say 'we accept seconds of lag cross-region, zero loss in-region' is a senior-sounding answer."
+      }
+     ]
+    },
+    {
+     "id": "review",
+     "title": "Week 2 design review",
+     "in_one_line": "Connect the building blocks into one story.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Draw a read-heavy service: users → CDN (Day 9) → load balancer (Day 5) → stateless app servers → cache (Days 7–8) → primary DB with indexes (Day 11) and read replicas (Day 12).",
+        "Mark where data can be stale: CDN, cache, async replicas.",
+        "Say which database you chose and why (Day 10).",
+        "Practise explaining the diagram in 3 minutes."
+       ]
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "What is the difference between synchronous and asynchronous replication?",
+     "a": "Synchronous replication confirms a write only after replicas have it, so no committed data is lost on failover, at the cost of write latency. Asynchronous confirms immediately and copies later, so it is faster, but replicas lag and the newest writes can be lost if the leader fails."
+    },
+    {
+     "q": "What is replication lag and how does it affect users?",
+     "a": "The delay before a write reaches a replica. A user reading from a lagging replica may not see their own update. Fixes include reading from the leader after a write, sticky sessions or version checks."
+    },
+    {
+     "q": "What is split brain?",
+     "a": "After a network partition or bad failover, two nodes both accept writes as leader, so data diverges. It is prevented with fencing tokens, quorums or a consensus protocol so only one leader can write."
+    }
+   ],
+   "takeaways": [
+    "Replicate for availability, read scale, durability and latency.",
+    "Sync: no loss, slower writes. Async: fast, can lose recent writes.",
+    "Single leader, multi-leader, leaderless: simplicity vs availability.",
+    "Watch for replication lag, read-your-writes and split brain."
+   ],
+   "resources": [
+    {
+     "title": "Designing Data-Intensive Applications, chapter 5",
+     "url": "https://dataintensive.net/"
+    },
+    {
+     "title": "PostgreSQL docs: High availability and replication",
+     "url": "https://www.postgresql.org/docs/current/high-availability.html"
+    },
+    {
+     "title": "System Design Primer: Replication",
+     "url": "https://github.com/donnemartin/system-design-primer"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "All system design rounds at Google, Amazon, Meta and Microsoft; bank architecture interviews for payments and trading",
+    "how_it_comes_up": "\"What if the primary database fails?\", \"Will users see stale data?\", \"How do you avoid losing a payment?\"",
+    "strong_answer": "State the replication mode per data type, describe failover and split-brain protection, and name the trade-off in latency vs durability.",
+    "pitfalls": "Saying 'add replicas' without sync/async; ignoring replication lag for reads; not mentioning failover."
+   }
+  },
+  "ai": {
+   "title": "RAG basics + week 2 review",
+   "minutes": 10,
+   "level": "Intermediate",
+   "why": "Retrieval-augmented generation is the most common architecture for enterprise AI assistants, so AI-platform interviews at Google, Microsoft, Amazon and banks ask candidates to sketch it end to end and explain why it reduces hallucination.",
+   "builds_on": "Day 10: embeddings. Day 11: vector databases. Day 3: context windows.",
+   "next": "Day 13: making RAG good with chunking, retrieval tuning and re-ranking.",
+   "subtopics": [
+    {
+     "id": "flow",
+     "title": "The RAG pipeline",
+     "in_one_line": "Index your documents once; at question time retrieve the best chunks and give them to the LLM.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Ingest",
+         "note": "Load documents, split into chunks"
+        },
+        {
+         "label": "Embed",
+         "note": "Turn each chunk into a vector"
+        },
+        {
+         "label": "Store",
+         "note": "Vectors + text + metadata in a vector DB"
+        },
+        {
+         "label": "Retrieve",
+         "note": "Embed the question, fetch top-k chunks"
+        },
+        {
+         "label": "Generate",
+         "note": "LLM answers using only those chunks, with citations"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "why",
+     "title": "Why RAG instead of fine-tuning?",
+     "in_one_line": "RAG adds knowledge at question time; fine-tuning changes the model's behaviour.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Need",
+        "RAG",
+        "Fine-tuning"
+       ],
+       "rows": [
+        [
+         "Answer from company documents",
+         "Yes: core use",
+         "Poor: facts get blurred"
+        ],
+        [
+         "Keep knowledge fresh",
+         "Re-index changed documents",
+         "Retrain"
+        ],
+        [
+         "Show sources",
+         "Yes, cite chunks",
+         "Hard"
+        ],
+        [
+         "Respect permissions",
+         "Filter retrieval per user",
+         "Not possible per user"
+        ],
+        [
+         "Change tone or format",
+         "Partly, via prompt",
+         "Good fit"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "prompt",
+     "title": "The generation prompt",
+     "in_one_line": "Tell the model to answer only from the provided context and say when it does not know.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "A typical prompt: the system prompt sets the rules ('answer only from the context; cite chunk IDs; if the answer is not in the context, say so'), then the retrieved chunks, then the user's question."
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "An internal assistant for operating procedures is the classic RAG case: content changes often, every answer needs a citation for audit, and retrieval must respect who can see which document."
+      }
+     ]
+    },
+    {
+     "id": "exercise",
+     "title": "Today's exercise and week 2 AI review",
+     "in_one_line": "Sketch a RAG system, then review Days 7–11.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Sketch RAG for one corpus you know, naming chunk size, top-k and metadata.",
+        "Use the prompt below to get it critiqued.",
+        "Review: explain embeddings (Day 10) and ANN search (Day 11) in 30 seconds each.",
+        "Type QUIZ JAVA to be quizzed on generics and type erasure."
+       ]
+      }
+     ]
+    }
+   ],
+   "prompt": "Coach me on RAG. 1) Explain the RAG pipeline in 5 plain steps. 2) Here is my sketch for [corpus]: [paste chunk size, top-k, metadata, prompt]. Critique it and name the biggest risk. 3) Ask me 'RAG or fine-tuning?' for two scenarios and grade my answers. Keep it short.",
+   "interview_qa": [
+    {
+     "q": "Explain RAG end to end.",
+     "a": "Offline, documents are split into chunks, embedded and stored with metadata in a vector database. At question time, the question is embedded, the top-k most similar chunks are retrieved (filtered by permissions), and the LLM is prompted to answer only from those chunks, citing them."
+    },
+    {
+     "q": "Why does RAG reduce hallucination but not eliminate it?",
+     "a": "Grounding the model in retrieved text gives it the right facts, but it can still misread the context, combine chunks wrongly, or answer when retrieval found nothing relevant. Instructions to refuse, citations and evals reduce this further."
+    }
+   ],
+   "takeaways": [
+    "RAG = retrieve relevant chunks, then generate from them.",
+    "Use RAG for knowledge; fine-tuning for behaviour or style.",
+    "Prompt: answer only from context, cite, admit when unknown.",
+    "Permissions are enforced at retrieval time.",
+    "Remember: in your Interview Coach chat you can type QUIZ JAVA to be quizzed on today's Java topic."
+   ],
+   "resources": [
+    {
+     "title": "Anthropic: Contextual Retrieval",
+     "url": "https://www.anthropic.com/news/contextual-retrieval"
+    },
+    {
+     "title": "AWS: What is RAG?",
+     "url": "https://aws.amazon.com/what-is/retrieval-augmented-generation/"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "AI platform teams at Google, Microsoft, Amazon; bank AI and knowledge-assistant teams; AI product roles",
+    "how_it_comes_up": "\"Design a chatbot over our internal policies\", \"RAG or fine-tuning?\", \"How do you stop it making things up?\"",
+    "strong_answer": "Walk the five pipeline steps, justify RAG over fine-tuning for knowledge, and mention citations, permissions and evaluation.",
+    "pitfalls": "Saying the model 'learns' the documents; forgetting permissions; no plan for 'I don't know' answers."
+   }
+  }
+ },
+ "glossary": [
+  {
+   "term": "Next greater element",
+   "meaning": "For each item, the first item to its right that is larger; solved with a monotonic stack."
+  },
+  {
+   "term": "Car fleet",
+   "meaning": "A group of cars moving together because a faster car caught a slower one ahead."
+  },
+  {
+   "term": "Amortised analysis",
+   "meaning": "Averaging cost over a whole run, e.g. each stack element is pushed and popped once in total."
+  },
+  {
+   "term": "Type parameter",
+   "meaning": "A placeholder type such as T in List<T>, filled in when the generic is used."
+  },
+  {
+   "term": "Bounded type",
+   "meaning": "A type parameter with a limit, such as <T extends Comparable<T>>."
+  },
+  {
+   "term": "Invariance",
+   "meaning": "Generics rule that List<Integer> is not a subtype of List<Number>."
+  },
+  {
+   "term": "Raw type",
+   "meaning": "A generic class used without type arguments, such as plain List; unsafe legacy code."
+  },
+  {
+   "term": "Synchronous replication",
+   "meaning": "The leader confirms a write only after replicas store it: no loss, slower writes."
+  },
+  {
+   "term": "Asynchronous replication",
+   "meaning": "The leader confirms first and copies later: fast, but recent writes can be lost."
+  },
+  {
+   "term": "Failover",
+   "meaning": "Promoting a replica to leader when the current leader fails."
+  },
+  {
+   "term": "Split brain",
+   "meaning": "Two nodes both acting as leader after a failure, causing diverging data."
+  },
+  {
+   "term": "Read-your-writes",
+   "meaning": "A guarantee that a user always sees their own latest updates."
+  },
+  {
+   "term": "Top-k retrieval",
+   "meaning": "Fetching the k chunks most similar to the question for the LLM's context."
+  },
+  {
+   "term": "Citation (AI)",
+   "meaning": "A reference from an AI answer back to the source chunk it used."
+  }
+ ],
+ "checklist": [
+  "Read the monotonic stack walkthrough and four variants",
+  "Solve Daily Temperatures (20 minutes, no AI), then Car Fleet",
+  "Week 2 coding review: re-solve one problem each from Days 7–11",
+  "Explain type erasure and PECS out loud",
+  "Explain sync vs async replication with a payments example",
+  "Run today's RAG exercise",
+  "Update your mistake log with this week's slowest problems"
+ ]
+}

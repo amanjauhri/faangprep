@@ -1,0 +1,895 @@
+{
+ "day": 16,
+ "date": "2026-12-11",
+ "phase": "Core patterns",
+ "headline": "Linked lists, modern Java, Kafka and AI evals",
+ "intro": "Today you start pointer problems with linked lists, write Java the 2026 way with Optional, records and sealed types, learn how Kafka moves events between services, and learn how to prove an AI feature actually works.",
+ "connections": [
+  "A Kafka partition is an append-only log read in order (Design), much like walking a linked list from head to tail (Coding).",
+  "Sealed payment results with an exhaustive switch (Java) are the typed version of the event types flowing through a payments topic (Design).",
+  "Evals (AI) are regression tests; reversing a list recursively and iteratively and comparing outputs (Coding) is the same habit at small scale."
+ ],
+ "tracks": {
+  "dsa": {
+   "title": "Linked lists",
+   "minutes": 40,
+   "level": "Beginner",
+   "why": "Reverse Linked List and Merge Two Sorted Lists are among the most asked questions anywhere: Amazon, Microsoft, Meta, Apple and almost every bank use them as phone-screen questions. They test careful pointer handling, which interviewers judge by whether you lose nodes or crash on null.",
+   "builds_on": "Day 9: doubly linked lists vs arrays and memory locality. Day 13: Java exceptions (NullPointerException is the classic linked-list bug).",
+   "next": "Day 17: fast and slow pointers, reordering and removing from the end. Day 18: LRU cache.",
+   "subtopics": [
+    {
+     "id": "what",
+     "title": "What a linked list is",
+     "in_one_line": "A chain of nodes; each node holds a value and a pointer to the next node.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "public class ListNode {             // LeetCode provides this class\n    int val;\n    ListNode next;\n    ListNode(int val) { this.val = val; }\n}\n// 1 → 2 → 3 → null"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Operation",
+        "Array",
+        "Singly linked list"
+       ],
+       "rows": [
+        [
+         "Access i-th element",
+         "O(1)",
+         "O(n): walk from the head"
+        ],
+        [
+         "Insert/delete at the front",
+         "O(n): shift elements",
+         "O(1)"
+        ],
+        [
+         "Insert/delete after a known node",
+         "O(n)",
+         "O(1)"
+        ],
+        [
+         "Memory",
+         "Contiguous, cache-friendly",
+         "Scattered nodes + pointer overhead"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "pointers",
+     "title": "Thinking in pointers",
+     "in_one_line": "Draw boxes and arrows; before changing a pointer, save what you are about to lose.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Draw 3 nodes as boxes with arrows on paper.",
+        "Before changing curr.next, save it: ListNode next = curr.next;.",
+        "Change one arrow at a time and redraw.",
+        "Check the edge cases: empty list (head == null), one node, two nodes."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "The dummy head",
+       "text": "A fake node placed before the real head (Day 9 glossary term). Building a result after dummy means you never special-case 'the first node'. Return dummy.next."
+      }
+     ]
+    },
+    {
+     "id": "reverse",
+     "title": "Reversing in place",
+     "in_one_line": "Walk the list, flipping each arrow to point backwards.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Step",
+        "prev",
+        "curr",
+        "List state"
+       ],
+       "rows": [
+        [
+         "Start",
+         "null",
+         "1",
+         "1 → 2 → 3"
+        ],
+        [
+         "Flip 1",
+         "1",
+         "2",
+         "null ← 1   2 → 3"
+        ],
+        [
+         "Flip 2",
+         "2",
+         "3",
+         "null ← 1 ← 2   3"
+        ],
+        [
+         "Flip 3",
+         "3",
+         "null",
+         "null ← 1 ← 2 ← 3: return prev"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "Linked structures show up in event chains, such as a payment's history of status changes where each event points to the previous one. Walking and reversing such a chain (oldest-first vs newest-first) is this exact operation."
+      }
+     ]
+    }
+   ],
+   "problems": [
+    {
+     "num": 206,
+     "title": "Reverse Linked List",
+     "url": "https://leetcode.com/problems/reverse-linked-list/",
+     "difficulty": "Easy",
+     "statement": "Given the head of a singly linked list, reverse the list and return the new head.",
+     "example": "1 → 2 → 3 → 4 → 5 becomes 5 → 4 → 3 → 2 → 1. Empty list → empty list.",
+     "how_to_think": [
+      "Understand: reverse the pointers, not just the values; the list may be empty.",
+      "Brute force: copy values into an array and rebuild. O(n) extra space.",
+      "Improve: flip each next pointer in one pass with prev and curr."
+     ],
+     "hints": [
+      "Three variables: prev, curr, next.",
+      "When curr becomes null, prev is the new head."
+     ],
+     "solution": {
+      "approach": [
+       "prev = null, curr = head.",
+       "While curr != null: next = curr.next; curr.next = prev; prev = curr; curr = next.",
+       "Return prev."
+      ],
+      "code": "public ListNode reverseList(ListNode head) {\n    ListNode prev = null, curr = head;\n    while (curr != null) {\n        ListNode next = curr.next;   // save the rest of the list\n        curr.next = prev;            // flip the arrow\n        prev = curr;                 // step forward\n        curr = next;\n    }\n    return prev;                     // new head\n}\n\n// Recursive version: O(n) time, O(n) call stack\npublic ListNode reverseRecursive(ListNode head) {\n    if (head == null || head.next == null) return head;\n    ListNode newHead = reverseRecursive(head.next);\n    head.next.next = head;           // the node after head now points back to head\n    head.next = null;\n    return newHead;\n}",
+      "time": "O(n)",
+      "space": "O(1) iterative; O(n) recursive"
+     },
+     "alternatives": [
+      {
+       "name": "Copy values to an array, rebuild",
+       "time": "O(n)",
+       "space": "O(n)",
+       "note": "Misses the point"
+      },
+      {
+       "name": "Recursive",
+       "time": "O(n)",
+       "space": "O(n) stack",
+       "note": "Elegant; can overflow the stack for long lists"
+      },
+      {
+       "name": "Iterative",
+       "time": "O(n)",
+       "space": "O(1)",
+       "note": "Expected answer"
+      }
+     ],
+     "followups": [
+      {
+       "q": "Reverse only positions left to right (LeetCode 92)?",
+       "a": "Walk to the node before left with a dummy head, reverse the next (right − left + 1) nodes the same way, then reconnect both ends."
+      },
+      {
+       "q": "Reverse in groups of k (LeetCode 25)?",
+       "a": "Repeat the reversal for each block of k nodes, checking that k nodes remain before reversing."
+      }
+     ]
+    },
+    {
+     "num": 21,
+     "title": "Merge Two Sorted Lists",
+     "url": "https://leetcode.com/problems/merge-two-sorted-lists/",
+     "difficulty": "Easy",
+     "statement": "Merge two sorted linked lists into one sorted list by splicing their nodes together, and return its head.",
+     "example": "1 → 2 → 4 and 1 → 3 → 4 → 1 → 1 → 2 → 3 → 4 → 4. Empty and 0 → 0.",
+     "how_to_think": [
+      "Understand: both are sorted ascending; either may be empty; reuse existing nodes.",
+      "Approach: like merging in merge sort: compare the two fronts, attach the smaller, advance that list.",
+      "Use a dummy head and a tail pointer to avoid special cases."
+     ],
+     "hints": [
+      "Attach the smaller of the two current nodes to tail.",
+      "When one list runs out, attach the rest of the other in one step."
+     ],
+     "solution": {
+      "approach": [
+       "dummy = new ListNode(0), tail = dummy.",
+       "While both non-null: attach the smaller node, advance it, advance tail.",
+       "tail.next = whichever list is non-null.",
+       "Return dummy.next."
+      ],
+      "code": "public ListNode mergeTwoLists(ListNode a, ListNode b) {\n    ListNode dummy = new ListNode(0), tail = dummy;\n    while (a != null && b != null) {\n        if (a.val <= b.val) { tail.next = a; a = a.next; }   // <= keeps it stable\n        else                { tail.next = b; b = b.next; }\n        tail = tail.next;\n    }\n    tail.next = (a != null) ? a : b;   // attach the leftover in one step\n    return dummy.next;\n}",
+      "time": "O(m + n)",
+      "space": "O(1): nodes are reused"
+     },
+     "alternatives": [
+      {
+       "name": "Collect values, sort, rebuild",
+       "time": "O((m + n) log(m + n))",
+       "space": "O(m + n)",
+       "note": "Ignores that inputs are sorted"
+      },
+      {
+       "name": "Recursive merge",
+       "time": "O(m + n)",
+       "space": "O(m + n) stack",
+       "note": "Short but uses stack"
+      },
+      {
+       "name": "Iterative with dummy head",
+       "time": "O(m + n)",
+       "space": "O(1)",
+       "note": "Expected answer"
+      }
+     ],
+     "followups": [
+      {
+       "q": "How would you merge k sorted lists (LeetCode 23)?",
+       "a": "Use a min-heap (PriorityQueue) of the k current heads: O(N log k). Or merge pairs repeatedly, like merge sort."
+      },
+      {
+       "q": "Why is this the heart of merge sort on linked lists?",
+       "a": "Splitting a list in half (with slow/fast pointers, Day 17) and merging with this routine sorts a linked list in O(n log n) with O(1) extra space for the merge."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "When is a linked list better than an array?",
+     "a": "When you insert or delete at the front or in the middle at known positions often, and rarely need random access by index. Arrays win for indexed access and cache-friendly iteration, which is why ArrayList is usually faster in practice."
+    },
+    {
+     "q": "How do you reverse a singly linked list?",
+     "a": "Iteratively keep prev (initially null) and curr. For each node, save next = curr.next, point curr.next to prev, then move prev = curr and curr = next. When curr is null, prev is the new head. O(n) time, O(1) space."
+    },
+    {
+     "q": "What is a dummy head and why use one?",
+     "a": "A placeholder node before the real head. It removes the special case of inserting or deleting the first node; at the end you return dummy.next."
+    }
+   ],
+   "takeaways": [
+    "Nodes + next pointers; O(1) insert at known position, O(n) access.",
+    "Save next before changing a pointer.",
+    "Dummy head removes first-node special cases.",
+    "Always test empty, one-node and two-node lists."
+   ],
+   "resources": [
+    {
+     "title": "NeetCode roadmap: Linked List",
+     "url": "https://neetcode.io/roadmap"
+    },
+    {
+     "title": "VisuAlgo: Linked list visualisation",
+     "url": "https://visualgo.net/en/list"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Phone screens at Amazon, Microsoft, Meta, Apple; bank coding rounds (very common)",
+    "how_it_comes_up": "\"Reverse a linked list\" (often both iteratively and recursively), \"Merge two sorted lists\"",
+    "strong_answer": "Draw the pointers, narrate prev/curr/next, code iteratively first, then offer the recursive version and its O(n) stack cost.",
+    "pitfalls": "Losing the rest of the list by overwriting next too early; returning head instead of prev; null-pointer errors on empty input."
+   }
+  },
+  "java": {
+   "title": "Modern Java: Optional, records, sealed classes, switch patterns",
+   "minutes": 15,
+   "level": "Intermediate",
+   "why": "Interviewers increasingly check whether you write Java 17/21, not Java 8. Banks modernising their stacks and Amazon/Microsoft Java teams ask about Optional misuse, records, sealed hierarchies and pattern matching, and reviewers notice when you use them well in live coding.",
+   "builds_on": "Day 7: records and equals/hashCode. Day 15: streams. Day 5: interfaces and abstract classes.",
+   "next": "Day 17: JVM memory areas.",
+   "subtopics": [
+    {
+     "id": "optional",
+     "title": "Optional: a return type for 'maybe no value'",
+     "in_one_line": "Use Optional to make 'might be missing' explicit in method returns, not as a field or parameter.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "Optional<Account> findById(String id) { ... }\n\nString name = repo.findById(id)\n    .map(Account::holderName)\n    .orElse(\"Unknown\");                      // default when empty\n\nAccount acc = repo.findById(id)\n    .orElseThrow(() -> new AccountNotFoundException(id));"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Do",
+        "Don't"
+       ],
+       "rows": [
+        [
+         "Return Optional from lookups",
+         "Use Optional for fields, parameters or collections"
+        ],
+        [
+         "map / filter / orElse / orElseThrow",
+         "opt.get() without checking (throws NoSuchElementException)"
+        ],
+        [
+         "orElseGet(() -> expensive())",
+         "orElse(expensive()): it always runs"
+        ],
+        [
+         "Return an empty list for 'no results'",
+         "Optional<List<T>>"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "records",
+     "title": "Records",
+     "in_one_line": "A concise, immutable data carrier with equals, hashCode and toString generated.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "public record Money(BigDecimal amount, String currency) {\n    public Money {                                   // compact constructor: validation\n        Objects.requireNonNull(currency);\n        if (amount.signum() < 0) throw new IllegalArgumentException(\"negative\");\n    }\n    public Money plus(Money o) { return new Money(amount.add(o.amount), currency); }\n}"
+      },
+      {
+       "type": "list",
+       "items": [
+        "Fields are private final; accessors are amount() and currency(), not getAmount().",
+        "Cannot extend another class (they extend Record) but can implement interfaces.",
+        "Shallow immutability: a record holding a List can still have that list changed; copy with List.copyOf.",
+        "Great for DTOs, value objects, map keys and stream results."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "sealed",
+     "title": "Sealed classes and pattern-matching switch",
+     "in_one_line": "Sealed types list every allowed subtype, so switch can check you handled them all.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "public sealed interface PaymentResult permits Approved, Declined, Pending {}\npublic record Approved(String authCode) implements PaymentResult {}\npublic record Declined(String reason) implements PaymentResult {}\npublic record Pending(Duration eta) implements PaymentResult {}\n\nString describe(PaymentResult r) {\n    return switch (r) {                               // Java 21: no default needed\n        case Approved a  -> \"Approved \" + a.authCode();\n        case Declined d  -> \"Declined: \" + d.reason();\n        case Pending p when p.eta().toMinutes() > 60 -> \"Delayed\";\n        case Pending p   -> \"Pending\";\n    };                                                // add a new subtype → compile error here\n}"
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Why interviewers like this",
+       "text": "Exhaustive switches turn 'forgot to handle a new status' from a production bug into a compile error. Mention that benefit explicitly."
+      }
+     ]
+    },
+    {
+     "id": "more",
+     "title": "Other quick wins",
+     "in_one_line": "Small features that make code shorter and safer.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Feature",
+        "Version",
+        "Example"
+       ],
+       "rows": [
+        [
+         "var (local type inference)",
+         "10",
+         "var trades = new ArrayList<Trade>();"
+        ],
+        [
+         "Text blocks",
+         "15",
+         "\"\"\" multi-line SQL or JSON \"\"\""
+        ],
+        [
+         "Pattern matching for instanceof",
+         "16",
+         "if (o instanceof Money m) use(m.amount());"
+        ],
+        [
+         "Stream.toList()",
+         "16",
+         "stream.toList()"
+        ],
+        [
+         "Virtual threads",
+         "21",
+         "Later concurrency days"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "Payment, trade or case statuses are natural sealed hierarchies. Modelling them as sealed records with an exhaustive switch means a new status (say, 'Returned') cannot be added without every handler being updated, a strong safety story for regulated systems."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "When should you use Optional?",
+     "a": "As a return type for methods that may legitimately have no result, to force callers to handle absence with map, orElse or orElseThrow. Avoid it for fields, parameters and collections, and avoid calling get() without a check."
+    },
+    {
+     "q": "What is a record and when would you use it?",
+     "a": "A compact, immutable data class whose components become private final fields with accessors, and whose constructor, equals, hashCode and toString are generated. Use it for DTOs, value objects and keys; it cannot extend another class."
+    },
+    {
+     "q": "What are sealed classes?",
+     "a": "Classes or interfaces that restrict which classes may extend or implement them using permits. Combined with pattern-matching switch, the compiler can check every subtype is handled, so no default branch is needed and new subtypes cause compile errors where handling is missing."
+    },
+    {
+     "q": "orElse vs orElseGet?",
+     "a": "orElse(x) always evaluates x, even when a value is present; orElseGet(supplier) only calls the supplier when the Optional is empty, which matters for expensive defaults."
+    }
+   ],
+   "takeaways": [
+    "Optional for return values only; never bare get().",
+    "Records: immutable data carriers with generated equals/hashCode.",
+    "Sealed + switch patterns = exhaustive, compiler-checked handling.",
+    "Know var, text blocks, instanceof patterns, toList()."
+   ],
+   "resources": [
+    {
+     "title": "Oracle Java docs: Optional",
+     "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Optional.html"
+    },
+    {
+     "title": "OpenJDK JEP 395: Records",
+     "url": "https://openjdk.org/jeps/395"
+    },
+    {
+     "title": "OpenJDK JEP 441: Pattern matching for switch",
+     "url": "https://openjdk.org/jeps/441"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Java rounds at banks modernising to Java 17/21 (JPMorgan-style, Goldman Sachs, Barclays), Amazon and Microsoft; live coding style",
+    "how_it_comes_up": "\"How do you avoid NullPointerException?\", \"What is a record?\", \"What's new since Java 8 that you use?\"",
+    "strong_answer": "Show Optional chaining, a record with validation, and a sealed hierarchy with an exhaustive switch, explaining the safety benefit of each.",
+    "pitfalls": "Calling Optional.get() blindly; using Optional as a field; thinking records are deeply immutable."
+   }
+  },
+  "design": {
+   "title": "Message queues and Kafka basics",
+   "minutes": 15,
+   "level": "Intermediate",
+   "why": "Almost every large design uses asynchronous messaging, and Kafka is the default at Uber, LinkedIn, Netflix and most banks. Interviewers ask why you would add a queue, how Kafka partitions and consumer groups work, and what ordering and delivery guarantees you actually get.",
+   "builds_on": "Day 13: partitioning. Day 15: consistency and eventual consistency.",
+   "next": "Day 17: idempotency and exactly-once processing.",
+   "subtopics": [
+    {
+     "id": "why",
+     "title": "Why put a queue between services",
+     "in_one_line": "Decouple the producer from the consumer in time, speed and failure.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Benefit",
+        "Example"
+       ],
+       "rows": [
+        [
+         "Absorb spikes",
+         "Salary-day burst of payment requests is buffered, not dropped"
+        ],
+        [
+         "Decouple failures",
+         "Notification service down? Messages wait"
+        ],
+        [
+         "Scale consumers independently",
+         "Add workers when the backlog grows"
+        ],
+        [
+         "Fan-out",
+         "One 'payment completed' event feeds ledger, notifications, analytics"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "**Queue vs pub/sub:** in a queue each message goes to one worker (task distribution); in pub/sub every subscriber group gets its own copy (events). Kafka supports both through consumer groups."
+      }
+     ]
+    },
+    {
+     "id": "kafka",
+     "title": "Kafka in five words: topic, partition, offset, group, retention",
+     "in_one_line": "An append-only log split into partitions, read by consumer groups that track their position.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Concept",
+        "Plain meaning"
+       ],
+       "rows": [
+        [
+         "Topic",
+         "A named stream of events, e.g. payments"
+        ],
+        [
+         "Partition",
+         "An ordered, append-only log; a topic has many for parallelism"
+        ],
+        [
+         "Offset",
+         "A message's position in a partition; consumers commit how far they have read"
+        ],
+        [
+         "Consumer group",
+         "A set of consumers sharing the work; each partition goes to one consumer in the group"
+        ],
+        [
+         "Retention",
+         "Messages are kept for a time (e.g. 7 days) even after being read, so they can be replayed"
+        ]
+       ]
+      },
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Producer",
+         "note": "key = account_id"
+        },
+        {
+         "label": "hash(key) % partitions",
+         "note": "Same key → same partition"
+        },
+        {
+         "label": "Partition log",
+         "note": "Ordered within the partition"
+        },
+        {
+         "label": "Consumer group",
+         "note": "One consumer per partition"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "order",
+     "title": "Ordering and delivery guarantees",
+     "in_one_line": "Order is guaranteed only within a partition; default delivery is at-least-once.",
+     "blocks": [
+      {
+       "type": "list",
+       "items": [
+        "Need all events for one account in order? Use account_id as the message key.",
+        "Parallelism is capped by the partition count: 12 partitions → at most 12 active consumers per group.",
+        "At-least-once: commit the offset after processing; a crash can cause reprocessing, so consumers must be idempotent (Day 17).",
+        "Failed messages after retries go to a dead-letter topic for investigation."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Hot partitions",
+       "text": "A very busy key (one huge merchant) overloads one partition and its consumer. Same fix as Day 13's hot shard: a better key or splitting that key."
+      }
+     ]
+    },
+    {
+     "id": "vs",
+     "title": "Kafka vs a classic message queue",
+     "in_one_line": "Kafka is a replayable log; RabbitMQ/SQS-style queues delete messages once handled.",
+     "blocks": [
+      {
+       "type": "compare",
+       "items": [
+        {
+         "title": "Kafka",
+         "points": [
+          "Durable log, replayable by offset",
+          "Very high throughput",
+          "Ordering per partition",
+          "Great for event streams, many consumers"
+         ]
+        },
+        {
+         "title": "RabbitMQ / Amazon SQS",
+         "points": [
+          "Message removed after acknowledgement",
+          "Flexible routing, per-message acks",
+          "Simpler for task queues",
+          "Great for background jobs"
+         ]
+        }
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "Payment status events keyed by payment ID on Kafka give per-payment ordering, let the ledger, notification and fraud services each consume independently as separate groups, and allow replay after a bug fix. That single example covers keys, groups and retention in one story."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "Why add a message queue to a design?",
+     "a": "To decouple producers from consumers: buffer spikes, let one side fail or slow down without breaking the other, scale consumers independently and fan out one event to many services. The cost is extra latency, eventual consistency and operational complexity."
+    },
+    {
+     "q": "How does Kafka guarantee ordering?",
+     "a": "Only within a partition. Messages with the same key go to the same partition, so if you key by account or payment ID, events for that entity are consumed in order. There is no ordering across partitions."
+    },
+    {
+     "q": "What is a consumer group?",
+     "a": "A set of consumers that share a topic's partitions; each partition is assigned to exactly one consumer in the group, so the group processes each message once. Different groups each get every message, which gives pub/sub."
+    },
+    {
+     "q": "What delivery guarantee does a typical Kafka consumer have?",
+     "a": "At-least-once: it processes then commits the offset, so a crash between the two causes redelivery. Consumers therefore need to be idempotent; Kafka transactions can give exactly-once within Kafka-to-Kafka pipelines."
+    }
+   ],
+   "takeaways": [
+    "Queues decouple time, speed and failures; fan-out via pub/sub.",
+    "Kafka: topic → partitions (ordered logs) → offsets → consumer groups.",
+    "Ordering only within a partition: choose the key carefully.",
+    "Default at-least-once: make consumers idempotent; use a DLT."
+   ],
+   "resources": [
+    {
+     "title": "Apache Kafka documentation: Introduction",
+     "url": "https://kafka.apache.org/intro"
+    },
+    {
+     "title": "Confluent: Kafka 101",
+     "url": "https://developer.confluent.io/courses/apache-kafka/events/"
+    },
+    {
+     "title": "Designing Data-Intensive Applications, chapter 11",
+     "url": "https://dataintensive.net/"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "System design at Uber, LinkedIn, Amazon, Netflix, Google; almost every bank (payments, trade events, market data)",
+    "how_it_comes_up": "\"How do services communicate here?\", \"How do you keep events for one account in order?\", \"What if the consumer crashes?\"",
+    "strong_answer": "Justify the queue, choose the message key for ordering, explain partitions and groups, and handle redelivery with idempotency and a dead-letter topic.",
+    "pitfalls": "Assuming global ordering; more consumers than partitions; ignoring duplicate delivery."
+   }
+  },
+  "ai": {
+   "title": "Evals: measuring if an AI feature works",
+   "minutes": 10,
+   "level": "Intermediate",
+   "why": "'How do you know it works?' is the question that separates AI demos from AI products. Google, Microsoft, Amazon, Meta and bank AI teams expect you to describe an evaluation set, metrics, and how evals gate releases, and AI product-manager interviews ask this constantly.",
+   "builds_on": "Days 12–13: RAG and its failure modes. Day 15: agents.",
+   "next": "Day 17: structured outputs. Day 18: guardrails and prompt injection.",
+   "subtopics": [
+    {
+     "id": "why",
+     "title": "Why evals",
+     "in_one_line": "LLM outputs vary, so you need a repeatable test set, not a few good-looking demos.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "**Analogy:** unit tests and a regression suite for AI. Every prompt change, model upgrade or retrieval tweak is run against the same set of cases, so you see whether things improved or quietly got worse."
+      }
+     ]
+    },
+    {
+     "id": "build",
+     "title": "Building an eval set",
+     "in_one_line": "Real questions, expected outcomes, and the hard cases.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Collect 50–200 real or realistic inputs, including edge cases and 'should refuse' cases.",
+        "For each, write the expected answer or the criteria a good answer must meet.",
+        "Tag cases by type (lookup, multi-step, out of scope, adversarial).",
+        "Keep a held-out set you do not tune against.",
+        "Add every production failure as a new case."
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Grading method",
+        "Good for",
+        "Watch out"
+       ],
+       "rows": [
+        [
+         "Exact / rule-based checks",
+         "Structured outputs, numbers, classifications",
+         "Too strict for free text"
+        ],
+        [
+         "LLM-as-judge with a rubric",
+         "Free-text quality, faithfulness to sources",
+         "Validate the judge against human labels"
+        ],
+        [
+         "Human review",
+         "Ground truth, high-stakes cases",
+         "Slow and costly; use samples"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "metrics",
+     "title": "What to measure",
+     "in_one_line": "Quality, safety, and cost/latency together.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Area",
+        "Example metrics"
+       ],
+       "rows": [
+        [
+         "Retrieval (RAG)",
+         "Recall@k: was the right chunk retrieved?"
+        ],
+        [
+         "Answer quality",
+         "Correctness, faithfulness to sources, completeness"
+        ],
+        [
+         "Safety",
+         "Refusal when it should, no data leaks, no harmful actions"
+        ],
+        [
+         "Operations",
+         "Latency p95, cost per request, tool-call error rate"
+        ],
+        [
+         "Product",
+         "Task success rate, user thumbs-up, escalation rate"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "For an operations assistant, the eval set should include cases where the right answer is 'I can't find that in the procedures' and cases mentioning data the user should not see. Release only when accuracy, faithfulness and the refusal cases all meet agreed thresholds: that is model risk management thinking applied to AI."
+      }
+     ]
+    },
+    {
+     "id": "exercise",
+     "title": "Today's exercise",
+     "in_one_line": "Draft a mini eval set.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Pick the RAG or agent idea from earlier days.",
+        "Write 10 test cases: 6 normal, 2 out of scope, 2 adversarial.",
+        "Write one pass/fail rubric line for each.",
+        "Use the prompt below to review them.",
+        "Type QUIZ JAVA to be quizzed on modern Java."
+       ]
+      }
+     ]
+    }
+   ],
+   "prompt": "Coach me on evals. 1) Explain in 4 sentences what an eval set is and how LLM-as-judge works. 2) Here are my 10 test cases and rubrics: [paste]. Tell me which important cases are missing and which rubrics are too vague. 3) Ask me how I would decide whether to switch to a new model. Grade my answer. Keep it short.",
+   "interview_qa": [
+    {
+     "q": "How would you evaluate an LLM-powered feature?",
+     "a": "Build a representative eval set of real inputs with expected answers or rubrics, including edge, out-of-scope and adversarial cases. Grade automatically where possible (rules, LLM-as-judge validated against humans), track quality, safety, latency and cost, run it on every change, and add production failures as new cases."
+    },
+    {
+     "q": "What is LLM-as-judge and what are its risks?",
+     "a": "Using a model with a clear rubric to grade another model's outputs. It scales well for free text, but the judge can be biased or inconsistent, so you check its agreement with human labels and keep rubrics specific."
+    }
+   ],
+   "takeaways": [
+    "Evals = a regression suite for AI behaviour.",
+    "Real cases + edge, out-of-scope and adversarial ones.",
+    "Rule checks, LLM-as-judge (validated) and human review.",
+    "Measure quality, safety, latency and cost; gate releases on thresholds.",
+    "Remember: in your Interview Coach chat you can type QUIZ JAVA to be quizzed on today's Java topic."
+   ],
+   "resources": [
+    {
+     "title": "Anthropic docs: Define success criteria and build evaluations",
+     "url": "https://docs.claude.com/en/docs/test-and-evaluate/develop-tests"
+    },
+    {
+     "title": "OpenAI: Evaluation best practices",
+     "url": "https://platform.openai.com/docs/guides/evaluation-best-practices"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Applied-AI and AI PM interviews at Google, Microsoft, Amazon, Meta; bank AI teams (model risk focus)",
+    "how_it_comes_up": "\"How do you know your chatbot is good enough to launch?\", \"A model upgrade came out; do you switch?\"",
+    "strong_answer": "Describe the eval set, graders, metrics across quality, safety and cost, thresholds for launch, and the loop from production failures back into evals.",
+    "pitfalls": "'We tried it and it looked good'; only measuring accuracy; no refusal or adversarial cases."
+   }
+  }
+ },
+ "glossary": [
+  {
+   "term": "Node",
+   "meaning": "One element of a linked structure, holding a value and pointers to other nodes."
+  },
+  {
+   "term": "Head / tail",
+   "meaning": "The first and last nodes of a linked list."
+  },
+  {
+   "term": "Null pointer",
+   "meaning": "A reference that points to nothing; following it in Java throws NullPointerException."
+  },
+  {
+   "term": "Splicing",
+   "meaning": "Reconnecting existing nodes to build a new list without copying values."
+  },
+  {
+   "term": "Compact constructor",
+   "meaning": "A record constructor without a parameter list, used for validation."
+  },
+  {
+   "term": "Exhaustive switch",
+   "meaning": "A switch the compiler checks covers every possible case, such as all subtypes of a sealed type."
+  },
+  {
+   "term": "Pattern matching",
+   "meaning": "Testing a value's type or shape and extracting parts in one step, e.g. case Approved a ->."
+  },
+  {
+   "term": "Topic (Kafka)",
+   "meaning": "A named stream of events, split into partitions."
+  },
+  {
+   "term": "Partition (Kafka)",
+   "meaning": "An ordered, append-only log within a topic; the unit of parallelism and ordering."
+  },
+  {
+   "term": "Retention",
+   "meaning": "How long Kafka keeps messages, allowing replay even after they are read."
+  },
+  {
+   "term": "Message key",
+   "meaning": "The value Kafka hashes to choose a partition, keeping related events in order."
+  },
+  {
+   "term": "Eval set",
+   "meaning": "A fixed collection of test inputs and expected outcomes for an AI feature."
+  },
+  {
+   "term": "LLM-as-judge",
+   "meaning": "Using a model with a rubric to grade another model's output."
+  },
+  {
+   "term": "Faithfulness",
+   "meaning": "Whether an AI answer is fully supported by its source documents."
+  }
+ ],
+ "checklist": [
+  "Draw prev/curr/next for a 3-node reversal",
+  "Solve Reverse Linked List both ways (20 minutes, no AI), then Merge Two Sorted Lists",
+  "Rewrite one DTO from your code as a record",
+  "Model a status hierarchy as a sealed interface with an exhaustive switch",
+  "Explain Kafka partitions, keys and consumer groups in 90 seconds",
+  "Run today's eval-set exercise",
+  "Add one line to your mistake log"
+ ]
+}

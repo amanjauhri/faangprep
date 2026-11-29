@@ -1,0 +1,944 @@
+{
+ "day": 15,
+ "date": "2026-12-10",
+ "phase": "Core patterns",
+ "headline": "Rotated arrays, Java streams, the CAP theorem and AI agents",
+ "intro": "Today binary search handles inputs that are only partly sorted and data versioned by time. In Java you learn the Streams API, in design you learn what CAP really says, and in AI you learn how agents and MCP turn tool calls into multi-step work.",
+ "connections": [
+  "TimeMap's 'latest value at or before t' (Coding) is the same question a lagging replica answers under eventual consistency (Design): which version can this read see?",
+  "A stream pipeline of filter → map → collect (Java) is a fixed workflow; an agent (AI) chooses its own steps, which is why it needs limits.",
+  "CP vs AP (Design) is a judgement about the cost of being wrong, the same judgement as deciding which agent actions need human approval (AI)."
+ ],
+ "tracks": {
+  "dsa": {
+   "title": "Binary search on tricky inputs",
+   "minutes": 50,
+   "level": "Intermediate",
+   "why": "Rotated-array search is one of the most asked binary search problems at Meta, Amazon, Microsoft, LinkedIn and Bloomberg because it tests reasoning, not memory: at every step you must work out which half is sorted. Time Based Key-Value Store is a popular Google and Amazon design-plus-search question.",
+   "builds_on": "Day 13: binary search templates. Day 14: lower-bound searches. Day 11: TreeMap.floorEntry.",
+   "next": "Day 16 moves to linked lists.",
+   "subtopics": [
+    {
+     "id": "rotated",
+     "title": "What a rotated sorted array looks like",
+     "in_one_line": "A sorted array cut at some point and the two pieces swapped.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Original",
+        "Rotated at index 4"
+       ],
+       "rows": [
+        [
+         "[0,1,2,4,5,6,7]",
+         "[4,5,6,7,0,1,2]"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "Key fact: if you cut a rotated array at any mid, **at least one half is fully sorted**. You can tell which by comparing nums[lo] with nums[mid]. Inside the sorted half, a simple range check tells you whether the target can be there."
+      }
+     ]
+    },
+    {
+     "id": "min",
+     "title": "Finding the minimum (the rotation point)",
+     "in_one_line": "Compare mid with the right end: if nums[mid] > nums[hi], the drop is to the right.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Case",
+        "Meaning",
+        "Move"
+       ],
+       "rows": [
+        [
+         "nums[mid] > nums[hi]",
+         "Minimum is right of mid",
+         "lo = mid + 1"
+        ],
+        [
+         "nums[mid] ≤ nums[hi]",
+         "mid to hi is sorted; minimum is at mid or left",
+         "hi = mid"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Why compare with hi, not lo?",
+       "text": "Comparing with nums[hi] works even when the array is not rotated at all. Comparing with nums[lo] needs an extra special case."
+      }
+     ]
+    },
+    {
+     "id": "timemap",
+     "title": "Searching by timestamp",
+     "in_one_line": "Store values per key in time order; 'value at time t' is the last entry with timestamp ≤ t.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Because set() calls arrive with increasing timestamps, each key's list is already sorted, so no sorting is needed: append on set, binary search (an upper bound minus one) on get."
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "'What was the limit, price or customer status as of a given timestamp?' is exactly this. Versioned reference data, audit trails and point-in-time reporting all rely on 'latest version at or before t', using either a binary search over a sorted list or TreeMap.floorEntry."
+      }
+     ]
+    }
+   ],
+   "problems": [
+    {
+     "num": 153,
+     "title": "Find Minimum in Rotated Sorted Array",
+     "url": "https://leetcode.com/problems/find-minimum-in-rotated-sorted-array/",
+     "difficulty": "Medium",
+     "statement": "An ascending array of unique values was rotated between 1 and n times. Return its minimum element in O(log n).",
+     "example": "[3,4,5,1,2] → 1. [4,5,6,7,0,1,2] → 0. [11,13,15,17] → 11.",
+     "how_to_think": [
+      "Understand: values are unique; it might be rotated n times, i.e. not rotated at all.",
+      "Brute force: scan for the minimum. O(n).",
+      "Improve: the minimum is where the order 'drops'; compare mid with the right end to know which side the drop is on."
+     ],
+     "hints": [
+      "If nums[mid] > nums[hi], the drop is between mid and hi.",
+      "Use lo < hi and hi = mid so you never skip the minimum."
+     ],
+     "solution": {
+      "approach": [
+       "lo = 0, hi = n − 1.",
+       "While lo < hi: mid; if nums[mid] > nums[hi], lo = mid + 1; else hi = mid.",
+       "Return nums[lo]."
+      ],
+      "code": "public int findMin(int[] nums) {\n    int lo = 0, hi = nums.length - 1;\n    while (lo < hi) {\n        int mid = lo + (hi - lo) / 2;\n        if (nums[mid] > nums[hi]) lo = mid + 1;  // drop is to the right of mid\n        else hi = mid;                            // mid..hi sorted: min at mid or left\n    }\n    return nums[lo];\n}",
+      "time": "O(log n)",
+      "space": "O(1)"
+     },
+     "alternatives": [
+      {
+       "name": "Linear scan",
+       "time": "O(n)",
+       "space": "O(1)",
+       "note": "Fails the requirement"
+      },
+      {
+       "name": "Binary search vs nums[hi]",
+       "time": "O(log n)",
+       "space": "O(1)",
+       "note": "Expected answer"
+      }
+     ],
+     "followups": [
+      {
+       "q": "What if duplicates are allowed (LeetCode 154)?",
+       "a": "When nums[mid] == nums[hi] you cannot tell the side, so shrink with hi--. Worst case becomes O(n)."
+      },
+      {
+       "q": "How do you find how many times the array was rotated?",
+       "a": "The index of the minimum is the rotation count."
+      }
+     ]
+    },
+    {
+     "num": 33,
+     "title": "Search in Rotated Sorted Array",
+     "url": "https://leetcode.com/problems/search-in-rotated-sorted-array/",
+     "difficulty": "Medium",
+     "statement": "Given a rotated ascending array of distinct integers and a target, return the target's index or −1, in O(log n).",
+     "example": "nums = [4,5,6,7,0,1,2], target = 0 → 4. target = 3 → −1. nums = [1], target = 0 → −1.",
+     "how_to_think": [
+      "Understand: distinct values; rotation point unknown.",
+      "Option A: find the minimum (Problem 153), then binary search the correct side. Two searches.",
+      "Option B: one search: at each mid decide which half is sorted, then whether the target is inside it."
+     ],
+     "hints": [
+      "nums[lo] ≤ nums[mid] means the left half is sorted.",
+      "Inside a sorted half, check nums[lo] ≤ target < nums[mid] (or the mirror for the right half)."
+     ],
+     "solution": {
+      "approach": [
+       "Standard closed-interval loop.",
+       "If nums[mid] == target return mid.",
+       "If left half sorted: go left if target in [nums[lo], nums[mid]), else go right.",
+       "Else right half sorted: go right if target in (nums[mid], nums[hi]], else go left."
+      ],
+      "code": "public int search(int[] nums, int target) {\n    int lo = 0, hi = nums.length - 1;\n    while (lo <= hi) {\n        int mid = lo + (hi - lo) / 2;\n        if (nums[mid] == target) return mid;\n        if (nums[lo] <= nums[mid]) {                         // left half [lo, mid] is sorted\n            if (nums[lo] <= target && target < nums[mid]) hi = mid - 1;\n            else lo = mid + 1;\n        } else {                                             // right half [mid, hi] is sorted\n            if (nums[mid] < target && target <= nums[hi]) lo = mid + 1;\n            else hi = mid - 1;\n        }\n    }\n    return -1;\n}",
+      "time": "O(log n)",
+      "space": "O(1)"
+     },
+     "alternatives": [
+      {
+       "name": "Linear scan",
+       "time": "O(n)",
+       "space": "O(1)",
+       "note": "Fails the requirement"
+      },
+      {
+       "name": "Find pivot, then normal search",
+       "time": "O(log n)",
+       "space": "O(1)",
+       "note": "Two passes, easy to reason about"
+      },
+      {
+       "name": "One-pass sorted-half check",
+       "time": "O(log n)",
+       "space": "O(1)",
+       "note": "Expected answer"
+      }
+     ],
+     "followups": [
+      {
+       "q": "Why nums[lo] <= nums[mid] and not <?",
+       "a": "When lo == mid (two elements left), the left 'half' is a single element and is sorted; using < would wrongly treat it as unsorted."
+      },
+      {
+       "q": "What changes with duplicates (LeetCode 81)?",
+       "a": "If nums[lo] == nums[mid] == nums[hi] you cannot tell which half is sorted; shrink lo++ and hi--. Worst case O(n)."
+      }
+     ]
+    },
+    {
+     "num": 981,
+     "title": "Time Based Key-Value Store",
+     "url": "https://leetcode.com/problems/time-based-key-value-store/",
+     "difficulty": "Medium",
+     "statement": "Design a class TimeMap with set(key, value, timestamp) and get(key, timestamp), which returns the value set for key with the largest timestamp ≤ the given timestamp, or \"\" if none. Timestamps for set are strictly increasing.",
+     "example": "set(\"foo\",\"bar\",1); get(\"foo\",1) → \"bar\"; get(\"foo\",3) → \"bar\"; set(\"foo\",\"bar2\",4); get(\"foo\",4) → \"bar2\"; get(\"foo\",5) → \"bar2\"; get(\"foo\",0) → \"\".",
+     "how_to_think": [
+      "Understand: set timestamps increase, so each key's history is appended in sorted order.",
+      "Simple option: HashMap<String, TreeMap<Integer, String>> and floorEntry. O(log n).",
+      "Interview-preferred: HashMap<String, List<entry>> plus your own binary search, showing the technique."
+     ],
+     "hints": [
+      "Find the last timestamp ≤ t: that is the first timestamp > t, minus one.",
+      "Return \"\" when the key is missing or every timestamp is larger than t."
+     ],
+     "solution": {
+      "approach": [
+       "set: append (timestamp, value) to the key's list.",
+       "get: binary search for the first index with timestamp > t (upper bound).",
+       "If that index is 0, return \"\"; else return list[index − 1].value."
+      ],
+      "code": "class TimeMap {\n    private record Entry(int time, String value) {}\n    private final Map<String, List<Entry>> data = new HashMap<>();\n\n    public void set(String key, String value, int timestamp) {\n        data.computeIfAbsent(key, k -> new ArrayList<>()).add(new Entry(timestamp, value));\n    }\n\n    public String get(String key, int timestamp) {\n        List<Entry> list = data.get(key);\n        if (list == null) return \"\";\n        int lo = 0, hi = list.size();               // first index with time > timestamp\n        while (lo < hi) {\n            int mid = lo + (hi - lo) / 2;\n            if (list.get(mid).time() > timestamp) hi = mid;\n            else lo = mid + 1;\n        }\n        return lo == 0 ? \"\" : list.get(lo - 1).value();\n    }\n}",
+      "time": "set O(1) amortised; get O(log n)",
+      "space": "O(total entries)"
+     },
+     "alternatives": [
+      {
+       "name": "Scan the list backwards on get",
+       "time": "O(n) get",
+       "space": "O(n)",
+       "note": "Fine for tiny histories"
+      },
+      {
+       "name": "HashMap + TreeMap.floorEntry",
+       "time": "O(log n) both",
+       "space": "O(n)",
+       "note": "Concise; mention it"
+      },
+      {
+       "name": "HashMap + list + binary search",
+       "time": "O(1) set, O(log n) get",
+       "space": "O(n)",
+       "note": "Expected answer"
+      }
+     ],
+     "followups": [
+      {
+       "q": "What if set timestamps could arrive out of order?",
+       "a": "Appending no longer keeps lists sorted; use a TreeMap per key (O(log n) inserts) or insert at the binary-search position."
+      },
+      {
+       "q": "How would you make it thread-safe?",
+       "a": "Use ConcurrentHashMap for the outer map and a per-key lock or a copy-on-write list; or a ConcurrentSkipListMap per key, which has floorEntry and is thread-safe."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "How do you search a rotated sorted array in O(log n)?",
+     "a": "Binary search; at each mid one half is sorted, which you detect by comparing nums[lo] with nums[mid]. If the target lies within the sorted half's range, search there; otherwise search the other half."
+    },
+    {
+     "q": "How do you find the minimum of a rotated sorted array?",
+     "a": "Binary search comparing nums[mid] with nums[hi]: if nums[mid] > nums[hi], the minimum is to the right (lo = mid + 1), otherwise it is at mid or to the left (hi = mid). The loop ends with lo at the minimum."
+    },
+    {
+     "q": "How would you implement get(key, timestamp) efficiently?",
+     "a": "Keep, per key, a list of (timestamp, value) appended in increasing time order. For get, binary search for the last timestamp ≤ t and return its value, or \"\" if none. O(log n) per get."
+    }
+   ],
+   "takeaways": [
+    "In a rotated array, one half around mid is always sorted.",
+    "Minimum: compare nums[mid] with nums[hi].",
+    "Search: find the sorted half, check if the target is in its range.",
+    "Time lookups = last entry with timestamp ≤ t."
+   ],
+   "resources": [
+    {
+     "title": "NeetCode roadmap: Binary Search",
+     "url": "https://neetcode.io/roadmap"
+    },
+    {
+     "title": "LeetCode: Search in Rotated Sorted Array",
+     "url": "https://leetcode.com/problems/search-in-rotated-sorted-array/"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Meta, Amazon, Microsoft, LinkedIn and Bloomberg (rotated array is a classic); Google and Amazon for the time-based store",
+    "how_it_comes_up": "\"Search in a rotated array\", \"Find the rotation point\", \"Design a key-value store with history\"",
+    "strong_answer": "Say 'one half is always sorted', show how you detect it, and dry-run a case where the target is in the unsorted half.",
+    "pitfalls": "Using < instead of ≤ when checking the sorted half; comparing with nums[lo] for the minimum and missing the unrotated case; sorting in get()."
+   }
+  },
+  "java": {
+   "title": "Streams API: map, filter, reduce, collectors",
+   "minutes": 15,
+   "level": "Intermediate",
+   "why": "Streams questions are near-universal in Java interviews at banks (often 'write this with streams' live) and appear at Amazon and Microsoft: grouping, counting, finding top N, and knowing laziness and when not to use streams.",
+   "builds_on": "Day 14: lambdas and functional interfaces. Day 3: frequency maps.",
+   "next": "Day 16: modern Java features such as Optional and records, which pair naturally with streams.",
+   "subtopics": [
+    {
+     "id": "pipeline",
+     "title": "A stream pipeline",
+     "in_one_line": "Source → zero or more intermediate operations → one terminal operation.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Source",
+         "note": "list.stream(), Arrays.stream(a), Stream.of(...)"
+        },
+        {
+         "label": "Intermediate (lazy)",
+         "note": "filter, map, flatMap, sorted, distinct, limit"
+        },
+        {
+         "label": "Terminal (runs it)",
+         "note": "collect, forEach, reduce, count, anyMatch, findFirst"
+        }
+       ]
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "List<String> bigBooks = trades.stream()\n    .filter(t -> t.notional() > 1_000_000)   // keep large trades\n    .map(Trade::book)                         // Trade → book name\n    .distinct()\n    .sorted()\n    .toList();                                // Java 16+; unmodifiable"
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Laziness",
+       "text": "Nothing runs until the terminal operation. Then elements flow one at a time through the whole chain, so filter + findFirst can stop after the first match without touching the rest."
+      }
+     ]
+    },
+    {
+     "id": "collectors",
+     "title": "Collectors you must know",
+     "in_one_line": "groupingBy, counting, summing, joining and toMap answer most 'reporting' questions.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Goal",
+        "Code"
+       ],
+       "rows": [
+        [
+         "Count trades per book",
+         "collect(groupingBy(Trade::book, counting()))"
+        ],
+        [
+         "Total notional per book",
+         "collect(groupingBy(Trade::book, summingDouble(Trade::notional)))"
+        ],
+        [
+         "Split into two groups",
+         "collect(partitioningBy(t -> t.notional() > 1e6))"
+        ],
+        [
+         "Map id → trade",
+         "collect(toMap(Trade::id, t -> t))"
+        ],
+        [
+         "Comma-separated names",
+         "map(Trade::book).collect(joining(\", \"))"
+        ],
+        [
+         "Top 3 by notional",
+         "sorted(comparingDouble(Trade::notional).reversed()).limit(3).toList()"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "toMap and duplicate keys",
+       "text": "Collectors.toMap throws IllegalStateException on a duplicate key. Pass a merge function: toMap(Trade::book, Trade::notional, Double::sum)."
+      }
+     ]
+    },
+    {
+     "id": "reduce",
+     "title": "map, flatMap and reduce",
+     "in_one_line": "map is one-to-one, flatMap flattens nested results, reduce combines everything into one value.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "int total = amounts.stream().mapToInt(Integer::intValue).sum();     // primitive stream: no boxing\nOptional<Integer> max = amounts.stream().reduce(Integer::max);\nList<String> allTags = docs.stream().flatMap(d -> d.tags().stream()).distinct().toList();"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Operation",
+        "Input → output",
+        "Example"
+       ],
+       "rows": [
+        [
+         "map",
+         "1 → 1",
+         "trade → book name"
+        ],
+        [
+         "flatMap",
+         "1 → 0..many, flattened",
+         "document → its tags"
+        ],
+        [
+         "reduce",
+         "many → 1",
+         "amounts → total"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "pitfalls",
+     "title": "When not to use streams",
+     "in_one_line": "Readability and side effects matter more than looking clever.",
+     "blocks": [
+      {
+       "type": "list",
+       "items": [
+        "Do not mutate outside state in forEach or map; use collectors instead.",
+        "A stream can be consumed only once.",
+        "parallelStream helps only for large, CPU-heavy, independent work; it uses the shared ForkJoinPool and can hurt in a web server.",
+        "Use mapToInt / IntStream for numbers to avoid boxing.",
+        "Simple loops with early exits or complex index logic are often clearer as for-loops."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "End-of-day summaries, such as totals per book, counts per status or top 10 counterparties by exposure, are one groupingBy away. Interviewers at banks often ask you to write exactly that live, so practise groupingBy with a downstream collector until it is automatic."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "What is the difference between intermediate and terminal operations?",
+     "a": "Intermediate operations such as filter, map and sorted return a new stream and are lazy; nothing executes until a terminal operation such as collect, reduce, count or forEach is called, which runs the pipeline and closes the stream."
+    },
+    {
+     "q": "map vs flatMap?",
+     "a": "map transforms each element into exactly one element. flatMap transforms each element into a stream of zero or more elements and flattens them into a single stream, for example orders into their line items."
+    },
+    {
+     "q": "How do you group trades by book and sum notional?",
+     "a": "trades.stream().collect(Collectors.groupingBy(Trade::book, Collectors.summingDouble(Trade::notional))), which returns Map<String, Double>."
+    },
+    {
+     "q": "When would you avoid parallel streams?",
+     "a": "For small collections, I/O-bound work, operations with shared mutable state, or inside servers where the common ForkJoinPool is shared. Parallelism adds splitting and merging overhead and can make things slower or incorrect."
+    }
+   ],
+   "takeaways": [
+    "Pipeline: source → lazy intermediate ops → one terminal op.",
+    "groupingBy + downstream collector solves most reporting tasks.",
+    "map 1→1, flatMap 1→many flattened, reduce many→1.",
+    "No side effects; streams are single-use; be careful with parallel."
+   ],
+   "resources": [
+    {
+     "title": "Oracle Java docs: java.util.stream",
+     "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/stream/package-summary.html"
+    },
+    {
+     "title": "Oracle Java docs: Collectors",
+     "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/stream/Collectors.html"
+    },
+    {
+     "title": "Baeldung: Guide to Java 8 groupingBy",
+     "url": "https://www.baeldung.com/java-groupingby-collector"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Live coding at Goldman Sachs, Morgan Stanley, Barclays, Citi and Deutsche Bank; Amazon and Microsoft Java rounds",
+    "how_it_comes_up": "\"Using streams, find total amount per customer\", \"Second-highest salary with streams\", \"What is lazy evaluation?\"",
+    "strong_answer": "Write the pipeline fluently, choose the right collector, mention laziness and short-circuiting, and say when a loop is clearer.",
+    "pitfalls": "Mutating a list inside forEach; toMap with duplicate keys; reusing a consumed stream; defaulting to parallelStream."
+   }
+  },
+  "design": {
+   "title": "CAP theorem and consistency models",
+   "minutes": 15,
+   "level": "Intermediate",
+   "why": "CAP comes up whenever a design spans multiple nodes or regions. Google, Amazon, Meta and bank interviewers want to hear it stated correctly (during a partition you choose consistency or availability) and then applied per feature, not recited.",
+   "builds_on": "Day 12: replication and lag. Day 13: sharding. Day 14: consistent hashing.",
+   "next": "Day 16: message queues. Day 17: idempotency and exactly-once processing.",
+   "subtopics": [
+    {
+     "id": "cap",
+     "title": "CAP, stated correctly",
+     "in_one_line": "When the network splits, a distributed system must choose: stay consistent (refuse some requests) or stay available (risk stale or conflicting data).",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Letter",
+        "Means"
+       ],
+       "rows": [
+        [
+         "C: Consistency",
+         "Every read sees the latest write (linearisability)"
+        ],
+        [
+         "A: Availability",
+         "Every request to a working node gets a response"
+        ],
+        [
+         "P: Partition tolerance",
+         "The system keeps working when messages between nodes are lost"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "Partitions will happen on real networks, so P is not optional. The real choice is **CP or AP during a partition**. When there is no partition, the trade-off is latency vs consistency (the PACELC extension)."
+      }
+     ]
+    },
+    {
+     "id": "choose",
+     "title": "CP vs AP in practice",
+     "in_one_line": "Choose per feature, based on the cost of being wrong.",
+     "blocks": [
+      {
+       "type": "compare",
+       "items": [
+        {
+         "title": "CP: refuse rather than be wrong",
+         "points": [
+          "Account balances, payments, inventory with hard limits",
+          "Leader-based databases with synchronous replication",
+          "Some requests fail or wait during a partition"
+         ]
+        },
+        {
+         "title": "AP: answer, reconcile later",
+         "points": [
+          "Likes, views, social feeds, shopping-cart contents",
+          "Leaderless stores with eventual consistency",
+          "May show stale data; conflicts resolved later"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "models",
+     "title": "Consistency models, from strongest to weakest",
+     "in_one_line": "A ladder of guarantees about what reads can see.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Model",
+        "Guarantee",
+        "Example"
+       ],
+       "rows": [
+        [
+         "Linearisable (strong)",
+         "Reads always see the latest committed write",
+         "Bank balance after a transfer"
+        ],
+        [
+         "Sequential / causal",
+         "Everyone sees causally related events in order",
+         "A reply never appears before its post"
+        ],
+        [
+         "Read-your-writes",
+         "You always see your own updates",
+         "Profile edit shows up for you immediately"
+        ],
+        [
+         "Monotonic reads",
+         "You never see data go back in time",
+         "Refreshing never shows an older balance"
+        ],
+        [
+         "Eventual",
+         "If writes stop, replicas converge",
+         "Like counts, view counts"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "A single product can mix models. Payment execution and the ledger need strong consistency; a 'recent transactions' list in a mobile app can show slightly stale data with read-your-writes for the user's own transfers; a recommendations feed can be eventually consistent. Saying that per feature is the mark of a strong answer."
+      }
+     ]
+    },
+    {
+     "id": "quorum",
+     "title": "Quorums: tunable consistency",
+     "in_one_line": "With N replicas, write to W and read from R; if R + W > N, every read overlaps the latest write.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "N",
+        "W",
+        "R",
+        "R + W > N?",
+        "Behaviour"
+       ],
+       "rows": [
+        [
+         "3",
+         "2",
+         "2",
+         "Yes",
+         "Strong-ish reads, tolerates 1 node down"
+        ],
+        [
+         "3",
+         "1",
+         "1",
+         "No",
+         "Fast, eventually consistent"
+        ],
+        [
+         "3",
+         "3",
+         "1",
+         "Yes",
+         "Fast reads, writes fail if any node is down"
+        ]
+       ]
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "Explain the CAP theorem.",
+     "a": "In a distributed system, when a network partition happens you cannot have both consistency (every read sees the latest write) and availability (every request gets a response). Since partitions are unavoidable, you choose CP or AP behaviour during partitions, and in normal operation you trade latency against consistency."
+    },
+    {
+     "q": "Would you make a payments system CP or AP?",
+     "a": "The money movement and ledger should be CP: it is better to reject or delay a payment than to double-spend or show a wrong balance. Surrounding features such as notifications or analytics can be AP."
+    },
+    {
+     "q": "What is eventual consistency?",
+     "a": "A guarantee that if no new writes happen, all replicas eventually return the same value. Reads in the meantime can be stale. It suits counters, feeds and caches where brief staleness is acceptable."
+    },
+    {
+     "q": "What do R + W > N quorums give you?",
+     "a": "Every read set overlaps every write set in at least one replica, so a read can see the latest acknowledged write, given proper versioning, while tolerating some failed nodes."
+    }
+   ],
+   "takeaways": [
+    "Partitions happen: the choice is CP or AP during a partition.",
+    "Choose per feature by the cost of being wrong.",
+    "Strong → causal → read-your-writes → monotonic → eventual.",
+    "Quorums: R + W > N for overlapping reads and writes."
+   ],
+   "resources": [
+    {
+     "title": "Martin Kleppmann: Please stop calling databases CP or AP",
+     "url": "https://martin.kleppmann.com/2015/05/11/please-stop-calling-databases-cp-or-ap.html"
+    },
+    {
+     "title": "Designing Data-Intensive Applications, chapter 9",
+     "url": "https://dataintensive.net/"
+    },
+    {
+     "title": "Jepsen: Consistency models",
+     "url": "https://jepsen.io/consistency"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Distributed system design at Google, Amazon, Meta, Microsoft; banks for payments, trading and multi-region designs",
+    "how_it_comes_up": "\"Is your design CP or AP?\", \"What happens during a network partition between regions?\", \"Can users see a stale balance?\"",
+    "strong_answer": "State CAP precisely, choose per feature with reasons, name the consistency model for reads, and mention quorums or synchronous replication as the mechanism.",
+    "pitfalls": "'Pick two of three' without explaining partitions; calling a whole system CP or AP; no mechanism behind the claim."
+   }
+  },
+  "ai": {
+   "title": "Agents and MCP",
+   "minutes": 10,
+   "level": "Intermediate",
+   "why": "Agents, LLMs that plan and call tools in a loop until a task is done, are the hottest AI topic in interviews at Google, Microsoft, Amazon, Meta and bank AI teams. MCP (Model Context Protocol) is the emerging standard for connecting models to tools and data, so knowing what it is signals you are current.",
+   "builds_on": "Day 14: tool calling. Days 12–13: RAG as one kind of tool.",
+   "next": "Day 16: evals, the way to know whether an agent actually works.",
+   "subtopics": [
+    {
+     "id": "agent",
+     "title": "What makes it an agent",
+     "in_one_line": "A loop: think, call a tool, observe the result, repeat until done.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Goal",
+         "note": "\"Reconcile these two statements\""
+        },
+        {
+         "label": "Plan / think",
+         "note": "Decide the next step"
+        },
+        {
+         "label": "Act",
+         "note": "Call a tool"
+        },
+        {
+         "label": "Observe",
+         "note": "Read the tool result"
+        },
+        {
+         "label": "Repeat or finish",
+         "note": "Stop when done or limits hit"
+        }
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "",
+        "Single tool call",
+        "Agent"
+       ],
+       "rows": [
+        [
+         "Steps",
+         "One request, one tool",
+         "Many steps, decided by the model"
+        ],
+        [
+         "Control",
+         "Mostly your code",
+         "Mostly the model, within your limits"
+        ],
+        [
+         "Risk",
+         "Low",
+         "Higher: loops, wrong actions, cost"
+        ],
+        [
+         "Use when",
+         "Simple lookups",
+         "Open-ended, multi-step tasks"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "mcp",
+     "title": "MCP: a standard plug for tools",
+     "in_one_line": "MCP lets any compatible AI app use any MCP server's tools and data without custom integration code.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "**Analogy:** USB for AI. Before USB each device needed its own port; before MCP each AI app needed custom code for each system. An **MCP server** wraps a system (a database, a ticketing tool, a file store) and exposes tools, resources and prompts; an **MCP client** inside the AI app connects to it."
+      },
+      {
+       "type": "table",
+       "head": [
+        "MCP piece",
+        "What it offers"
+       ],
+       "rows": [
+        [
+         "Tools",
+         "Actions the model can call, with input schemas"
+        ],
+        [
+         "Resources",
+         "Data the app can read into context, like files or records"
+        ],
+        [
+         "Prompts",
+         "Reusable prompt templates"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "control",
+     "title": "Keeping agents safe and useful",
+     "in_one_line": "Constrain the loop, the tools and the permissions.",
+     "blocks": [
+      {
+       "type": "list",
+       "items": [
+        "Start with a workflow (fixed steps) and use a free-form agent only where flexibility is needed.",
+        "Least privilege: give only the tools and scopes the task needs.",
+        "Step and cost limits, timeouts, and clear stop conditions.",
+        "Human approval for irreversible or high-value actions.",
+        "Log every step for audit and debugging; evaluate on real tasks."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "A good first agent in a bank is read-only and narrow, for example gathering facts for an operations analyst from three internal systems and drafting a summary, with a human making the final call. Proposing that scope, rather than an agent that acts on its own, shows the judgement interviewers look for."
+      }
+     ]
+    },
+    {
+     "id": "exercise",
+     "title": "Today's exercise",
+     "in_one_line": "Scope one agent responsibly.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Pick a multi-step task from your work.",
+        "List the steps, the tools needed, and which steps need human approval.",
+        "Decide: fixed workflow or agent?",
+        "Use the prompt below for a critique.",
+        "Type QUIZ JAVA to be quizzed on streams."
+       ]
+      }
+     ]
+    }
+   ],
+   "prompt": "Coach me on agents and MCP. 1) In 3 sentences: what is an agent, and how is MCP different from plain tool calling? 2) Here is a task I want to automate: [describe]. Ask me whether it should be a workflow or an agent, then critique my tool list and approval steps. 3) Give me one failure scenario and ask how I would detect it. Keep it short.",
+   "interview_qa": [
+    {
+     "q": "What is an AI agent?",
+     "a": "An LLM running in a loop where it decides the next action, calls tools, observes results and continues until the goal is met or a limit is reached. Unlike a single tool call, the model controls the sequence of steps."
+    },
+    {
+     "q": "What is MCP and why does it matter?",
+     "a": "Model Context Protocol is an open standard for connecting AI applications to external tools and data. A system is wrapped once as an MCP server exposing tools, resources and prompts, and any MCP-compatible client can use it, replacing one-off integrations."
+    }
+   ],
+   "takeaways": [
+    "Agent = think → act (tool) → observe, in a loop.",
+    "Prefer fixed workflows; use agents where flexibility pays.",
+    "MCP: standard servers expose tools, resources, prompts to any client.",
+    "Least privilege, limits, approvals and logs.",
+    "Remember: in your Interview Coach chat you can type QUIZ JAVA to be quizzed on today's Java topic."
+   ],
+   "resources": [
+    {
+     "title": "Anthropic: Building effective agents",
+     "url": "https://www.anthropic.com/engineering/building-effective-agents"
+    },
+    {
+     "title": "Model Context Protocol: Introduction",
+     "url": "https://modelcontextprotocol.io/introduction"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Applied-AI and platform roles at Google, Microsoft, Amazon, Meta; bank AI and automation teams; AI product roles",
+    "how_it_comes_up": "\"What is an agent and when would you not use one?\", \"What is MCP?\", \"How do you stop an agent doing something harmful?\"",
+    "strong_answer": "Define the loop, contrast with workflows, explain MCP with the USB analogy, and give concrete controls.",
+    "pitfalls": "Treating every chatbot as an agent; no limits or approvals; vague 'it just figures it out' answers."
+   }
+  }
+ },
+ "glossary": [
+  {
+   "term": "Rotation point",
+   "meaning": "The index of the smallest element in a rotated sorted array."
+  },
+  {
+   "term": "Sorted half",
+   "meaning": "In a rotated array, the side of mid that is in order, used to decide where to search."
+  },
+  {
+   "term": "Point-in-time lookup",
+   "meaning": "Finding the value that was in effect at a given timestamp."
+  },
+  {
+   "term": "Stream pipeline",
+   "meaning": "A source, lazy intermediate operations and one terminal operation."
+  },
+  {
+   "term": "Terminal operation",
+   "meaning": "A stream step such as collect or count that runs the pipeline and produces a result."
+  },
+  {
+   "term": "Collector",
+   "meaning": "A recipe for gathering stream elements into a result, such as groupingBy or toList."
+  },
+  {
+   "term": "flatMap",
+   "meaning": "Mapping each element to zero or more elements and flattening them into one stream."
+  },
+  {
+   "term": "Partition (network)",
+   "meaning": "A failure where some nodes cannot communicate with others."
+  },
+  {
+   "term": "Linearisability",
+   "meaning": "The strongest consistency: the system behaves as if there is one up-to-date copy."
+  },
+  {
+   "term": "PACELC",
+   "meaning": "Extension of CAP: if Partition, choose A or C; Else, choose Latency or Consistency."
+  },
+  {
+   "term": "Causal consistency",
+   "meaning": "A guarantee that causally related events are seen in the same order by everyone."
+  },
+  {
+   "term": "Agent loop",
+   "meaning": "The cycle of an AI agent: decide, call a tool, observe the result, repeat."
+  },
+  {
+   "term": "MCP server",
+   "meaning": "A program exposing a system's tools, resources and prompts through the Model Context Protocol."
+  },
+  {
+   "term": "Least privilege",
+   "meaning": "Giving a user, service or agent only the permissions its task requires."
+  }
+ ],
+ "checklist": [
+  "Read 'one half is always sorted'",
+  "Solve Find Minimum in Rotated Sorted Array (20 minutes, no AI), then Search in Rotated Sorted Array",
+  "Implement Time Based Key-Value Store and test get before the first set time",
+  "Write groupingBy + summingDouble from memory",
+  "Explain CAP correctly in 45 seconds and choose CP or AP for two features",
+  "Run today's agent-scoping exercise",
+  "Add one line to your mistake log"
+ ]
+}
