@@ -162,7 +162,7 @@ dialog.guide::backdrop{background:rgba(10,12,24,.55)}
 .guide li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;align-items:start;font-size:15px}
 .guide li .n{width:34px;height:34px;border-radius:10px;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center}
 .guide footer{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:0 22px 20px}
-.hbtn{border:2px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:6px 12px;min-height:42px;font-weight:600;cursor:pointer}
+.hbtn{text-decoration:none;display:inline-flex;align-items:center;border:2px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:6px 12px;min-height:42px;font-weight:600;cursor:pointer}
 @media(max-width:860px){.lesson{grid-template-columns:1fr}.railbox{position:static}.rail{max-height:none;flex-direction:row;flex-wrap:wrap}.rail b{width:100%}.rail a{border:1px solid var(--line);border-radius:999px}.ring{width:100px;height:100px}}
 @media(max-width:600px){.row{grid-template-columns:56px minmax(0,1fr)}.row .dt,.row .st{grid-column:2;text-align:left}.gl{grid-template-columns:1fr}.iv dl{grid-template-columns:1fr}table{font-size:13px}th,td{padding:7px}#nav{margin-left:0}#nav a{padding:8px 11px;font-size:14px}}
 @media(prefers-reduced-motion:no-preference){.tcard,.tile{transition:transform .15s}.tcard:hover,.tile:hover{transform:translateY(-2px)}}
@@ -192,7 +192,7 @@ dialog.guide::backdrop{background:rgba(10,12,24,.55)}
 <body>
 <header class="top"><div class="bar">
  <a class="brand" href="#today"><span class="logo" aria-hidden="true"><i style="background:var(--dsa)"></i><i style="background:var(--java)"></i><i style="background:var(--design)"></i><i style="background:var(--ai)"></i></span>FAANG Prep</a>
- <nav id="nav" aria-label="Sections"></nav><button class="hbtn" id="pdfbtn" data-pdf title="Download this day's full lesson as a PDF">⬇ PDF</button><button class="hbtn" id="gopen" aria-haspopup="dialog" aria-label="Guide">Guide</button></div></header>
+ <nav id="nav" aria-label="Sections"></nav><a class="hbtn" id="pdfbtn" data-pdf href="pdf/FAANG-Prep-Day-01.pdf" download target="_blank" rel="noopener" title="Download this day's full lesson as a PDF">⬇ PDF</a><button class="hbtn" id="gopen" aria-haspopup="dialog" aria-label="Guide">Guide</button></div></header>
 <dialog class="guide" id="guide" aria-labelledby="gtitle"><header><h2 id="gtitle">How to use FAANG Prep</h2><p>A two-minute tour. You can reopen this any time from the Guide button.</p></header>
 <ol>
 <li><span class="n" style="background:var(--btn)">1</span><span><b>Start on Today, every morning.</b> A new lesson is ready by 9:00 AM, Monday to Saturday. Sunday is off.</span></li>
@@ -226,9 +226,9 @@ function toggleDone(t,n){const d=done();d[t+"-"+n]=!d[t+"-"+n];store.set("done",
 const known=()=>store.get("known",{});
 function trackDone(t){let c=0;for(let n=1;n<=60;n++)if(isDone(t,n))c++;return c}
 function header(){
- const h=location.hash.slice(1)||"today";{const m=h.match(/^(?:lesson-[a-z]+-|day-)(\d+)/),n=m?+m[1]:TODAY(),b=document.getElementById("pdfbtn");b.dataset.pdf=n;b.textContent=`⬇ Day ${n} PDF`;b.style.display=n>STATE.latest_day?"none":""}
+ const h=location.hash.slice(1)||"today";{const m=h.match(/^(?:lesson-[a-z]+-|day-)(\d+)/),n=m?+m[1]:TODAY(),b=document.getElementById("pdfbtn");b.dataset.pdf=n;b.href=pdfUrl(n);b.setAttribute("download",pdfFile(n));b.textContent=`⬇ Day ${n} PDF`;b.style.display=n>STATE.latest_day?"none":""}
  const sec=h.startsWith("day-")?"today":(h.startsWith("lesson-")||h.startsWith("track-")||h);
- document.getElementById("nav").innerHTML=[["today","Today"],["tracks","Tracks"],["drill","Interview drill"],["roadmap","Roadmap"],["glossary","Glossary"]].map(([id,l])=>`<a href="#${id}" class="${sec===id?"on":""}">${l}</a>`).join("");
+ document.getElementById("nav").innerHTML=[["today","Today"],["tracks","Tracks"],["drill","Interview drill"],["roadmap","Roadmap"],["glossary","Glossary"],["downloads","PDFs"]].map(([id,l])=>`<a href="#${id}" class="${sec===id?"on":""}">${l}</a>`).join("");
 }
 function block(b){
  switch(b.type){
@@ -250,7 +250,7 @@ function viewToday(D){
   const nx=CUR.days[L],total=Object.values(done()).filter(Boolean).length;
   const preview=todayISO()<les.date;
   app.innerHTML=`<section class="hero"><div><p class="eyebrow">${dayPicker(L)} <span class="pill">Day ${L} of 60</span> <span class="pill">${fmt(les.date)}</span> <span class="pill">${esc(les.phase)}</span>${preview?' <span class="pill">Ahead of schedule · planned for '+fmt(les.date)+'</span>':""}</p>
-   <h1>${esc(les.headline)}</h1><p class="lead">${md(les.intro)}</p><p><button class="btn" data-pdf="${L}" style="--tc:var(--btn)">⬇ Download Day ${L} lesson (PDF)</button></p></div>${ring(L/60,`${L}/60`,`${total} of 240 done`)}</section>
+   <h1>${esc(les.headline)}</h1><p class="lead">${md(les.intro)}</p><p><a class="btn" data-pdf="${L}" href="${pdfUrl(L)}" download="${pdfFile(L)}" target="_blank" rel="noopener" style="--tc:var(--btn)">⬇ Download Day ${L} lesson (PDF)</a> <a class="btn" href="#downloads" style="--tc:var(--btn);background:transparent;color:var(--btn)">All PDFs</a></p></div>${ring(L/60,`${L}/60`,`${total} of 240 done`)}</section>
   <div class="grid g2">${ORDER.map(t=>{const T=les.tracks[t];return`<article class="tcard" style="${sty(t)}"><header><div class="k"><span>${TR[t].name}</span><span>${T.minutes} min · ${esc(T.level)}</span></div><h3>${esc(T.title)}</h3></header>
    <div class="body">${T.interview_angle?`<div class="ask"><b>In the interview:</b> ${md(T.interview_angle.how_it_comes_up)}</div>`:""}
    <ol>${T.subtopics.map(s=>`<li><a href="#lesson-${t}-${L}-${esc(s.id)}">${esc(s.title)}</a></li>`).join("")}</ol>
@@ -397,6 +397,7 @@ function route(){
  else if(h==="roadmap")viewRoadmap();
  else if(h==="drill")viewDrill();
  else if(h==="glossary")viewGlossary();
+ else if(h==="downloads")viewDownloads();
  else if(m=h.match(/^track-(dsa|java|design|ai)$/))viewTrack(m[1]);
  else if(m=h.match(/^lesson-(dsa|java|design|ai)-(\d+)(?:-([a-z0-9-]+))?$/))viewLesson(m[1],+m[2],m[3]?h:null);
  else viewToday();
@@ -422,14 +423,13 @@ function printPage(){
  addEventListener("afterprint",undo);
  setTimeout(()=>window.print(),50);
 }
-async function downloadDay(n){
- const url=`pdf/FAANG-Prep-Day-${pad(n)}.pdf`;
- try{const r=await fetch(url,{method:"HEAD",cache:"no-store"});if(!r.ok)throw 0;
-  const a=document.createElement("a");a.href=url;a.download=`FAANG-Prep-Day-${pad(n)}.pdf`;document.body.appendChild(a);a.click();a.remove();
- }catch(e){printPage()}
+const pdfFile=n=>`FAANG-Prep-Day-${pad(n)}.pdf`,pdfUrl=n=>`pdf/${pdfFile(n)}`;
+function viewDownloads(){
+ const L=STATE.latest_day;
+ app.innerHTML=`<h1>Lesson PDFs</h1><p class="lead">Every written day as one PDF with all four tracks. Tap any day as often as you like. On iPhone the PDF opens in a new tab: tap Share, then Save to Files.</p>
+ <div class="scroll"><table class="stack"><thead><tr><th style="background:var(--btn);color:#fff">Day</th><th style="background:var(--btn);color:#fff">Topics</th><th style="background:var(--btn);color:#fff">PDF</th></tr></thead><tbody>${CUR.days.slice(0,L).map(d=>`<tr><td data-l="Day"><b>${d.day}</b><br><span class="muted">${fmt(d.date)}</span></td><td data-l="Topics">${ORDER.map(t=>esc(d[t].title)).join(" · ")}</td><td data-l="PDF"><a class="btn" data-pdf="${d.day}" href="${pdfUrl(d.day)}" download="${pdfFile(d.day)}" target="_blank" rel="noopener" style="--tc:var(--btn)">⬇ Day ${d.day}</a></td></tr>`).join("")}</tbody></table></div>`;
 }
 document.addEventListener("change",e=>{if(e.target.id==="daypick"){const n=+e.target.value;location.hash=n===TODAY()?"today":"day-"+n}});
-document.addEventListener("click",e=>{const b=e.target.closest("[data-pdf]");if(b){e.preventDefault();downloadDay(+b.dataset.pdf||TODAY())}});
 addEventListener("hashchange",route);
 Promise.all([j("data/curriculum.json"),j("data/state.json"),j("data/news.json").catch(()=>null)]).then(([c,s,n])=>{CUR=c;STATE=s;NEWS=n;route()}).catch(()=>app.innerHTML="<h1>Could not load the plan</h1><p class='lead'>Please refresh the page.</p>");
 }
