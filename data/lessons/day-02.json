@@ -7,7 +7,8 @@
  "connections": [
   "Two Sum's HashMap stores Integer objects on the heap (Java), which is why autoboxing and equals() matter when you compare map values.",
   "The DNS cache (Design) is a hash map at internet scale: a name is the key, the IP address is the value, with an expiry time.",
-  "Your AI coach (AI) can explain Two Sum, but you check its edge cases using what you learned about duplicates and self-pairing (Coding)."
+  "Your AI coach (AI) can explain Two Sum, but you check its edge cases using what you learned about duplicates and self-pairing (Coding).",
+  "Pass-by-value of references (Java) and IAM roles (Spring & Cloud) share an idea: you hand out a pointer to access, not the thing itself."
  ],
  "tracks": {
   "dsa": {
@@ -875,6 +876,135 @@
     "strong_answer": "A one-line explanation of next-token prediction, then a concrete habit: \"so I always run its code against edge cases before trusting it.\"",
     "pitfalls": "Treating the AI as always right; describing it as a search engine; giving no example of verifying its output."
    }
+  },
+  "cloud": {
+   "title": "IAM: users, roles, policies and least privilege",
+   "minutes": 15,
+   "level": "Basics",
+   "why": "Every AWS API call is checked by IAM, so security-conscious employers (banks above all) ask how services get permissions without passwords in code. 'Role vs user' and 'how does an app on EC2 or EKS get credentials?' are standard questions.",
+   "builds_on": "Day 1: the shared responsibility model (IAM is the customer's job).",
+   "next": "Day 3: EC2, which gets its permissions through an IAM role (instance profile).",
+   "subtopics": [
+    {
+     "id": "parts",
+     "title": "The four IAM building blocks",
+     "in_one_line": "Who (users, roles), what they can do (policies), grouped for convenience (groups).",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Thing",
+        "Is",
+        "Typical use"
+       ],
+       "rows": [
+        [
+         "User",
+         "A long-lived identity with passwords or access keys",
+         "Humans (better: SSO via IAM Identity Center)"
+        ],
+        [
+         "Group",
+         "A set of users sharing policies",
+         "'developers', 'auditors'"
+        ],
+        [
+         "Role",
+         "An identity with temporary credentials that someone or something assumes",
+         "Apps on EC2/EKS/Lambda, cross-account access"
+        ],
+        [
+         "Policy",
+         "A JSON document of allow/deny rules",
+         "Attached to users, groups, roles or resources"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "policy",
+     "title": "Reading a policy",
+     "in_one_line": "Effect, Action, Resource (and optional Condition).",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "json",
+       "code": "{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [{\n    \"Effect\": \"Allow\",\n    \"Action\": [\"s3:GetObject\"],\n    \"Resource\": \"arn:aws:s3:::statements-bucket/reports/*\",\n    \"Condition\": {\"Bool\": {\"aws:SecureTransport\": \"true\"}}\n  }]\n}"
+      },
+      {
+       "type": "list",
+       "items": [
+        "Everything is denied by default; an explicit Allow grants; an explicit Deny always wins.",
+        "Identity policies attach to users/roles; resource policies (e.g. S3 bucket policies) attach to the resource.",
+        "ARNs (Amazon Resource Names) identify resources precisely."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "lp",
+     "title": "Roles and least privilege in practice",
+     "in_one_line": "Apps assume roles and get short-lived credentials; grant only what is needed.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Never put access keys in code, config or containers.",
+        "Give the EC2 instance, Lambda or Kubernetes pod an IAM role.",
+        "The AWS SDK picks up temporary credentials automatically and refreshes them.",
+        "Scope the policy to specific actions and resources; review with IAM Access Analyzer."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "A good line for interviews: 'Our Spring Boot services on EKS have no static AWS keys; each service account maps to an IAM role with only the S3 and SQS actions it needs.' Day 38 shows exactly how that mapping works."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "What is the difference between an IAM user and an IAM role?",
+     "a": "A user is a long-lived identity with permanent credentials, meant for a person or legacy system. A role has no permanent credentials; a trusted principal such as an EC2 instance, a pod or another account assumes it and gets temporary credentials. Applications should use roles."
+    },
+    {
+     "q": "How does IAM evaluate a request?",
+     "a": "Everything starts denied. AWS gathers all applicable policies; if any explicit Deny matches, the request is denied; otherwise, if some Allow matches, it is allowed; if nothing matches, it stays denied."
+    },
+    {
+     "q": "How should an application running on AWS get credentials?",
+     "a": "Through an IAM role attached to its compute (instance profile, Lambda execution role, or IRSA/Pod Identity on EKS), so the SDK fetches short-lived, auto-rotated credentials. Never hard-coded access keys."
+    }
+   ],
+   "takeaways": [
+    "Users for people, roles for apps and cross-account access.",
+    "Policy = Effect + Action + Resource (+ Condition).",
+    "Default deny; explicit Deny always wins.",
+    "No static keys in code; least privilege."
+   ],
+   "resources": [
+    {
+     "title": "AWS IAM User Guide: Roles",
+     "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles.html"
+    },
+    {
+     "title": "AWS IAM: Policy evaluation logic",
+     "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic.html"
+    },
+    {
+     "title": "AWS IAM: Security best practices",
+     "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon, cloud-heavy banks (security reviews are strict), fintechs",
+    "how_it_comes_up": "\"How does your service access S3 without credentials in code?\", \"User vs role?\", \"What is least privilege?\"",
+    "strong_answer": "Explain roles with temporary credentials, the default-deny evaluation order, and give a scoped policy example.",
+    "pitfalls": "Access keys in application.yml; wildcard '*' policies; not knowing explicit Deny wins."
+   }
   }
  },
  "glossary": [
@@ -933,6 +1063,22 @@
   {
    "term": "Token",
    "meaning": "A small chunk of text, often part of a word, that an LLM reads and writes."
+  },
+  {
+   "term": "IAM role",
+   "meaning": "An AWS identity without permanent credentials that apps or users assume to get temporary access."
+  },
+  {
+   "term": "IAM policy",
+   "meaning": "A JSON document of Allow/Deny rules on actions and resources."
+  },
+  {
+   "term": "ARN",
+   "meaning": "Amazon Resource Name: the unique identifier of an AWS resource."
+  },
+  {
+   "term": "Temporary credentials",
+   "meaning": "Short-lived AWS keys issued when a role is assumed, rotated automatically."
   }
  ],
  "checklist": [
@@ -942,6 +1088,7 @@
   "Answer the 4 Java memory questions out loud",
   "Explain the URL-to-page journey in under 60 seconds",
   "Run today's AI exercise and find the planted bug",
+  "Spring & Cloud: read one IAM policy and say exactly what it allows",
   "Add one line to your mistake log"
  ]
 }

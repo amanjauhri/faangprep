@@ -7,7 +7,8 @@
  "connections": [
   "TimeMap's 'latest value at or before t' (Coding) is the same question a lagging replica answers under eventual consistency (Design): which version can this read see?",
   "A stream pipeline of filter → map → collect (Java) is a fixed workflow; an agent (AI) chooses its own steps, which is why it needs limits.",
-  "CP vs AP (Design) is a judgement about the cost of being wrong, the same judgement as deciding which agent actions need human approval (AI)."
+  "CP vs AP (Design) is a judgement about the cost of being wrong, the same judgement as deciding which agent actions need human approval (AI).",
+  "Exception hierarchy (Java) decides which @ExceptionHandler catches what (Spring & Cloud)."
  ],
  "tracks": {
   "dsa": {
@@ -872,6 +873,144 @@
     "strong_answer": "Define the loop, contrast with workflows, explain MCP with the USB analogy, and give concrete controls.",
     "pitfalls": "Treating every chatbot as an agent; no limits or approvals; vague 'it just figures it out' answers."
    }
+  },
+  "cloud": {
+   "title": "Error handling in Spring: @ControllerAdvice and ProblemDetail",
+   "minutes": 15,
+   "level": "Intermediate",
+   "why": "Consistent error responses matter to API consumers, and leaking stack traces is a security finding. Interviewers ask how you map exceptions to status codes in one place.",
+   "builds_on": "Day 14: controllers and validation.",
+   "next": "Day 16: Spring Data JPA and Hibernate.",
+   "subtopics": [
+    {
+     "id": "advice",
+     "title": "Central exception handling",
+     "in_one_line": "@RestControllerAdvice catches exceptions from all controllers and maps them to responses.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "@RestControllerAdvice\nclass ApiErrors {\n    @ExceptionHandler(PaymentNotFoundException.class)\n    ProblemDetail notFound(PaymentNotFoundException e) {\n        ProblemDetail pd = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());\n        pd.setTitle(\"Payment not found\");\n        pd.setType(URI.create(\"https://api.example.com/errors/payment-not-found\"));\n        return pd;\n    }\n\n    @ExceptionHandler(InsufficientFundsException.class)\n    ProblemDetail funds(InsufficientFundsException e) {\n        ProblemDetail pd = ProblemDetail.forStatus(HttpStatus.UNPROCESSABLE_ENTITY);\n        pd.setTitle(\"Insufficient funds\");\n        pd.setProperty(\"accountId\", e.accountId());   // extra field\n        return pd;\n    }\n\n    @ExceptionHandler(Exception.class)\n    ProblemDetail unexpected(Exception e) {\n        log.error(\"Unhandled error\", e);              // full detail in logs only\n        return ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR, \"Unexpected error\");\n    }\n}"
+      }
+     ]
+    },
+    {
+     "id": "pd",
+     "title": "ProblemDetail (RFC 9457)",
+     "in_one_line": "A standard JSON error shape: type, title, status, detail, instance, plus extras.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "json",
+       "code": "{\n  \"type\": \"https://api.example.com/errors/insufficient-funds\",\n  \"title\": \"Insufficient funds\",\n  \"status\": 422,\n  \"detail\": \"Balance too low for this transfer\",\n  \"instance\": \"/api/v1/payments\",\n  \"accountId\": \"ACC-123\"\n}"
+      },
+      {
+       "type": "list",
+       "items": [
+        "Enable for built-in Spring errors with `spring.mvc.problemdetails.enabled=true`.",
+        "Clients get one predictable format for every error.",
+        "Add a traceId property so support can find the log line."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "map",
+     "title": "Mapping exceptions to status codes",
+     "in_one_line": "Client mistakes are 4xx, server faults 5xx.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Situation",
+        "Status"
+       ],
+       "rows": [
+        [
+         "Validation failed",
+         "400 Bad Request"
+        ],
+        [
+         "Not authenticated / not allowed",
+         "401 / 403"
+        ],
+        [
+         "Resource missing",
+         "404"
+        ],
+        [
+         "Duplicate / state conflict",
+         "409 Conflict"
+        ],
+        [
+         "Business rule broken (insufficient funds)",
+         "422 Unprocessable Content"
+        ],
+        [
+         "Downstream timeout",
+         "503 or 504"
+        ],
+        [
+         "Bug",
+         "500, generic message"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Don't leak internals",
+       "text": "Never return stack traces, SQL or class names to clients; log them with a trace ID instead. Pen-testers at banks flag this immediately."
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "Retry-aware clients need to know which errors are safe to retry: 503/504 usually yes (with the same idempotency key), 4xx no. Documenting this in the error type pages saves partner-integration pain."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "How do you handle exceptions globally in Spring Boot?",
+     "a": "Use a @RestControllerAdvice class with @ExceptionHandler methods that map exception types to responses, ideally ProblemDetail, so every controller returns consistent errors and controllers stay free of try/catch."
+    },
+    {
+     "q": "What is ProblemDetail?",
+     "a": "Spring's implementation of RFC 9457 'Problem Details for HTTP APIs': a standard JSON error body with type, title, status, detail and instance, extensible with custom properties."
+    },
+    {
+     "q": "Which status code for insufficient funds or a duplicate payment?",
+     "a": "Insufficient funds is a valid request that breaks a business rule: 422 (some APIs use 409 or 400). A duplicate submission conflicting with existing state is 409, though with idempotency keys you usually return the original result instead."
+    }
+   ],
+   "takeaways": [
+    "@RestControllerAdvice + @ExceptionHandler in one place.",
+    "ProblemDetail = standard error JSON (RFC 9457).",
+    "4xx for client mistakes, 5xx for server faults.",
+    "Never leak stack traces; log with a trace ID."
+   ],
+   "resources": [
+    {
+     "title": "Spring docs: Error responses (ProblemDetail)",
+     "url": "https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-ann-rest-exceptions.html"
+    },
+    {
+     "title": "Spring docs: Controller advice",
+     "url": "https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-advice.html"
+    },
+    {
+     "title": "RFC 9457: Problem Details for HTTP APIs",
+     "url": "https://www.rfc-editor.org/rfc/rfc9457"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Banks and payment companies (partner APIs, security reviews), API-heavy product companies",
+    "how_it_comes_up": "\"How do you return errors consistently?\", \"Which status code for X?\"",
+    "strong_answer": "Show @RestControllerAdvice with ProblemDetail, a status-code mapping, and the no-leak rule.",
+    "pitfalls": "try/catch in every controller; 200 with an error flag; stack traces in responses."
+   }
   }
  },
  "glossary": [
@@ -930,6 +1069,18 @@
   {
    "term": "Least privilege",
    "meaning": "Giving a user, service or agent only the permissions its task requires."
+  },
+  {
+   "term": "@RestControllerAdvice",
+   "meaning": "A class whose @ExceptionHandler methods apply to all REST controllers."
+  },
+  {
+   "term": "ProblemDetail",
+   "meaning": "Spring's type for RFC 9457 standard JSON error responses."
+  },
+  {
+   "term": "@ExceptionHandler",
+   "meaning": "Marks a method that handles a given exception type and builds the response."
   }
  ],
  "checklist": [
@@ -939,6 +1090,7 @@
   "Write groupingBy + summingDouble from memory",
   "Explain CAP correctly in 45 seconds and choose CP or AP for two features",
   "Run today's agent-scoping exercise",
+  "Spring & Cloud: map five failure cases to status codes and a ProblemDetail",
   "Add one line to your mistake log"
  ]
 }

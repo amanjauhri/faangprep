@@ -10,14 +10,14 @@
 <style>
 /* VOICE: an encouraging study companion, colourful but calm, always interview-minded.
    IDEA: a course workbook where each track is a coloured chapter tab.
-   PICTURE: today's four chapters as bold coloured cards, plus a progress ring.
-   COLOUR: white paper, near-black ink; four committed track colours (green, teal, violet, orange) used as solid bands.
+   PICTURE: today's five chapters as bold coloured cards, plus a progress ring.
+   COLOUR: white paper, near-black ink; five committed track colours (green, teal, violet, orange, rose) used as solid bands.
    TYPE: Spectral titles, Inter text. LAYOUT: one column; sticky contents rail on wide screens. */
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#0d0e18);--paper:light-dark(#f5f6fb,#151729);--line:light-dark(#d6d9e3,#2b2f48);
 --ink:light-dark(#111827,#eef0f7);--btn:light-dark(#111827,#3949ab);--ink2:light-dark(#1f2937,#d7dbe8);--accent:light-dark(#1d2bd8,#9aa6ff);
---dsa:#047857;--java:#0e7490;--design:#6d28d9;--ai:#c2410c;
---dsaT:light-dark(#e7f6ef,#0f2a22);--javaT:light-dark(#e4f4f8,#0d2730);--designT:light-dark(#f0eafe,#211a3a);--aiT:light-dark(#fdeee6,#33200f)}
+--dsa:#047857;--java:#0e7490;--design:#6d28d9;--ai:#c2410c;--cloud:#be123c;
+--dsaT:light-dark(#e7f6ef,#0f2a22);--javaT:light-dark(#e4f4f8,#0d2730);--designT:light-dark(#f0eafe,#211a3a);--aiT:light-dark(#fdeee6,#33200f);--cloudT:light-dark(#fdebef,#33121b)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:84px}
@@ -34,7 +34,7 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em;backgroun
 #nav a{text-decoration:none;color:var(--ink);font-size:15px;font-weight:600;padding:8px 14px;border-radius:999px;min-height:42px;display:inline-flex;align-items:center}
 #nav a.on{background:var(--btn);color:#fff}
 main{max-width:1240px;margin:0 auto;padding:24px max(4vw,14px) 80px}
-.hero{border-radius:20px;padding:clamp(20px,3vw,34px);background:linear-gradient(120deg,var(--dsaT),var(--javaT) 35%,var(--designT) 68%,var(--aiT));display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:center}
+.hero{border-radius:20px;padding:clamp(20px,3vw,34px);background:linear-gradient(120deg,var(--dsaT),var(--javaT) 35%,var(--designT) 60%,var(--aiT) 82%,var(--cloudT));display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:center}
 .hero .eyebrow{font-size:14px;font-weight:700;margin:0 0 8px}
 .lead{font-size:18px;color:var(--ink2);max-width:760px;margin:10px 0 0}
 .ring{width:132px;height:132px;position:relative}.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
@@ -156,7 +156,7 @@ a.row:hover{background:var(--tt)}
 @media(min-width:601px) and (max-width:900px){.g2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}.lesson{gap:16px}}
 dialog.guide{border:0;border-radius:20px;padding:0;max-width:560px;max-height:calc(100dvh - 24px);overflow:auto;width:calc(100% - 24px);background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
 dialog.guide::backdrop{background:rgba(10,12,24,.55)}
-.guide header{background:linear-gradient(120deg,var(--dsa),var(--java) 35%,var(--design) 68%,var(--ai));color:#fff;padding:18px 22px}
+.guide header{background:linear-gradient(120deg,var(--dsa),var(--java) 35%,var(--design) 60%,var(--ai) 82%,var(--cloud));color:#fff;padding:18px 22px}
 .guide header h2{color:#fff}.guide header p{margin:4px 0 0;font-size:15px}
 .guide ol{list-style:none;margin:0;padding:16px 22px;display:flex;flex-direction:column;gap:12px}
 .guide li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;align-items:start;font-size:15px}
@@ -196,7 +196,7 @@ dialog.guide::backdrop{background:rgba(10,12,24,.55)}
 <dialog class="guide" id="guide" aria-labelledby="gtitle"><header><h2 id="gtitle">How to use FAANG Prep</h2><p>A two-minute tour. You can reopen this any time from the Guide button.</p></header>
 <ol>
 <li><span class="n" style="background:var(--btn)">1</span><span><b>Start on Today, every morning.</b> A new lesson is ready by 9:00 AM, Monday to Saturday. Sunday is off.</span></li>
-<li><span class="n" style="background:var(--dsa)">2</span><span><b>Do the four coloured cards.</b> Coding, Java &amp; Spring, System design and AI. Tap <b>Open lesson</b>, or tap a numbered subtopic to jump straight to it. About 75–100 minutes in total.</span></li>
+<li><span class="n" style="background:var(--dsa)">2</span><span><b>Do the five coloured cards.</b> Coding, Core Java, System design, AI, and Spring &amp; Cloud (Spring Boot, AWS, Kubernetes). Tap <b>Open lesson</b>, or tap a numbered subtopic to jump straight to it. About 90–115 minutes in total.</span></li>
 <li><span class="n" style="background:var(--java)">3</span><span><b>Inside a lesson,</b> read "How this comes up in interviews" first, then work through the numbered parts. Use <b>On this page</b> to jump around, and <b>Mark this lesson done</b> at the end.</span></li>
 <li><span class="n" style="background:var(--design)">4</span><span><b>Practice problems:</b> start the 25-minute timer and solve on LeetCode before opening hints or the solution.</span></li>
 <li><span class="n" style="background:var(--ai)">5</span><span><b>Interview questions:</b> answer out loud, tap <b>Show answer</b>, then rate yourself. Anything marked "Review again" comes back in <b>Interview drill</b>.</span></li>
@@ -206,8 +206,8 @@ dialog.guide::backdrop{background:rgba(10,12,24,.55)}
 <main id="app"><p>Loading your plan…</p></main>
 <script>
 {
-const TR={dsa:{name:"Coding patterns",c:"var(--dsa)",t:"var(--dsaT)"},java:{name:"Java & Spring",c:"var(--java)",t:"var(--javaT)"},design:{name:"System design",c:"var(--design)",t:"var(--designT)"},ai:{name:"AI skills",c:"var(--ai)",t:"var(--aiT)"}};
-const ORDER=["dsa","java","design","ai"];
+const TR={dsa:{name:"Coding patterns",c:"var(--dsa)",t:"var(--dsaT)"},java:{name:"Core Java & LLD",c:"var(--java)",t:"var(--javaT)"},design:{name:"System design",c:"var(--design)",t:"var(--designT)"},ai:{name:"AI skills",c:"var(--ai)",t:"var(--aiT)"},cloud:{name:"Spring & Cloud",c:"var(--cloud)",t:"var(--cloudT)"}};
+const ORDER=["dsa","java","design","ai","cloud"];
 const app=document.getElementById("app");
 let CUR=null,STATE=null,NEWS=null;const LES={};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -250,7 +250,7 @@ function viewToday(D){
   const nx=CUR.days[L],total=Object.values(done()).filter(Boolean).length;
   const preview=todayISO()<les.date;
   app.innerHTML=`<section class="hero"><div><p class="eyebrow">${dayPicker(L)} <span class="pill">Day ${L} of 60</span> <span class="pill">${fmt(les.date)}</span> <span class="pill">${esc(les.phase)}</span>${preview?' <span class="pill">Ahead of schedule · planned for '+fmt(les.date)+'</span>':""}</p>
-   <h1>${esc(les.headline)}</h1><p class="lead">${md(les.intro)}</p><p><a class="btn" data-pdf="${L}" href="${pdfUrl(L)}" download="${pdfFile(L)}" target="_blank" rel="noopener" style="--tc:var(--btn)">⬇ Download Day ${L} lesson (PDF)</a> <a class="btn" href="#downloads" style="--tc:var(--btn);background:transparent;color:var(--btn)">All PDFs</a></p></div>${ring(L/60,`${L}/60`,`${total} of 240 done`)}</section>
+   <h1>${esc(les.headline)}</h1><p class="lead">${md(les.intro)}</p><p><a class="btn" data-pdf="${L}" href="${pdfUrl(L)}" download="${pdfFile(L)}" target="_blank" rel="noopener" style="--tc:var(--btn)">⬇ Download Day ${L} lesson (PDF)</a> <a class="btn" href="#downloads" style="--tc:var(--btn);background:transparent;color:var(--btn)">All PDFs</a></p></div>${ring(L/60,`${L}/60`,`${total} of ${ORDER.length*60} done`)}</section>
   <div class="grid g2">${ORDER.map(t=>{const T=les.tracks[t];return`<article class="tcard" style="${sty(t)}"><header><div class="k"><span>${TR[t].name}</span><span>${T.minutes} min · ${esc(T.level)}</span></div><h3>${esc(T.title)}</h3></header>
    <div class="body">${T.interview_angle?`<div class="ask"><b>In the interview:</b> ${md(T.interview_angle.how_it_comes_up)}</div>`:""}
    <ol>${T.subtopics.map(s=>`<li><a href="#lesson-${t}-${L}-${esc(s.id)}">${esc(s.title)}</a></li>`).join("")}</ol>
@@ -278,7 +278,7 @@ function dayPicker(cur){
  return`<label class="pick"><span>Go to</span><select id="daypick" aria-label="Go to any day">${opts}</select></label>`}
 function trackTabs(cur){return`<div class="tabs">${ORDER.map(t=>`<a href="#track-${t}" style="--c:${TR[t].c}" class="${cur===t?"on":""}">${TR[t].name}</a>`).join("")}</div>`}
 function viewTracks(){
- app.innerHTML=`<h1>Tracks</h1><p class="lead">Four tracks run side by side every day, from basics to interview level.</p><div class="grid g2">${ORDER.map(t=>{const d=trackDone(t);return`<a class="tile" style="${sty(t)}" href="#track-${t}"><h2>${TR[t].name}</h2><span>Today: ${esc(CUR.days[STATE.latest_day-1][t].title)}</span><span style="margin-top:auto">${d} of 60 lessons done</span><div class="meter"><i style="width:${d/60*100}%"></i></div></a>`}).join("")}</div>
+ app.innerHTML=`<h1>Tracks</h1><p class="lead">Five tracks run side by side every day, from basics to interview level.</p><div class="grid g2">${ORDER.map(t=>{const d=trackDone(t);return`<a class="tile" style="${sty(t)}" href="#track-${t}"><h2>${TR[t].name}</h2><span>Today: ${esc(CUR.days[STATE.latest_day-1][t].title)}</span><span style="margin-top:auto">${d} of 60 lessons done</span><div class="meter"><i style="width:${d/60*100}%"></i></div></a>`}).join("")}</div>
  <p style="margin-top:20px"><a href="#glossary">Glossary of every term so far →</a></p>`;
 }
 function viewTrack(t){
@@ -346,7 +346,7 @@ async function viewDrill(){
 }
 function viewRoadmap(){
  const L=STATE.latest_day;
- app.innerHTML=`<h1>The 60-day roadmap</h1><p class="lead">Four tracks side by side, each from basics to interview level. Sundays are off. Today is Day ${TODAY()}; Days 1–${L} are fully written.</p>
+ app.innerHTML=`<h1>The 60-day roadmap</h1><p class="lead">Five tracks side by side, each from basics to interview level. Sundays are off. Today is Day ${TODAY()}; Days 1–${L} are fully written.</p>
  ${CUR.phases.map(p=>`<p class="phase">${esc(p.name)} · days ${p.from}–${p.to}</p><div class="scroll"><table class="stack"><thead><tr><th style="background:var(--btn);color:#fff">Day</th>${ORDER.map(t=>`<th style="background:${TR[t].c}">${TR[t].name}</th>`).join("")}</tr></thead><tbody>${CUR.days.slice(p.from-1,p.to).map(d=>`<tr${d.day===TODAY()?' style="outline:3px solid var(--accent)"':""}><td data-l="Day"><b>${d.day}</b><br><span class="muted">${fmt(d.date)}</span></td>${ORDER.map(t=>`<td data-l="${TR[t].name}">${d.day<=L?`<a href="#lesson-${t}-${d.day}" style="color:${TR[t].c}">${esc(d[t].title)}</a>`:esc(d[t].title)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`).join("")}`;
 }
 async function viewGlossary(){
@@ -354,7 +354,7 @@ async function viewGlossary(){
  try{(await j("data/glossary.json")).terms.forEach(g=>map.set(g.term.toLowerCase(),{...g,days:[]}))}catch(e){}
  for(let n=1;n<=L;n++){try{(await lesson(n)).glossary.forEach(g=>{const k=g.term.toLowerCase();if(map.has(k))map.get(k).days.push(n);else map.set(k,{term:g.term,category:"From lessons",meaning:g.meaning,days:[n]})})}catch(e){}}
  const key=t=>t.replace(/^[^a-z0-9]+/i,"");const all=[...map.values()].sort((a,b)=>key(a.term).localeCompare(key(b.term),undefined,{sensitivity:"base"}));
- const CC={"Coding":"var(--dsa)","Java":"var(--java)","Spring":"var(--java)","LLD & patterns":"var(--java)","System design":"var(--design)","AI":"var(--ai)","Interview":"var(--accent)","From lessons":"var(--ink)"};
+ const CC={"Coding":"var(--dsa)","Java":"var(--java)","Spring":"var(--cloud)","LLD & patterns":"var(--java)","System design":"var(--design)","AI":"var(--ai)","Cloud":"var(--cloud)","Interview":"var(--accent)","From lessons":"var(--ink)"};
  const cats=["All",...Object.keys(CC).filter(c=>all.some(g=>g.category===c))];
  let cat=store.get("glcat","All"),q="";
  app.innerHTML=`<h1>Glossary</h1><p class="lead">${all.length} terms across coding, Java, Spring, system design, AI and interviews, each in plain words. Search any keyword.</p>
@@ -398,8 +398,8 @@ function route(){
  else if(h==="drill")viewDrill();
  else if(h==="glossary")viewGlossary();
  else if(h==="downloads")viewDownloads();
- else if(m=h.match(/^track-(dsa|java|design|ai)$/))viewTrack(m[1]);
- else if(m=h.match(/^lesson-(dsa|java|design|ai)-(\d+)(?:-([a-z0-9-]+))?$/))viewLesson(m[1],+m[2],m[3]?h:null);
+ else if(m=h.match(/^track-(dsa|java|design|ai|cloud)$/))viewTrack(m[1]);
+ else if(m=h.match(/^lesson-(dsa|java|design|ai|cloud)-(\d+)(?:-([a-z0-9-]+))?$/))viewLesson(m[1],+m[2],m[3]?h:null);
  else viewToday();
  if(!h.startsWith("lesson-"))scrollTo(0,0);
 }
@@ -409,9 +409,9 @@ document.getElementById("gopen").onclick=openGuide;
 document.getElementById("gclose").onclick=()=>{store.set("seenGuide",true);G.close?G.close():G.removeAttribute("open")};
 G.addEventListener("close",()=>store.set("seenGuide",true));
 if(!store.get("seenGuide",false))setTimeout(openGuide,600);
-const pdfName=()=>{const h=location.hash.slice(1)||"today";let m;const nm={dsa:"Coding",java:"Java",design:"System-design",ai:"AI"};
- if(m=h.match(/^lesson-(dsa|java|design|ai)-(\d+)/))return`FAANG-Prep-Day-${pad(m[2])}-${nm[m[1]]}`;
- if(m=h.match(/^track-(dsa|java|design|ai)$/))return`FAANG-Prep-Track-${nm[m[1]]}`;
+const pdfName=()=>{const h=location.hash.slice(1)||"today";let m;const nm={dsa:"Coding",java:"Java",design:"System-design",ai:"AI",cloud:"Spring-Cloud"};
+ if(m=h.match(/^lesson-(dsa|java|design|ai|cloud)-(\d+)/))return`FAANG-Prep-Day-${pad(m[2])}-${nm[m[1]]}`;
+ if(m=h.match(/^track-(dsa|java|design|ai|cloud)$/))return`FAANG-Prep-Track-${nm[m[1]]}`;
  if(m=h.match(/^day-(\d+)$/)||(h==="today"&&[0,TODAY()]))return`FAANG-Prep-Day-${pad(m[1])}`;
  return"FAANG-Prep-"+h.charAt(0).toUpperCase()+h.slice(1)+"-"+todayISO()};
 function printPage(){
@@ -426,7 +426,7 @@ function printPage(){
 const pdfFile=n=>`FAANG-Prep-Day-${pad(n)}.pdf`,pdfUrl=n=>`pdf/${pdfFile(n)}`;
 function viewDownloads(){
  const L=STATE.latest_day;
- app.innerHTML=`<h1>Lesson PDFs</h1><p class="lead">Every written day as one PDF with all four tracks. Tap any day as often as you like. On iPhone the PDF opens in a new tab: tap Share, then Save to Files.</p>
+ app.innerHTML=`<h1>Lesson PDFs</h1><p class="lead">Every written day as one PDF with all five tracks. Tap any day as often as you like. On iPhone the PDF opens in a new tab: tap Share, then Save to Files.</p>
  <div class="scroll"><table class="stack"><thead><tr><th style="background:var(--btn);color:#fff">Day</th><th style="background:var(--btn);color:#fff">Topics</th><th style="background:var(--btn);color:#fff">PDF</th></tr></thead><tbody>${CUR.days.slice(0,L).map(d=>`<tr><td data-l="Day"><b>${d.day}</b><br><span class="muted">${fmt(d.date)}</span></td><td data-l="Topics">${ORDER.map(t=>esc(d[t].title)).join(" · ")}</td><td data-l="PDF"><a class="btn" data-pdf="${d.day}" href="${pdfUrl(d.day)}" download="${pdfFile(d.day)}" target="_blank" rel="noopener" style="--tc:var(--btn)">⬇ Day ${d.day}</a></td></tr>`).join("")}</tbody></table></div>`;
 }
 document.addEventListener("change",e=>{if(e.target.id==="daypick"){const n=+e.target.value;location.hash=n===TODAY()?"today":"day-"+n}});

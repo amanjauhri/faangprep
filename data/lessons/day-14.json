@@ -7,7 +7,8 @@
  "connections": [
   "The hash-ring lookup (Design) is TreeMap.ceilingEntry from Day 11 (Java), and the ring itself is a sorted search space (Coding).",
   "feasible(x) is a Predicate on candidate answers (Coding + Java): binary search on the answer just finds where the predicate flips.",
-  "A tool definition (AI) is like a functional interface (Java): a named contract with typed inputs, implemented by your code."
+  "A tool definition (AI) is like a functional interface (Java): a named contract with typed inputs, implemented by your code.",
+  "REST API design (Design) becomes concrete controller code in Spring MVC (Spring & Cloud)."
  ],
  "tracks": {
   "dsa": {
@@ -767,6 +768,159 @@
     "strong_answer": "Explain the loop with a concrete tool, then cover validation, permissions, confirmation for writes and audit logs.",
     "pitfalls": "Saying the model calls the API directly; no distinction between read and write tools; trusting tool outputs blindly."
    }
+  },
+  "cloud": {
+   "title": "Spring MVC: REST controllers, request mapping, validation",
+   "minutes": 15,
+   "level": "Intermediate",
+   "why": "Most Java backend interviews include 'design a REST endpoint' or 'what happens when a request hits Spring?'. You need the request flow, the annotations and how validation works.",
+   "builds_on": "Day 12: Boot web starter. Design track: REST API basics.",
+   "next": "Day 15: turning exceptions into clean error responses.",
+   "subtopics": [
+    {
+     "id": "flow",
+     "title": "Request flow",
+     "in_one_line": "DispatcherServlet routes each request to a controller method and converts the result to JSON.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Tomcat thread",
+         "note": "receives HTTP request"
+        },
+        {
+         "label": "Filters",
+         "note": "security, logging"
+        },
+        {
+         "label": "DispatcherServlet",
+         "note": "front controller"
+        },
+        {
+         "label": "HandlerMapping",
+         "note": "find @GetMapping match"
+        },
+        {
+         "label": "Argument resolution",
+         "note": "path vars, JSON body via Jackson, validation"
+        },
+        {
+         "label": "Controller → service",
+         "note": ""
+        },
+        {
+         "label": "Return value",
+         "note": "serialised to JSON by HttpMessageConverter"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "ctrl",
+     "title": "A REST controller",
+     "in_one_line": "Map verbs and paths, bind input, validate, return the right status.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "record CreatePaymentRequest(@NotBlank String fromAccount,\n                            @NotBlank String toAccount,\n                            @NotNull @Positive BigDecimal amount,\n                            @NotBlank @Size(max = 64) String idempotencyKey) {}\n\n@RestController\n@RequestMapping(\"/api/v1/payments\")\nclass PaymentController {\n    private final PaymentService service;\n    PaymentController(PaymentService service) { this.service = service; }\n\n    @PostMapping\n    ResponseEntity<PaymentResponse> create(@Valid @RequestBody CreatePaymentRequest req) {\n        PaymentResponse r = service.create(req);\n        return ResponseEntity.created(URI.create(\"/api/v1/payments/\" + r.id())).body(r);\n    }\n\n    @GetMapping(\"/{id}\")\n    PaymentResponse get(@PathVariable String id) { return service.get(id); }\n\n    @GetMapping\n    Page<PaymentResponse> list(@RequestParam String account, Pageable page) {\n        return service.list(account, page);\n    }\n}"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Annotation",
+        "Binds"
+       ],
+       "rows": [
+        [
+         "@PathVariable",
+         "/payments/{id}"
+        ],
+        [
+         "@RequestParam",
+         "?account=123"
+        ],
+        [
+         "@RequestBody",
+         "JSON body → object (Jackson)"
+        ],
+        [
+         "@RequestHeader",
+         "e.g. Idempotency-Key header"
+        ],
+        [
+         "@Valid",
+         "Runs Bean Validation; failure → 400"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "good",
+     "title": "Good habits",
+     "in_one_line": "DTOs at the edge, correct status codes, thin controllers.",
+     "blocks": [
+      {
+       "type": "list",
+       "items": [
+        "Use request/response DTOs (records), never expose JPA entities directly.",
+        "201 + Location for create, 200 for read, 204 for delete, 4xx for client errors.",
+        "Keep controllers thin: map HTTP ↔ service calls; business rules live in services.",
+        "Version APIs (/api/v1) and paginate lists."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "For payment creation, accept an Idempotency-Key, validate amounts with BigDecimal (never double), and return 201 with the payment ID. These three details show production thinking."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "What happens when an HTTP request reaches a Spring Boot app?",
+     "a": "The embedded server assigns a thread, filters run (e.g. security), DispatcherServlet finds the matching handler via HandlerMapping, resolves arguments (path variables, JSON body via Jackson, validation), invokes the controller, and converts the return value to JSON through message converters."
+    },
+    {
+     "q": "@Controller vs @RestController?",
+     "a": "@RestController is @Controller + @ResponseBody: return values are written to the response body (JSON) instead of being treated as view names."
+    },
+    {
+     "q": "How does request validation work?",
+     "a": "Annotate DTO fields with Jakarta Bean Validation constraints (@NotNull, @Positive...) and the parameter with @Valid. Spring validates before calling the method and throws MethodArgumentNotValidException, which becomes a 400 response."
+    }
+   ],
+   "takeaways": [
+    "DispatcherServlet → handler → argument resolvers → controller → JSON.",
+    "@RestController + mapping annotations + @Valid DTOs.",
+    "Correct status codes; 201 + Location for create.",
+    "Thin controllers, DTOs not entities, BigDecimal for money."
+   ],
+   "resources": [
+    {
+     "title": "Spring docs: Annotated controllers",
+     "url": "https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller.html"
+    },
+    {
+     "title": "Spring Boot guide: Building a RESTful web service",
+     "url": "https://spring.io/guides/gs/rest-service"
+    },
+    {
+     "title": "Baeldung: Validation in Spring Boot",
+     "url": "https://www.baeldung.com/spring-boot-bean-validation"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Java backend loops at banks and product companies",
+    "how_it_comes_up": "\"Write a REST endpoint to create a payment\", \"Walk through the request lifecycle\"",
+    "strong_answer": "Clean controller with validated DTOs, correct status codes and a one-line DispatcherServlet flow.",
+    "pitfalls": "Returning entities; 200 for everything; business logic in controllers; double for money."
+   }
   }
  },
  "glossary": [
@@ -821,6 +975,22 @@
   {
    "term": "Human-in-the-loop",
    "meaning": "Requiring a person to approve an AI action before it takes effect."
+  },
+  {
+   "term": "DispatcherServlet",
+   "meaning": "Spring MVC's front controller that routes every request to a handler method."
+  },
+  {
+   "term": "@RestController",
+   "meaning": "A Spring controller whose return values are written as the response body (JSON)."
+  },
+  {
+   "term": "Bean Validation",
+   "meaning": "Jakarta annotations like @NotNull and @Positive that validate objects; triggered by @Valid."
+  },
+  {
+   "term": "DTO",
+   "meaning": "Data Transfer Object: a simple object shaping data sent over an API."
   }
  ],
  "checklist": [
@@ -830,6 +1000,7 @@
   "Explain effectively final with an example",
   "Draw a hash ring with 3 nodes and add a 4th",
   "Run today's tool-calling exercise",
+  "Spring & Cloud: write a validated POST endpoint returning 201 + Location",
   "Add one line to your mistake log"
  ]
 }

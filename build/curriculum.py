@@ -100,36 +100,36 @@ Concurrent collections: ConcurrentHashMap, BlockingQueue
 CompletableFuture and async code
 Atomics, CAS and producer-consumer
 Virtual threads (Java 21) + week 5 review
-Spring Core: IoC, dependency injection, bean scopes and lifecycle
-Spring Boot: auto-configuration, starters, profiles
-Spring MVC and REST: controllers, validation, error handling
-Spring Data JPA and Hibernate: entities, lazy loading, N+1
-@Transactional: propagation, isolation, rollback
-Spring AOP and proxies + week 6 review
-Spring Security: filter chain, JWT, OAuth2
-Spring Kafka: consumers, retries, dead-letter topics
-Caching (@Cacheable, Redis) and resilience (Resilience4j)
-Testing Spring Boot: JUnit 5, Mockito, Testcontainers
 SOLID part 1: Single Responsibility, Open/Closed
-SOLID part 2: Liskov, Interface Segregation, Dependency Inversion + week 7 review
+SOLID part 2: Liskov, Interface Segregation, Dependency Inversion
 Design patterns 1: Singleton, Factory, Builder
 Design patterns 2: Strategy, Observer, Template Method
 Design patterns 3: Adapter, Decorator, Chain of Responsibility
-Microservice patterns in Spring: gateway, saga, outbox
-Observability in Spring Boot: Actuator, Micrometer, tracing
+Immutability and defensive copying + week 6 review
+Money and time in Java: BigDecimal, rounding, java.time
+Reflection and annotations: how frameworks like Spring work
+JVM internals: class loading and JIT in depth
+Performance: JFR, profiling and JMH benchmarks
+Java I/O and NIO: files, buffers, channels
+JSON and serialization: Jackson and Java serialization pitfalls + week 7 review
 How to do a low-level design round + parking lot
 LLD: thread-safe LRU cache and rate limiter
 LLD: Splitwise
 LLD: elevator system
 LLD: BookMyShow (concurrent seat booking)
-LLD: order book / matching engine
+LLD: order book / matching engine + week 8 review
 LLD: Amazon locker
-Rapid-fire: 30 Java and Spring questions
-Bank Java round: 25 core Java and Spring questions
-Clean Spring Boot structure for take-home tasks
-Weak-spot review: Java, Spring, LLD
+LLD: vending machine (State pattern)
+LLD: notification service (extensible channels)
+LLD: library management system
+LLD: ride matching (Uber-style)
+LLD: in-memory key-value store with TTL
+Rapid-fire: 30 core Java questions
+Bank Java round: 25 core Java questions
+Code review round: spot the bugs in Java code
+Weak-spot review: Java and LLD
 Mock low-level design round
-One-page Java and Spring cheat sheet"""
+One-page Java and LLD cheat sheet"""
 
 DESIGN = """What system design interviews test + client and server basics
 The journey of a request: DNS, HTTP and HTTPS
@@ -253,6 +253,67 @@ Drafting your AI pitch
 Final AI-enabled mock
 Your 60-second AI pitch"""
 
+CLOUD = """Cloud basics: what AWS is, regions, availability zones, shared responsibility
+IAM: users, roles, policies and least privilege
+Compute: EC2, instance types, auto scaling groups
+Storage: S3, EBS and EFS
+Networking: VPC, subnets, route tables, security groups, NAT
+Elastic Load Balancing (ALB vs NLB) + week 1 review
+Databases on AWS: RDS, Aurora and DynamoDB
+Containers 101: Docker images, containers vs VMs
+Dockerising a Java app: Dockerfile, layers, multi-stage builds, JVM in containers
+Spring Core: IoC and dependency injection
+Spring beans: scopes, lifecycle, @Configuration and @Bean
+Spring Boot: auto-configuration and starters + week 2 review
+Spring Boot configuration: application.yml, profiles, externalised config
+Spring MVC: REST controllers, request mapping, validation
+Error handling in Spring: @ControllerAdvice and ProblemDetail
+Spring Data JPA and Hibernate: entities and repositories
+JPA performance: lazy loading, N+1 and fetch joins
+@Transactional: propagation, isolation, rollback + week 3 review
+Spring AOP and proxies: why self-invocation breaks @Transactional
+Spring Security: the filter chain and authentication
+Spring Security: JWT and OAuth2 resource servers
+Spring Kafka: listeners, retries and dead-letter topics
+Caching (@Cacheable, Redis) and resilience (Resilience4j)
+Testing Spring Boot: JUnit 5, Mockito, slices, Testcontainers + week 4 review
+Kubernetes: why it exists and cluster architecture
+Pods, ReplicaSets and Deployments
+Services: ClusterIP, NodePort, LoadBalancer and DNS
+Ingress and the AWS Load Balancer Controller
+ConfigMaps and Secrets with Spring Boot
+Probes (liveness, readiness, startup) and Spring Actuator + week 5 review
+Requests, limits, JVM memory in pods and OOMKilled
+Autoscaling: HPA, Cluster Autoscaler and Karpenter
+Rollouts: rolling updates, rollbacks, blue-green and canary
+StatefulSets, volumes and PersistentVolumeClaims
+Jobs, CronJobs and batch on Kubernetes
+Helm and Kustomize + week 6 review
+Amazon EKS: control plane, node groups and Fargate
+Pod permissions on AWS: IRSA and EKS Pod Identity
+Observability on Kubernetes: logs, Prometheus, CloudWatch, Micrometer, tracing
+Debugging pods: describe, logs, events, CrashLoopBackOff, ImagePullBackOff
+Messaging on AWS: SQS, SNS, EventBridge and MSK
+Serverless: Lambda and API Gateway, and when not to use them + week 7 review
+Secrets and keys on AWS: Secrets Manager, Parameter Store, KMS
+CI/CD: build, ECR, GitHub Actions and GitOps with Argo CD
+Infrastructure as code: Terraform and CloudFormation
+Security for AWS and Kubernetes: private subnets, network policies, Pod Security
+High availability and disaster recovery on AWS
+End to end: deploying a Spring Boot service to EKS + week 8 review
+Cloud cost basics: on-demand, savings plans, spot, right-sizing
+Spring Cloud vs Kubernetes-native: gateway, config, discovery
+Scenario: the pod keeps restarting
+Scenario: latency spike after a deployment
+Scenario: the service cannot reach the database
+Scenario: a Kafka consumer is lagging behind
+Rapid-fire: 30 Spring Boot questions
+Rapid-fire: 30 AWS questions
+Rapid-fire: 30 Kubernetes questions
+Clean Spring Boot project structure for take-home tasks
+Mock backend round: build, containerise and deploy
+One-page Spring, AWS and Kubernetes cheat sheet"""
+
 def dates():
     d, out = START, []
     while len(out) < 60:
@@ -266,15 +327,15 @@ def phase(n):
 
 def main():
     dsa = [l.split("|") for l in DSA.strip().split("\n")]
-    java = JAVA.strip().split("\n"); design = DESIGN.strip().split("\n"); ai = AI.strip().split("\n")
-    assert len(dsa) == len(java) == len(design) == len(ai) == 60, (len(dsa), len(java), len(design), len(ai))
+    java = JAVA.strip().split("\n"); design = DESIGN.strip().split("\n"); ai = AI.strip().split("\n"); cloud = CLOUD.strip().split("\n")
+    assert len(dsa) == len(java) == len(design) == len(ai) == len(cloud) == 60
     days = []
     for i, d in enumerate(dates()):
         t, subs, probs = dsa[i]
         days.append({"day": i + 1, "date": d.isoformat(), "phase": phase(i + 1),
                      "dsa": {"title": t, "subtopics": [s for s in subs.split(";") if s],
                              "problems": [p for p in probs.split(";") if p and p != "-"]},
-                     "java": {"title": java[i]}, "design": {"title": design[i]}, "ai": {"title": ai[i]}})
+                     "java": {"title": java[i]}, "design": {"title": design[i]}, "ai": {"title": ai[i]}, "cloud": {"title": cloud[i]}})
     out = {"start": START.isoformat(), "phases": [{"name": p, "from": a, "to": b} for a, b, p in PHASES], "days": days}
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     with open(os.path.join(root, "data", "curriculum.json"), "w") as f:

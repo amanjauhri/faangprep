@@ -7,7 +7,8 @@
  "connections": [
   "Big-O (Coding) explains why the HashSet solution is faster; Day 10 of the Java track shows how HashSet works inside.",
   "The JIT warm-up (Java) is why a freshly deployed service has slow first requests; that links to latency (Design).",
-  "Your AI coach (AI) reviews today's Contains Duplicate solution and quizzes you on the JVM."
+  "Your AI coach (AI) reviews today's Contains Duplicate solution and quizzes you on the JVM.",
+  "AZs (Spring & Cloud) are the physical reason the design track spreads servers and replicas across failure domains."
  ],
  "tracks": {
   "dsa": {
@@ -810,6 +811,166 @@
     "strong_answer": "Show that you lead the AI: break the problem down, prompt precisely, and verify its output with your own tests. Give one concrete example from your JPMorgan work.",
     "pitfalls": "Pasting the whole problem into the AI; accepting its code without testing; having no real example ready."
    }
+  },
+  "cloud": {
+   "title": "Cloud basics: what AWS is, regions, availability zones, shared responsibility",
+   "minutes": 15,
+   "level": "Basics",
+   "why": "Backend roles at Amazon, at banks (JPMorgan, Goldman Sachs, Barclays all run large AWS estates) and at most product companies expect you to explain where your service actually runs. 'What happens if an AZ goes down?' is a standard follow-up in design rounds.",
+   "builds_on": "Day 1 design track: client and server basics. This track starts from zero.",
+   "next": "Day 2: IAM, the permissions layer that every AWS call goes through.",
+   "subtopics": [
+    {
+     "id": "what",
+     "title": "What 'the cloud' means",
+     "in_one_line": "Renting computers, storage and managed services by the hour instead of buying hardware.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "**Analogy:** electricity from the grid instead of running your own generator. You pay for what you use, can scale up in minutes, and someone else maintains the power station."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Model",
+        "You manage",
+        "AWS example"
+       ],
+       "rows": [
+        [
+         "IaaS (infrastructure)",
+         "OS, runtime, app",
+         "EC2 virtual machines"
+        ],
+        [
+         "PaaS / managed services",
+         "App and data",
+         "RDS, EKS control plane, Elastic Beanstalk"
+        ],
+        [
+         "Serverless / SaaS",
+         "Just code or config",
+         "Lambda, S3, DynamoDB"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "geo",
+     "title": "Regions and availability zones",
+     "in_one_line": "A region is a geographic area; each region has several isolated data-centre groups called AZs.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Concept",
+        "Meaning",
+        "Example"
+       ],
+       "rows": [
+        [
+         "Region",
+         "Separate geographic location with its own services and pricing",
+         "ap-south-1 (Mumbai), us-east-1 (N. Virginia)"
+        ],
+        [
+         "Availability Zone (AZ)",
+         "One or more data centres with independent power and networking, a few km apart",
+         "ap-south-1a, 1b, 1c"
+        ],
+        [
+         "Edge location",
+         "Small site for CDN caching (CloudFront)",
+         "Hundreds worldwide"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Interview rule of thumb",
+       "text": "Spread anything important across at least two AZs (high availability). Use more than one region only for disaster recovery, data residency or global latency, because it is far more complex."
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "Regulated data often has to stay in-country (data residency), so a Mumbai-region deployment with a cross-AZ setup is a typical banking answer, with DR in another Indian region if rules allow."
+      }
+     ]
+    },
+    {
+     "id": "shared",
+     "title": "The shared responsibility model",
+     "in_one_line": "AWS secures the cloud; you secure what you put in it.",
+     "blocks": [
+      {
+       "type": "compare",
+       "items": [
+        {
+         "title": "AWS is responsible for",
+         "points": [
+          "Physical data centres and hardware",
+          "Hypervisor and the global network",
+          "Managed-service infrastructure (e.g. RDS patching options)"
+         ]
+        },
+        {
+         "title": "You are responsible for",
+         "points": [
+          "IAM users, roles and permissions",
+          "Your data, encryption choices and backups",
+          "OS patching on EC2, security groups, app code"
+         ]
+        }
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Classic breach",
+       "text": "Most cloud incidents are customer misconfigurations, such as a public S3 bucket or an over-permissive IAM role, not AWS failures."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "What is the difference between a region and an availability zone?",
+     "a": "A region is a separate geographic area such as Mumbai; it contains several availability zones, each a set of data centres with independent power and networking. You deploy across AZs for high availability, and across regions for disaster recovery, latency or data residency."
+    },
+    {
+     "q": "Explain the shared responsibility model.",
+     "a": "AWS secures the infrastructure of the cloud: hardware, facilities, network and the managed-service platforms. The customer secures what they run in it: IAM, data, encryption, network rules, OS patches on EC2 and application code."
+    },
+    {
+     "q": "IaaS vs PaaS vs serverless?",
+     "a": "IaaS gives you virtual machines and you manage everything above the hardware. PaaS and managed services run the platform for you, such as managed databases. Serverless goes further: you supply code or configuration and AWS handles servers and scaling, billed per use."
+    }
+   ],
+   "takeaways": [
+    "Cloud = rented, on-demand infrastructure and managed services.",
+    "Region ⊃ several AZs; spread across AZs for HA.",
+    "Multi-region only for DR, latency or residency.",
+    "AWS secures the cloud; you secure what's in it."
+   ],
+   "resources": [
+    {
+     "title": "AWS: Regions and Availability Zones",
+     "url": "https://aws.amazon.com/about-aws/global-infrastructure/regions_az/"
+    },
+    {
+     "title": "AWS: Shared responsibility model",
+     "url": "https://aws.amazon.com/compliance/shared-responsibility-model/"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon (all SDE loops touch AWS), banks with AWS estates (JPMorgan, Goldman Sachs, Capital One), cloud-native startups",
+    "how_it_comes_up": "\"Where does your service run?\", \"What happens if one AZ fails?\", \"Who is responsible for patching?\"",
+    "strong_answer": "Define region vs AZ precisely, say you deploy across 2–3 AZs, and give one concrete example of customer-side responsibility.",
+    "pitfalls": "Calling an AZ a region; saying 'the cloud is always up'; not knowing who patches what."
+   }
   }
  },
  "glossary": [
@@ -864,6 +1025,22 @@
   {
    "term": "Hallucination",
    "meaning": "When an AI gives a confident answer that is wrong or made up."
+  },
+  {
+   "term": "Region (AWS)",
+   "meaning": "A separate geographic area of AWS, such as ap-south-1 (Mumbai), containing several availability zones."
+  },
+  {
+   "term": "Shared responsibility model",
+   "meaning": "AWS secures the underlying cloud; customers secure their data, access and configuration."
+  },
+  {
+   "term": "IaaS / PaaS / SaaS",
+   "meaning": "Infrastructure, Platform or Software as a Service: increasing levels of what the provider manages."
+  },
+  {
+   "term": "Data residency",
+   "meaning": "A rule that data must be stored and processed in a particular country or region."
   }
  ],
  "checklist": [
@@ -873,6 +1050,7 @@
   "Answer the 4 Java interview questions out loud",
   "Describe your IA platform using the five design words",
   "Set up your Interview Coach chat and run QUIZ JAVA",
+  "Spring & Cloud: explain region vs AZ and the shared responsibility model",
   "Add one line to your mistake log"
  ]
 }

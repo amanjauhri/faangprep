@@ -7,7 +7,8 @@
  "connections": [
   "3Sum builds List.of triplets (Coding); those lists work in a HashSet only because List has a correct equals() and hashCode() (Java).",
   "A cache key (Design) is a HashMap key, so it needs a correct equals/hashCode and must be immutable (Java).",
-  "The AI's planted 3Sum bugs (AI) are caught with the same duplicate-skipping logic you learned today (Coding)."
+  "The AI's planted 3Sum bugs (AI) are caught with the same duplicate-skipping logic you learned today (Coding).",
+  "SQL vs NoSQL (Design) maps directly onto Aurora vs DynamoDB on AWS (Spring & Cloud)."
  ],
  "tracks": {
   "dsa": {
@@ -693,6 +694,154 @@
     "strong_answer": "A concrete checklist (compile, edge cases, Big-O, API check) plus one real example of catching an error.",
     "pitfalls": "Saying you 'trust it for simple things'; no testing; not knowing how to check whether an API exists."
    }
+  },
+  "cloud": {
+   "title": "Databases on AWS: RDS, Aurora and DynamoDB",
+   "minutes": 15,
+   "level": "Basics",
+   "why": "'Which database and why' is in every design round. Knowing the AWS managed options, how they fail over and how they scale lets you answer with real services instead of boxes labelled 'DB'.",
+   "builds_on": "Day 5: private DB subnets. Day 6: the week 1 picture with RDS at the bottom.",
+   "next": "Day 8: containers and Docker.",
+   "subtopics": [
+    {
+     "id": "opts",
+     "title": "The three main choices",
+     "in_one_line": "Managed relational (RDS), cloud-native relational (Aurora), key-value at any scale (DynamoDB).",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "",
+        "RDS",
+        "Aurora",
+        "DynamoDB"
+       ],
+       "rows": [
+        [
+         "Type",
+         "Managed PostgreSQL, MySQL, Oracle, SQL Server",
+         "AWS-built MySQL/PostgreSQL-compatible engine",
+         "Serverless key-value / document"
+        ],
+        [
+         "Scaling",
+         "Vertical + read replicas",
+         "Up to 15 fast read replicas, storage auto-grows",
+         "Horizontal, effectively unlimited"
+        ],
+        [
+         "HA",
+         "Multi-AZ standby, failover ~1–2 min",
+         "6 copies across 3 AZs, failover ~30 s",
+         "Built-in across AZs; Global Tables for multi-region"
+        ],
+        [
+         "Best for",
+         "Classic transactional apps",
+         "High-throughput relational workloads",
+         "Known access patterns at huge scale: sessions, carts, idempotency keys"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "ha",
+     "title": "Multi-AZ vs read replicas",
+     "in_one_line": "Multi-AZ is for availability; read replicas are for read scaling.",
+     "blocks": [
+      {
+       "type": "compare",
+       "items": [
+        {
+         "title": "Multi-AZ",
+         "points": [
+          "Synchronous standby in another AZ",
+          "Automatic failover, same endpoint",
+          "Standby does not serve reads (classic RDS)"
+         ]
+        },
+        {
+         "title": "Read replica",
+         "points": [
+          "Asynchronous copy",
+          "Serves read traffic; may lag",
+          "Can be promoted manually; can be cross-region"
+         ]
+        }
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Replica lag",
+       "text": "Reading your own write from a replica can return stale data. Route read-after-write paths (e.g. 'show my just-made payment') to the primary."
+      }
+     ]
+    },
+    {
+     "id": "dynamo",
+     "title": "DynamoDB in one minute",
+     "in_one_line": "Design the keys from the access patterns first.",
+     "blocks": [
+      {
+       "type": "list",
+       "items": [
+        "Partition key spreads data; optional sort key orders items within a partition.",
+        "Single-digit millisecond reads at any scale; on-demand or provisioned capacity.",
+        "Secondary indexes (GSI/LSI) for other access patterns; no joins.",
+        "Conditional writes and transactions give idempotency and small multi-item atomicity."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "A ledger with balances and joins belongs in Aurora PostgreSQL. An idempotency-key store for payment requests or a per-user recommendation cache fits DynamoDB with a TTL attribute."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "RDS Multi-AZ vs read replica?",
+     "a": "Multi-AZ keeps a synchronous standby in another AZ for automatic failover, so it improves availability, not read capacity. Read replicas are asynchronous copies that serve reads and can lag; they scale reads and can be promoted for DR."
+    },
+    {
+     "q": "When would you choose DynamoDB over Aurora?",
+     "a": "When access patterns are simple and known (get/put by key, queries within a partition), and you need predictable low latency at very large or spiky scale with no server management. Choose Aurora when you need joins, ad-hoc queries, strong relational constraints or complex transactions."
+    },
+    {
+     "q": "What makes Aurora different from standard RDS?",
+     "a": "Its storage layer is distributed: six copies across three AZs, auto-growing, with fast replicas sharing the same storage, so failover and replica lag are much lower than classic RDS."
+    }
+   ],
+   "takeaways": [
+    "RDS = managed classic engines; Aurora = AWS's faster distributed storage.",
+    "Multi-AZ for availability, read replicas for read scale.",
+    "DynamoDB: design keys from access patterns; no joins.",
+    "Ledgers relational; idempotency keys and caches key-value."
+   ],
+   "resources": [
+    {
+     "title": "AWS: Multi-AZ deployments for RDS",
+     "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZ.html"
+    },
+    {
+     "title": "AWS: What is Amazon Aurora?",
+     "url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/CHAP_AuroraOverview.html"
+    },
+    {
+     "title": "AWS: DynamoDB core components",
+     "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.CoreComponents.html"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon (DynamoDB is home turf), banks (Aurora/Oracle on RDS for ledgers), fintechs",
+    "how_it_comes_up": "\"Which database for this?\", \"What happens when the primary fails?\", \"How do you scale reads?\"",
+    "strong_answer": "Choose by data model and access pattern, then explain HA (Multi-AZ) and read scaling (replicas) separately.",
+    "pitfalls": "Mixing up Multi-AZ and read replicas; using DynamoDB like SQL; ignoring replica lag."
+   }
   }
  },
  "glossary": [
@@ -743,6 +892,26 @@
   {
    "term": "Verification",
    "meaning": "Checking AI output by compiling, testing and reviewing it before trusting it."
+  },
+  {
+   "term": "RDS",
+   "meaning": "Amazon Relational Database Service: managed PostgreSQL, MySQL, Oracle and SQL Server."
+  },
+  {
+   "term": "Aurora",
+   "meaning": "AWS's cloud-native MySQL/PostgreSQL-compatible database with distributed storage across 3 AZs."
+  },
+  {
+   "term": "DynamoDB",
+   "meaning": "AWS's serverless key-value and document database."
+  },
+  {
+   "term": "Multi-AZ",
+   "meaning": "A deployment with a standby copy in another AZ for automatic failover."
+  },
+  {
+   "term": "Partition key",
+   "meaning": "The DynamoDB attribute whose hash decides which partition stores an item."
   }
  ],
  "checklist": [
@@ -752,6 +921,7 @@
   "Answer the 4 equals/hashCode questions out loud",
   "Add a Redis cache to your baseline diagram and explain a miss",
   "Run today's catch-the-mistakes AI exercise",
+  "Spring & Cloud: pick RDS, Aurora or DynamoDB for three features and justify",
   "Add one line to your mistake log"
  ]
 }

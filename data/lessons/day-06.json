@@ -7,7 +7,8 @@
  "connections": [
   "The running minimum in Best Time to Buy and Sell Stock (Coding) is the same 'best so far' idea a load balancer uses with least connections (Design).",
   "The 'what does this print?' traps (Java) are exactly the edge cases an AI tends to miss (AI).",
-  "Your baseline diagram (Design) is where you will place a cache tomorrow, which links to equals() and hashCode() for cache keys (Java, Day 7)."
+  "Your baseline diagram (Design) is where you will place a cache tomorrow, which links to equals() and hashCode() for cache keys (Java, Day 7).",
+  "Load balancing algorithms (Design) are what the ALB applies across a target group (Spring & Cloud)."
  ],
  "tracks": {
   "dsa": {
@@ -667,6 +668,173 @@
     "strong_answer": "A short, concrete story: what you asked, what it got wrong, how you caught it, and the result.",
     "pitfalls": "Vague praise of AI; a story where the AI did all the thinking; no example of verification."
    }
+  },
+  "cloud": {
+   "title": "Elastic Load Balancing (ALB vs NLB) + week 1 review",
+   "minutes": 15,
+   "level": "Basics",
+   "why": "Every horizontally scaled service sits behind a load balancer, and on EKS the AWS Load Balancer Controller creates ALBs and NLBs for you. Interviewers ask which one you'd pick, how health checks work and where TLS ends.",
+   "builds_on": "Day 3: Auto Scaling groups. Day 5: public vs private subnets.",
+   "next": "Day 7: databases on AWS (RDS, Aurora, DynamoDB).",
+   "subtopics": [
+    {
+     "id": "types",
+     "title": "ALB vs NLB",
+     "in_one_line": "ALB understands HTTP (layer 7); NLB forwards TCP/UDP fast (layer 4).",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "",
+        "Application LB (ALB)",
+        "Network LB (NLB)"
+       ],
+       "rows": [
+        [
+         "Layer",
+         "7: HTTP/HTTPS, gRPC, WebSocket",
+         "4: TCP, UDP, TLS"
+        ],
+        [
+         "Routing",
+         "By path, host, header, query",
+         "By port only"
+        ],
+        [
+         "Performance",
+         "Very high, adds a little latency",
+         "Millions of req/s, ultra-low latency, static IPs"
+        ],
+        [
+         "Typical use",
+         "REST APIs, microservices, Ingress on EKS",
+         "Non-HTTP protocols, fixed IPs for partner allow-lists, PrivateLink"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Default answer",
+       "text": "For a Spring Boot REST API, choose an ALB. Choose an NLB when you need static IPs, non-HTTP traffic or PrivateLink."
+      }
+     ]
+    },
+    {
+     "id": "how",
+     "title": "How it works",
+     "in_one_line": "Listeners receive traffic, rules route it to target groups, health checks keep only healthy targets.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Client",
+         "note": "HTTPS :443"
+        },
+        {
+         "label": "Listener",
+         "note": "TLS terminated with an ACM certificate"
+        },
+        {
+         "label": "Rule",
+         "note": "/payments/* → payments-tg"
+        },
+        {
+         "label": "Target group",
+         "note": "EC2 instances or pod IPs"
+        },
+        {
+         "label": "Health check",
+         "note": "GET /actuator/health every 10 s"
+        }
+       ]
+      },
+      {
+       "type": "list",
+       "items": [
+        "Cross-zone load balancing spreads traffic evenly over targets in all AZs.",
+        "Connection draining (deregistration delay) lets in-flight requests finish during deploys.",
+        "Sticky sessions exist but hurt scaling; prefer stateless apps."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "review",
+     "title": "Week 1 review: one picture",
+     "in_one_line": "Region → VPC → subnets in 3 AZs → ALB → app in an ASG → RDS, with IAM roles and S3.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Internet",
+         "note": ""
+        },
+        {
+         "label": "ALB (public subnets, 3 AZs)",
+         "note": ""
+        },
+        {
+         "label": "App ASG (private subnets)",
+         "note": "IAM role, no keys"
+        },
+        {
+         "label": "RDS Multi-AZ (DB subnets)",
+         "note": ""
+        },
+        {
+         "label": "S3 via VPC endpoint",
+         "note": ""
+        }
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "Practise drawing this exact picture and narrating it in 90 seconds. It is the skeleton of nearly every AWS design answer, including where a payments API or a recommendation service would run."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "ALB vs NLB, when do you choose which?",
+     "a": "ALB for HTTP/HTTPS services needing path- or host-based routing, such as REST APIs and EKS ingress. NLB for TCP/UDP, very high throughput with minimal latency, static IPs or PrivateLink exposure."
+    },
+    {
+     "q": "How does a load balancer know an instance is unhealthy?",
+     "a": "Health checks: it calls a configured path such as /actuator/health on each target at an interval, and after a threshold of failures stops sending traffic there until it passes again. The ASG can also use those results to replace the instance."
+    },
+    {
+     "q": "Where do you terminate TLS?",
+     "a": "Usually at the load balancer with an ACM certificate, which simplifies certificate rotation; for strict compliance you can re-encrypt from the load balancer to the targets for end-to-end TLS."
+    }
+   ],
+   "takeaways": [
+    "ALB = layer 7 HTTP routing; NLB = layer 4 speed and static IPs.",
+    "Listener → rule → target group → health check.",
+    "Terminate TLS at the LB with ACM; re-encrypt if required.",
+    "Week 1 picture: ALB → private ASG → Multi-AZ RDS."
+   ],
+   "resources": [
+    {
+     "title": "AWS: What is an Application Load Balancer?",
+     "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/introduction.html"
+    },
+    {
+     "title": "AWS: What is a Network Load Balancer?",
+     "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/network/introduction.html"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon, banks with partner integrations (static IPs for allow-lists), EKS-based platforms",
+    "how_it_comes_up": "\"Which load balancer would you use and why?\", \"How do you do zero-downtime deploys behind it?\"",
+    "strong_answer": "Pick by layer and requirements, explain health checks and deregistration delay, and draw the week 1 picture.",
+    "pitfalls": "Saying 'ELB' without choosing a type; sticky sessions as a default; no health-check path."
+   }
   }
  },
  "glossary": [
@@ -705,6 +873,22 @@
   {
    "term": "Availability zone",
    "meaning": "A separate data centre within a cloud region, used to survive local failures."
+  },
+  {
+   "term": "ALB",
+   "meaning": "Application Load Balancer: AWS's layer-7 HTTP/HTTPS load balancer with path and host routing."
+  },
+  {
+   "term": "NLB",
+   "meaning": "Network Load Balancer: AWS's layer-4 TCP/UDP load balancer with static IPs and very low latency."
+  },
+  {
+   "term": "Target group",
+   "meaning": "The set of instances or IPs a load balancer rule forwards traffic to, with its health check."
+  },
+  {
+   "term": "ACM",
+   "meaning": "AWS Certificate Manager: issues and renews TLS certificates for load balancers."
   }
  ],
  "checklist": [
@@ -713,6 +897,7 @@
   "Answer the 10 core-Java questions out loud, 30 seconds each",
   "Draw the baseline architecture for a system you built, in under 2 minutes",
   "Do the full AI-assisted solve on Majority Element",
-  "Write your 30-second 'how I use AI' story"
+  "Write your 30-second 'how I use AI' story",
+  "Spring & Cloud: draw the week 1 AWS picture from memory in 90 seconds"
  ]
 }

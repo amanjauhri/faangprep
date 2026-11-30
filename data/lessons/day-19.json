@@ -7,7 +7,8 @@
  "connections": [
   "A post-order tree computation adds up children before the parent (Coding), the same way a heap dump analyser computes the retained size of an object from everything below it (Java).",
   "Estimating storage and QPS (Design) tells you whether a cache needs an eviction policy, the missing piece in most Java memory leaks (Java).",
-  "Reading unfamiliar code top-down (AI) is a depth-first walk of the call tree: entry point first, then the children that matter (Coding)."
+  "Reading unfamiliar code top-down (AI) is a depth-first walk of the call tree: entry point first, then the children that matter (Coding).",
+  "The proxy pattern (Java design patterns) is exactly how Spring AOP works (Spring & Cloud)."
  ],
  "tracks": {
   "dsa": {
@@ -884,6 +885,175 @@
     "strong_answer": "Read top-down, trace an example, form hypotheses, ask the AI targeted questions, verify each answer, and explain the change and its tests.",
     "pitfalls": "Pasting everything into the AI and repeating its answer; not running anything; rewriting code instead of making minimal changes."
    }
+  },
+  "cloud": {
+   "title": "Spring AOP and proxies: why self-invocation breaks @Transactional",
+   "minutes": 15,
+   "level": "Intermediate",
+   "why": "'My @Transactional (or @Cacheable, @Async) is ignored' is a classic senior-level Spring question. The answer is proxies, and it explains a whole family of Spring surprises.",
+   "builds_on": "Day 18: @Transactional. Day 11: BeanPostProcessors create proxies.",
+   "next": "Day 20: Spring Security and its filter chain.",
+   "subtopics": [
+    {
+     "id": "aop",
+     "title": "AOP in one minute",
+     "in_one_line": "Run cross-cutting code (transactions, logging, metrics, security) around methods without editing them.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Term",
+        "Meaning"
+       ],
+       "rows": [
+        [
+         "Aspect",
+         "The cross-cutting behaviour, e.g. timing every service call"
+        ],
+        [
+         "Advice",
+         "When it runs: @Before, @After, @Around"
+        ],
+        [
+         "Pointcut",
+         "Which methods it applies to"
+        ],
+        [
+         "Proxy",
+         "The wrapper object Spring injects instead of your bean"
+        ]
+       ]
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "@Aspect @Component\nclass TimingAspect {\n    @Around(\"@annotation(Timed)\")\n    Object time(ProceedingJoinPoint pjp) throws Throwable {\n        long t = System.nanoTime();\n        try { return pjp.proceed(); }\n        finally { log.info(\"{} took {} µs\", pjp.getSignature(), (System.nanoTime() - t) / 1000); }\n    }\n}"
+      }
+     ]
+    },
+    {
+     "id": "proxy",
+     "title": "How the proxy works",
+     "in_one_line": "Callers hold a proxy; the proxy adds behaviour and then calls the real object.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Controller",
+         "note": "calls service.transfer()"
+        },
+        {
+         "label": "Proxy",
+         "note": "begin transaction"
+        },
+        {
+         "label": "Real TransferService.transfer()",
+         "note": ""
+        },
+        {
+         "label": "Proxy",
+         "note": "commit or roll back"
+        }
+       ]
+      },
+      {
+       "type": "list",
+       "items": [
+        "JDK dynamic proxies for interfaces, CGLIB subclasses for classes (Boot's default).",
+        "Because proxies wrap from outside, only calls coming through the proxy are intercepted."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "self",
+     "title": "The self-invocation trap",
+     "in_one_line": "A method calling another method on `this` bypasses the proxy.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "@Service\nclass StatementService {\n    public void generateAll(List<Long> ids) {\n        for (Long id : ids) generate(id);       // this.generate(): NO proxy, NO new transaction\n    }\n    @Transactional(propagation = Propagation.REQUIRES_NEW)\n    public void generate(Long id) { ... }\n}"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Also bypassed",
+        "Because"
+       ],
+       "rows": [
+        [
+         "private / final methods",
+         "CGLIB can't override them"
+        ],
+        [
+         "Calls in the constructor",
+         "Proxy not created yet"
+        ],
+        [
+         "Objects created with new",
+         "Not Spring beans"
+        ]
+       ]
+      },
+      {
+       "type": "steps",
+       "items": [
+        "Best fix: move the method into a separate bean and inject it.",
+        "Alternative: use TransactionTemplate for programmatic transactions.",
+        "Last resort: inject yourself lazily (ObjectProvider<StatementService>) and call through it."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "Same trap hits @Cacheable on a recommendations lookup or @Async on a notification sender: works in one class, silently does nothing when called internally. Mentioning that the proxy rule covers all of them shows real understanding."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "Why doesn't @Transactional work when a method calls another method in the same class?",
+     "a": "Spring applies @Transactional through a proxy around the bean. An internal call uses `this`, the real object, so it never passes through the proxy and the annotation is ignored. Fix by moving the method to another bean, using TransactionTemplate, or calling through the proxy."
+    },
+    {
+     "q": "JDK dynamic proxy vs CGLIB proxy?",
+     "a": "JDK proxies implement the bean's interfaces and only intercept interface methods. CGLIB creates a runtime subclass and can proxy classes, but cannot intercept final or private methods. Spring Boot uses CGLIB by default."
+    },
+    {
+     "q": "What is an @Around advice?",
+     "a": "Advice that wraps a method call: it runs code before, decides whether and how to call proceed(), and runs code after, so it can time, retry, change arguments or handle exceptions."
+    }
+   ],
+   "takeaways": [
+    "Spring adds @Transactional, @Cacheable, @Async via proxies.",
+    "Only calls through the proxy are intercepted.",
+    "Self-invocation, private and final methods bypass it.",
+    "Fix: separate bean or TransactionTemplate."
+   ],
+   "resources": [
+    {
+     "title": "Spring docs: Understanding AOP proxies",
+     "url": "https://docs.spring.io/spring-framework/reference/core/aop/proxying.html"
+    },
+    {
+     "title": "Spring docs: Aspect Oriented Programming with Spring",
+     "url": "https://docs.spring.io/spring-framework/reference/core/aop.html"
+    },
+    {
+     "title": "Baeldung: Introduction to Spring AOP",
+     "url": "https://www.baeldung.com/spring-aop"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Senior Java roles at banks and product companies",
+    "how_it_comes_up": "\"My @Transactional isn't working, why?\", \"How does Spring implement @Transactional?\"",
+    "strong_answer": "Explain proxies, then self-invocation and private/final methods, then give the separate-bean fix.",
+    "pitfalls": "Blaming the database; not knowing Spring uses proxies at all."
+   }
   }
  },
  "glossary": [
@@ -938,6 +1108,22 @@
   {
    "term": "Code comprehension round",
    "meaning": "An interview where you read, explain, debug and extend unfamiliar code, sometimes with AI available."
+  },
+  {
+   "term": "AOP",
+   "meaning": "Aspect-Oriented Programming: adding cross-cutting behaviour around methods without editing them."
+  },
+  {
+   "term": "Proxy (Spring)",
+   "meaning": "A wrapper object Spring injects in place of a bean to add behaviour like transactions."
+  },
+  {
+   "term": "Self-invocation",
+   "meaning": "A bean calling its own method via this, which bypasses Spring's proxy."
+  },
+  {
+   "term": "CGLIB",
+   "meaning": "Library creating runtime subclasses; Spring uses it to proxy classes."
   }
  ],
  "checklist": [
@@ -947,6 +1133,7 @@
   "Describe a memory-leak investigation from heap dump to fix",
   "Size a system you know with the five-step method",
   "Run today's code-comprehension exercise",
+  "Spring & Cloud: explain the self-invocation trap and fix it with a separate bean",
   "Add one line to your mistake log"
  ]
 }

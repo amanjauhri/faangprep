@@ -8,7 +8,7 @@ BLOCKS = {
     "p": ["text"], "steps": ["items"], "list": ["items"], "table": ["head", "rows"],
     "code": ["code"], "flow": ["items"], "callout": ["title", "text"], "compare": ["items"],
 }
-TRACKS = ["dsa", "java", "design", "ai"]
+TRACKS = ["dsa", "java", "design", "ai", "cloud"]
 
 def err(errs, where, msg):
     errs.append(f"{where}: {msg}")

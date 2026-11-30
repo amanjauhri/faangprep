@@ -7,7 +7,8 @@
  "connections": [
   "A Kafka partition is an append-only log read in order (Design), much like walking a linked list from head to tail (Coding).",
   "Sealed payment results with an exhaustive switch (Java) are the typed version of the event types flowing through a payments topic (Design).",
-  "Evals (AI) are regression tests; reversing a list recursively and iteratively and comparing outputs (Coding) is the same habit at small scale."
+  "Evals (AI) are regression tests; reversing a list recursively and iteratively and comparing outputs (Coding) is the same habit at small scale.",
+  "Indexing (Design) decides whether your Spring Data derived queries are fast (Spring & Cloud)."
  ],
  "tracks": {
   "dsa": {
@@ -823,6 +824,127 @@
     "strong_answer": "Describe the eval set, graders, metrics across quality, safety and cost, thresholds for launch, and the loop from production failures back into evals.",
     "pitfalls": "'We tried it and it looked good'; only measuring accuracy; no refusal or adversarial cases."
    }
+  },
+  "cloud": {
+   "title": "Spring Data JPA and Hibernate: entities and repositories",
+   "minutes": 15,
+   "level": "Intermediate",
+   "why": "Most Spring services talk to a relational database through JPA. Interviewers check that you know what JPA, Hibernate and Spring Data each do, how entities map to tables and how the persistence context behaves.",
+   "builds_on": "Day 7: RDS and Aurora. Day 14: controllers and DTOs.",
+   "next": "Day 17: JPA performance and the N+1 problem.",
+   "subtopics": [
+    {
+     "id": "layers",
+     "title": "Three layers, three jobs",
+     "in_one_line": "JPA is the spec, Hibernate implements it, Spring Data removes boilerplate.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Layer",
+        "Job"
+       ],
+       "rows": [
+        [
+         "JDBC",
+         "Raw SQL over a connection (HikariCP pools connections)"
+        ],
+        [
+         "JPA (Jakarta Persistence)",
+         "Standard API: @Entity, EntityManager, JPQL"
+        ],
+        [
+         "Hibernate",
+         "The ORM implementing JPA: generates SQL, caches, tracks changes"
+        ],
+        [
+         "Spring Data JPA",
+         "Repository interfaces; queries derived from method names"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "entity",
+     "title": "Entities and repositories",
+     "in_one_line": "Annotate a class to map it to a table; declare an interface to get CRUD.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "@Entity\n@Table(name = \"payments\")\nclass Payment {\n    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)\n    private Long id;\n\n    @Column(nullable = false, precision = 19, scale = 2)\n    private BigDecimal amount;\n\n    @Enumerated(EnumType.STRING)\n    private Status status;\n\n    @ManyToOne(fetch = FetchType.LAZY)\n    @JoinColumn(name = \"account_id\")\n    private Account account;\n\n    @Version                      // optimistic locking\n    private long version;\n\n    protected Payment() {}        // JPA needs a no-arg constructor\n}\n\ninterface PaymentRepository extends JpaRepository<Payment, Long> {\n    List<Payment> findByAccountIdAndStatus(Long accountId, Status status);   // derived query\n\n    @Query(\"select p from Payment p where p.amount > :min and p.createdAt > :since\")\n    List<Payment> large(BigDecimal min, Instant since);\n}"
+      }
+     ]
+    },
+    {
+     "id": "pc",
+     "title": "The persistence context",
+     "in_one_line": "Hibernate tracks loaded entities and writes changes automatically at flush or commit.",
+     "blocks": [
+      {
+       "type": "list",
+       "items": [
+        "Inside a transaction, a loaded entity is 'managed': change a field and Hibernate issues the UPDATE at commit (dirty checking), no save() call needed.",
+        "The same row loaded twice in one transaction returns the same object (first-level cache).",
+        "@Version adds optimistic locking: a concurrent update fails with an exception instead of silently overwriting."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Enum mapping",
+       "text": "Use EnumType.STRING. The default ORDINAL stores 0, 1, 2, so reordering the enum silently corrupts data."
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "For balances, @Version or a SELECT ... FOR UPDATE (pessimistic lock) prevents lost updates when two debits hit the same account at once; Day 18 adds the transaction side."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "JPA vs Hibernate vs Spring Data JPA?",
+     "a": "JPA is the Jakarta specification (annotations and the EntityManager API). Hibernate is the most common implementation that actually generates SQL and manages entities. Spring Data JPA sits on top, generating repository implementations and queries from interfaces and method names."
+    },
+    {
+     "q": "What is dirty checking?",
+     "a": "Hibernate snapshots managed entities when loaded; at flush or commit it compares current state with the snapshot and issues UPDATEs for changed fields, so you don't need to call save() on an already-managed entity."
+    },
+    {
+     "q": "How do you prevent lost updates with JPA?",
+     "a": "Optimistic locking with a @Version column, which makes a conflicting update throw OptimisticLockException so you can retry; or pessimistic locking (@Lock(PESSIMISTIC_WRITE), i.e. SELECT FOR UPDATE) for hot rows like account balances."
+    }
+   ],
+   "takeaways": [
+    "JPA = spec, Hibernate = implementation, Spring Data = repositories.",
+    "Managed entities are auto-updated at commit (dirty checking).",
+    "EnumType.STRING; BigDecimal with precision for money.",
+    "@Version for optimistic locking."
+   ],
+   "resources": [
+    {
+     "title": "Spring Data JPA reference",
+     "url": "https://docs.spring.io/spring-data/jpa/reference/jpa.html"
+    },
+    {
+     "title": "Spring guide: Accessing data with JPA",
+     "url": "https://spring.io/guides/gs/accessing-data-jpa"
+    },
+    {
+     "title": "Baeldung: Optimistic locking in JPA",
+     "url": "https://www.baeldung.com/jpa-optimistic-locking"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Java backend roles at banks and product companies using relational databases",
+    "how_it_comes_up": "\"JPA vs Hibernate?\", \"How does save() work?\", \"How do you stop two updates clobbering each other?\"",
+    "strong_answer": "Separate the three layers, explain the persistence context and dirty checking, and name @Version.",
+    "pitfalls": "ORDINAL enums; double for money; calling save() everywhere without knowing why."
+   }
   }
  },
  "glossary": [
@@ -881,6 +1003,26 @@
   {
    "term": "Faithfulness",
    "meaning": "Whether an AI answer is fully supported by its source documents."
+  },
+  {
+   "term": "JPA",
+   "meaning": "Jakarta Persistence API: the Java standard for mapping objects to relational tables."
+  },
+  {
+   "term": "Hibernate",
+   "meaning": "The most widely used JPA implementation (ORM)."
+  },
+  {
+   "term": "Persistence context",
+   "meaning": "Hibernate's set of managed entities within a transaction, acting as a first-level cache."
+  },
+  {
+   "term": "Dirty checking",
+   "meaning": "Hibernate detecting changed managed entities and writing UPDATEs automatically."
+  },
+  {
+   "term": "Optimistic locking",
+   "meaning": "Detecting concurrent updates with a version column instead of holding locks."
   }
  ],
  "checklist": [
@@ -890,6 +1032,7 @@
   "Model a status hierarchy as a sealed interface with an exhaustive switch",
   "Explain Kafka partitions, keys and consumer groups in 90 seconds",
   "Run today's eval-set exercise",
+  "Spring & Cloud: map a Payment entity with @Version and a derived query",
   "Add one line to your mistake log"
  ]
 }

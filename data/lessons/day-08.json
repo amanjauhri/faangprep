@@ -7,7 +7,8 @@
  "connections": [
   "Trapping Rain Water's leftMax array (Coding) is a prefix computation like Day 4, and ArrayDeque (Java) is the stack used in its alternative solution.",
   "LinkedHashMap with access order (Java) is a ready-made LRU cache (Design).",
-  "AI-generated test cases (AI) are checked with the brute-force version of today's problems (Coding)."
+  "AI-generated test cases (AI) are checked with the brute-force version of today's problems (Coding).",
+  "Immutable images (Spring & Cloud) echo immutable objects (Java): no in-place changes, so behaviour is predictable."
  ],
  "tracks": {
   "dsa": {
@@ -713,6 +714,160 @@
     "strong_answer": "Name categories of edge cases, show you check expected outputs, and mention a brute-force comparison.",
     "pitfalls": "Only testing the given example; trusting AI-generated expected values."
    }
+  },
+  "cloud": {
+   "title": "Containers 101: Docker images, containers vs VMs",
+   "minutes": 15,
+   "level": "Basics",
+   "why": "Kubernetes, EKS and most modern CI/CD run containers. Interviewers expect you to explain what a container really is, how it differs from a VM, and the basic Docker workflow.",
+   "builds_on": "Day 3: EC2 virtual machines.",
+   "next": "Day 9: writing a good Dockerfile for a Spring Boot app.",
+   "subtopics": [
+    {
+     "id": "what",
+     "title": "Container vs VM",
+     "in_one_line": "A VM virtualises hardware; a container isolates processes on a shared kernel.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "**Analogy:** VMs are separate houses, each with its own foundation and plumbing (a full OS). Containers are flats in one building: they share the foundation (the host kernel) but each has its own locked door and furniture."
+      },
+      {
+       "type": "table",
+       "head": [
+        "",
+        "Virtual machine",
+        "Container"
+       ],
+       "rows": [
+        [
+         "Isolation",
+         "Hypervisor, full guest OS",
+         "Linux namespaces + cgroups, shared kernel"
+        ],
+        [
+         "Start time",
+         "Tens of seconds to minutes",
+         "Milliseconds to seconds"
+        ],
+        [
+         "Size",
+         "GBs",
+         "MBs to a few hundred MB"
+        ],
+        [
+         "Density",
+         "Few per host",
+         "Many per host"
+        ],
+        [
+         "Security boundary",
+         "Stronger",
+         "Weaker (shared kernel); harden it"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "terms",
+     "title": "Images, containers, registries",
+     "in_one_line": "An image is a read-only template; a container is a running instance; a registry stores images.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Term",
+        "Meaning"
+       ],
+       "rows": [
+        [
+         "Image",
+         "Layers of files + metadata (entrypoint, env), identified by tag and digest"
+        ],
+        [
+         "Container",
+         "A process started from an image with its own filesystem view, network and limits"
+        ],
+        [
+         "Registry",
+         "Image store: Docker Hub, Amazon ECR"
+        ],
+        [
+         "Tag vs digest",
+         "Tag (app:1.4) can move; digest (sha256:...) is immutable"
+        ]
+       ]
+      },
+      {
+       "type": "code",
+       "lang": "bash",
+       "code": "docker build -t payments-api:1.4 .\ndocker run -p 8080:8080 -e SPRING_PROFILES_ACTIVE=dev payments-api:1.4\ndocker tag payments-api:1.4 123456789012.dkr.ecr.ap-south-1.amazonaws.com/payments-api:1.4\ndocker push 123456789012.dkr.ecr.ap-south-1.amazonaws.com/payments-api:1.4"
+      }
+     ]
+    },
+    {
+     "id": "why",
+     "title": "Why containers won",
+     "in_one_line": "Same artefact from laptop to production, fast start, efficient packing.",
+     "blocks": [
+      {
+       "type": "list",
+       "items": [
+        "'Works on my machine' disappears: the image carries the runtime and libraries.",
+        "Immutable deploys: ship a new image, never patch a running server.",
+        "Orchestrators (Kubernetes, ECS) schedule many containers onto a fleet of nodes."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "Production pipelines usually pin images by digest and scan them (ECR scanning, Trivy) before deploy; mentioning that shows supply-chain awareness, which banks care about."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "What is the difference between a container and a virtual machine?",
+     "a": "A VM runs a full guest OS on virtualised hardware via a hypervisor. A container is an isolated process on the host's kernel using namespaces for isolation and cgroups for resource limits, so it is much lighter and faster to start but has a weaker isolation boundary."
+    },
+    {
+     "q": "Image vs container?",
+     "a": "An image is an immutable, layered template. A container is a running instance of an image with its own writable layer; many containers can run from one image."
+    },
+    {
+     "q": "Why pin images by digest instead of tag?",
+     "a": "Tags are mutable; someone can push a different image under the same tag. A digest identifies exact bytes, so deploys are reproducible and tamper-evident."
+    }
+   ],
+   "takeaways": [
+    "Container = isolated process on a shared kernel (namespaces + cgroups).",
+    "Image = layered template; container = running instance.",
+    "Registries (ECR) store images; pin by digest.",
+    "Immutable images give the same artefact everywhere."
+   ],
+   "resources": [
+    {
+     "title": "Docker: What is a container?",
+     "url": "https://www.docker.com/resources/what-container/"
+    },
+    {
+     "title": "Docker docs: Get started",
+     "url": "https://docs.docker.com/get-started/"
+    },
+    {
+     "title": "AWS: What is Amazon ECR?",
+     "url": "https://docs.aws.amazon.com/AmazonECR/latest/userguide/what-is-ecr.html"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Every company on Kubernetes or ECS; Amazon; bank platform teams",
+    "how_it_comes_up": "\"What is a container?\", \"How is it isolated?\", \"Container vs VM?\"",
+    "strong_answer": "Name namespaces and cgroups, compare with VMs on isolation and speed, and describe build → push → run.",
+    "pitfalls": "Calling containers 'lightweight VMs' with no detail; using :latest in production."
+   }
   }
  },
  "glossary": [
@@ -763,6 +918,26 @@
   {
    "term": "Differential test",
    "meaning": "Comparing a simple correct version and an optimised version on many inputs to find bugs."
+  },
+  {
+   "term": "Container",
+   "meaning": "An isolated process with its own filesystem view and resource limits, sharing the host kernel."
+  },
+  {
+   "term": "Docker image",
+   "meaning": "A read-only, layered template from which containers are started."
+  },
+  {
+   "term": "cgroups",
+   "meaning": "Linux control groups: limit a process's CPU, memory and I/O."
+  },
+  {
+   "term": "Namespaces (Linux)",
+   "meaning": "Kernel features that give a process its own view of PIDs, network and mounts."
+  },
+  {
+   "term": "ECR",
+   "meaning": "Amazon Elastic Container Registry: AWS's private image registry."
   }
  ],
  "checklist": [
@@ -772,6 +947,7 @@
   "Answer the 4 Collections questions out loud",
   "Explain cache-aside with delete-on-write using a diagram",
   "Generate and verify 8 test cases with AI",
+  "Spring & Cloud: explain container vs VM in two sentences without notes",
   "Add one line to your mistake log"
  ]
 }

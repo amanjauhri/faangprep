@@ -7,7 +7,8 @@
  "connections": [
   "Group Anagrams builds String keys (Coding); Strings make great HashMap keys because they are immutable and cache their hash code (Java).",
   "Top K Frequent's bucket idea reappears in system design as 'top 10 trending items', where throughput and memory numbers decide the design (Design).",
-  "Asking AI twice for Group Anagrams (AI) gives two different solutions; your Big-O knowledge (Coding) decides which is better."
+  "Asking AI twice for Group Anagrams (AI) gives two different solutions; your Big-O knowledge (Coding) decides which is better.",
+  "Latency vs throughput (Design) decides which EC2 family and how many instances you need (Spring & Cloud)."
  ],
  "tracks": {
   "dsa": {
@@ -783,6 +784,165 @@
     "strong_answer": "Name the cause (sampling, limited context) in one sentence, then show the habit: compare, test on a small example, keep prompts focused.",
     "pitfalls": "Blaming the tool vaguely; restarting the chat repeatedly hoping for a better answer instead of testing."
    }
+  },
+  "cloud": {
+   "title": "Compute: EC2, instance types, auto scaling groups",
+   "minutes": 15,
+   "level": "Basics",
+   "why": "EC2 is the base of AWS compute; even container platforms like EKS run on EC2 nodes. Interviewers ask how you size instances, scale them and survive instance failure, and connect this to latency and throughput.",
+   "builds_on": "Day 1: regions and AZs. Day 2: IAM roles (an instance profile gives EC2 a role).",
+   "next": "Day 4: storage (EBS disks for EC2, S3 for objects).",
+   "subtopics": [
+    {
+     "id": "ec2",
+     "title": "What an EC2 instance is",
+     "in_one_line": "A virtual machine you rent by the second, created from an image (AMI).",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Family",
+        "Optimised for",
+        "Example use"
+       ],
+       "rows": [
+        [
+         "General purpose (m, t)",
+         "Balanced CPU and memory",
+         "Web and API services"
+        ],
+        [
+         "Compute optimised (c)",
+         "CPU",
+         "Batch, encoding, high-QPS APIs"
+        ],
+        [
+         "Memory optimised (r, x)",
+         "RAM",
+         "Caches, in-memory analytics, big JVM heaps"
+        ],
+        [
+         "Storage optimised (i, d)",
+         "Local disk I/O",
+         "Databases on local NVMe"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "A name like **m7g.large** means family m, generation 7, g = Graviton (ARM) processor, size large. Graviton is usually cheaper per unit of performance, and Java runs on it unchanged."
+      }
+     ]
+    },
+    {
+     "id": "asg",
+     "title": "Auto Scaling groups",
+     "in_one_line": "Keep a desired number of healthy instances across AZs, and change that number with load.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Launch template",
+         "note": "AMI, instance type, security groups, IAM role"
+        },
+        {
+         "label": "ASG",
+         "note": "min 2, desired 3, max 10, across 3 AZs"
+        },
+        {
+         "label": "Health checks",
+         "note": "Replace failed instances automatically"
+        },
+        {
+         "label": "Scaling policy",
+         "note": "e.g. keep average CPU at 50%"
+        }
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Stateless matters",
+       "text": "Auto scaling only works smoothly if instances are stateless (Day 4 design): sessions in Redis or a database, files in S3, so any instance can be killed or added."
+      }
+     ]
+    },
+    {
+     "id": "pricing",
+     "title": "Buying options",
+     "in_one_line": "On-demand for flexibility, commitments for steady load, spot for interruptible work.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Option",
+        "Discount vs on-demand",
+        "Catch"
+       ],
+       "rows": [
+        [
+         "On-demand",
+         "0%",
+         "Most expensive, no commitment"
+        ],
+        [
+         "Savings Plans / Reserved",
+         "Up to ~70%",
+         "1- or 3-year commitment"
+        ],
+        [
+         "Spot",
+         "Up to ~90%",
+         "Can be reclaimed with a 2-minute warning"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "Overnight batch work such as report generation or model training for a recommendation engine is a natural spot-instance candidate, as long as jobs checkpoint and can retry. Customer-facing APIs stay on on-demand or committed capacity."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "How would you make a service on EC2 highly available?",
+     "a": "Run stateless instances in an Auto Scaling group spread across at least two or three AZs behind a load balancer, with health checks so failed instances are replaced, and keep state in managed services such as RDS, Redis or S3."
+    },
+    {
+     "q": "How do you choose an instance type?",
+     "a": "From the bottleneck: general purpose for typical APIs, compute-optimised for CPU-bound work, memory-optimised for big heaps or caches. Then load-test, watch CPU, memory and latency, and right-size; consider Graviton for price-performance."
+    },
+    {
+     "q": "What are spot instances and when would you use them?",
+     "a": "Spare capacity at a large discount that AWS can reclaim with two minutes' notice. Good for fault-tolerant, interruptible work like batch, CI or stateless workers with retries; not for single critical instances."
+    }
+   ],
+   "takeaways": [
+    "EC2 = VM from an AMI; pick the family by bottleneck.",
+    "ASG keeps N healthy instances across AZs and scales on metrics.",
+    "Stateless instances make scaling and replacement trivial.",
+    "On-demand, Savings Plans, Spot: flexibility vs cost."
+   ],
+   "resources": [
+    {
+     "title": "AWS: EC2 instance types",
+     "url": "https://aws.amazon.com/ec2/instance-types/"
+    },
+    {
+     "title": "AWS: What is Amazon EC2 Auto Scaling?",
+     "url": "https://docs.aws.amazon.com/autoscaling/ec2/userguide/what-is-amazon-ec2-auto-scaling.html"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon SDE and SRE loops; bank platform roles; any design round that says 'how many servers'",
+    "how_it_comes_up": "\"How do you scale this service?\", \"An instance died at 2 am, what happens?\", \"How would you cut compute cost?\"",
+    "strong_answer": "ASG across AZs behind a load balancer, stateless instances, metric-based scaling, and the right buying option per workload.",
+    "pitfalls": "One big instance as the plan; state on local disk; spot for critical singletons."
+   }
   }
  },
  "glossary": [
@@ -833,6 +993,26 @@
   {
    "term": "Temperature",
    "meaning": "A setting that controls how random an LLM's choice of next token is."
+  },
+  {
+   "term": "EC2",
+   "meaning": "Amazon's virtual machine service."
+  },
+  {
+   "term": "AMI",
+   "meaning": "Amazon Machine Image: the template (OS and software) an EC2 instance boots from."
+  },
+  {
+   "term": "Auto Scaling group",
+   "meaning": "A set of EC2 instances kept at a desired count across AZs and scaled on metrics."
+  },
+  {
+   "term": "Spot instance",
+   "meaning": "Discounted spare EC2 capacity that AWS can reclaim with two minutes' notice."
+  },
+  {
+   "term": "Graviton",
+   "meaning": "AWS's ARM-based processors, often cheaper per unit of performance."
   }
  ],
  "checklist": [
@@ -842,6 +1022,7 @@
   "Answer the 4 String questions out loud",
   "Do one estimate: RPS and yearly storage for a service you know",
   "Run today's AI exercise comparing two solutions",
+  "Spring & Cloud: design an Auto Scaling group for a 3-AZ API service",
   "Add one line to your mistake log"
  ]
 }

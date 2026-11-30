@@ -7,7 +7,8 @@
  "connections": [
   "Minimum Window Substring's need[] array (Coding) is a tiny hash table indexed by character, and HashMap internals (Java) show how the general version works.",
   "Choosing Cassandra or Postgres (Design) depends on access patterns, just as choosing an int[] or HashMap depends on the keys (Java).",
-  "Embeddings (AI) are stored in vector databases, a NoSQL family you will compare with SQL on later design days (Design)."
+  "Embeddings (AI) are stored in vector databases, a NoSQL family you will compare with SQL on later design days (Design).",
+  "Interfaces (Java) are what make dependency injection (Spring & Cloud) swap implementations cleanly."
  ],
  "tracks": {
   "dsa": {
@@ -789,6 +790,146 @@
     "strong_answer": "A plain definition, the map analogy, cosine similarity, and a concrete use such as RAG with a vector database.",
     "pitfalls": "Confusing embeddings with tokens; saying the LLM 'remembers' documents; ignoring how retrieved text fits in the context window."
    }
+  },
+  "cloud": {
+   "title": "Spring Core: IoC and dependency injection",
+   "minutes": 15,
+   "level": "Intermediate",
+   "why": "Spring is the default Java backend framework at banks and many product companies. 'What is dependency injection and why?' is the first Spring question in almost every Java interview, and everything else in Spring builds on it.",
+   "builds_on": "Day 9: packaging a Spring Boot app. Java track: interfaces and polymorphism.",
+   "next": "Day 11: beans in depth (scopes, lifecycle, @Configuration and @Bean).",
+   "subtopics": [
+    {
+     "id": "ioc",
+     "title": "Inversion of Control",
+     "in_one_line": "Objects don't create their dependencies; a container creates and wires them.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "**Analogy:** instead of every chef buying their own ingredients (calling `new` everywhere), the kitchen manager (the Spring container) delivers what each chef declared they need. Chefs only say *what* they need, not *where it comes from*."
+      },
+      {
+       "type": "compare",
+       "items": [
+        {
+         "title": "Without DI",
+         "points": [
+          "`new JdbcPaymentRepo()` hard-coded inside the service",
+          "Can't swap the implementation without editing code",
+          "Hard to unit test (real DB needed)"
+         ]
+        },
+        {
+         "title": "With DI",
+         "points": [
+          "Service declares a `PaymentRepo` constructor parameter",
+          "Container decides which implementation to pass",
+          "Tests pass a fake or mock"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "how",
+     "title": "Constructor injection in Spring",
+     "in_one_line": "Mark classes as components; Spring finds them and injects dependencies through constructors.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "public interface PaymentRepo { void save(Payment p); }\n\n@Repository\nclass JdbcPaymentRepo implements PaymentRepo {\n    public void save(Payment p) { /* SQL insert */ }\n}\n\n@Service\nclass PaymentService {\n    private final PaymentRepo repo;          // final: set once, immutable\n    PaymentService(PaymentRepo repo) {       // single constructor: @Autowired not needed\n        this.repo = repo;\n    }\n    void pay(Payment p) { repo.save(p); }\n}"
+      },
+      {
+       "type": "list",
+       "items": [
+        "@Component, @Service, @Repository, @Controller mark beans for component scanning.",
+        "Prefer constructor injection: required dependencies, final fields, easy tests, no reflection tricks.",
+        "Field injection (@Autowired on a field) hides dependencies and blocks immutability."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "ambig",
+     "title": "When there are several candidates",
+     "in_one_line": "Spring injects by type; resolve ties with @Primary or @Qualifier.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Situation",
+        "Fix"
+       ],
+       "rows": [
+        [
+         "Two beans implement PaymentRepo",
+         "@Primary on the default, or @Qualifier(\"jdbc\") at the injection point"
+        ],
+        [
+         "Want all implementations",
+         "Inject List<FraudRule>: Spring passes every bean of that type"
+        ],
+        [
+         "Optional dependency",
+         "Inject Optional<X> or ObjectProvider<X>"
+        ],
+        [
+         "Circular dependency A↔B",
+         "Redesign (extract a third bean or use events); Spring Boot forbids cycles by default"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "Injecting `List<FraudRule>` is a neat pattern for payments: each rule is its own bean, and adding a rule means adding a class, with no change to the engine (open/closed principle)."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "What is dependency injection and why use it?",
+     "a": "A design where an object receives its dependencies from outside instead of creating them. It decouples classes from concrete implementations, makes swapping implementations a configuration change, and makes unit testing easy with mocks. Spring's IoC container does the creating and wiring."
+    },
+    {
+     "q": "Constructor vs field vs setter injection?",
+     "a": "Constructor injection is preferred: dependencies are explicit and required, fields can be final, and objects are fully built and testable without Spring. Setter injection suits optional dependencies. Field injection hides dependencies and needs reflection to test."
+    },
+    {
+     "q": "What happens if two beans match an injection point?",
+     "a": "Spring fails with NoUniqueBeanDefinitionException unless one is marked @Primary, the injection point uses @Qualifier, or you inject a collection of all candidates."
+    }
+   ],
+   "takeaways": [
+    "IoC: the container creates and wires objects.",
+    "DI: depend on interfaces, receive implementations.",
+    "Constructor injection + final fields by default.",
+    "@Primary / @Qualifier / List<T> for multiple beans."
+   ],
+   "resources": [
+    {
+     "title": "Spring docs: The IoC container",
+     "url": "https://docs.spring.io/spring-framework/reference/core/beans/introduction.html"
+    },
+    {
+     "title": "Spring docs: Dependency injection",
+     "url": "https://docs.spring.io/spring-framework/reference/core/beans/dependencies/factory-collaborators.html"
+    },
+    {
+     "title": "Baeldung: Inversion of Control and DI in Spring",
+     "url": "https://www.baeldung.com/inversion-control-and-dependency-injection-in-spring"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Java backend roles at banks (JPMorgan, Goldman Sachs, Morgan Stanley), Amazon Java teams, fintechs",
+    "how_it_comes_up": "\"What is IoC?\", \"Why constructor injection?\", \"How does Spring choose between two beans?\"",
+    "strong_answer": "Explain IoC with a concrete service/repository, argue for constructor injection, and name @Primary/@Qualifier.",
+    "pitfalls": "Defining DI as 'using @Autowired'; defaulting to field injection; not knowing NoUniqueBeanDefinitionException."
+   }
   }
  },
  "glossary": [
@@ -847,6 +988,22 @@
   {
    "term": "RAG",
    "meaning": "Retrieval-augmented generation: fetching relevant text and giving it to an LLM to ground its answer."
+  },
+  {
+   "term": "Inversion of Control (IoC)",
+   "meaning": "A design where a framework, not your code, creates and connects objects."
+  },
+  {
+   "term": "Dependency injection",
+   "meaning": "Supplying an object's dependencies from outside, usually through its constructor."
+  },
+  {
+   "term": "Spring bean",
+   "meaning": "An object created and managed by the Spring container."
+  },
+  {
+   "term": "@Qualifier",
+   "meaning": "Spring annotation choosing which bean to inject when several match."
   }
  ],
  "checklist": [
@@ -856,6 +1013,7 @@
   "Explain HashMap internals end to end in 90 seconds",
   "Choose SQL or NoSQL for two systems you know, with reasons",
   "Run today's embeddings exercise",
+  "Spring & Cloud: refactor a class that calls new into constructor injection",
   "Add one line to your mistake log"
  ]
 }

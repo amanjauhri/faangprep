@@ -7,7 +7,8 @@
  "connections": [
   "An idempotency key (Design) is a visited set for requests, just as a HashSet of visited nodes detects a cycle (Coding).",
   "Typed deserialisation into Java records (Java) is where structured LLM output (AI) becomes safe to use in code.",
-  "Knowing what lives on the heap (Java) explains why an in-memory dedup cache can't grow forever and needs expiry (Design)."
+  "Knowing what lives on the heap (Java) explains why an in-memory dedup cache can't grow forever and needs expiry (Design).",
+  "Caching and database indexes (Design) only help after you stop issuing N+1 queries (Spring & Cloud)."
  ],
  "tracks": {
   "dsa": {
@@ -873,6 +874,131 @@
     "strong_answer": "Use schema-enforced output, typed parsing, business validations, a retry-then-human fallback, and field-level evals.",
     "pitfalls": "Parsing free text with regex; trusting schema-valid output; forcing values instead of allowing 'unknown'."
    }
+  },
+  "cloud": {
+   "title": "JPA performance: lazy loading, N+1 and fetch joins",
+   "minutes": 15,
+   "level": "Intermediate",
+   "why": "The N+1 query problem is the most common JPA performance question and a real production issue. Expect 'this endpoint is slow, logs show hundreds of queries, why?'",
+   "builds_on": "Day 16: entities, relationships and the persistence context.",
+   "next": "Day 18: @Transactional, propagation and isolation.",
+   "subtopics": [
+    {
+     "id": "lazy",
+     "title": "Lazy vs eager loading",
+     "in_one_line": "Lazy loads related data only when touched; eager loads it immediately.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Relationship",
+        "JPA default",
+        "Recommended"
+       ],
+       "rows": [
+        [
+         "@ManyToOne / @OneToOne",
+         "EAGER",
+         "Set LAZY explicitly"
+        ],
+        [
+         "@OneToMany / @ManyToMany",
+         "LAZY",
+         "Keep LAZY"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "LazyInitializationException",
+       "text": "Touching a lazy field after the transaction closed (e.g. while serialising in the controller) throws. Fix by fetching what you need inside the service and returning DTOs, not by turning on open-in-view or EAGER everywhere."
+      }
+     ]
+    },
+    {
+     "id": "n1",
+     "title": "The N+1 problem",
+     "in_one_line": "1 query for the list, then 1 more query per row to load a relation.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "List<Account> accounts = accountRepo.findAll();         // 1 query\nfor (Account a : accounts) {\n    a.getPayments().size();                              // +1 query per account → N+1\n}\n\n// Fix 1: fetch join (one query)\n@Query(\"select distinct a from Account a left join fetch a.payments where a.branch = :b\")\nList<Account> withPayments(String b);\n\n// Fix 2: entity graph\n@EntityGraph(attributePaths = \"payments\")\nList<Account> findByBranch(String branch);\n\n// Fix 3: DTO projection: select only the columns you need\n@Query(\"select new com.x.AccountSummary(a.id, count(p)) from Account a left join a.payments p group by a.id\")\nList<AccountSummary> summaries();"
+      },
+      {
+       "type": "list",
+       "items": [
+        "Spot it: enable SQL logging or Hibernate statistics in tests; count queries.",
+        "Batch fetching (`hibernate.default_batch_fetch_size=50`) turns N queries into N/50 with IN clauses.",
+        "Fetch-joining two collections at once causes a cartesian explosion; fetch one, batch the other."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "more",
+     "title": "Other performance levers",
+     "in_one_line": "Paginate, project, batch writes, and keep open-in-view off.",
+     "blocks": [
+      {
+       "type": "list",
+       "items": [
+        "Paginate with Pageable; never findAll() on big tables.",
+        "Use read-only transactions for queries (`@Transactional(readOnly = true)`).",
+        "Batch inserts: `hibernate.jdbc.batch_size` (note IDENTITY ids disable batching; sequences don't).",
+        "Set `spring.jpa.open-in-view=false` so lazy loading can't silently run queries in the web layer."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "A statement or transaction-history page is the classic N+1 trap: listing 50 transactions and lazily loading each merchant. A DTO projection with one join usually turns 51 queries and 400 ms into 1 query and 20 ms."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "What is the N+1 select problem and how do you fix it?",
+     "a": "Loading N parent rows with one query and then triggering one extra query per row to load a lazy relation. Fix by fetching what you need in one query: a JOIN FETCH, an @EntityGraph, a DTO projection, or batch fetching to group the lazy loads."
+    },
+    {
+     "q": "What causes LazyInitializationException?",
+     "a": "Accessing an uninitialised lazy association after the persistence context (transaction) has closed, commonly during JSON serialisation. Fix by loading the data inside the transaction and mapping to DTOs."
+    },
+    {
+     "q": "Why disable open-in-view?",
+     "a": "Open-in-view keeps the persistence context open for the whole web request, so lazy loads fire from controllers and serializers: hidden queries, N+1s and long-held database connections. Turning it off forces explicit data loading in the service layer."
+    }
+   ],
+   "takeaways": [
+    "N+1 = 1 list query + N lazy loads.",
+    "Fix with fetch join, @EntityGraph, DTO projection or batch fetching.",
+    "LAZY on @ManyToOne; open-in-view off.",
+    "Paginate, read-only transactions, count queries in tests."
+   ],
+   "resources": [
+    {
+     "title": "Vlad Mihalcea: N+1 query problem with JPA and Hibernate",
+     "url": "https://vladmihalcea.com/n-plus-1-query-problem/"
+    },
+    {
+     "title": "Baeldung: Hibernate N+1 problem",
+     "url": "https://www.baeldung.com/spring-hibernate-n1-problem"
+    },
+    {
+     "title": "Spring Data JPA: Entity graphs",
+     "url": "https://docs.spring.io/spring-data/jpa/reference/jpa/query-methods.html#jpa.entity-graph"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Any Java + relational DB team; very common at banks with large transactional schemas",
+    "how_it_comes_up": "\"This endpoint makes 500 queries, why?\", \"LazyInitializationException in production, how do you fix it?\"",
+    "strong_answer": "Name N+1, show the fetch-join and projection fixes, and say how you'd detect it (SQL logs, statistics, query-count tests).",
+    "pitfalls": "'Make everything EAGER'; enabling open-in-view to hide errors."
+   }
   }
  },
  "glossary": [
@@ -927,6 +1053,22 @@
   {
    "term": "Constrained decoding",
    "meaning": "Restricting an LLM's output so it must match a given grammar or JSON schema."
+  },
+  {
+   "term": "N+1 query problem",
+   "meaning": "One query to load a list, then one extra query per item for a related entity."
+  },
+  {
+   "term": "Lazy loading",
+   "meaning": "Loading related data only when it is first accessed."
+  },
+  {
+   "term": "Fetch join",
+   "meaning": "A JPQL JOIN FETCH that loads an entity and its relation in one query."
+  },
+  {
+   "term": "Open-in-view",
+   "meaning": "Spring setting keeping the persistence context open for the whole web request; best turned off."
   }
  ],
  "checklist": [
@@ -936,6 +1078,7 @@
   "Explain why -Xmx should be below the container limit",
   "Design an idempotency table for a payments API",
   "Run today's structured-output exercise",
+  "Spring & Cloud: explain N+1 and fix one example with a fetch join",
   "Add one line to your mistake log"
  ]
 }

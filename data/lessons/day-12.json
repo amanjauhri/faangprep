@@ -7,7 +7,8 @@
  "connections": [
   "Daily Temperatures holds unfinished items until something resolves them (Coding), like an async replica holding writes it has not applied yet (Design).",
   "RAG (AI) depends on a vector store that is itself replicated (Design): a stale replica means stale answers.",
-  "Type erasure (Java) is a compile-time-only guarantee, just as a prompt instruction to 'only use context' (AI) is a guideline, not a runtime guarantee: both need checks."
+  "Type erasure (Java) is a compile-time-only guarantee, just as a prompt instruction to 'only use context' (AI) is a guideline, not a runtime guarantee: both need checks.",
+  "Week 2 review: Spring Boot jars (Spring & Cloud) are what the Dockerfile from Day 9 packages."
  ],
  "tracks": {
   "dsa": {
@@ -868,6 +869,141 @@
     "strong_answer": "Walk the five pipeline steps, justify RAG over fine-tuning for knowledge, and mention citations, permissions and evaluation.",
     "pitfalls": "Saying the model 'learns' the documents; forgetting permissions; no plan for 'I don't know' answers."
    }
+  },
+  "cloud": {
+   "title": "Spring Boot: auto-configuration and starters + week 2 review",
+   "minutes": 15,
+   "level": "Intermediate",
+   "why": "'What does Spring Boot add on top of Spring?' and 'How does auto-configuration work?' are near-certain questions. Knowing the mechanism, not just 'it's magic', separates strong candidates.",
+   "builds_on": "Day 11: @Configuration and @Bean. Day 10: DI.",
+   "next": "Day 13: configuration with application.yml and profiles.",
+   "subtopics": [
+    {
+     "id": "boot",
+     "title": "What Boot adds",
+     "in_one_line": "Opinionated defaults so a production-ready app starts with almost no setup.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Feature",
+        "What it gives you"
+       ],
+       "rows": [
+        [
+         "Starters",
+         "One dependency pulls a tested set: spring-boot-starter-web = Spring MVC + Jackson + embedded Tomcat"
+        ],
+        [
+         "Auto-configuration",
+         "Beans created automatically based on the classpath and properties"
+        ],
+        [
+         "Embedded server",
+         "Run as `java -jar app.jar`; no external Tomcat"
+        ],
+        [
+         "Externalised config",
+         "application.yml, env vars, profiles (Day 13)"
+        ],
+        [
+         "Actuator",
+         "Health, metrics, info endpoints for ops (Day 30)"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "auto",
+     "title": "How auto-configuration works",
+     "in_one_line": "Conditional @Configuration classes switch on when their conditions match.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "@SpringBootApplication = @Configuration + @ComponentScan + @EnableAutoConfiguration.",
+        "Boot reads the list of auto-configuration classes from META-INF/spring/...AutoConfiguration.imports in its jars.",
+        "Each class is guarded by conditions such as @ConditionalOnClass(DataSource.class) and @ConditionalOnMissingBean.",
+        "Your own beans win: if you define a DataSource, Boot's default backs off."
+       ]
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "@AutoConfiguration\n@ConditionalOnClass(S3Client.class)\nclass S3AutoConfig {\n    @Bean\n    @ConditionalOnMissingBean        // only if the app didn't define its own\n    S3Client s3Client() { return S3Client.create(); }\n}"
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Debug it",
+       "text": "Run with `--debug` (or /actuator/conditions) to see the conditions report: which auto-configurations matched and why others didn't."
+      }
+     ]
+    },
+    {
+     "id": "review",
+     "title": "Week 2 review",
+     "in_one_line": "AWS databases → containers → Dockerfile → DI → beans → Boot.",
+     "blocks": [
+      {
+       "type": "list",
+       "items": [
+        "RDS/Aurora vs DynamoDB: by data model and access pattern.",
+        "Container = process isolated by namespaces/cgroups; multi-stage Dockerfile; heap as % of limit.",
+        "DI with constructor injection; singletons stateless; @Bean for third-party objects.",
+        "Boot = starters + conditional auto-configuration + embedded server."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "A good one-liner for interviews: 'Our services are Spring Boot jars built into layered images, pushed to ECR and run on EKS; Boot's auto-configuration wires the DataSource, Kafka and metrics, and we override only what we need.'"
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "How does Spring Boot auto-configuration work?",
+     "a": "@EnableAutoConfiguration loads auto-configuration classes listed in Boot's imports files. Each is a @Configuration guarded by @Conditional annotations, such as a class being on the classpath or a bean or property being absent, so beans are created only when relevant and back off when you define your own."
+    },
+    {
+     "q": "What is a starter?",
+     "a": "A dependency descriptor that pulls in a curated, version-compatible set of libraries for a capability, such as spring-boot-starter-web or spring-boot-starter-data-jpa, along with the matching auto-configuration."
+    },
+    {
+     "q": "How do you override something Boot configures?",
+     "a": "Set properties (e.g. spring.datasource.*), or define your own bean of that type; @ConditionalOnMissingBean makes Boot's default back off. You can also exclude an auto-configuration class."
+    }
+   ],
+   "takeaways": [
+    "Boot = starters + auto-configuration + embedded server + Actuator.",
+    "Auto-config = conditional @Configuration classes.",
+    "Your beans win via @ConditionalOnMissingBean.",
+    "Use --debug to see the conditions report."
+   ],
+   "resources": [
+    {
+     "title": "Spring Boot docs: Auto-configuration",
+     "url": "https://docs.spring.io/spring-boot/reference/using/auto-configuration.html"
+    },
+    {
+     "title": "Spring Boot docs: Creating your own auto-configuration",
+     "url": "https://docs.spring.io/spring-boot/reference/features/developing-auto-configuration.html"
+    },
+    {
+     "title": "Baeldung: Spring Boot starters",
+     "url": "https://www.baeldung.com/spring-boot-starters"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Every Spring Boot shop: banks, Amazon Java teams, fintechs",
+    "how_it_comes_up": "\"Spring vs Spring Boot?\", \"How does auto-configuration decide what to create?\"",
+    "strong_answer": "Name @EnableAutoConfiguration, conditional annotations and back-off; give a concrete example like DataSource.",
+    "pitfalls": "Calling Boot a different framework; 'it just works' with no mechanism."
+   }
   }
  },
  "glossary": [
@@ -926,6 +1062,22 @@
   {
    "term": "Citation (AI)",
    "meaning": "A reference from an AI answer back to the source chunk it used."
+  },
+  {
+   "term": "Spring Boot",
+   "meaning": "A layer on Spring that adds starters, auto-configuration, an embedded server and production features."
+  },
+  {
+   "term": "Auto-configuration",
+   "meaning": "Spring Boot creating beans automatically when conditions like classpath contents are met."
+  },
+  {
+   "term": "Starter",
+   "meaning": "A Spring Boot dependency that pulls in a curated set of libraries for one capability."
+  },
+  {
+   "term": "@ConditionalOnMissingBean",
+   "meaning": "Creates a bean only if the application hasn't defined one of that type."
   }
  ],
  "checklist": [
@@ -935,6 +1087,7 @@
   "Explain type erasure and PECS out loud",
   "Explain sync vs async replication with a payments example",
   "Run today's RAG exercise",
+  "Spring & Cloud: explain auto-configuration using DataSource as the example",
   "Update your mistake log with this week's slowest problems"
  ]
 }

@@ -7,7 +7,8 @@
  "connections": [
   "Prefix sums trade a one-time O(n) build for O(1) queries (Coding), the same trade a cache makes in system design (Design).",
   "Polymorphism (Java) lets a stateless service pick the right rule per request without holding state (Design).",
-  "A well-structured prompt (AI) gets you one hint toward the prefix-sum idea instead of a full answer (Coding)."
+  "A well-structured prompt (AI) gets you one hint toward the prefix-sum idea instead of a full answer (Coding).",
+  "Stateless services (Design) push files to S3 (Spring & Cloud) so any server can be replaced."
  ],
  "tracks": {
   "dsa": {
@@ -761,6 +762,157 @@
     "strong_answer": "Name the four parts and give a before-and-after example; stress that you ask for checkable outputs.",
     "pitfalls": "Dumping the whole problem and accepting the first answer; no constraints on language or complexity."
    }
+  },
+  "cloud": {
+   "title": "Storage: S3, EBS and EFS",
+   "minutes": 15,
+   "level": "Basics",
+   "why": "Choosing where data lives is part of every design answer. Amazon and bank interviewers ask when to use object storage vs block storage, how S3 durability works, and how to secure buckets.",
+   "builds_on": "Day 3: EC2 (EBS volumes are its disks). Day 2: IAM and bucket policies.",
+   "next": "Day 5: networking, including private access to S3 through VPC endpoints.",
+   "subtopics": [
+    {
+     "id": "three",
+     "title": "Three kinds of storage",
+     "in_one_line": "Object (S3), block (EBS) and file (EFS).",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "",
+        "S3 (object)",
+        "EBS (block)",
+        "EFS (file)"
+       ],
+       "rows": [
+        [
+         "Analogy",
+         "A huge valet locker: put/get whole items by key",
+         "A hard disk plugged into one machine",
+         "A shared network drive"
+        ],
+        [
+         "Access",
+         "HTTP API (PUT/GET)",
+         "Mounted by one EC2 instance (in one AZ)",
+         "Mounted by many instances across AZs"
+        ],
+        [
+         "Good for",
+         "Files, backups, logs, data lakes, static websites",
+         "OS disks, databases on EC2",
+         "Shared files for many servers"
+        ],
+        [
+         "Durability",
+         "Designed for 11 nines across AZs",
+         "Replicated within one AZ; snapshot to S3",
+         "Multi-AZ"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "s3",
+     "title": "S3 essentials",
+     "in_one_line": "Buckets hold objects addressed by key; strong read-after-write consistency.",
+     "blocks": [
+      {
+       "type": "list",
+       "items": [
+        "Objects up to 5 TB; use multipart upload for large files.",
+        "Storage classes: Standard, Intelligent-Tiering, Standard-IA, Glacier tiers for archives; lifecycle rules move data automatically.",
+        "Versioning protects against overwrites and deletes; Object Lock gives write-once retention for compliance.",
+        "Block Public Access on, encryption on (SSE-S3 or SSE-KMS), access via IAM roles."
+       ]
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "// AWS SDK for Java v2: upload a statement PDF\nS3Client s3 = S3Client.create();               // credentials come from the IAM role\ns3.putObject(PutObjectRequest.builder()\n        .bucket(\"statements-prod\").key(\"2026/11/acc-123.pdf\").build(),\n    RequestBody.fromFile(Path.of(\"/tmp/acc-123.pdf\")));"
+      }
+     ]
+    },
+    {
+     "id": "choose",
+     "title": "Choosing in an interview",
+     "in_one_line": "Ask: whole-object access by key, or a disk for one machine, or shared files?",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Need",
+        "Choose"
+       ],
+       "rows": [
+        [
+         "User uploads, documents, PDFs, images",
+         "S3 (+ CloudFront to serve)"
+        ],
+        [
+         "Database files on your own EC2",
+         "EBS (gp3 or io2)"
+        ],
+        [
+         "Legacy app needs a shared folder",
+         "EFS"
+        ],
+        [
+         "7-year retention for audit",
+         "S3 with lifecycle to Glacier + Object Lock"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "Customer statements, KYC documents and exported reports are classic S3 objects: store them encrypted with KMS keys, keep metadata in a database, serve through short-lived pre-signed URLs, and apply retention rules for regulators."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "When would you use S3 vs EBS vs EFS?",
+     "a": "S3 for objects accessed by key over HTTP: documents, media, backups, data lakes. EBS for a block disk attached to one EC2 instance, such as a database volume. EFS for a shared POSIX file system mounted by many instances."
+    },
+    {
+     "q": "How do you secure an S3 bucket?",
+     "a": "Keep Block Public Access on, grant access only via IAM roles and least-privilege bucket policies, enforce TLS, enable default encryption (SSE-KMS for sensitive data), turn on versioning, and log access. Share files with pre-signed URLs rather than making them public."
+    },
+    {
+     "q": "What is a pre-signed URL?",
+     "a": "A time-limited URL signed with someone's credentials that lets a client upload or download one specific object without having AWS credentials itself."
+    }
+   ],
+   "takeaways": [
+    "S3 = objects by key; EBS = one machine's disk; EFS = shared files.",
+    "S3 is designed for 11 nines durability; use lifecycle tiers.",
+    "Block public access, encrypt, version, use roles.",
+    "Pre-signed URLs for temporary client access."
+   ],
+   "resources": [
+    {
+     "title": "AWS: What is Amazon S3?",
+     "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html"
+    },
+    {
+     "title": "AWS: Amazon EBS volume types",
+     "url": "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volume-types.html"
+    },
+    {
+     "title": "AWS: Sharing objects with presigned URLs",
+     "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/ShareObjectPreSignedURL.html"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon and AWS-heavy companies; banks (document storage, retention); any design involving uploads",
+    "how_it_comes_up": "\"Where do you store uploaded documents?\", \"How do users download them securely?\", \"S3 vs EBS?\"",
+    "strong_answer": "Pick by access pattern, secure with roles, KMS and pre-signed URLs, and mention lifecycle and retention.",
+    "pitfalls": "Storing files in the database; public buckets; serving large files through your app servers."
+   }
   }
  },
  "glossary": [
@@ -811,6 +963,26 @@
   {
    "term": "Prompt",
    "meaning": "The instructions and context you give an AI model."
+  },
+  {
+   "term": "S3",
+   "meaning": "Amazon's object storage: files stored as objects in buckets, accessed by key over HTTP."
+  },
+  {
+   "term": "EBS",
+   "meaning": "Elastic Block Store: network disks attached to a single EC2 instance."
+  },
+  {
+   "term": "EFS",
+   "meaning": "Elastic File System: a shared network file system mountable by many instances."
+  },
+  {
+   "term": "Pre-signed URL",
+   "meaning": "A time-limited link granting access to one S3 object without AWS credentials."
+  },
+  {
+   "term": "Storage class",
+   "meaning": "An S3 tier trading access speed for cost, such as Standard or Glacier."
   }
  ],
  "checklist": [
@@ -820,6 +992,7 @@
   "Explain the four OOP pillars with examples from your own code",
   "Explain scale up vs scale out using your EKS services",
   "Run today's weak vs strong prompt exercise",
+  "Spring & Cloud: choose S3, EBS or EFS for three storage needs you know",
   "Add one line to your mistake log"
  ]
 }

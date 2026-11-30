@@ -6,7 +6,7 @@ Usage:  python3 build/make_pdf.py            # every day that has a lesson file
 
 It opens the real site in a headless browser, so the PDF looks exactly like
 the lesson pages (with every hint, solution and answer expanded), then joins
-a cover page and the four tracks into one file.
+a cover page and the five tracks into one file.
 Needs: pip install playwright pypdf --break-system-packages && playwright install chromium
 """
 import functools, html, http.server, io, json, pathlib, sys, threading
@@ -15,8 +15,9 @@ from pypdf import PdfWriter, PdfReader
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "pdf"
-TRACKS = [("dsa", "Coding patterns", "#0f7a55"), ("java", "Java & Spring", "#0e7490"),
-          ("design", "System design", "#6d28d9"), ("ai", "AI skills", "#c2410c")]
+TRACKS = [("dsa", "Coding patterns", "#0f7a55"), ("java", "Core Java & LLD", "#0e7490"),
+          ("design", "System design", "#6d28d9"), ("ai", "AI skills", "#c2410c"),
+          ("cloud", "Spring & Cloud", "#be123c")]
 EXPAND = """() => {document.querySelectorAll('details').forEach(d=>d.open=true);
  document.querySelectorAll('[hidden]').forEach(e=>e.hidden=false);}"""
 

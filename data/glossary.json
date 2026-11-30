@@ -2914,6 +2914,351 @@
    "term": "Narration",
    "category": "AI",
    "meaning": "Saying your plan, checks and decisions out loud while you solve a problem."
+  },
+  {
+   "term": "Region (AWS)",
+   "category": "Cloud",
+   "meaning": "A separate geographic area of AWS, such as ap-south-1 (Mumbai), containing several availability zones."
+  },
+  {
+   "term": "Shared responsibility model",
+   "category": "Cloud",
+   "meaning": "AWS secures the underlying cloud; customers secure their data, access and configuration."
+  },
+  {
+   "term": "IaaS / PaaS / SaaS",
+   "category": "Cloud",
+   "meaning": "Infrastructure, Platform or Software as a Service: increasing levels of what the provider manages."
+  },
+  {
+   "term": "Data residency",
+   "category": "Cloud",
+   "meaning": "A rule that data must be stored and processed in a particular country or region."
+  },
+  {
+   "term": "IAM role",
+   "category": "Cloud",
+   "meaning": "An AWS identity without permanent credentials that apps or users assume to get temporary access."
+  },
+  {
+   "term": "IAM policy",
+   "category": "Cloud",
+   "meaning": "A JSON document of Allow/Deny rules on actions and resources."
+  },
+  {
+   "term": "ARN",
+   "category": "Cloud",
+   "meaning": "Amazon Resource Name: the unique identifier of an AWS resource."
+  },
+  {
+   "term": "Temporary credentials",
+   "category": "Cloud",
+   "meaning": "Short-lived AWS keys issued when a role is assumed, rotated automatically."
+  },
+  {
+   "term": "EC2",
+   "category": "Cloud",
+   "meaning": "Amazon's virtual machine service."
+  },
+  {
+   "term": "AMI",
+   "category": "Cloud",
+   "meaning": "Amazon Machine Image: the template (OS and software) an EC2 instance boots from."
+  },
+  {
+   "term": "Auto Scaling group",
+   "category": "Cloud",
+   "meaning": "A set of EC2 instances kept at a desired count across AZs and scaled on metrics."
+  },
+  {
+   "term": "Spot instance",
+   "category": "Cloud",
+   "meaning": "Discounted spare EC2 capacity that AWS can reclaim with two minutes' notice."
+  },
+  {
+   "term": "Graviton",
+   "category": "Cloud",
+   "meaning": "AWS's ARM-based processors, often cheaper per unit of performance."
+  },
+  {
+   "term": "S3",
+   "category": "Cloud",
+   "meaning": "Amazon's object storage: files stored as objects in buckets, accessed by key over HTTP."
+  },
+  {
+   "term": "EBS",
+   "category": "Cloud",
+   "meaning": "Elastic Block Store: network disks attached to a single EC2 instance."
+  },
+  {
+   "term": "EFS",
+   "category": "Cloud",
+   "meaning": "Elastic File System: a shared network file system mountable by many instances."
+  },
+  {
+   "term": "Pre-signed URL",
+   "category": "Cloud",
+   "meaning": "A time-limited link granting access to one S3 object without AWS credentials."
+  },
+  {
+   "term": "Storage class",
+   "category": "Cloud",
+   "meaning": "An S3 tier trading access speed for cost, such as Standard or Glacier."
+  },
+  {
+   "term": "VPC",
+   "category": "Cloud",
+   "meaning": "Virtual Private Cloud: your isolated private network inside an AWS region."
+  },
+  {
+   "term": "Subnet",
+   "category": "Cloud",
+   "meaning": "A range of IP addresses inside a VPC, tied to one AZ; public or private."
+  },
+  {
+   "term": "Security group",
+   "category": "Cloud",
+   "meaning": "A stateful virtual firewall attached to AWS resources."
+  },
+  {
+   "term": "NAT gateway",
+   "category": "Cloud",
+   "meaning": "Lets resources in private subnets make outbound internet calls without being reachable."
+  },
+  {
+   "term": "VPC endpoint",
+   "category": "Cloud",
+   "meaning": "A private connection from a VPC to an AWS service without using the internet."
+  },
+  {
+   "term": "ALB",
+   "category": "Cloud",
+   "meaning": "Application Load Balancer: AWS's layer-7 HTTP/HTTPS load balancer with path and host routing."
+  },
+  {
+   "term": "NLB",
+   "category": "Cloud",
+   "meaning": "Network Load Balancer: AWS's layer-4 TCP/UDP load balancer with static IPs and very low latency."
+  },
+  {
+   "term": "Target group",
+   "category": "Cloud",
+   "meaning": "The set of instances or IPs a load balancer rule forwards traffic to, with its health check."
+  },
+  {
+   "term": "ACM",
+   "category": "Cloud",
+   "meaning": "AWS Certificate Manager: issues and renews TLS certificates for load balancers."
+  },
+  {
+   "term": "RDS",
+   "category": "Cloud",
+   "meaning": "Amazon Relational Database Service: managed PostgreSQL, MySQL, Oracle and SQL Server."
+  },
+  {
+   "term": "Aurora",
+   "category": "Cloud",
+   "meaning": "AWS's cloud-native MySQL/PostgreSQL-compatible database with distributed storage across 3 AZs."
+  },
+  {
+   "term": "DynamoDB",
+   "category": "Cloud",
+   "meaning": "AWS's serverless key-value and document database."
+  },
+  {
+   "term": "Multi-AZ",
+   "category": "Cloud",
+   "meaning": "A deployment with a standby copy in another AZ for automatic failover."
+  },
+  {
+   "term": "Container",
+   "category": "Cloud",
+   "meaning": "An isolated process with its own filesystem view and resource limits, sharing the host kernel."
+  },
+  {
+   "term": "Docker image",
+   "category": "Cloud",
+   "meaning": "A read-only, layered template from which containers are started."
+  },
+  {
+   "term": "cgroups",
+   "category": "Cloud",
+   "meaning": "Linux control groups: limit a process's CPU, memory and I/O."
+  },
+  {
+   "term": "Namespaces (Linux)",
+   "category": "Cloud",
+   "meaning": "Kernel features that give a process its own view of PIDs, network and mounts."
+  },
+  {
+   "term": "ECR",
+   "category": "Cloud",
+   "meaning": "Amazon Elastic Container Registry: AWS's private image registry."
+  },
+  {
+   "term": "Multi-stage build",
+   "category": "Cloud",
+   "meaning": "A Dockerfile with separate build and runtime stages so only needed artefacts ship."
+  },
+  {
+   "term": "Layered jar",
+   "category": "Cloud",
+   "meaning": "A Spring Boot jar split into dependency and application layers for better Docker caching."
+  },
+  {
+   "term": "MaxRAMPercentage",
+   "category": "Cloud",
+   "meaning": "JVM flag setting the maximum heap as a percentage of available (container) memory."
+  },
+  {
+   "term": "OOMKilled",
+   "category": "Cloud",
+   "meaning": "A container killed by the kernel for exceeding its memory limit."
+  },
+  {
+   "term": "Inversion of Control (IoC)",
+   "category": "Spring",
+   "meaning": "A design where a framework, not your code, creates and connects objects."
+  },
+  {
+   "term": "Dependency injection",
+   "category": "Spring",
+   "meaning": "Supplying an object's dependencies from outside, usually through its constructor."
+  },
+  {
+   "term": "Spring bean",
+   "category": "Spring",
+   "meaning": "An object created and managed by the Spring container."
+  },
+  {
+   "term": "@Qualifier",
+   "category": "Spring",
+   "meaning": "Spring annotation choosing which bean to inject when several match."
+  },
+  {
+   "term": "@Configuration",
+   "category": "Spring",
+   "meaning": "A Spring class holding @Bean factory methods."
+  },
+  {
+   "term": "@Bean",
+   "category": "Spring",
+   "meaning": "Marks a method whose return value Spring registers as a bean."
+  },
+  {
+   "term": "@PostConstruct / @PreDestroy",
+   "category": "Spring",
+   "meaning": "Lifecycle callbacks run after a bean is initialised and before it is destroyed."
+  },
+  {
+   "term": "@ConditionalOnMissingBean",
+   "category": "Spring",
+   "meaning": "Creates a bean only if the application hasn't defined one of that type."
+  },
+  {
+   "term": "Spring profile",
+   "category": "Spring",
+   "meaning": "A named set of configuration and beans activated per environment, e.g. dev or prod."
+  },
+  {
+   "term": "@ConfigurationProperties",
+   "category": "Spring",
+   "meaning": "Binds a group of properties to a typed, optionally validated, class."
+  },
+  {
+   "term": "Externalised configuration",
+   "category": "Spring",
+   "meaning": "Keeping settings outside the code so the same build runs in every environment."
+  },
+  {
+   "term": "Bean Validation",
+   "category": "Spring",
+   "meaning": "Jakarta annotations like @NotNull and @Positive that validate objects; triggered by @Valid."
+  },
+  {
+   "term": "DTO",
+   "category": "Spring",
+   "meaning": "Data Transfer Object: a simple object shaping data sent over an API."
+  },
+  {
+   "term": "@RestControllerAdvice",
+   "category": "Spring",
+   "meaning": "A class whose @ExceptionHandler methods apply to all REST controllers."
+  },
+  {
+   "term": "ProblemDetail",
+   "category": "Spring",
+   "meaning": "Spring's type for RFC 9457 standard JSON error responses."
+  },
+  {
+   "term": "@ExceptionHandler",
+   "category": "Spring",
+   "meaning": "Marks a method that handles a given exception type and builds the response."
+  },
+  {
+   "term": "Dirty checking",
+   "category": "Spring",
+   "meaning": "Hibernate detecting changed managed entities and writing UPDATEs automatically."
+  },
+  {
+   "term": "Optimistic locking",
+   "category": "Spring",
+   "meaning": "Detecting concurrent updates with a version column instead of holding locks."
+  },
+  {
+   "term": "Lazy loading",
+   "category": "Spring",
+   "meaning": "Loading related data only when it is first accessed."
+  },
+  {
+   "term": "Fetch join",
+   "category": "Spring",
+   "meaning": "A JPQL JOIN FETCH that loads an entity and its relation in one query."
+  },
+  {
+   "term": "Open-in-view",
+   "category": "Spring",
+   "meaning": "Spring setting keeping the persistence context open for the whole web request; best turned off."
+  },
+  {
+   "term": "SELECT FOR UPDATE",
+   "category": "Spring",
+   "meaning": "SQL that locks selected rows until the transaction ends."
+  },
+  {
+   "term": "Proxy (Spring)",
+   "category": "Spring",
+   "meaning": "A wrapper object Spring injects in place of a bean to add behaviour like transactions."
+  },
+  {
+   "term": "Self-invocation",
+   "category": "Spring",
+   "meaning": "A bean calling its own method via this, which bypasses Spring's proxy."
+  },
+  {
+   "term": "CGLIB",
+   "category": "Spring",
+   "meaning": "Library creating runtime subclasses; Spring uses it to proxy classes."
+  },
+  {
+   "term": "SecurityFilterChain",
+   "category": "Spring",
+   "meaning": "The ordered set of security filters applied to matching requests."
+  },
+  {
+   "term": "Authentication vs authorization",
+   "category": "Spring",
+   "meaning": "Verifying identity vs deciding what that identity is allowed to do."
+  },
+  {
+   "term": "BCrypt",
+   "category": "Spring",
+   "meaning": "A deliberately slow, salted password-hashing algorithm."
+  },
+  {
+   "term": "CSRF",
+   "category": "Spring",
+   "meaning": "Cross-Site Request Forgery: tricking a browser into sending an authenticated request."
   }
  ]
 }

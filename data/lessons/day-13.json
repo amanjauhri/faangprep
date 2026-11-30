@@ -7,7 +7,8 @@
  "connections": [
   "Binary search throws away the half that cannot hold the answer (Coding), just as a shard key sends a query only to the shard that holds the data (Design).",
   "Range sharding works like a sorted array split into pieces (Design): finding the right shard is itself a binary search over range boundaries (Coding).",
-  "Re-ranking narrows 50 candidates to 5 (AI), a two-stage search like a lower bound then a check (Coding)."
+  "Re-ranking narrows 50 candidates to 5 (AI), a two-stage search like a lower bound then a check (Coding).",
+  "Records (Java) make clean immutable @ConfigurationProperties classes (Spring & Cloud)."
  ],
  "tracks": {
   "dsa": {
@@ -827,6 +828,145 @@
     "strong_answer": "Split the pipeline into stages, find which stage failed, and propose a targeted fix (structure-aware chunks, hybrid search, re-ranking), measured with evals.",
     "pitfalls": "Blaming the LLM before checking retrieval; one fixed chunk size for every document; no measurement."
    }
+  },
+  "cloud": {
+   "title": "Spring Boot configuration: application.yml, profiles, externalised config",
+   "minutes": 15,
+   "level": "Intermediate",
+   "why": "Real services run in dev, UAT and prod with different settings and secrets. Interviewers ask how config is layered, how profiles work and how you keep secrets out of the repo, which banks check closely.",
+   "builds_on": "Day 12: Spring Boot basics.",
+   "next": "Day 14: building REST controllers with Spring MVC.",
+   "subtopics": [
+    {
+     "id": "yml",
+     "title": "application.yml and typed properties",
+     "in_one_line": "Group settings and bind them to a validated class.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "yaml",
+       "code": "payments:\n  fx:\n    base-url: https://fx.internal/api\n    timeout: 2s\n  limits:\n    daily-max: 200000\n---\nspring:\n  config:\n    activate:\n      on-profile: prod\npayments:\n  fx:\n    base-url: https://fx.prod.internal/api"
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "@ConfigurationProperties(prefix = \"payments.fx\")\n@Validated\nrecord FxProps(@NotBlank String baseUrl, Duration timeout) {}\n\n@SpringBootApplication\n@ConfigurationPropertiesScan\nclass App {}"
+      },
+      {
+       "type": "list",
+       "items": [
+        "@ConfigurationProperties binds a whole group, type-safe, with validation.",
+        "@Value(\"${x}\") is fine for one-off values.",
+        "Relaxed binding: base-url, baseUrl and PAYMENTS_FX_BASEURL all map to the same property."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "order",
+     "title": "Where config comes from (precedence)",
+     "in_one_line": "Later sources override earlier ones.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Lowest → highest (simplified)",
+        "Example"
+       ],
+       "rows": [
+        [
+         "application.yml in the jar",
+         "Defaults"
+        ],
+        [
+         "application-{profile}.yml",
+         "application-prod.yml"
+        ],
+        [
+         "Config outside the jar / config trees",
+         "Kubernetes ConfigMap or Secret mounted as files"
+        ],
+        [
+         "Environment variables",
+         "PAYMENTS_FX_TIMEOUT=5s"
+        ],
+        [
+         "Command-line arguments",
+         "--server.port=9090"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Profiles",
+       "text": "Activate with SPRING_PROFILES_ACTIVE=prod. Use profiles for environment differences, not for feature flags."
+      }
+     ]
+    },
+    {
+     "id": "secrets",
+     "title": "Secrets",
+     "in_one_line": "Never commit them; inject at runtime.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Keep only non-secret defaults in the repo.",
+        "On Kubernetes, mount Secrets as files or env vars (Day 29).",
+        "On AWS, pull from Secrets Manager or Parameter Store (Day 43), ideally via the External Secrets Operator or Spring Cloud AWS.",
+        "Rotate without redeploying where possible."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "'Same image, different config' is the principle: one immutable image promoted dev → UAT → prod, with only environment config changing. Auditors like it because what was tested is exactly what runs."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "How do Spring profiles work?",
+     "a": "Profiles group configuration and beans by environment. You activate one with spring.profiles.active or SPRING_PROFILES_ACTIVE; Boot then loads application-{profile}.yml (or profile-specific documents) on top of the defaults, and beans with @Profile are included only when matching."
+    },
+    {
+     "q": "@Value vs @ConfigurationProperties?",
+     "a": "@Value injects individual properties and is fine for one or two values. @ConfigurationProperties binds a prefix to a typed class or record, supports validation, relaxed binding and IDE metadata, so it's better for groups of settings."
+    },
+    {
+     "q": "How do you manage secrets in a Spring Boot app on AWS?",
+     "a": "Never in the repo or image. Store them in AWS Secrets Manager or Parameter Store and inject at runtime, e.g. Kubernetes Secrets synced by External Secrets Operator or Spring Cloud AWS, with IAM roles controlling who can read them."
+    }
+   ],
+   "takeaways": [
+    "@ConfigurationProperties + @Validated for typed config.",
+    "Precedence: jar defaults < profile files < external files < env vars < CLI.",
+    "Profiles for environments, activated by SPRING_PROFILES_ACTIVE.",
+    "Same image everywhere; secrets injected at runtime."
+   ],
+   "resources": [
+    {
+     "title": "Spring Boot docs: Externalized configuration",
+     "url": "https://docs.spring.io/spring-boot/reference/features/external-config.html"
+    },
+    {
+     "title": "Spring Boot docs: Profiles",
+     "url": "https://docs.spring.io/spring-boot/reference/features/profiles.html"
+    },
+    {
+     "title": "Baeldung: @ConfigurationProperties",
+     "url": "https://www.baeldung.com/configuration-properties-in-spring-boot"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Banks (environment promotion and secret handling are audited), any Spring shop",
+    "how_it_comes_up": "\"How do you configure dev vs prod?\", \"Where do your passwords live?\", \"Which wins, env var or yml?\"",
+    "strong_answer": "Explain precedence, typed properties, profiles, and 'same image, external config, secrets from a vault'.",
+    "pitfalls": "Passwords in application.yml; a separate image per environment; profiles used as feature flags."
+   }
   }
  },
  "glossary": [
@@ -893,6 +1033,18 @@
   {
    "term": "Query rewriting",
    "meaning": "Rephrasing a user's question so retrieval finds better matches."
+  },
+  {
+   "term": "Spring profile",
+   "meaning": "A named set of configuration and beans activated per environment, e.g. dev or prod."
+  },
+  {
+   "term": "@ConfigurationProperties",
+   "meaning": "Binds a group of properties to a typed, optionally validated, class."
+  },
+  {
+   "term": "Externalised configuration",
+   "meaning": "Keeping settings outside the code so the same build runs in every environment."
   }
  ],
  "checklist": [
@@ -902,6 +1054,7 @@
   "Rewrite one old finally block as try-with-resources",
   "Pick a shard key for a ledger and defend it",
   "Run today's RAG diagnosis exercise",
+  "Spring & Cloud: list the config precedence order and where secrets should come from",
   "Add one line to your mistake log"
  ]
 }

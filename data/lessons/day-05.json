@@ -7,7 +7,8 @@
  "connections": [
   "The Sudoku box formula groups cells by a computed key (Coding), just like an L7 load balancer groups requests by path (Design).",
   "Composition (Java) is what lets a service swap a strategy at runtime, the same way a load balancer swaps healthy servers in and out (Design).",
-  "Longest Consecutive Sequence (Coding) is today's AI-enabled practice; Valid Sudoku is the solo, Amazon-style one (AI)."
+  "Longest Consecutive Sequence (Coding) is today's AI-enabled practice; Valid Sudoku is the solo, Amazon-style one (AI).",
+  "The load balancer (Design) sits in public subnets while app servers stay private (Spring & Cloud)."
  ],
  "tracks": {
   "dsa": {
@@ -757,6 +758,170 @@
     "strong_answer": "Show you know the rules differ, and describe a disciplined workflow: plan, delegate small, verify, own the result.",
     "pitfalls": "Using AI where it is banned; letting the AI drive in an AI-enabled round; being unable to explain code the AI wrote."
    }
+  },
+  "cloud": {
+   "title": "Networking: VPC, subnets, route tables, security groups, NAT",
+   "minutes": 15,
+   "level": "Basics",
+   "why": "Network questions separate people who have deployed services from those who have not. Banks especially probe private subnets, security groups and how traffic reaches a database that is never exposed to the internet.",
+   "builds_on": "Day 2 design: DNS and HTTPS. Days 3–4: EC2 and S3, which live in or are reached from a VPC.",
+   "next": "Day 6: Elastic Load Balancing, the public entry point into private subnets.",
+   "subtopics": [
+    {
+     "id": "vpc",
+     "title": "VPC and subnets",
+     "in_one_line": "A VPC is your private network in a region; subnets slice it per AZ into public and private parts.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Piece",
+        "What it does"
+       ],
+       "rows": [
+        [
+         "VPC",
+         "Private IP range, e.g. 10.0.0.0/16, in one region"
+        ],
+        [
+         "Public subnet",
+         "Route to an Internet Gateway; holds load balancers, NAT gateways"
+        ],
+        [
+         "Private subnet",
+         "No direct internet route; holds app servers, pods, databases"
+        ],
+        [
+         "Route table",
+         "Rules for where traffic for each IP range goes"
+        ],
+        [
+         "NAT gateway",
+         "Lets private instances make outbound calls (e.g. to download packages) without being reachable from outside"
+        ]
+       ]
+      },
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Internet",
+         "note": ""
+        },
+        {
+         "label": "ALB in public subnets",
+         "note": ""
+        },
+        {
+         "label": "App in private subnets",
+         "note": ""
+        },
+        {
+         "label": "RDS in private (DB) subnets",
+         "note": ""
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "sg",
+     "title": "Security groups vs NACLs",
+     "in_one_line": "Security groups are stateful firewalls on resources; NACLs are stateless rules on subnets.",
+     "blocks": [
+      {
+       "type": "compare",
+       "items": [
+        {
+         "title": "Security group",
+         "points": [
+          "Attached to instances, pods (via ENIs), RDS, load balancers",
+          "Stateful: replies are automatically allowed",
+          "Allow rules only",
+          "Can reference other security groups: 'allow 5432 from app-sg'"
+         ]
+        },
+        {
+         "title": "Network ACL",
+         "points": [
+          "Attached to a subnet",
+          "Stateless: must allow both directions",
+          "Allow and deny rules, evaluated in order",
+          "Coarse extra layer"
+         ]
+        }
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Interview gold",
+       "text": "'The database security group only allows port 5432 from the application's security group' shows you understand layered, identity-based network rules."
+      }
+     ]
+    },
+    {
+     "id": "private",
+     "title": "Reaching AWS services privately",
+     "in_one_line": "VPC endpoints keep traffic to S3, DynamoDB or other services off the internet.",
+     "blocks": [
+      {
+       "type": "list",
+       "items": [
+        "Gateway endpoints for S3 and DynamoDB (free).",
+        "Interface endpoints (PrivateLink) for most other services, such as SQS, Secrets Manager, ECR.",
+        "Saves NAT costs and satisfies 'no internet path' security requirements."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "In bank environments the common pattern is: no public IPs on application hosts, inbound only through a load balancer or API gateway, outbound through controlled egress, and AWS services reached via VPC endpoints. Describing that layout is a strong, practical answer."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "What is the difference between a public and a private subnet?",
+     "a": "A public subnet's route table sends internet-bound traffic to an Internet Gateway, so resources with public IPs are reachable. A private subnet has no such route; its resources can reach out only through a NAT gateway or VPC endpoints and cannot be reached directly from the internet."
+    },
+    {
+     "q": "Security group vs NACL?",
+     "a": "Security groups attach to resources, are stateful and only allow; they can reference other security groups. NACLs attach to subnets, are stateless, have ordered allow and deny rules, and act as a coarse second layer."
+    },
+    {
+     "q": "How does an app in a private subnet call S3 without internet access?",
+     "a": "Through a VPC gateway endpoint for S3 added to the private route table, which keeps traffic on the AWS network; for other services, interface endpoints via PrivateLink."
+    }
+   ],
+   "takeaways": [
+    "VPC = your private network; subnets per AZ, public vs private.",
+    "Apps and databases in private subnets; only load balancers public.",
+    "Security groups: stateful, reference each other. NACLs: stateless, per subnet.",
+    "VPC endpoints reach AWS services without the internet."
+   ],
+   "resources": [
+    {
+     "title": "AWS: How Amazon VPC works",
+     "url": "https://docs.aws.amazon.com/vpc/latest/userguide/how-it-works.html"
+    },
+    {
+     "title": "AWS: Security groups",
+     "url": "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html"
+    },
+    {
+     "title": "AWS: VPC endpoints",
+     "url": "https://docs.aws.amazon.com/vpc/latest/privatelink/concepts.html"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon, bank cloud platform teams, SRE/DevOps-leaning backend roles",
+    "how_it_comes_up": "\"Draw the network for this service\", \"How does traffic reach your app and your DB?\", \"Why can't my instance download packages?\"",
+    "strong_answer": "Public ALB → private app subnets → private DB subnets across 3 AZs, security groups referencing each other, NAT for egress, endpoints for AWS services.",
+    "pitfalls": "Databases in public subnets; opening 0.0.0.0/0 on database ports; confusing security groups with NACLs."
+   }
   }
  },
  "glossary": [
@@ -807,6 +972,26 @@
   {
    "term": "AI-enabled interview",
    "meaning": "A coding round where the company provides an approved AI assistant and grades how you use it."
+  },
+  {
+   "term": "VPC",
+   "meaning": "Virtual Private Cloud: your isolated private network inside an AWS region."
+  },
+  {
+   "term": "Subnet",
+   "meaning": "A range of IP addresses inside a VPC, tied to one AZ; public or private."
+  },
+  {
+   "term": "Security group",
+   "meaning": "A stateful virtual firewall attached to AWS resources."
+  },
+  {
+   "term": "NAT gateway",
+   "meaning": "Lets resources in private subnets make outbound internet calls without being reachable."
+  },
+  {
+   "term": "VPC endpoint",
+   "meaning": "A private connection from a VPC to an AWS service without using the internet."
   }
  ],
  "checklist": [
@@ -816,6 +1001,7 @@
   "Explain why the nested loop is still O(n), out loud",
   "Answer the 4 abstract class vs interface questions out loud",
   "Draw clients → L7 load balancer → 3 servers with health checks",
+  "Spring & Cloud: sketch a 3-tier VPC with public, app and DB subnets",
   "Add one line to your mistake log"
  ]
 }

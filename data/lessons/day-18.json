@@ -7,7 +7,8 @@
  "connections": [
   "An LRU cache evicts the least recently used entry (Coding); the garbage collector frees unreachable objects (Java): both decide what to throw away when memory is limited.",
   "Cursor pagination walks a sorted index from where you left off (Design), like a pointer moving through a linked list (Coding).",
-  "Idempotency keys protect APIs from duplicate requests (Design); guardrails protect AI features from harmful requests (AI): both assume the client cannot be trusted."
+  "Idempotency keys protect APIs from duplicate requests (Design); guardrails protect AI features from harmful requests (AI): both assume the client cannot be trusted.",
+  "ACID and consistency (Design) are delivered in code by @Transactional (Spring & Cloud)."
  ],
  "tracks": {
   "dsa": {
@@ -901,6 +902,160 @@
     "strong_answer": "Define direct vs indirect injection, admit it cannot be fully prevented by prompts, and describe layered controls with least privilege and approvals.",
     "pitfalls": "'We tell the model to ignore malicious instructions'; ignoring indirect injection; giving the agent broad permissions."
    }
+  },
+  "cloud": {
+   "title": "@Transactional: propagation, isolation, rollback + week 3 review",
+   "minutes": 15,
+   "level": "Intermediate",
+   "why": "Transactions protect money movements, so bank interviews dig in: what does @Transactional do, when does it roll back, what is REQUIRES_NEW for, which isolation level prevents what.",
+   "builds_on": "Day 16: persistence context. Day 17: read-only transactions.",
+   "next": "Day 19: AOP proxies and why self-invocation breaks @Transactional.",
+   "subtopics": [
+    {
+     "id": "basic",
+     "title": "What @Transactional does",
+     "in_one_line": "Starts a transaction before the method and commits or rolls back after it.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "@Service\nclass TransferService {\n    @Transactional\n    public void transfer(long from, long to, BigDecimal amt) {\n        Account a = repo.findByIdForUpdate(from);   // SELECT ... FOR UPDATE\n        Account b = repo.findByIdForUpdate(to);\n        a.debit(amt);                                // throws InsufficientFundsException\n        b.credit(amt);\n        ledger.record(from, to, amt);\n    }   // commit here; any RuntimeException → rollback of everything\n}"
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Rollback rules",
+       "text": "By default Spring rolls back on unchecked exceptions (RuntimeException, Error) but COMMITS on checked exceptions. Use `@Transactional(rollbackFor = Exception.class)` if you throw checked business exceptions."
+      }
+     ]
+    },
+    {
+     "id": "prop",
+     "title": "Propagation",
+     "in_one_line": "What to do if a transaction already exists when the method is called.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Propagation",
+        "Behaviour",
+        "Use"
+       ],
+       "rows": [
+        [
+         "REQUIRED (default)",
+         "Join the existing one, or start one",
+         "Most service methods"
+        ],
+        [
+         "REQUIRES_NEW",
+         "Suspend the outer, run in a new, independent transaction",
+         "Audit log that must persist even if the outer rolls back"
+        ],
+        [
+         "MANDATORY",
+         "Must already be in a transaction, else error",
+         "Enforce being called inside one"
+        ],
+        [
+         "SUPPORTS / NOT_SUPPORTED / NEVER",
+         "Run with, without, or forbid a transaction",
+         "Rare"
+        ],
+        [
+         "NESTED",
+         "Savepoint inside the outer transaction",
+         "Partial rollback (JDBC only)"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "iso",
+     "title": "Isolation levels",
+     "in_one_line": "How much concurrent transactions can see of each other.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Level",
+        "Prevents",
+        "Still allows"
+       ],
+       "rows": [
+        [
+         "READ COMMITTED (Postgres/Oracle default)",
+         "Dirty reads",
+         "Non-repeatable reads, phantoms"
+        ],
+        [
+         "REPEATABLE READ (MySQL default)",
+         "+ non-repeatable reads",
+         "Phantoms (in theory)"
+        ],
+        [
+         "SERIALIZABLE",
+         "All anomalies",
+         "Lower throughput, retries needed"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Practical answer",
+       "text": "Keep the default READ COMMITTED and protect hot rows explicitly with SELECT FOR UPDATE or @Version, rather than raising isolation for everything."
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "Week 3 review in one sentence: Boot config and profiles → REST controllers with validated DTOs → ProblemDetail errors → JPA entities → avoiding N+1 → transactions that lock the balance rows and roll back on failure. That is a complete payments endpoint."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "When does @Transactional roll back?",
+     "a": "By default on unchecked exceptions (RuntimeException and Error) thrown out of the method; checked exceptions commit unless configured with rollbackFor. Exceptions caught inside the method don't trigger a rollback unless you mark the transaction rollback-only."
+    },
+    {
+     "q": "REQUIRED vs REQUIRES_NEW?",
+     "a": "REQUIRED joins the caller's transaction, so everything commits or rolls back together. REQUIRES_NEW suspends the caller's transaction and runs in its own, committing independently, which is useful for audit or failure logs that must survive an outer rollback."
+    },
+    {
+     "q": "Which isolation level would you use for a money transfer?",
+     "a": "Usually the database default (READ COMMITTED) plus explicit row locking (SELECT FOR UPDATE on both accounts in a consistent order to avoid deadlocks) or optimistic locking with retries; SERIALIZABLE is correct but costly and requires retry handling."
+    }
+   ],
+   "takeaways": [
+    "@Transactional = begin, commit, or roll back around the method.",
+    "Rolls back on unchecked exceptions only, by default.",
+    "REQUIRED joins; REQUIRES_NEW runs independently.",
+    "Default isolation + explicit row locks for hot rows."
+   ],
+   "resources": [
+    {
+     "title": "Spring docs: Declarative transaction management",
+     "url": "https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative.html"
+    },
+    {
+     "title": "Spring docs: Transaction propagation",
+     "url": "https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/tx-propagation.html"
+    },
+    {
+     "title": "Baeldung: Transaction propagation and isolation",
+     "url": "https://www.baeldung.com/spring-transactional-propagation-isolation"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Banks and payment companies (almost guaranteed), any Spring + SQL role",
+    "how_it_comes_up": "\"Why didn't my transaction roll back?\", \"What's REQUIRES_NEW for?\", \"Which isolation level for transfers?\"",
+    "strong_answer": "State the rollback rule precisely, give a real REQUIRES_NEW use, and pair isolation with explicit locking.",
+    "pitfalls": "Believing all exceptions roll back; SERIALIZABLE everywhere; @Transactional on private methods."
+   }
   }
  },
  "glossary": [
@@ -963,6 +1118,22 @@
   {
    "term": "PII",
    "meaning": "Personally identifiable information, such as names, account numbers and addresses."
+  },
+  {
+   "term": "@Transactional",
+   "meaning": "Spring annotation wrapping a method in a database transaction."
+  },
+  {
+   "term": "Propagation",
+   "meaning": "Rule for how a transactional method behaves when a transaction already exists."
+  },
+  {
+   "term": "Isolation level",
+   "meaning": "How much concurrent transactions can see of each other's uncommitted or changing data."
+  },
+  {
+   "term": "SELECT FOR UPDATE",
+   "meaning": "SQL that locks selected rows until the transaction ends."
   }
  ],
  "checklist": [
@@ -972,6 +1143,7 @@
   "Explain GC roots and minor vs major GC out loud",
   "Write 4 REST endpoints with cursor pagination for a transactions API",
   "Run today's red-team exercise",
+  "Spring & Cloud: explain the default rollback rule and one REQUIRES_NEW use case",
   "Update your mistake log with this week's slowest problems"
  ]
 }

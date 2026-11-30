@@ -53,6 +53,9 @@
    },
    "ai": {
     "title": "Using AI as your study coach (not a cheat sheet)"
+   },
+   "cloud": {
+    "title": "Cloud basics: what AWS is, regions, availability zones, shared responsibility"
    }
   },
   {
@@ -79,6 +82,9 @@
    },
    "ai": {
     "title": "What an LLM is: tokens and next-word prediction"
+   },
+   "cloud": {
+    "title": "IAM: users, roles, policies and least privilege"
    }
   },
   {
@@ -105,6 +111,9 @@
    },
    "ai": {
     "title": "Context windows, temperature, and why answers vary"
+   },
+   "cloud": {
+    "title": "Compute: EC2, instance types, auto scaling groups"
    }
   },
   {
@@ -131,6 +140,9 @@
    },
    "ai": {
     "title": "Prompting basics: role, context, constraints, examples"
+   },
+   "cloud": {
+    "title": "Storage: S3, EBS and EFS"
    }
   },
   {
@@ -157,6 +169,9 @@
    },
    "ai": {
     "title": "How AI shows up in 2026 interviews (Meta, Google, Amazon)"
+   },
+   "cloud": {
+    "title": "Networking: VPC, subnets, route tables, security groups, NAT"
    }
   },
   {
@@ -183,6 +198,9 @@
    },
    "ai": {
     "title": "Week 1 review: an AI-assisted solve, start to finish"
+   },
+   "cloud": {
+    "title": "Elastic Load Balancing (ALB vs NLB) + week 1 review"
    }
   },
   {
@@ -210,6 +228,9 @@
    },
    "ai": {
     "title": "Hallucinations and how to verify AI output"
+   },
+   "cloud": {
+    "title": "Databases on AWS: RDS, Aurora and DynamoDB"
    }
   },
   {
@@ -235,6 +256,9 @@
    },
    "ai": {
     "title": "Using AI to generate test cases"
+   },
+   "cloud": {
+    "title": "Containers 101: Docker images, containers vs VMs"
    }
   },
   {
@@ -261,6 +285,9 @@
    },
    "ai": {
     "title": "AI-assisted debugging"
+   },
+   "cloud": {
+    "title": "Dockerising a Java app: Dockerfile, layers, multi-stage builds, JVM in containers"
    }
   },
   {
@@ -286,6 +313,9 @@
    },
    "ai": {
     "title": "Embeddings: meaning as numbers"
+   },
+   "cloud": {
+    "title": "Spring Core: IoC and dependency injection"
    }
   },
   {
@@ -313,6 +343,9 @@
    },
    "ai": {
     "title": "Vector databases and similarity search"
+   },
+   "cloud": {
+    "title": "Spring beans: scopes, lifecycle, @Configuration and @Bean"
    }
   },
   {
@@ -339,6 +372,9 @@
    },
    "ai": {
     "title": "RAG basics + week 2 review"
+   },
+   "cloud": {
+    "title": "Spring Boot: auto-configuration and starters + week 2 review"
    }
   },
   {
@@ -365,6 +401,9 @@
    },
    "ai": {
     "title": "Making RAG good: chunking, retrieval, re-ranking"
+   },
+   "cloud": {
+    "title": "Spring Boot configuration: application.yml, profiles, externalised config"
    }
   },
   {
@@ -390,6 +429,9 @@
    },
    "ai": {
     "title": "Tool calling: how LLMs use APIs"
+   },
+   "cloud": {
+    "title": "Spring MVC: REST controllers, request mapping, validation"
    }
   },
   {
@@ -416,6 +458,9 @@
    },
    "ai": {
     "title": "Agents and MCP"
+   },
+   "cloud": {
+    "title": "Error handling in Spring: @ControllerAdvice and ProblemDetail"
    }
   },
   {
@@ -442,6 +487,9 @@
    },
    "ai": {
     "title": "Evals: measuring if an AI feature works"
+   },
+   "cloud": {
+    "title": "Spring Data JPA and Hibernate: entities and repositories"
    }
   },
   {
@@ -469,6 +517,9 @@
    },
    "ai": {
     "title": "Structured outputs: reliable JSON from LLMs"
+   },
+   "cloud": {
+    "title": "JPA performance: lazy loading, N+1 and fetch joins"
    }
   },
   {
@@ -494,6 +545,9 @@
    },
    "ai": {
     "title": "Guardrails and prompt injection + week 3 review"
+   },
+   "cloud": {
+    "title": "@Transactional: propagation, isolation, rollback + week 3 review"
    }
   },
   {
@@ -521,6 +575,9 @@
    },
    "ai": {
     "title": "Code comprehension with AI (Google's new round)"
+   },
+   "cloud": {
+    "title": "Spring AOP and proxies: why self-invocation breaks @Transactional"
    }
   },
   {
@@ -547,6 +604,9 @@
    },
    "ai": {
     "title": "Thinking aloud while using AI"
+   },
+   "cloud": {
+    "title": "Spring Security: the filter chain and authentication"
    }
   },
   {
@@ -572,6 +632,9 @@
    },
    "ai": {
     "title": "Spec-first prompting"
+   },
+   "cloud": {
+    "title": "Spring Security: JWT and OAuth2 resource servers"
    }
   },
   {
@@ -599,6 +662,9 @@
    },
    "ai": {
     "title": "AI coding agents: Copilot, Claude Code, Cursor"
+   },
+   "cloud": {
+    "title": "Spring Kafka: listeners, retries and dead-letter topics"
    }
   },
   {
@@ -624,6 +690,9 @@
    },
    "ai": {
     "title": "When not to use AI in an interview"
+   },
+   "cloud": {
+    "title": "Caching (@Cacheable, Redis) and resilience (Resilience4j)"
    }
   },
   {
@@ -651,6 +720,9 @@
    },
    "ai": {
     "title": "First AI-enabled mock + week 4 review"
+   },
+   "cloud": {
+    "title": "Testing Spring Boot: JUnit 5, Mockito, slices, Testcontainers + week 4 review"
    }
   },
   {
@@ -676,6 +748,9 @@
    },
    "ai": {
     "title": "Caching in LLM apps"
+   },
+   "cloud": {
+    "title": "Kubernetes: why it exists and cluster architecture"
    }
   },
   {
@@ -702,6 +777,9 @@
    },
    "ai": {
     "title": "LLM serving: latency, tokens per second, cost"
+   },
+   "cloud": {
+    "title": "Pods, ReplicaSets and Deployments"
    }
   },
   {
@@ -729,6 +807,9 @@
    },
    "ai": {
     "title": "Fine-tuning vs RAG vs prompting"
+   },
+   "cloud": {
+    "title": "Services: ClusterIP, NodePort, LoadBalancer and DNS"
    }
   },
   {
@@ -754,6 +835,9 @@
    },
    "ai": {
     "title": "The AWS GenAI stack: Bedrock, SageMaker, Amazon Q"
+   },
+   "cloud": {
+    "title": "Ingress and the AWS Load Balancer Controller"
    }
   },
   {
@@ -781,6 +865,9 @@
    },
    "ai": {
     "title": "Amazon's GenAI fluency questions"
+   },
+   "cloud": {
+    "title": "ConfigMaps and Secrets with Spring Boot"
    }
   },
   {
@@ -807,6 +894,9 @@
    },
    "ai": {
     "title": "Second AI-enabled mock + week 5 review"
+   },
+   "cloud": {
+    "title": "Probes (liveness, readiness, startup) and Spring Actuator + week 5 review"
    }
   },
   {
@@ -827,13 +917,16 @@
     ]
    },
    "java": {
-    "title": "Spring Core: IoC, dependency injection, bean scopes and lifecycle"
+    "title": "SOLID part 1: Single Responsibility, Open/Closed"
    },
    "design": {
     "title": "Bloom filters and probabilistic structures"
    },
    "ai": {
     "title": "Responsible AI in regulated finance"
+   },
+   "cloud": {
+    "title": "Requests, limits, JVM memory in pods and OOMKilled"
    }
   },
   {
@@ -853,13 +946,16 @@
     ]
    },
    "java": {
-    "title": "Spring Boot: auto-configuration, starters, profiles"
+    "title": "SOLID part 2: Liskov, Interface Segregation, Dependency Inversion"
    },
    "design": {
     "title": "Search and inverted indexes"
    },
    "ai": {
     "title": "Reviewing code that AI wrote"
+   },
+   "cloud": {
+    "title": "Autoscaling: HPA, Cluster Autoscaler and Karpenter"
    }
   },
   {
@@ -880,13 +976,16 @@
     ]
    },
    "java": {
-    "title": "Spring MVC and REST: controllers, validation, error handling"
+    "title": "Design patterns 1: Singleton, Factory, Builder"
    },
    "design": {
     "title": "Batch vs stream processing"
    },
    "ai": {
     "title": "Text-to-SQL and its risks"
+   },
+   "cloud": {
+    "title": "Rollouts: rolling updates, rollbacks, blue-green and canary"
    }
   },
   {
@@ -906,13 +1005,16 @@
     ]
    },
    "java": {
-    "title": "Spring Data JPA and Hibernate: entities, lazy loading, N+1"
+    "title": "Design patterns 2: Strategy, Observer, Template Method"
    },
    "design": {
     "title": "Security basics: authentication, authorization, encryption"
    },
    "ai": {
     "title": "Your \"how I use GenAI\" interview story"
+   },
+   "cloud": {
+    "title": "StatefulSets, volumes and PersistentVolumeClaims"
    }
   },
   {
@@ -933,13 +1035,16 @@
     ]
    },
    "java": {
-    "title": "@Transactional: propagation, isolation, rollback"
+    "title": "Design patterns 3: Adapter, Decorator, Chain of Responsibility"
    },
    "design": {
     "title": "Disaster recovery and multi-region"
    },
    "ai": {
     "title": "Where GenAI fits in fintech systems"
+   },
+   "cloud": {
+    "title": "Jobs, CronJobs and batch on Kubernetes"
    }
   },
   {
@@ -960,13 +1065,16 @@
     ]
    },
    "java": {
-    "title": "Spring AOP and proxies + week 6 review"
+    "title": "Immutability and defensive copying + week 6 review"
    },
    "design": {
     "title": "Full design: payments and ledger + week 6 review"
    },
    "ai": {
     "title": "Week 6 review: AI concepts quiz"
+   },
+   "cloud": {
+    "title": "Helm and Kustomize + week 6 review"
    }
   },
   {
@@ -987,13 +1095,16 @@
     ]
    },
    "java": {
-    "title": "Spring Security: filter chain, JWT, OAuth2"
+    "title": "Money and time in Java: BigDecimal, rounding, java.time"
    },
    "design": {
     "title": "Distributed locks"
    },
    "ai": {
     "title": "Model routing and fallbacks"
+   },
+   "cloud": {
+    "title": "Amazon EKS: control plane, node groups and Fargate"
    }
   },
   {
@@ -1014,13 +1125,16 @@
     ]
    },
    "java": {
-    "title": "Spring Kafka: consumers, retries, dead-letter topics"
+    "title": "Reflection and annotations: how frameworks like Spring work"
    },
    "design": {
     "title": "Location search: geohash and quadtrees"
    },
    "ai": {
     "title": "Recommendations with embeddings"
+   },
+   "cloud": {
+    "title": "Pod permissions on AWS: IRSA and EKS Pod Identity"
    }
   },
   {
@@ -1038,13 +1152,16 @@
     ]
    },
    "java": {
-    "title": "Caching (@Cacheable, Redis) and resilience (Resilience4j)"
+    "title": "JVM internals: class loading and JIT in depth"
    },
    "design": {
     "title": "Data warehouse vs lake vs lakehouse"
    },
    "ai": {
     "title": "Orchestrating AI agent workflows"
+   },
+   "cloud": {
+    "title": "Observability on Kubernetes: logs, Prometheus, CloudWatch, Micrometer, tracing"
    }
   },
   {
@@ -1065,13 +1182,16 @@
     ]
    },
    "java": {
-    "title": "Testing Spring Boot: JUnit 5, Mockito, Testcontainers"
+    "title": "Performance: JFR, profiling and JMH benchmarks"
    },
    "design": {
     "title": "Full design: notification system"
    },
    "ai": {
     "title": "Adding LLM features to streaming pipelines"
+   },
+   "cloud": {
+    "title": "Debugging pods: describe, logs, events, CrashLoopBackOff, ImagePullBackOff"
    }
   },
   {
@@ -1089,13 +1209,16 @@
     ]
    },
    "java": {
-    "title": "SOLID part 1: Single Responsibility, Open/Closed"
+    "title": "Java I/O and NIO: files, buffers, channels"
    },
    "design": {
     "title": "Full design: news feed"
    },
    "ai": {
     "title": "Exploring design trade-offs with AI"
+   },
+   "cloud": {
+    "title": "Messaging on AWS: SQS, SNS, EventBridge and MSK"
    }
   },
   {
@@ -1113,13 +1236,16 @@
     ]
    },
    "java": {
-    "title": "SOLID part 2: Liskov, Interface Segregation, Dependency Inversion + week 7 review"
+    "title": "JSON and serialization: Jackson and Java serialization pitfalls + week 7 review"
    },
    "design": {
     "title": "Full design: AI assistant over documents (RAG)"
    },
    "ai": {
     "title": "AI in system design: the RAG design day"
+   },
+   "cloud": {
+    "title": "Serverless: Lambda and API Gateway, and when not to use them + week 7 review"
    }
   },
   {
@@ -1137,13 +1263,16 @@
     ]
    },
    "java": {
-    "title": "Design patterns 1: Singleton, Factory, Builder"
+    "title": "How to do a low-level design round + parking lot"
    },
    "design": {
     "title": "Full design: job scheduler"
    },
    "ai": {
     "title": "Using AI to grade your mock"
+   },
+   "cloud": {
+    "title": "Secrets and keys on AWS: Secrets Manager, Parameter Store, KMS"
    }
   },
   {
@@ -1161,13 +1290,16 @@
     ]
    },
    "java": {
-    "title": "Design patterns 2: Strategy, Observer, Template Method"
+    "title": "LLD: thread-safe LRU cache and rate limiter"
    },
    "design": {
     "title": "Full design: real-time event pipeline"
    },
    "ai": {
     "title": "Learning a new codebase fast with AI"
+   },
+   "cloud": {
+    "title": "CI/CD: build, ECR, GitHub Actions and GitOps with Argo CD"
    }
   },
   {
@@ -1186,13 +1318,16 @@
     ]
    },
    "java": {
-    "title": "Design patterns 3: Adapter, Decorator, Chain of Responsibility"
+    "title": "LLD: Splitwise"
    },
    "design": {
     "title": "Full design: chat system"
    },
    "ai": {
     "title": "Building a feature with an AI coding agent"
+   },
+   "cloud": {
+    "title": "Infrastructure as code: Terraform and CloudFormation"
    }
   },
   {
@@ -1211,13 +1346,16 @@
     ]
    },
    "java": {
-    "title": "Microservice patterns in Spring: gateway, saga, outbox"
+    "title": "LLD: elevator system"
    },
    "design": {
     "title": "Full design: LLM chatbot at scale"
    },
    "ai": {
     "title": "How banks govern AI use"
+   },
+   "cloud": {
+    "title": "Security for AWS and Kubernetes: private subnets, network policies, Pod Security"
    }
   },
   {
@@ -1237,13 +1375,16 @@
     ]
    },
    "java": {
-    "title": "Observability in Spring Boot: Actuator, Micrometer, tracing"
+    "title": "LLD: BookMyShow (concurrent seat booking)"
    },
    "design": {
     "title": "Presenting your own project's design"
    },
    "ai": {
     "title": "How you would add AI to your IA platform"
+   },
+   "cloud": {
+    "title": "High availability and disaster recovery on AWS"
    }
   },
   {
@@ -1260,13 +1401,16 @@
     ]
    },
    "java": {
-    "title": "How to do a low-level design round + parking lot"
+    "title": "LLD: order book / matching engine + week 8 review"
    },
    "design": {
     "title": "Mock design round + scoring rubric"
    },
    "ai": {
     "title": "Week 8 review"
+   },
+   "cloud": {
+    "title": "End to end: deploying a Spring Boot service to EKS + week 8 review"
    }
   },
   {
@@ -1284,13 +1428,16 @@
     ]
    },
    "java": {
-    "title": "LLD: thread-safe LRU cache and rate limiter"
+    "title": "LLD: Amazon locker"
    },
    "design": {
     "title": "Google-style: collaborative document editing"
    },
    "ai": {
     "title": "Simulating Google's code comprehension round"
+   },
+   "cloud": {
+    "title": "Cloud cost basics: on-demand, savings plans, spot, right-sizing"
    }
   },
   {
@@ -1308,13 +1455,16 @@
     ]
    },
    "java": {
-    "title": "LLD: Splitwise"
+    "title": "LLD: vending machine (State pattern)"
    },
    "design": {
     "title": "Meta-style: live comments"
    },
    "ai": {
     "title": "Simulating Meta's AI-enabled round"
+   },
+   "cloud": {
+    "title": "Spring Cloud vs Kubernetes-native: gateway, config, discovery"
    }
   },
   {
@@ -1332,13 +1482,16 @@
     ]
    },
    "java": {
-    "title": "LLD: elevator system"
+    "title": "LLD: notification service (extensible channels)"
    },
    "design": {
     "title": "Amazon-style: order checkout"
    },
    "ai": {
     "title": "GenAI fluency drill"
+   },
+   "cloud": {
+    "title": "Scenario: the pod keeps restarting"
    }
   },
   {
@@ -1356,13 +1509,16 @@
     ]
    },
    "java": {
-    "title": "LLD: BookMyShow (concurrent seat booking)"
+    "title": "LLD: library management system"
    },
    "design": {
     "title": "Microsoft-style: file storage and sync"
    },
    "ai": {
     "title": "Copilot in VS Code: a timed task"
+   },
+   "cloud": {
+    "title": "Scenario: latency spike after a deployment"
    }
   },
   {
@@ -1380,13 +1536,16 @@
     ]
    },
    "java": {
-    "title": "LLD: order book / matching engine"
+    "title": "LLD: ride matching (Uber-style)"
    },
    "design": {
     "title": "Bank-style: order matching and trade booking"
    },
    "ai": {
     "title": "AI-specific behavioral questions"
+   },
+   "cloud": {
+    "title": "Scenario: the service cannot reach the database"
    }
   },
   {
@@ -1403,13 +1562,16 @@
     ]
    },
    "java": {
-    "title": "LLD: Amazon locker"
+    "title": "LLD: in-memory key-value store with TTL"
    },
    "design": {
     "title": "Top-K and heavy hitters"
    },
    "ai": {
     "title": "A personal drill built from your mistake log"
+   },
+   "cloud": {
+    "title": "Scenario: a Kafka consumer is lagging behind"
    }
   },
   {
@@ -1426,13 +1588,16 @@
     ]
    },
    "java": {
-    "title": "Rapid-fire: 30 Java and Spring questions"
+    "title": "Rapid-fire: 30 core Java questions"
    },
    "design": {
     "title": "Distributed cache"
    },
    "ai": {
     "title": "Debriefing a mock with AI"
+   },
+   "cloud": {
+    "title": "Rapid-fire: 30 Spring Boot questions"
    }
   },
   {
@@ -1450,13 +1615,16 @@
     ]
    },
    "java": {
-    "title": "Bank Java round: 25 core Java and Spring questions"
+    "title": "Bank Java round: 25 core Java questions"
    },
    "design": {
     "title": "Startup-style: an MVP that can scale"
    },
    "ai": {
     "title": "AI news briefing for interviews"
+   },
+   "cloud": {
+    "title": "Rapid-fire: 30 AWS questions"
    }
   },
   {
@@ -1473,13 +1641,16 @@
     ]
    },
    "java": {
-    "title": "Clean Spring Boot structure for take-home tasks"
+    "title": "Code review round: spot the bugs in Java code"
    },
    "design": {
     "title": "Trade-off language interviewers want to hear"
    },
    "ai": {
     "title": "Take-home task with AI"
+   },
+   "cloud": {
+    "title": "Rapid-fire: 30 Kubernetes questions"
    }
   },
   {
@@ -1496,13 +1667,16 @@
     ]
    },
    "java": {
-    "title": "Weak-spot review: Java, Spring, LLD"
+    "title": "Weak-spot review: Java and LLD"
    },
    "design": {
     "title": "Redo your hardest design"
    },
    "ai": {
     "title": "Drafting your AI pitch"
+   },
+   "cloud": {
+    "title": "Clean Spring Boot project structure for take-home tasks"
    }
   },
   {
@@ -1526,6 +1700,9 @@
    },
    "ai": {
     "title": "Final AI-enabled mock"
+   },
+   "cloud": {
+    "title": "Mock backend round: build, containerise and deploy"
    }
   },
   {
@@ -1540,13 +1717,16 @@
     "problems": []
    },
    "java": {
-    "title": "One-page Java and Spring cheat sheet"
+    "title": "One-page Java and LLD cheat sheet"
    },
    "design": {
     "title": "One-page system design cheat sheet"
    },
    "ai": {
     "title": "Your 60-second AI pitch"
+   },
+   "cloud": {
+    "title": "One-page Spring, AWS and Kubernetes cheat sheet"
    }
   }
  ]

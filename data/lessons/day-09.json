@@ -7,7 +7,8 @@
  "connections": [
   "The sliding window (Coding) only re-processes what enters and leaves, just as a CDN edge (Design) only fetches what it does not already hold.",
   "Window code reads s.charAt(i) by index, fast in contiguous memory; the same locality is why ArrayList beats LinkedList (Java).",
-  "The 'abba' bug (AI) is today's sliding-window edge case: left must never move backwards (Coding)."
+  "The 'abba' bug (AI) is today's sliding-window edge case: left must never move backwards (Coding).",
+  "Garbage collection and heap regions (Java) explain why a container needs memory beyond -Xmx (Spring & Cloud)."
  ],
  "tracks": {
   "dsa": {
@@ -697,6 +698,136 @@
     "strong_answer": "A structured method, the smallest failing input, the one-sentence cause, a minimal fix and a regression test.",
     "pitfalls": "Randomly changing code; letting AI rewrite everything; not adding a test for the bug."
    }
+  },
+  "cloud": {
+   "title": "Dockerising a Java app: Dockerfile, layers, multi-stage builds, JVM in containers",
+   "minutes": 15,
+   "level": "Basics",
+   "why": "Shipping a Spring Boot service means writing its Dockerfile. Interviewers probe image size, build caching and how the JVM behaves under container memory limits, a common cause of OOMKilled pods.",
+   "builds_on": "Day 8: images, layers and registries.",
+   "next": "Day 10: Spring Core and dependency injection, the start of Spring.",
+   "subtopics": [
+    {
+     "id": "df",
+     "title": "A good multi-stage Dockerfile",
+     "in_one_line": "Build in one stage with the JDK, run in a slim stage with only the JRE and the app.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "dockerfile",
+       "code": "# ---- build stage ----\nFROM eclipse-temurin:21-jdk AS build\nWORKDIR /src\nCOPY mvnw pom.xml ./\nCOPY .mvn .mvn\nRUN ./mvnw -q dependency:go-offline        # cached unless pom.xml changes\nCOPY src src\nRUN ./mvnw -q package -DskipTests\nRUN java -Djarmode=tools -jar target/app.jar extract --layers --launcher --destination /layers\n\n# ---- runtime stage ----\nFROM eclipse-temurin:21-jre\nRUN useradd -r -u 1001 app\nUSER 1001\nWORKDIR /app\nCOPY --from=build /layers/dependencies/ ./\nCOPY --from=build /layers/spring-boot-loader/ ./\nCOPY --from=build /layers/snapshot-dependencies/ ./\nCOPY --from=build /layers/application/ ./\nENV JAVA_TOOL_OPTIONS=\"-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError\"\nEXPOSE 8080\nENTRYPOINT [\"java\", \"org.springframework.boot.loader.launch.JarLauncher\"]"
+      },
+      {
+       "type": "list",
+       "items": [
+        "Multi-stage: the JDK and Maven never ship to production.",
+        "Spring Boot layered jars put rarely-changing dependencies in lower layers, so a code change rebuilds only a small top layer.",
+        "Run as a non-root user."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "layers",
+     "title": "Why layer order matters",
+     "in_one_line": "Docker caches each instruction; put what changes least at the top.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Copy the build file and download dependencies first (cached).",
+        "Copy source code next (changes often).",
+        "Order runtime COPYs from least to most frequently changed.",
+        "Use .dockerignore to keep target/, .git and secrets out of the build context."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "jvm",
+     "title": "The JVM inside a container",
+     "in_one_line": "Modern JVMs read container limits; size the heap as a percentage, leave room for non-heap memory.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Setting",
+        "Why"
+       ],
+       "rows": [
+        [
+         "-XX:MaxRAMPercentage=75",
+         "Heap = 75% of the container limit, leaving room for metaspace, threads, direct buffers"
+        ],
+        [
+         "-XX:+ExitOnOutOfMemoryError",
+         "Crash fast so the orchestrator restarts a clean container"
+        ],
+        [
+         "Container memory limit",
+         "Must exceed heap + non-heap, or the kernel kills the process (OOMKilled)"
+        ],
+        [
+         "CPU limit",
+         "JVM sizes GC and thread pools from visible CPUs; very low limits slow startup"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "OOMKilled vs OutOfMemoryError",
+       "text": "An OutOfMemoryError is the JVM's heap running out. OOMKilled means the container exceeded its memory limit and the kernel killed it, often because -Xmx was set close to the limit with no room for non-heap memory. Day 31 revisits this on Kubernetes."
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "Alternatives worth naming: Jib or Spring Boot buildpacks (`./mvnw spring-boot:build-image`) build optimised images without a Dockerfile, and distroless or minimal base images reduce the attack surface."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "What is a multi-stage Docker build and why use it?",
+     "a": "A Dockerfile with several FROM stages: one compiles with the full JDK and build tools, and the final stage copies only the built artefacts into a small runtime image. The result is smaller, faster to pull and has less attack surface."
+    },
+    {
+     "q": "How do you make Docker builds of a Java app faster?",
+     "a": "Order instructions so dependencies are resolved in a cached layer before source code is copied, use Spring Boot's layered jar so dependencies and application code are separate layers, and use a .dockerignore."
+    },
+    {
+     "q": "How should you size JVM memory in a container?",
+     "a": "Use a percentage of the container limit, e.g. MaxRAMPercentage=75, rather than a fixed -Xmx, and leave 20–30% headroom for metaspace, thread stacks and direct buffers so the container doesn't get OOMKilled."
+    }
+   ],
+   "takeaways": [
+    "Multi-stage: build with JDK, run with JRE only.",
+    "Cache dependencies before copying source; use layered jars.",
+    "Run as non-root; keep secrets out of images.",
+    "Heap as % of limit; leave headroom to avoid OOMKilled."
+   ],
+   "resources": [
+    {
+     "title": "Spring Boot docs: Efficient container images",
+     "url": "https://docs.spring.io/spring-boot/reference/packaging/container-images/efficient-images.html"
+    },
+    {
+     "title": "Docker docs: Multi-stage builds",
+     "url": "https://docs.docker.com/build/building/multi-stage/"
+    },
+    {
+     "title": "Docker docs: Build cache",
+     "url": "https://docs.docker.com/build/cache/"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Java shops on Kubernetes (banks, Amazon teams using containers), platform/SRE-leaning backend roles",
+    "how_it_comes_up": "\"Walk me through your Dockerfile\", \"Why is your image 1 GB?\", \"Why does the pod keep getting OOMKilled?\"",
+    "strong_answer": "Multi-stage + layer ordering, non-root user, heap as a percentage with headroom.",
+    "pitfalls": "Shipping the JDK and Maven cache; -Xmx equal to the container limit; running as root."
+   }
   }
  },
  "glossary": [
@@ -751,6 +882,22 @@
   {
    "term": "Regression test",
    "meaning": "A test added after fixing a bug, so the same bug cannot quietly return."
+  },
+  {
+   "term": "Multi-stage build",
+   "meaning": "A Dockerfile with separate build and runtime stages so only needed artefacts ship."
+  },
+  {
+   "term": "Layered jar",
+   "meaning": "A Spring Boot jar split into dependency and application layers for better Docker caching."
+  },
+  {
+   "term": "MaxRAMPercentage",
+   "meaning": "JVM flag setting the maximum heap as a percentage of available (container) memory."
+  },
+  {
+   "term": "OOMKilled",
+   "meaning": "A container killed by the kernel for exceeding its memory limit."
   }
  ],
  "checklist": [
@@ -760,6 +907,7 @@
   "Answer the 4 ArrayList vs LinkedList questions out loud",
   "Add a CDN to your diagram and say what you would and would not cache",
   "Run the 'abba' debugging exercise",
+  "Spring & Cloud: write a multi-stage Dockerfile for a Spring Boot app from memory",
   "Add one line to your mistake log"
  ]
 }

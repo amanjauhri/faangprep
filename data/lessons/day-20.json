@@ -7,7 +7,8 @@
  "connections": [
   "The −1 sentinel in Balanced Binary Tree (Coding) short-circuits work once a limit is broken, just as a rate limiter returns 429 early instead of doing the work (Design).",
   "Token buckets are shared state updated by many threads (Design), so tryAcquire needs synchronisation: the race from today's count++ example (Java).",
-  "Narrating plan → check → decide (AI) is exactly how to talk through Diameter's 'return height, record the best' idea (Coding)."
+  "Narrating plan → check → decide (AI) is exactly how to talk through Diameter's 'return height, record the best' idea (Coding).",
+  "Authentication and rate limiting (Design) sit at the gateway; Spring Security enforces them again inside each service (Spring & Cloud)."
  ],
  "tracks": {
   "dsa": {
@@ -836,6 +837,155 @@
     "strong_answer": "Your own plan first, scoped requests, out-loud verification of each output, fixes with reasons, and tests at the end.",
     "pitfalls": "Silent prompting; delegating the whole problem; unable to explain generated code; no testing."
    }
+  },
+  "cloud": {
+   "title": "Spring Security: the filter chain and authentication",
+   "minutes": 15,
+   "level": "Intermediate",
+   "why": "Every bank API is secured, and Spring Security is the default. Interviewers ask how a request is authenticated, what the filter chain does and how you configure stateless security for APIs.",
+   "builds_on": "Day 14: the request flow (filters run before DispatcherServlet). Day 2: least privilege.",
+   "next": "Day 21: JWT and OAuth2 resource servers.",
+   "subtopics": [
+    {
+     "id": "chain",
+     "title": "The security filter chain",
+     "in_one_line": "A series of servlet filters checks every request before it reaches your controller.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Request",
+         "note": ""
+        },
+        {
+         "label": "DelegatingFilterProxy",
+         "note": "bridge from the servlet container to Spring"
+        },
+        {
+         "label": "SecurityFilterChain",
+         "note": "ordered filters"
+        },
+        {
+         "label": "Authentication filter",
+         "note": "e.g. bearer token, basic, form login"
+        },
+        {
+         "label": "SecurityContextHolder",
+         "note": "stores who the user is"
+        },
+        {
+         "label": "AuthorizationFilter",
+         "note": "checks access rules"
+        },
+        {
+         "label": "DispatcherServlet → controller",
+         "note": ""
+        }
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Term",
+        "Meaning"
+       ],
+       "rows": [
+        [
+         "Authentication",
+         "Who are you? (identity verified)"
+        ],
+        [
+         "Authorization",
+         "What may you do? (roles, scopes)"
+        ],
+        [
+         "Principal",
+         "The authenticated user or client"
+        ],
+        [
+         "GrantedAuthority",
+         "A permission or role, e.g. ROLE_ADMIN, SCOPE_payments.write"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "config",
+     "title": "Configuring it",
+     "in_one_line": "Declare a SecurityFilterChain bean.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "@Configuration\n@EnableMethodSecurity\nclass SecurityConfig {\n    @Bean\n    SecurityFilterChain api(HttpSecurity http) throws Exception {\n        return http\n            .csrf(csrf -> csrf.disable())                      // stateless token API, no cookies\n            .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))\n            .authorizeHttpRequests(a -> a\n                .requestMatchers(\"/actuator/health/**\").permitAll()\n                .requestMatchers(HttpMethod.POST, \"/api/v1/payments/**\").hasAuthority(\"SCOPE_payments.write\")\n                .anyRequest().authenticated())\n            .oauth2ResourceServer(o -> o.jwt(Customizer.withDefaults()))   // Day 21\n            .build();\n    }\n}\n\n@Service\nclass RefundService {\n    @PreAuthorize(\"hasRole('OPS')\")\n    public void refund(String paymentId) { ... }\n}"
+      }
+     ]
+    },
+    {
+     "id": "pw",
+     "title": "Passwords and common rules",
+     "in_one_line": "Hash passwords, deny by default, keep APIs stateless.",
+     "blocks": [
+      {
+       "type": "list",
+       "items": [
+        "Store passwords with a slow adaptive hash: BCrypt or Argon2 via PasswordEncoder; never plain or MD5/SHA.",
+        "Deny by default: end rules with anyRequest().authenticated() or denyAll().",
+        "CSRF protection matters for cookie-based browser sessions; stateless bearer-token APIs usually disable it.",
+        "Method security (@PreAuthorize) adds a second check close to the business logic."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "In banks, internal services typically trust tokens from a central identity provider (OAuth2/OIDC) rather than handling passwords; service-to-service calls often add mTLS. Your Spring service validates the token and checks scopes such as payments.write."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "How does Spring Security process a request?",
+     "a": "The servlet container passes it to DelegatingFilterProxy, which hands it to Spring's SecurityFilterChain. An authentication filter extracts and verifies credentials (e.g. a JWT), stores the Authentication in the SecurityContextHolder, and the AuthorizationFilter checks the configured rules before the request reaches DispatcherServlet."
+    },
+    {
+     "q": "Authentication vs authorization?",
+     "a": "Authentication establishes identity, such as validating a token or password. Authorization decides what that identity may do, using roles, scopes or method-level rules."
+    },
+    {
+     "q": "Why disable CSRF for a REST API?",
+     "a": "CSRF exploits browsers automatically sending cookies. A stateless API authenticated with bearer tokens in the Authorization header doesn't rely on cookies, so CSRF protection isn't needed; keep it on for cookie-based sessions."
+    }
+   ],
+   "takeaways": [
+    "Security = ordered servlet filters before your controller.",
+    "Authentication (who) vs authorization (what).",
+    "SecurityFilterChain bean: stateless, deny by default, scopes per route.",
+    "BCrypt/Argon2 for passwords; @PreAuthorize for method rules."
+   ],
+   "resources": [
+    {
+     "title": "Spring Security docs: Servlet architecture",
+     "url": "https://docs.spring.io/spring-security/reference/servlet/architecture.html"
+    },
+    {
+     "title": "Spring Security docs: Authorize HTTP requests",
+     "url": "https://docs.spring.io/spring-security/reference/servlet/authorization/authorize-http-requests.html"
+    },
+    {
+     "title": "Baeldung: Spring Security filter chain",
+     "url": "https://www.baeldung.com/spring-security-registered-filters"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Banks (security is a whole interview topic), payments and identity-heavy product companies",
+    "how_it_comes_up": "\"How is your API secured?\", \"What happens before the request reaches your controller?\", \"How do you store passwords?\"",
+    "strong_answer": "Walk the filter chain, separate authentication and authorization, show a stateless config with scopes.",
+    "pitfalls": "Rolling your own auth; storing plain or SHA-hashed passwords; permitAll by default."
+   }
   }
  },
  "glossary": [
@@ -890,6 +1040,26 @@
   {
    "term": "Narration",
    "meaning": "Saying your plan, checks and decisions out loud while you solve a problem."
+  },
+  {
+   "term": "Spring Security",
+   "meaning": "Spring's framework for authentication and authorization, built on servlet filters."
+  },
+  {
+   "term": "SecurityFilterChain",
+   "meaning": "The ordered set of security filters applied to matching requests."
+  },
+  {
+   "term": "Authentication vs authorization",
+   "meaning": "Verifying identity vs deciding what that identity is allowed to do."
+  },
+  {
+   "term": "BCrypt",
+   "meaning": "A deliberately slow, salted password-hashing algorithm."
+  },
+  {
+   "term": "CSRF",
+   "meaning": "Cross-Site Request Forgery: tricking a browser into sending an authenticated request."
   }
  ],
  "checklist": [
@@ -899,6 +1069,7 @@
   "Explain start() vs run() and the six thread states",
   "Compare token bucket with fixed window, including the edge burst",
   "Record today's narration exercise and review it",
+  "Spring & Cloud: describe the security filter chain and write a stateless SecurityFilterChain",
   "Add one line to your mistake log"
  ]
 }

@@ -7,7 +7,8 @@
  "connections": [
   "A B-tree index (Design) is a disk-friendly version of TreeMap's sorted tree (Java): both give O(log n) lookups and range queries.",
   "Min Stack stores extra state per entry (Coding), just as a covering index stores extra columns to avoid table reads (Design).",
-  "Vector indexes (AI) do for meaning what B-tree indexes (Design) do for exact values: avoid scanning everything."
+  "Vector indexes (AI) do for meaning what B-tree indexes (Design) do for exact values: avoid scanning everything.",
+  "Thread safety (Java) is the reason Spring singleton beans must stay stateless (Spring & Cloud)."
  ],
  "tracks": {
   "dsa": {
@@ -889,6 +890,167 @@
     "strong_answer": "Explain ANN with one index type, recall vs latency, metadata filtering for permissions, and hybrid search for exact terms.",
     "pitfalls": "Assuming exact search scales; ignoring permissions; claiming vectors alone handle exact IDs well."
    }
+  },
+  "cloud": {
+   "title": "Spring beans: scopes, lifecycle, @Configuration and @Bean",
+   "minutes": 15,
+   "level": "Intermediate",
+   "why": "After DI, interviewers check whether you know how long beans live, when they are created and how to register third-party objects. Singleton-scope thread-safety bugs are a favourite follow-up.",
+   "builds_on": "Day 10: IoC, DI and component scanning.",
+   "next": "Day 12: Spring Boot auto-configuration, which is just lots of conditional @Bean methods.",
+   "subtopics": [
+    {
+     "id": "scope",
+     "title": "Bean scopes",
+     "in_one_line": "How many instances the container makes and how long they live.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Scope",
+        "Instances",
+        "Use"
+       ],
+       "rows": [
+        [
+         "singleton (default)",
+         "One per container",
+         "Stateless services, repositories, clients"
+        ],
+        [
+         "prototype",
+         "New one every time it's requested",
+         "Stateful helper objects"
+        ],
+        [
+         "request",
+         "One per HTTP request",
+         "Request-specific context"
+        ],
+        [
+         "session",
+         "One per HTTP session",
+         "Rare in stateless APIs"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Singletons are shared across threads",
+       "text": "A singleton service handles many requests concurrently. Never keep per-request data in its fields (e.g. `private Payment current;`): it causes data mixing between customers. Keep beans stateless or use thread-safe structures."
+      }
+     ]
+    },
+    {
+     "id": "cfg",
+     "title": "@Configuration and @Bean",
+     "in_one_line": "Register objects you don't own (clients, pools, mappers) with factory methods.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "@Configuration\nclass ClientsConfig {\n    @Bean\n    S3Client s3Client() {                       // AWS SDK object: you can't annotate its class\n        return S3Client.builder().region(Region.AP_SOUTH_1).build();\n    }\n\n    @Bean\n    RestClient fxRatesClient(RestClient.Builder b,\n                             @Value(\"${fx.base-url}\") String url) {\n        return b.baseUrl(url).build();\n    }\n}"
+      },
+      {
+       "type": "list",
+       "items": [
+        "Use @Component on your own classes; use @Bean for third-party classes or when construction needs logic.",
+        "@Configuration classes are proxied so calling one @Bean method from another returns the same singleton.",
+        "@Bean parameters are injected like constructor parameters."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "life",
+     "title": "Bean lifecycle",
+     "in_one_line": "Instantiate → inject → initialise → use → destroy.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Instantiate",
+         "note": "constructor"
+        },
+        {
+         "label": "Inject dependencies",
+         "note": ""
+        },
+        {
+         "label": "BeanPostProcessors",
+         "note": "proxies for @Transactional, AOP are created here"
+        },
+        {
+         "label": "Init",
+         "note": "@PostConstruct"
+        },
+        {
+         "label": "In use",
+         "note": ""
+        },
+        {
+         "label": "Destroy",
+         "note": "@PreDestroy on shutdown"
+        }
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Graceful shutdown",
+       "text": "@PreDestroy plus `server.shutdown=graceful` lets a pod finish in-flight requests and close connections when Kubernetes stops it, which matters for payment calls."
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "Lazy initialisation (`spring.main.lazy-initialization=true`) speeds startup but hides wiring errors until first use; most teams keep eager startup in production so a bad deploy fails readiness instead of a customer request."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "What is the default bean scope and what does it imply?",
+     "a": "Singleton: one shared instance per application context. It implies the bean must be thread-safe, usually by being stateless, because many request threads use it at once."
+    },
+    {
+     "q": "When do you use @Bean instead of @Component?",
+     "a": "For classes you don't control, such as SDK clients, connection pools or ObjectMapper, or when creation needs custom logic. @Component is for your own classes picked up by component scanning."
+    },
+    {
+     "q": "What happens if you inject a prototype bean into a singleton?",
+     "a": "The prototype is created once, when the singleton is built, so the singleton keeps the same instance. To get a fresh one each time, inject ObjectProvider<T> (or use a lookup method) and call getObject()."
+    }
+   ],
+   "takeaways": [
+    "Default scope is singleton: keep beans stateless.",
+    "@Bean in @Configuration for third-party objects.",
+    "Lifecycle: construct → inject → post-process → @PostConstruct → @PreDestroy.",
+    "Prototype-in-singleton needs ObjectProvider."
+   ],
+   "resources": [
+    {
+     "title": "Spring docs: Bean scopes",
+     "url": "https://docs.spring.io/spring-framework/reference/core/beans/factory-scopes.html"
+    },
+    {
+     "title": "Spring docs: Java-based configuration",
+     "url": "https://docs.spring.io/spring-framework/reference/core/beans/java.html"
+    },
+    {
+     "title": "Baeldung: Spring bean scopes",
+     "url": "https://www.baeldung.com/spring-bean-scopes"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Java/Spring roles at banks and product companies",
+    "how_it_comes_up": "\"Is a Spring singleton thread-safe?\", \"@Bean vs @Component?\", \"Prototype inside a singleton?\"",
+    "strong_answer": "Tie singleton scope to thread-safety, show a @Configuration example, and know the ObjectProvider fix.",
+    "pitfalls": "Saying singletons are automatically thread-safe; storing request data in service fields."
+   }
   }
  },
  "glossary": [
@@ -951,6 +1113,22 @@
   {
    "term": "Hybrid search",
    "meaning": "Combining keyword and vector search scores to get both exact and meaning-based matches."
+  },
+  {
+   "term": "Bean scope",
+   "meaning": "How many instances of a bean Spring creates and how long each lives (singleton, prototype, request...)."
+  },
+  {
+   "term": "@Configuration",
+   "meaning": "A Spring class holding @Bean factory methods."
+  },
+  {
+   "term": "@Bean",
+   "meaning": "Marks a method whose return value Spring registers as a bean."
+  },
+  {
+   "term": "@PostConstruct / @PreDestroy",
+   "meaning": "Lifecycle callbacks run after a bean is initialised and before it is destroyed."
   }
  ],
  "checklist": [
@@ -960,6 +1138,7 @@
   "Explain B-tree vs LSM tree in 60 seconds",
   "Design a composite index for one slow query you know",
   "Run today's vector database exercise",
+  "Spring & Cloud: explain why a singleton service must be stateless",
   "Add one line to your mistake log"
  ]
 }
