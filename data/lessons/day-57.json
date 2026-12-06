@@ -1,0 +1,1231 @@
+{
+ "day": 57,
+ "date": "2027-01-28",
+ "phase": "Interview mode",
+ "headline": "A three-part problem with an AI assistant, a Java code review round, trade-off language, a take-home with AI and 30 Kubernetes questions",
+ "intro": "Today rehearses the newer interview formats. Coding takes one problem through three parts (basic, bounded memory, many threads) as an AI-enabled round does, and Java gives you four snippets that compile but are wrong. Design gives you trade-off sentences, AI plans a take-home you can defend, and Spring & Cloud runs 30 Kubernetes questions at speed.",
+ "connections": [
+  "Part 3's per-bucket lock (Coding) fixes the same check-then-act that breaks Snippet 4's rate cache (Java): make 'check, then change' atomic for that one key.",
+  "Part 2 trades per-hit precision for bounded memory (Coding); saying it as decision, because, cost, mitigation, revisit trigger (Design) turns a correct answer into a strong one.",
+  "The code review checklist (Java) is how you check the assistant's take-home code (AI): shared state, equality traps, missing validation.",
+  "The take-home wraps the hit counter in Spring Boot (AI); running it on Kubernetes brings back probes, limits and zero-downtime rollouts (Spring & Cloud)."
+ ],
+ "tracks": {
+  "dsa": {
+   "title": "AI-enabled round practice",
+   "minutes": 40,
+   "level": "Interview level",
+   "why": "AI-enabled rounds, reported at Meta since late 2025 and appearing at startups, usually give one problem in parts: a simple version, then a new constraint, then scale or concurrency. You are graded on how your design bends with each part and how you check the assistant's code. Today you practise that shape in about 45 minutes.",
+   "builds_on": "Day 9: sliding window. Day 21: race conditions and check-then-act. Day 41: concurrency coding problems. Day 44: lock striping in the sharded LRU. Day 50: the AI-enabled round game plan.",
+   "next": "Day 58: weak-spot review, redoing three problems from your mistake log, including any part of today's problem that broke.",
+   "subtopics": [
+    {
+     "id": "shape",
+     "title": "What a multi-part round looks like",
+     "in_one_line": "Each part changes one thing; the interviewer watches whether your earlier code survives.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Part",
+        "What changes",
+        "What it tests"
+       ],
+       "rows": [
+        [
+         "1. Basic",
+         "A small, LeetCode-like core",
+         "A correct baseline, often in under 10 minutes"
+        ],
+        [
+         "2. New constraint",
+         "Memory limit, huge input, new operation",
+         "Changing the data structure, not patching around it"
+        ],
+        [
+         "3. Scale or concurrency",
+         "Many threads, many machines",
+         "Finding the shared state and protecting it"
+        ],
+        [
+         "Wrap-up",
+         "Tests, complexity, next steps",
+         "Proof that it works, and the trade-offs"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Write part 1 so part 2 is a small change",
+       "text": "Keep public methods narrow (`hit`, `getHits`) and hide the storage, so swapping a queue for buckets changes nothing outside the class. Say this out loud: it shows you expected change."
+      }
+     ]
+    },
+    {
+     "id": "loop",
+     "title": "The loop for every part",
+     "in_one_line": "Restate, decide, delegate a small piece, check, test, then ask for the next part.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Restate the change",
+         "note": "One sentence and one question: 'are timestamps whole seconds?'"
+        },
+        {
+         "label": "Say what breaks",
+         "note": "'At this rate the queue holds 3 million entries'"
+        },
+        {
+         "label": "Decide the structure yourself",
+         "note": "Name it and its Big-O before the assistant writes anything"
+        },
+        {
+         "label": "Delegate one piece",
+         "note": "'Write hit() for 300 buckets that store the second next to the count'"
+        },
+        {
+         "label": "Read every line, run all tests",
+         "note": "Old tests still pass; add one aimed at the new constraint"
+        }
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "The most common way to lose marks",
+       "text": "Pasting the whole problem into the assistant at part 1. It solves part 1 in a way part 3 cannot use, and you spend part 3 untangling code you did not design."
+      }
+     ]
+    },
+    {
+     "id": "assist",
+     "title": "Where the assistant helps, part by part",
+     "in_one_line": "Use it for typing and test scaffolding; keep the design, the invariant and the proof.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Part",
+        "You decide",
+        "Ask the assistant for",
+        "Check"
+       ],
+       "rows": [
+        [
+         "1",
+         "Queue; invariant: only pings in the window",
+         "Nothing: faster to type",
+         "`t - 3000` is inside the window"
+        ],
+        [
+         "2",
+         "Buckets, ring index, stale-bucket rule",
+         "The class from your spec; a brute-force random test",
+         "Reset when the stored second differs"
+        ],
+        [
+         "3",
+         "The check-then-act and the lock scope",
+         "A thread harness with a start latch and exact total",
+         "Reset and increment in one lock"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "Today's harness: an unsynchronised part 2 counter shared by 8 threads lost 6,000 to 130,000 of 1,600,000 hits per run. Quote a number like that: 'without the lock we lose hits; here is the run'. If you have watched Kinesis or Kafka throughput dashboards, say they are built the same way: per-second buckets, never one record per event."
+      }
+     ]
+    }
+   ],
+   "problems": [
+    {
+     "num": 933,
+     "title": "API request monitor, in three parts (part 1 is Number of Recent Calls)",
+     "url": "https://leetcode.com/problems/number-of-recent-calls/",
+     "difficulty": "Medium",
+     "statement": "An API gateway needs to know how many requests it served recently. **Part 1 (LeetCode 933, Easy):** `ping(t)` records a request at `t` milliseconds (strictly increasing) and returns how many requests fall in `[t - 3000, t]`. **Part 2 (new constraint):** 10,000 requests a second, a 300-second window, whole-second timestamps that never decrease, and memory must not grow with traffic: write `hit(t)` and `getHits(now)`. This is the idea behind LeetCode 362 Design Hit Counter (premium). **Part 3 (concurrency):** many threads call `hit`, timestamps arrive slightly out of order, and a monitor calls `getHits`. Make it thread-safe and fast; say what happens to a very late hit.",
+     "example": "Part 1: ping(1) → 1, ping(100) → 2, ping(3001) → 3, ping(3002) → 3. Part 2: hit(1), hit(2), hit(3), getHits(4) → 3; hit(300), getHits(300) → 4, getHits(301) → 3. Part 3: 8 threads × 200,000 hits over seconds 1000-1009 in random order → getHits(1009) = 1,600,000 on every run.",
+     "how_to_think": [
+      "Part 1, brute force: keep every ping and count those in the window each call: O(n) per call, memory never shrinks.",
+      "Part 1, better: times only grow, so expired pings leave from the front. A queue (Day 9's sliding window, over time) gives amortised O(1).",
+      "Part 2: at 10,000 a second the queue holds 3 million entries. You need counts per second, not each hit: keep 300 **time buckets** in a **ring buffer** indexed by `t % 300`. Memory is O(window), whatever the traffic.",
+      "Part 2, the trap: a bucket may still hold a count from 300 seconds ago. Store its second next to the count and reset when they differ.",
+      "Part 3: reset-then-increment is a check-then-act (Day 21). One global lock is correct but serialises every request; lock only the bucket you touch (lock striping, Day 44). A hit whose bucket already holds a newer second is a full window late: drop and count it."
+     ],
+     "hints": [
+      "Part 1: which end of the collection do expired pings leave from?",
+      "Part 2: do you need every hit, or how many hits happened in each second? How many seconds can matter at once?",
+      "Part 3: which two steps must happen together for one bucket, and must two different buckets share a lock?"
+     ],
+     "solution": {
+      "approach": [
+       "Part 1: append `t`, pop from the front while the head is older than `t - 3000`, return the size.",
+       "Part 2: arrays `second[W]` and `count[W]`. `hit(t)` goes to `t % W`, resets the bucket if it holds another second, then adds 1. `getHits(now)` sums buckets whose second is in `(now - W, now]`.",
+       "Part 3: one `Bucket` object per slot, used as its own lock. Same second: increment. Older: recycle with count 1. Newer: the hit is too late, so count it as dropped. `getHits` locks each bucket briefly, so the sum is not one atomic snapshot; fine for monitoring, and say so.",
+       "Tested: the LeetCode examples, a million hits in one second, a recycled bucket, 200 random runs against a brute-force count, and an 8-thread run repeated five times with an exact total."
+      ],
+      "code": "import java.util.*;\nimport java.util.concurrent.atomic.AtomicLong;\n\n// Part 1: LeetCode 933\nclass RecentCounter {\n    private final Deque<Integer> q = new ArrayDeque<>();\n\n    public int ping(int t) {\n        q.addLast(t);                                   // t strictly increases\n        while (q.peekFirst() < t - 3000) q.pollFirst(); // keep only [t-3000, t]\n        return q.size();\n    }\n}\n\n// Part 2: bounded memory, one bucket per second, single thread\nclass HitCounter {\n    private final int window;\n    private final long[] second;   // which second each bucket holds\n    private final long[] count;\n\n    HitCounter(int windowSeconds) {\n        window = windowSeconds;\n        second = new long[window];\n        count = new long[window];\n        Arrays.fill(second, -1);\n    }\n\n    public void hit(long t) {\n        int i = (int) (t % window);\n        if (second[i] != t) { second[i] = t; count[i] = 0; } // recycle a stale bucket\n        count[i]++;\n    }\n\n    public long getHits(long now) {                            // hits in (now - window, now]\n        long sum = 0;\n        for (int i = 0; i < window; i++)\n            if (second[i] > now - window && second[i] <= now) sum += count[i];\n        return sum;\n    }\n}\n\n// Part 3: many threads, slightly out-of-order timestamps\nclass ConcurrentHitCounter {\n    private static final class Bucket { long second = -1; long count; }\n\n    private final int window;\n    private final Bucket[] buckets;\n    private final AtomicLong dropped = new AtomicLong();\n\n    ConcurrentHitCounter(int windowSeconds) {\n        window = windowSeconds;\n        buckets = new Bucket[window];\n        for (int i = 0; i < window; i++) buckets[i] = new Bucket();\n    }\n\n    public void hit(long t) {\n        Bucket b = buckets[(int) (t % window)];\n        synchronized (b) {                                     // lock one bucket only\n            if (b.second == t) b.count++;\n            else if (b.second < t) { b.second = t; b.count = 1; }\n            else dropped.incrementAndGet();                    // a full window late\n        }\n    }\n\n    public long getHits(long now) {                            // not one atomic snapshot\n        long sum = 0;\n        for (Bucket b : buckets)\n            synchronized (b) { if (b.second > now - window && b.second <= now) sum += b.count; }\n        return sum;\n    }\n\n    public long dropped() { return dropped.get(); }\n}",
+      "time": "Part 1: amortised O(1) per ping. Parts 2 and 3: O(1) per hit, O(W) per getHits.",
+      "space": "Part 1: O(pings in the window). Parts 2 and 3: O(W), independent of traffic."
+     },
+     "alternatives": [
+      {
+       "name": "Part 3: lock per bucket (today)",
+       "time": "O(1), rarely contended",
+       "space": "O(W)",
+       "note": "Same-second hits still share a lock"
+      },
+      {
+       "name": "Part 3: shards per thread or node, summed on read",
+       "time": "O(1), no sharing",
+       "space": "O(W × shards)",
+       "note": "Counts merge by addition; the route to a cluster-wide view"
+      }
+     ],
+     "followups": [
+      {
+       "q": "Why not an `AtomicLong` per bucket and no lock?",
+       "a": "The increment is atomic but the reset is a separate step: one thread can reset the bucket for a new second while another adds to the old count, so hits are lost or misplaced. Lock-free needs the second and count packed into one value updated by compare-and-set; a per-bucket lock is easier to prove in 45 minutes."
+      },
+      {
+       "q": "How would you count per API key across 50 gateway nodes?",
+       "a": "Each node keeps buckets per key and ships per-second counts to a central store or stream aggregator. Counts add up, so totals are sums. Bucket on the gateway's clock and accept a few seconds of skew. The next likely ask is top-K busiest keys (Day 54's heavy hitters) or a limit that rejects requests (Day 20)."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "You get a problem in parts and an AI assistant. How do you approach it?",
+     "a": "I solve part 1 myself, quickly, with narrow methods so later parts do not break callers. For each new part I restate the change, say what breaks, and choose the new structure before the assistant writes anything. Then I delegate one piece at a time, read every line, run old and new tests, and close each part with its complexity."
+    },
+    {
+     "q": "Your hit counter must use bounded memory at 10,000 requests a second. What changes?",
+     "a": "I stop storing hits. I keep one bucket per second in a ring of 300, indexed by `t % 300`, with the second stored beside the count. A hit resets a stale bucket, then increments; the read sums buckets in the window. Memory is O(300) whatever the traffic; the cost is one-second precision."
+    },
+    {
+     "q": "Many threads call hit() at once. How do you make it safe without one global lock?",
+     "a": "Checking the stored second, resetting and incrementing must happen together, or hits are lost. I lock only the bucket being touched, so different seconds never wait. Reads lock each bucket briefly, so the sum is not one atomic snapshot, which is fine for monitoring. A hit a full window late is dropped and counted."
+    }
+   ],
+   "takeaways": [
+    "Multi-part rounds grade how your design survives each change.",
+    "Decide the structure and invariant yourself; delegate small, specified pieces.",
+    "Bounded memory at high rate: time buckets in a ring, each storing its own second.",
+    "Put reset and increment in one lock, scoped to one bucket; test threads with an exact total, repeatedly."
+   ],
+   "resources": [
+    {
+     "title": "LeetCode: Number of Recent Calls (part 1)",
+     "url": "https://leetcode.com/problems/number-of-recent-calls/"
+    },
+    {
+     "title": "LeetCode: Design Hit Counter (part 2 idea, premium)",
+     "url": "https://leetcode.com/problems/design-hit-counter/"
+    },
+    {
+     "title": "Oracle Java tutorial: Intrinsic locks and synchronization",
+     "url": "https://docs.oracle.com/javase/tutorial/essential/concurrency/locksync.html"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Meta's AI-enabled onsite round (reported since late 2025), AI-first startups, and the classic 'now add this' follow-up chains at Google, Amazon and Microsoft",
+    "how_it_comes_up": "\"Count requests in the last 3 seconds.\" Then: \"Traffic is 10,000 a second; memory is a problem.\" Then: \"Many threads call this.\" Sometimes: \"Now it runs on 50 servers.\"",
+    "strong_answer": "A quick part 1, a clear statement of what breaks at each part, a structure change rather than a patch, the smallest possible lock, and tests run at every step.",
+    "pitfalls": "Handing the whole problem to the assistant; patching the queue; forgetting stale buckets; an atomic increment with a separate reset; running the concurrent test once."
+   }
+  },
+  "java": {
+   "title": "Code review round: spot the bugs in Java code",
+   "minutes": 15,
+   "level": "Interview level",
+   "why": "Banks such as UBS, Morgan Stanley and Nomura, and many product teams, hand you working-looking Java and ask 'what is wrong with this?'. It is also the core skill of AI-enabled rounds, because assistants write code that compiles yet hides exactly these bugs. All four snippets compile; every bug and fix below was run in a test harness.",
+   "builds_on": "Day 7: the equals and hashCode contract. Day 8 and Day 27: collections and ConcurrentHashMap. Day 21: race conditions. Day 36: immutability. Day 37: BigDecimal and rounding. Day 32 (AI): reviewing code AI wrote.",
+   "next": "Day 58: weak-spot review for Java and LLD, using the bugs you missed today and in the Day 55-56 rapid-fire rounds.",
+   "subtopics": [
+    {
+     "id": "method",
+     "title": "How to review code in an interview",
+     "in_one_line": "Read it once for intent, then sweep it with a fixed checklist, and rank what you find by impact.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "**Say what the code is meant to do** in one sentence: a bug is only a bug against an intent.",
+        "**Sweep in a fixed order:** correctness (equality, boundaries, nulls), concurrency (shared state, check-then-act), resources, money and time, then design and naming.",
+        "**For each finding:** the line, what goes wrong, an input that shows it, the fix.",
+        "**Rank by impact:** wrong money or lost data, then slow, then style. Leading with naming costs marks."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "The sentence that scores",
+       "text": "'`Long.equals(0)` compares a Long with an Integer, so it is always false and nothing is removed. Test: a list with one zero position keeps its size. Fix: compare as `long`.'"
+      }
+     ]
+    },
+    {
+     "id": "key",
+     "title": "Snippet 1: a map key that cannot be found",
+     "in_one_line": "equals without hashCode breaks every hash-based lookup; mutable fields break it later.",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "// Used as a HashMap key to look up a trader's position\nclass TradeKey {\n    String account;\n    String isin;\n\n    TradeKey(String account, String isin) { this.account = account; this.isin = isin; }\n\n    @Override public boolean equals(Object o) {\n        if (!(o instanceof TradeKey k)) return false;\n        return account.equals(k.account) && isin.equals(k.isin);\n    }\n}\n\nMap<TradeKey, Integer> positions = new HashMap<>();\npositions.put(new TradeKey(\"ACC1\", \"INE002A01018\"), 100);\nInteger qty = positions.get(new TradeKey(\"ACC1\", \"INE002A01018\"));   // what is qty?",
+       "lang": "java"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Bug",
+        "What goes wrong",
+        "Fix"
+       ],
+       "rows": [
+        [
+         "`equals` overridden, `hashCode` not",
+         "Equal keys get different identity hash codes, so `get` looks in the wrong bucket. Tested: `qty` is `null`",
+         "Override both, or use a record"
+        ],
+        [
+         "Fields are mutable and not final",
+         "A **mutable map key** changed after `put` gets a new hash; the entry is stranded and never found again",
+         "Make fields `final`; records do this for you"
+        ]
+       ]
+      },
+      {
+       "type": "code",
+       "code": "record TradeKey(String account, String isin) {}   // final fields; equals and hashCode generated",
+       "lang": "java"
+      }
+     ]
+    },
+    {
+     "id": "remove",
+     "title": "Snippet 2: removing closed positions",
+     "in_one_line": "Two bugs hide each other: the first stops the loop from removing anything, so the second never shows.",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "class Position {\n    final String isin; final Long qty;\n    Position(String isin, Long qty) { this.isin = isin; this.qty = qty; }\n    Long getQty() { return qty; }\n}\n\nstatic void removeClosed(List<Position> positions) {\n    for (Position p : positions) {\n        if (p.getQty().equals(0)) {\n            positions.remove(p);\n        }\n    }\n}",
+       "lang": "java"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Bug",
+        "What goes wrong",
+        "Fix"
+       ],
+       "rows": [
+        [
+         "`getQty().equals(0)`",
+         "`0` autoboxes to `Integer`; `Long.equals(Integer)` is always false. Tested: nothing is removed",
+         "`p.getQty() == 0L`, or `equals(0L)`"
+        ],
+        [
+         "`remove` inside a for-each",
+         "Once the first bug is fixed: `ConcurrentModificationException`. Worse, removing the second-to-last item ends the loop silently, skipping the last. Tested: [A:5, B:0, C:0] leaves C",
+         "`removeIf`, or an explicit `Iterator` with `it.remove()`"
+        ]
+       ]
+      },
+      {
+       "type": "code",
+       "code": "static void removeClosed(List<Position> positions) {\n    positions.removeIf(p -> p.getQty() == 0L);   // unboxes to long; NPE if qty can be null\n}",
+       "lang": "java"
+      }
+     ]
+    },
+    {
+     "id": "money",
+     "title": "Snippet 3: a fee in BigDecimal",
+     "in_one_line": "BigDecimal is only exact if you build it from a string and compare with compareTo.",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "class FeeCalculator {\n    static final BigDecimal RATE = new BigDecimal(0.001);   // 10 basis points\n\n    static BigDecimal fee(BigDecimal amount) {\n        return amount.multiply(RATE);\n    }\n\n    static boolean isFree(BigDecimal fee) {\n        return fee.equals(BigDecimal.ZERO);\n    }\n}",
+       "lang": "java"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Bug",
+        "What goes wrong",
+        "Fix"
+       ],
+       "rows": [
+        [
+         "`new BigDecimal(0.001)`",
+         "Copies the binary double exactly: tested value 0.001000000000000000020816681711721685132943093776702880859375",
+         "`new BigDecimal(\"0.001\")` or `BigDecimal.valueOf(0.001)`"
+        ],
+        [
+         "No scale or rounding",
+         "Decimals pile up; ledger and statement disagree on the paise",
+         "`setScale(2, RoundingMode.HALF_EVEN)`. Tested: 2,525.00 gives 2.52 (2.525 rounds to even)"
+        ],
+        [
+         "`equals(BigDecimal.ZERO)`",
+         "`equals` compares scale too: `0.00` is not equal to `0`. Tested: `isFree(0.00)` is false",
+         "`compareTo(BigDecimal.ZERO) == 0`"
+        ]
+       ]
+      },
+      {
+       "type": "code",
+       "code": "class FeeCalculator {\n    static final BigDecimal RATE = new BigDecimal(\"0.001\");          // exact decimal\n\n    static BigDecimal fee(BigDecimal amount) {\n        return amount.multiply(RATE).setScale(2, RoundingMode.HALF_EVEN); // money scale + agreed rule\n    }\n\n    static boolean isFree(BigDecimal fee) {\n        return fee.compareTo(BigDecimal.ZERO) == 0;                   // ignores scale\n    }\n}",
+       "lang": "java"
+      }
+     ]
+    },
+    {
+     "id": "cache",
+     "title": "Snippet 4: a lazy rate cache shared by threads",
+     "in_one_line": "A plain HashMap with check-then-act loads the same value many times and can corrupt the map.",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "// One instance shared by all request threads\nclass RateCache {\n    private final Map<String, BigDecimal> cache = new HashMap<>();\n    private final RateClient client;\n\n    RateCache(RateClient client) { this.client = client; }\n\n    BigDecimal rate(String ccy) {\n        if (!cache.containsKey(ccy)) {\n            cache.put(ccy, client.fetch(ccy));    // slow remote call\n        }\n        return cache.get(ccy);\n    }\n}",
+       "lang": "java"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Bug",
+        "What goes wrong",
+        "Fix"
+       ],
+       "rows": [
+        [
+         "`HashMap` shared across threads",
+         "Concurrent `put`s can lose entries or corrupt the table; no visibility guarantee",
+         "`ConcurrentHashMap`"
+        ],
+        [
+         "Check-then-act (`containsKey`, then `put`)",
+         "Threads all see 'missing' and all call the slow service. Tested, 8 threads: 8 fetches per run",
+         "`computeIfAbsent`. Tested: 1 fetch per run"
+        ]
+       ]
+      },
+      {
+       "type": "code",
+       "code": "class RateCache {\n    private final ConcurrentHashMap<String, BigDecimal> cache = new ConcurrentHashMap<>();\n    private final RateClient client;\n\n    RateCache(RateClient client) { this.client = client; }\n\n    BigDecimal rate(String ccy) {\n        return cache.computeIfAbsent(ccy, client::fetch);   // atomic per key: fetched once\n    }\n}",
+       "lang": "java"
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If you have seen reference data (FX rates, instrument details) cached in a Spring Boot service, this is the review comment: thread-safe map, one load per key, and an expiry, because a rate cached forever is wrong tomorrow (Caffeine, or `@Cacheable` with a TTL, Day 23). `computeIfAbsent` blocks other callers for that key while fetching, so give the fetch a timeout."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "Here is some code. What is wrong with it?",
+     "a": "I say what it is meant to do, then sweep in a fixed order: correctness, shared state and check-then-act, resources, money and time, then design. For each problem I give the line, what goes wrong, an input that shows it and the fix, ranked so wrong money or lost data comes before style."
+    },
+    {
+     "q": "What happens if you override equals but not hashCode?",
+     "a": "Hash-based collections break: equal objects get different identity hash codes, so a lookup with an equal key returns null and a set holds duplicates. The contract requires equal objects to have equal hash codes. I override both from the same final fields, or use a record."
+    },
+    {
+     "q": "Why does removing from a list inside a for-each fail, and is it always an exception?",
+     "a": "The for-each uses an iterator; removing through the list changes its modification count, so the next next() throws ConcurrentModificationException. Not always: removing the second-to-last element makes hasNext() false, so the last element is silently skipped. Use removeIf or iterator.remove()."
+    },
+    {
+     "q": "Why should money never be built with new BigDecimal(double)?",
+     "a": "The double is already a binary approximation and that constructor copies it exactly, so 0.001 becomes a long tail of digits. Build from a String or BigDecimal.valueOf, set scale with an explicit rounding mode such as HALF_EVEN, and compare with compareTo, because equals also compares scale."
+    }
+   ],
+   "takeaways": [
+    "Review in a fixed order and rank findings by impact: wrong money or lost data first.",
+    "equals without hashCode, mutable keys, and boxed-type equals are the classic equality traps.",
+    "Never remove inside a for-each; the silent second-to-last case is the one to mention.",
+    "BigDecimal from a String, explicit scale and rounding, compareTo for equality; computeIfAbsent for lazy caches."
+   ],
+   "resources": [
+    {
+     "title": "Oracle Java docs: Object.equals and hashCode",
+     "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Object.html"
+    },
+    {
+     "title": "Oracle Java docs: BigDecimal",
+     "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/math/BigDecimal.html"
+    },
+    {
+     "title": "Oracle Java docs: ConcurrentHashMap",
+     "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ConcurrentHashMap.html"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Bank Java rounds (UBS, Morgan Stanley, Nomura), Microsoft and Amazon senior loops, startups that review a PR with you, and every AI-enabled round",
+    "how_it_comes_up": "\"Review this pull request\", \"This passes the tests but fails in production. Why?\", \"What would you change before merging?\"",
+    "strong_answer": "A one-line statement of intent, a systematic sweep, each bug with line, effect, proof and fix, ranked by impact, and a test you would add so it cannot come back.",
+    "pitfalls": "Starting with naming and style; finding one bug and stopping; saying 'use ConcurrentHashMap' without explaining check-then-act; fixing the BigDecimal constructor but keeping equals; no test to prove the fix."
+   }
+  },
+  "design": {
+   "title": "Trade-off language interviewers want to hear",
+   "minutes": 15,
+   "level": "Interview level",
+   "why": "Design rounds are scored less on the boxes you draw than on whether you can say why you chose each one and what it costs. Two candidates with the same diagram get different levels: one says 'I'll use Kafka', the other 'Kafka, because we need replay; the cost is running brokers; I'd revisit if volume stays low'. Today makes the second way of talking automatic.",
+   "builds_on": "Day 15: CAP and consistency models. Day 24: the design interview framework. Day 48: the scoring rubric. Days 44-56: the full designs where you made these choices.",
+   "next": "Day 58: redo your hardest design, saying every decision with today's five-part sentence.",
+   "subtopics": [
+    {
+     "id": "why",
+     "title": "Why the words matter",
+     "in_one_line": "The rubric rewards justified decisions; a choice with no stated cost reads as a guess.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Weak",
+        "Strong"
+       ],
+       "rows": [
+        [
+         "\"I'll use Cassandra, it scales.\"",
+         "\"Writes are 50,000 a second and reads are by user id, so a wide-column store partitioned by user fits. I give up joins and strong consistency across rows.\""
+        ],
+        [
+         "\"Let's add a cache.\"",
+         "\"Reads are 100 to 1 over writes and a few seconds of staleness is fine, so a Redis cache-aside layer cuts database load. The risk is stale reads after an update; I'll delete the key on write.\""
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "A **trade-off** is a choice where gaining one property costs another. Interviewers listen for three things: you saw the alternative, you tied the choice to a requirement, and you named the cost."
+      }
+     ]
+    },
+    {
+     "id": "formula",
+     "title": "The five-part trade-off sentence",
+     "in_one_line": "Decision, because, cost, mitigation, revisit trigger: say all five and you sound senior.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Decision",
+         "note": "\"I'll put a queue between checkout and email.\""
+        },
+        {
+         "label": "Because (a requirement or number)",
+         "note": "\"Checkout latency must stay under 300 ms and email can be minutes late.\""
+        },
+        {
+         "label": "Cost",
+         "note": "\"We now run a queue, and emails can arrive twice.\""
+        },
+        {
+         "label": "Mitigation",
+         "note": "\"The consumer is idempotent on order id, and failures go to a dead-letter queue.\""
+        },
+        {
+         "label": "Revisit trigger",
+         "note": "\"If we need ordering per customer, I'd move to a partitioned log such as Kafka.\""
+        }
+       ]
+      },
+      {
+       "type": "p",
+       "text": "Anchor the 'because' to a number: not 'fast' but 'p99 under 200 ms'; not 'highly available' but '99.95%, about 22 minutes down a month'; not 'can't lose data' but 'RPO zero for the ledger'."
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Short version for time pressure",
+       "text": "When the clock is tight, compress it to 'X over Y because Z; the cost is C'. Keep the **revisit trigger** for the decisions the interviewer is likely to push on."
+      }
+     ]
+    },
+    {
+     "id": "axes",
+     "title": "The trade-offs that come up most",
+     "in_one_line": "Know when each side wins and one sentence to say.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Trade-off",
+        "Lean left when",
+        "Lean right when",
+        "Say"
+       ],
+       "rows": [
+        [
+         "Consistency vs availability",
+         "Money, inventory, bookings",
+         "Feeds, counts, recommendations",
+         "\"For the ledger I choose consistency and accept failed writes during a partition.\""
+        ],
+        [
+         "Latency vs throughput",
+         "User-facing requests",
+         "Batch and analytics",
+         "\"I batch writes every 100 ms: more throughput, at most 100 ms more latency.\""
+        ],
+        [
+         "Sync vs async",
+         "The caller needs the result now",
+         "Work can finish later",
+         "\"Payment is sync; the receipt is async.\""
+        ],
+        [
+         "Push vs pull",
+         "Few readers, low latency needed",
+         "Many readers or celebrity-scale fan-out",
+         "\"Push for normal users, pull for accounts with millions of followers.\""
+        ],
+        [
+         "SQL vs NoSQL",
+         "Transactions, joins, changing queries",
+         "Huge scale with simple key access",
+         "\"Postgres until a measured limit, because the queries are still changing.\""
+        ],
+        [
+         "Precision vs cost",
+         "Billing, compliance",
+         "Dashboards, approximate counts",
+         "\"Per-second buckets, not per-event: bounded memory, one-second precision.\""
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "pushback",
+     "title": "Pushback, and one-way versus two-way doors",
+     "in_one_line": "Agree with the new fact, re-run the trade-off out loud, and say how hard the change would be.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "**Acknowledge:** \"Good point: if writes double, one primary is tight.\"",
+        "**Re-run the trade-off with the new number:** \"At 10,000 writes a second I would shard by account id.\"",
+        "**Say how hard it is to undo:** a two-way door (a cache, a queue size) can be decided fast; a **one-way door** (the shard key, the event format) deserves care now.",
+        "**Neither cave nor dig in:** changing your mind for a stated reason is a strength; changing it because the interviewer frowned is not."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If the IA platform runs a PySpark batch on each general-ledger refresh rather than streaming every posting, say it as a trade-off: 'Controllers needed consistent numbers per refresh, so event-triggered batch was simpler and cheaper; the cost is latency until the next refresh; I'd revisit for intraday views.' Use your real reasons."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "Why did you choose this database over the alternatives?",
+     "a": "I name the alternative and tie the choice to the access pattern. For example: 'Orders need transactions and the queries are still changing, so Postgres. A wide-column store would scale writes further, but we are at about 2,000 writes a second, well within one primary. The cost is scaling writes later; I'd shard by customer id or move hot tables if we pass about 10,000.'"
+    },
+    {
+     "q": "What are the weaknesses of your design?",
+     "a": "I name two or three honestly, each with a mitigation: 'The cache can serve stale data for up to a minute after an update, so I delete the key on write. The single Kafka cluster is a regional dependency, so I'd add cross-region replication if the RTO demands it. Fan-out to very large accounts is expensive, so those switch to pull.' Saying 'none' is the wrong answer."
+    },
+    {
+     "q": "Strong or eventual consistency here?",
+     "a": "It depends on what a stale read costs. A balance or seat booking shown wrong causes real harm, so it reads from the primary or uses a consensus store. A like count or feed a few seconds behind costs nothing, so it can be eventually consistent and faster. I often split one system: strong for the money path, eventual for everything around it."
+    }
+   ],
+   "takeaways": [
+    "Every choice: decision, because, cost, mitigation, revisit trigger.",
+    "Tie each decision to a number from your requirements or estimates.",
+    "Treat pushback as new data: re-run the trade-off out loud.",
+    "Spend care on one-way doors; move fast on two-way doors."
+   ],
+   "resources": [
+    {
+     "title": "System Design Primer (trade-offs section and topics)",
+     "url": "https://github.com/donnemartin/system-design-primer"
+    },
+    {
+     "title": "AWS Well-Architected Framework",
+     "url": "https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Every system design round: Google, Amazon (often linked to the 'Are Right, A Lot' leadership principle), Meta, Microsoft, UBS, Morgan Stanley, Nomura, and startups",
+    "how_it_comes_up": "\"Why this and not that?\", \"What are the trade-offs?\", \"What would you do differently at ten times the scale?\", \"What's the weakest part of your design?\"",
+    "strong_answer": "Each decision stated with its reason, cost, mitigation and revisit trigger, anchored to numbers, and a calm re-run of the trade-off when challenged.",
+    "pitfalls": "Technologies without reasons; 'it depends' with no follow-through; claiming no weaknesses; redesigning under mild pushback; no numbers."
+   }
+  },
+  "ai": {
+   "title": "Take-home task with AI",
+   "minutes": 10,
+   "level": "Interview level",
+   "why": "Startups and some bank and product teams send a take-home task: build a small service in a few hours, then defend it in a review call. Assistants make the coding faster, so reviewers now look harder at scope, tests, the README and whether you can explain and change every line live. Done well, AI use is a plus; hidden or unchecked, it is the fastest way to fail the follow-up call.",
+   "builds_on": "Day 21: spec-first prompting. Day 32: reviewing code AI wrote. Day 45: building a feature with an AI coding agent. Day 50: Meta's AI-enabled round. Day 53: AI-specific behavioural questions.",
+   "next": "Day 58: drafting your AI pitch, where today's take-home becomes a concrete example of how you use AI.",
+   "subtopics": [
+    {
+     "id": "rules",
+     "title": "First: the rules for this task",
+     "in_one_line": "Find out whether AI is allowed and how to disclose it before you write a line.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "What the brief says",
+        "What you do"
+       ],
+       "rows": [
+        [
+         "AI tools not allowed",
+         "Do not use them. Ask if unsure; a breach found later ends the process"
+        ],
+        [
+         "Allowed, or silent on it",
+         "Ask the recruiter in writing. If allowed, add a short 'How I used AI' section to the README"
+        ],
+        [
+         "Encouraged",
+         "Use it openly and show your judgement: what you delegated, what you rejected and why"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "A **take-home task** is done on your own time within a suggested time box, often 2 to 4 hours, then reviewed with you. Respect the box and say how long you spent."
+      }
+     ]
+    },
+    {
+     "id": "plan",
+     "title": "A plan for a 3-hour take-home",
+     "in_one_line": "Spend the first 30 minutes without the assistant writing code: questions, scope and a README skeleton.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "0:00-0:20 Read and question",
+         "note": "List assumptions; email one or two real questions if allowed"
+        },
+        {
+         "label": "0:20-0:40 Scope and skeleton README",
+         "note": "Must-have, nice-to-have, out of scope; how to run; design notes"
+        },
+        {
+         "label": "0:40-1:10 Walking skeleton",
+         "note": "Project builds, one endpoint returns, one test passes, first commit"
+        },
+        {
+         "label": "1:10-2:20 Core logic with tests",
+         "note": "Small commits; assistant drafts pieces from your spec; you read and run"
+        },
+        {
+         "label": "2:20-2:40 Hardening",
+         "note": "Validation, error responses, edge-case tests, concurrency if relevant"
+        },
+        {
+         "label": "2:40-3:00 README and self-review",
+         "note": "Trade-offs, what you would do next, AI usage, read the whole diff once"
+        }
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Commits are evidence",
+       "text": "Small commits with clear messages show how you worked. One giant commit at the end looks like pasted output, even when it is not."
+      }
+     ]
+    },
+    {
+     "id": "check",
+     "title": "Check what the assistant wrote",
+     "in_one_line": "Generated Spring Boot projects have predictable faults; look for them by name.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Common fault in AI-written take-homes",
+        "How you catch it"
+       ],
+       "rows": [
+        [
+         "Field injection with `@Autowired`, logic in controllers",
+         "Constructor injection; controller calls a service"
+        ],
+        [
+         "No input validation or a 500 for bad input",
+         "`@Valid` with constraints, a 400 with a clear body"
+        ],
+        [
+         "Tests that only test mocks",
+         "At least one test through the real HTTP layer and service"
+        ],
+        [
+         "README claims features that do not exist",
+         "Follow your README from a clean clone"
+        ],
+        [
+         "Thread-unsafe state in a singleton bean",
+         "Today's Java review checklist"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "exercise",
+     "title": "Today's exercise: the hit counter as a service",
+     "in_one_line": "Wrap today's part 3 counter in a small Spring Boot API in 2.5 hours, then defend it.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "**Brief:** `POST /hits` records a hit now; `GET /hits?seconds=60` returns hits in the last N seconds (N up to 300); thread-safe; 400 for bad input.",
+        "**First 30 minutes, no assistant code:** README skeleton, API contract, three expected test cases.",
+        "**Build in small pieces with the assistant:** service wrapping `ConcurrentHitCounter`, controller, a `@WebMvcTest` and one `@SpringBootTest`. Inject a `Clock` so tests control time.",
+        "**Check:** run today's multithreaded test against the service; read every generated line against the table above.",
+        "**Write 'How I used AI':** what you delegated, one suggestion you rejected and why, how you verified.",
+        "**Defend it:** paste the prompt below into your Interview Coach chat and handle a live change. Then type QUIZ JAVA there for today's review bugs."
+       ]
+      }
+     ]
+    }
+   ],
+   "prompt": "Act as a senior engineer running the 30-minute review call for my take-home: a Spring Boot API with POST /hits and GET /hits?seconds=N (N up to 300), backed by a thread-safe ring of per-second buckets. I will paste my README and key classes. 1) Ask for a 3-minute walkthrough, then 4 probing questions, one at a time: thread safety, testing, error handling, 50 instances. 2) Give one live change request (such as per-API-key counts) and ask how I would build and test it. 3) Ask how I used AI and push on one thing it wrote. 4) Grade me weak / ok / strong on ownership, code quality, testing and communication, with one fix each. Keep turns short.",
+   "interview_qa": [
+    {
+     "q": "Did you use AI on this take-home?",
+     "a": "Yes, as the brief allowed, and the README says how. I wrote the scope, API contract and test cases first, then had the assistant draft the controller and test scaffolding. I rejected one suggestion: a plain HashMap for the counter, which is not thread-safe. I read every line, ran the concurrent test, and can change any part live."
+    },
+    {
+     "q": "Walk me through your submission and what you would do with more time.",
+     "a": "Scope first: what is in, what is out and why. Then the design in one breath: controller, service, thread-safe bucket ring, injected clock for tests. Then how I tested concurrency. With more time: per-key counts, Micrometer metrics, and a shared store for many instances, in that order, with the reason for the order."
+    },
+    {
+     "q": "The reviewer asks for a change live. How do you handle it?",
+     "a": "I restate it, name the classes it touches and the test I would write first, then make the smallest change that passes, narrating any assistant draft as I read it. If the change exposes a weakness in my design, I say so plainly; reviewers value that over pretending it was planned."
+    }
+   ],
+   "takeaways": [
+    "Confirm the AI policy in writing; disclose use in the README.",
+    "Small commits and real tests are your evidence of ownership.",
+    "Check generated code by name: unused dependencies, field injection, no validation, mock-only tests, unsafe shared state.",
+    "Practise the follow-up call: it is where take-homes are won or lost."
+   ],
+   "resources": [
+    {
+     "title": "Spring Boot docs: Testing",
+     "url": "https://docs.spring.io/spring-boot/reference/testing/index.html"
+    },
+    {
+     "title": "Anthropic: Claude Code best practices",
+     "url": "https://www.anthropic.com/engineering/claude-code-best-practices"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Startups and scale-ups (very common), some bank teams, and product companies that swap a coding round for a take-home plus review",
+    "how_it_comes_up": "\"Here's a small brief; please spend about three hours\", then in the call: \"Walk me through it\", \"Why this structure?\", \"Add per-user limits now\", \"How did you use AI?\"",
+    "strong_answer": "A clearly scoped, runnable submission with tests and a README that states trade-offs and AI use, followed by a calm walkthrough and a live change made in small, tested steps.",
+    "pitfalls": "Gold-plating far past the time box; one huge commit; a README that does not match the code; hiding or over-claiming AI use; being unable to explain or change a generated class live."
+   }
+  },
+  "cloud": {
+   "title": "Rapid-fire: 30 Kubernetes questions",
+   "minutes": 15,
+   "level": "Interview level",
+   "why": "Platform and backend rounds often open with a fast screen of short Kubernetes questions; if the basics are slow, the deep questions never come. This is the third rapid-fire set after Spring Boot (Day 55) and AWS (Day 56). Answer shape: a plain definition, one detail that shows depth, one production fact.",
+   "builds_on": "Days 25-40: the whole Kubernetes block, from architecture to debugging pods. Day 46: network policies and Pod Security. Day 48: Spring Boot to EKS end to end.",
+   "next": "Day 58: a clean Spring Boot project structure for take-home tasks, ready to containerise and deploy.",
+   "subtopics": [
+    {
+     "id": "arch",
+     "title": "Architecture and the control loop (1-5)",
+     "in_one_line": "You declare what should run; controllers keep reality matching it.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "#",
+        "Question",
+        "Answer in about 20 seconds"
+       ],
+       "rows": [
+        [
+         "1",
+         "What is Kubernetes?",
+         "A container orchestrator: you declare desired state; controllers keep comparing it with reality and act to close the gap (schedule, restart, scale, roll out)."
+        ],
+        [
+         "2",
+         "What is in the control plane?",
+         "API server (the only door to etcd), etcd (store of every object), scheduler (picks nodes), controller manager (Deployment, ReplicaSet, Node, Job controllers), cloud controller manager (load balancers, nodes)."
+        ],
+        [
+         "3",
+         "What runs on a worker node?",
+         "The kubelet (runs its pods, runs probes, reports status), a runtime such as containerd, and kube-proxy (Service routing). On EKS the VPC CNI gives pods VPC IPs."
+        ],
+        [
+         "4",
+         "What happens on `kubectl apply` of a Deployment?",
+         "API server: authenticate, authorise, admission, store in etcd. Deployment controller makes a ReplicaSet, which makes pods; the scheduler binds them; the kubelet starts them; ready pods join the Service endpoints."
+        ],
+        [
+         "5",
+         "What is a namespace, and what does it not isolate?",
+         "A name scope and the unit for RBAC, quotas and policies. Not a security boundary alone: pods across namespaces can talk unless a NetworkPolicy blocks them, and they share nodes."
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Bonus: CRDs and operators",
+       "text": "A CRD (custom resource definition) adds an object type, such as `KafkaTopic`. A **Kubernetes operator** is a controller that reconciles that type, encoding a human operator's steps: Strimzi for Kafka, the External Secrets Operator (Day 43)."
+      }
+     ]
+    },
+    {
+     "id": "work",
+     "title": "Workloads (6-10)",
+     "in_one_line": "Pick the controller by the job: stateless, stateful, one per node, or run to completion.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "#",
+        "Question",
+        "Answer in about 20 seconds"
+       ],
+       "rows": [
+        [
+         "6",
+         "Pod vs ReplicaSet vs Deployment?",
+         "Pod: containers sharing an IP, replaced not repaired. ReplicaSet: keeps N pods alive. Deployment: manages ReplicaSets for rolling updates and rollback. You write Deployments (model answer below)."
+        ],
+        [
+         "7",
+         "When a StatefulSet instead of a Deployment?",
+         "When replicas need stable identity: fixed names (`kafka-0`), their own volume each, ordered start and stop. Databases, Kafka. Stateless Spring Boot uses Deployments."
+        ],
+        [
+         "8",
+         "What is a DaemonSet for?",
+         "One pod per node: log shippers such as Fluent Bit, metrics agents, network and storage plugins."
+        ],
+        [
+         "9",
+         "Job vs CronJob?",
+         "A Job runs pods to completion with retries (`backoffLimit`). A CronJob creates Jobs on a schedule; use `concurrencyPolicy: Forbid` and idempotent work."
+        ],
+        [
+         "10",
+         "Init containers vs sidecars?",
+         "Init containers run to completion before the app. Sidecars run beside it (proxy, log agent). A **native sidecar container** is an init container with `restartPolicy: Always` (default since 1.29): starts first, stops last."
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "net",
+     "title": "Networking (11-15)",
+     "in_one_line": "Pods come and go; Services give them a stable name and Ingress gives the outside world a way in.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "#",
+        "Question",
+        "Answer in about 20 seconds"
+       ],
+       "rows": [
+        [
+         "11",
+         "Why do you need a Service?",
+         "Pod IPs change on restart. A Service gives a stable virtual IP and DNS name, balancing across ready pods its label selector matches."
+        ],
+        [
+         "12",
+         "ClusterIP vs NodePort vs LoadBalancer vs headless?",
+         "ClusterIP: internal (default). NodePort: a port on every node. LoadBalancer: a cloud load balancer (NLB via the AWS Load Balancer Controller). Headless: DNS returns pod IPs, used by StatefulSets."
+        ],
+        [
+         "13",
+         "How does one service find another?",
+         "CoreDNS: `orders.payments.svc.cluster.local`, or `orders` within the namespace. Spring Boot clients use that name and the Service port."
+        ],
+        [
+         "14",
+         "Ingress vs a LoadBalancer Service?",
+         "LoadBalancer: one layer-4 balancer per Service. Ingress: layer-7 host and path routing, many services behind one ALB; needs a controller. Gateway API is its successor."
+        ],
+        [
+         "15",
+         "What does a NetworkPolicy do?",
+         "Default is allow-all. A policy selects pods and allows only listed ingress or egress. The CNI must enforce it; on EKS, enable policy support in the VPC CNI."
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "cfg",
+     "title": "Config, storage and security (16-20)",
+     "in_one_line": "Config outside the image, storage through claims, and the least permission each pod needs.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "#",
+        "Question",
+        "Answer in about 20 seconds"
+       ],
+       "rows": [
+        [
+         "16",
+         "ConfigMap vs Secret, and are Secrets secure?",
+         "Secrets are base64, not encrypted, by default. Add encryption at rest (EKS with KMS), tight RBAC, or sync from Secrets Manager with the External Secrets Operator."
+        ],
+        [
+         "17",
+         "Environment variables or mounted files?",
+         "Env vars are read once at start, so changes need a restart. Mounted files update in place (not with `subPath`) but the app must reload them."
+        ],
+        [
+         "18",
+         "PV, PVC and StorageClass?",
+         "A PVC asks for storage; a StorageClass provisions a PV on demand (EBS gp3). EBS is single-AZ: use `WaitForFirstConsumer` and expect the pod to stay in that zone."
+        ],
+        [
+         "19",
+         "How does RBAC work?",
+         "Role or ClusterRole: verbs on resources. RoleBinding or ClusterRoleBinding: grants it to users, groups or ServiceAccounts. Least privilege; most app pods need no API access."
+        ],
+        [
+         "20",
+         "How does a pod on EKS get AWS permissions?",
+         "IRSA or EKS Pod Identity map its ServiceAccount to an IAM role; the SDK's default chain picks it up. No static keys, no shared node role."
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "sched",
+     "title": "Resources, scheduling and scaling (21-25)",
+     "in_one_line": "Requests decide placement, limits decide punishment, and the scheduler can be steered.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "#",
+        "Question",
+        "Answer in about 20 seconds"
+       ],
+       "rows": [
+        [
+         "21",
+         "Requests vs limits?",
+         "Request: what the scheduler reserves. Limit: the ceiling. Over CPU means throttled; over memory means OOMKilled, exit 137 (model answer below)."
+        ],
+        [
+         "22",
+         "What are QoS classes?",
+         "Guaranteed (requests equal limits), Burstable (some requests), BestEffort (none). Under memory pressure BestEffort is evicted first, Guaranteed last."
+        ],
+        [
+         "23",
+         "How does the HPA scale, and what adds nodes?",
+         "It sets replicas from metrics such as CPU as a percentage of the request, so requests and metrics-server are needed. Pending pods trigger the Cluster Autoscaler or Karpenter."
+        ],
+        [
+         "24",
+         "Taints and tolerations vs node affinity?",
+         "A **taint** repels pods without a matching **toleration** ('keep out unless invited'). **Node affinity** attracts pods to labelled nodes. Dedicated nodes use both."
+        ],
+        [
+         "25",
+         "What is a PodDisruptionBudget?",
+         "A cap on voluntary disruptions (drains, upgrades), such as `minAvailable: 2`. It does not protect against a node crash."
+        ]
+       ]
+      },
+      {
+       "type": "code",
+       "code": "spec:\n  tolerations:\n    - { key: dedicated, operator: Equal, value: batch, effect: NoSchedule }\n  affinity:\n    nodeAffinity:\n      requiredDuringSchedulingIgnoredDuringExecution:\n        nodeSelectorTerms:\n          - matchExpressions:\n              - { key: workload, operator: In, values: [batch] }",
+       "lang": "yaml"
+      }
+     ]
+    },
+    {
+     "id": "ops",
+     "title": "Operations and debugging (26-30)",
+     "in_one_line": "Probes, a fixed debugging order, safe rollouts and safe node maintenance.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "#",
+        "Question",
+        "Answer in about 20 seconds"
+       ],
+       "rows": [
+        [
+         "26",
+         "Liveness vs readiness vs startup probes?",
+         "Readiness: 'send me traffic?' Liveness: 'am I stuck?' (restart). Startup: 'done starting?' (holds off the other two). Map to Actuator's `/actuator/health/readiness` and `/liveness` (model answer below)."
+        ],
+        [
+         "27",
+         "A pod is in CrashLoopBackOff. What do you do?",
+         "`kubectl describe pod` for events and the exit code, `kubectl logs --previous` for the crashed run; 137 is killed (often OOM), 1 is an app failure; check liveness timing (model answer below)."
+        ],
+        [
+         "28",
+         "A pod is stuck in Pending. Why?",
+         "It cannot be placed: not enough requested CPU or memory, an untolerated taint, unmatched affinity, a volume in another zone, or a quota. The `FailedScheduling` event says which."
+        ],
+        [
+         "29",
+         "How do you deploy with zero downtime?",
+         "`maxUnavailable: 0` with a surge, a real readiness probe, `preStop` sleep plus `server.shutdown: graceful`, a PDB, and `kubectl rollout undo` ready (model answer below)."
+        ],
+        [
+         "30",
+         "How do you take a node out for maintenance?",
+         "**Cordon and drain**: cordon marks it unschedulable; `drain --ignore-daemonsets` evicts pods respecting PDBs. EKS managed node group upgrades do this for you."
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If the netting engine or your Spring Boot services ran on Kubernetes, attach one real fact to an answer: how you sized limits, a CrashLoopBackOff you debugged, how rollouts were made safe. One true detail beats three textbook sentences."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "What is the difference between a Pod, a Deployment and a Service?",
+     "a": "A pod is the smallest unit: containers sharing an IP and volumes, replaced rather than repaired. A Deployment keeps N identical pods running and rolls out versions through ReplicaSets, with rollback. A Service gives those changing pods one stable DNS name and virtual IP and balances across the ready ones, chosen by labels."
+    },
+    {
+     "q": "Liveness vs readiness probes?",
+     "a": "Readiness decides whether the pod gets traffic; failing removes it from the Service without a restart. Liveness decides whether it is stuck; failing restarts the container. In Spring Boot I point them at Actuator's readiness and liveness groups, keep the database out of liveness, and add a startup probe for slow starts."
+    },
+    {
+     "q": "Requests vs limits, and what is OOMKilled?",
+     "a": "The request is what the scheduler reserves; the limit is the ceiling. Over the CPU limit you are throttled; over the memory limit the kernel kills the container: OOMKilled, exit 137. For Java I set memory request equal to limit and the heap with MaxRAMPercentage around 75%, leaving room for metaspace and threads."
+    },
+    {
+     "q": "A pod keeps restarting. How do you debug it?",
+     "a": "Fixed order: get pods for status and restarts, describe for events and the last exit code, logs --previous for the crashed run. 137 points to memory; 1 to the app, often missing config or a failed connection. Then probe timing: a liveness probe firing before startup finishes causes exactly this loop."
+    },
+    {
+     "q": "How do you get zero-downtime deployments?",
+     "a": "A rolling update with maxUnavailable zero and a surge; a readiness probe that passes only when the app can serve; a short preStop sleep so the pod leaves the endpoints, then Spring Boot graceful shutdown within the grace period; a PodDisruptionBudget for drains; and kubectl rollout undo if metrics go bad."
+    }
+   ],
+   "takeaways": [
+    "Answer shape: definition, one detail, one production fact, in about 20 seconds.",
+    "Probes, requests and limits, and CrashLoopBackOff are the most asked trio.",
+    "Taints repel, affinity attracts; PDBs only cover voluntary disruptions.",
+    "Mark every question you could not answer in 20 seconds and redo those on Day 58."
+   ],
+   "resources": [
+    {
+     "title": "Kubernetes docs: Concepts",
+     "url": "https://kubernetes.io/docs/concepts/"
+    },
+    {
+     "title": "Kubernetes docs: Taints and tolerations",
+     "url": "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/"
+    },
+    {
+     "title": "Kubernetes docs: Sidecar containers",
+     "url": "https://kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Bank platform and backend rounds (UBS, Morgan Stanley, Nomura), Amazon and Microsoft container teams, startups on EKS or GKE",
+    "how_it_comes_up": "A quick screen: \"Pod vs Deployment?\", \"Liveness vs readiness?\", \"What is OOMKilled?\", often followed by a scenario: \"Your pod is in CrashLoopBackOff; walk me through it.\"",
+    "strong_answer": "Short, exact answers with one production detail each, and a fixed debugging order when the screen turns into a scenario.",
+    "pitfalls": "Long rambling answers; mixing up liveness and readiness; saying Secrets are encrypted by default; thinking a PDB protects against node failure; no exit-code knowledge."
+   }
+  }
+ },
+ "glossary": [
+  {
+   "term": "Multi-part problem",
+   "meaning": "An interview problem given in stages, each revealed after the last is solved: a basic version, then a new constraint, then scale or concurrency. It tests whether your design survives change."
+  },
+  {
+   "term": "Ring buffer",
+   "meaning": "A fixed-size array used as a circle: the slot is the position modulo the size, so new data overwrites the oldest slot without allocating memory."
+  },
+  {
+   "term": "Time bucket",
+   "meaning": "One counter for all events in a fixed time slice, such as one second. Storing counts per bucket instead of each event bounds memory at the cost of precision."
+  },
+  {
+   "term": "Mutable map key",
+   "meaning": "A key object whose fields change after it was put in a hash-based map or set. Its hash changes, so the entry sits in the wrong bucket and can no longer be found."
+  },
+  {
+   "term": "Revisit trigger",
+   "meaning": "The condition under which you would change a design decision, stated up front, such as 'if writes pass 10,000 a second, shard by account'."
+  },
+  {
+   "term": "One-way door decision",
+   "meaning": "A choice that is hard or costly to reverse, such as a shard key or a public event format, which deserves more care than an easily reversed (two-way door) choice."
+  },
+  {
+   "term": "Take-home task",
+   "meaning": "A coding assignment done on your own time within a suggested time box, then reviewed with you in a follow-up call where you explain and change it live."
+  },
+  {
+   "term": "Taint and toleration",
+   "meaning": "A taint on a Kubernetes node repels pods; only pods with a matching toleration may be scheduled there. Used to reserve nodes for certain workloads."
+  },
+  {
+   "term": "Node affinity",
+   "meaning": "A pod rule that attracts it to nodes with certain labels, either as a hard requirement or a preference."
+  },
+  {
+   "term": "Native sidecar container",
+   "meaning": "An init container with restartPolicy: Always (on by default since Kubernetes 1.29): it starts before the app containers, runs beside them and stops after them."
+  },
+  {
+   "term": "Kubernetes operator",
+   "meaning": "A controller that manages a custom resource type (added through a CRD) and runs the reconcile loop for it, encoding the steps a human operator would take."
+  },
+  {
+   "term": "Cordon and drain",
+   "meaning": "Taking a node out of service: cordon marks it unschedulable, drain evicts its pods while respecting PodDisruptionBudgets so they restart elsewhere."
+  }
+ ],
+ "checklist": [
+  "Solve part 1 (Number of Recent Calls) in under 8 minutes without AI",
+  "Do parts 2 and 3 with an assistant, narrating each decision, and run the concurrent test five times",
+  "Find every bug in the four review snippets before opening the tables",
+  "Say two decisions from your hardest design as five-part trade-off sentences",
+  "Plan the hit-counter take-home and write its README skeleton, including 'How I used AI'",
+  "Spring & Cloud: answer all 30 Kubernetes questions aloud, 20 seconds each, and mark the misses",
+  "Add one line to your mistake log"
+ ]
+}

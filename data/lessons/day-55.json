@@ -1,0 +1,1558 @@
+{
+ "day": 55,
+ "date": "2027-01-26",
+ "phase": "Interview mode",
+ "headline": "A mock with a human on two unseen Mediums, 30 core Java and 30 Spring Boot rapid-fire answers, a distributed cache, and an AI debrief",
+ "intro": "Today a real person runs your coding round: two unseen Mediums, a script, a hard stop and a written feedback form. Java and Spring & Cloud switch to rapid-fire drills of 30 short model answers each, design builds a distributed cache end to end, and AI turns your partner's feedback into a plan for the last week.",
+ "connections": [
+  "Two City Scheduling sorts with Integer.compare in a Comparator (Coding), which is rapid-fire question 17 on Comparable vs Comparator and the overflow trap (Java).",
+  "Each distributed cache node is a hash table with approximate LRU and TTL expiry (Design): the HashMap and LinkedHashMap internals from rapid-fire questions 12 and 16 (Java), scaled out.",
+  "@Cacheable with Redis and sync = true (Spring & Cloud) is the client side of today's cache; sync only coalesces requests inside one JVM, which is why the design adds request coalescing and TTL jitter across pods (Design).",
+  "Your partner's feedback form from the human mock (Coding) is the ground truth the AI debrief organises into root causes and a Days 56-59 plan (AI)."
+ ],
+ "tracks": {
+  "dsa": {
+   "title": "Mock with a human",
+   "minutes": 40,
+   "level": "Interview level",
+   "why": "A solo mock cannot reproduce an unseen problem, a person watching, interruptions and feedback you did not write yourself. Today a friend or paid interviewer runs a 45-minute round on two Mediums you have not drilled. The test is staying calm, talking and testing while someone else holds the clock.",
+   "builds_on": "Day 6: the first solo timed mock. Day 48: the 45-minute clock for two problems and 1-to-4 self-scoring. Day 17: fast and slow pointers. Day 14: binary search on the answer. Days 37 and 46: greedy with an exchange argument.",
+   "next": "Day 56: a Hard mix with Edit Distance and Longest Valid Parentheses, DP and stack at hard level, using the weak spots today's feedback form exposes.",
+   "subtopics": [
+    {
+     "id": "why",
+     "title": "Why a human mock, and peer or paid",
+     "in_one_line": "Another person adds the pressure, the interruptions and the outside view that self-mocks cannot; a peer is free, a paid interviewer is calibrated.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "",
+        "Peer mock",
+        "Paid mock"
+       ],
+       "rows": [
+        [
+         "Who",
+         "A friend or ex-colleague who codes",
+         "An ex-FAANG interviewer on a mock platform"
+        ],
+        [
+         "Strength",
+         "Free; swap roles straight after",
+         "Calibrated to a real hire bar"
+        ],
+        [
+         "Weakness",
+         "Too kind unless the form forces evidence",
+         "Costs money; book one, close to your loop"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Do not peek",
+       "text": "Send your partner the two problem cards below and do not open them until the mock is over. If you recognise a problem in the first minute, say so; real interviewers often swap it."
+      }
+     ]
+    },
+    {
+     "id": "roles",
+     "title": "Roles, setup and the interviewer's script",
+     "in_one_line": "One person solves, one person runs the round from a script; both know the rules before the clock starts.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Role",
+        "Does",
+        "Does not"
+       ],
+       "rows": [
+        [
+         "Candidate (you)",
+         "Clarifies, states brute force, codes while talking, dry-runs, asks for help when truly stuck",
+         "Run code, search, use AI"
+        ],
+        [
+         "Interviewer",
+         "Reads the problem, answers questions, keeps time, hints in order, asks complexity and the follow-up, notes times",
+         "Teach, or hint before about 3 minutes stuck"
+        ]
+       ]
+      },
+      {
+       "type": "list",
+       "items": [
+        "**Tools:** video with cameras on and a plain shared editor with no autocomplete and no running code.",
+        "**Script:** each problem card below is the interviewer's script: statement, allowed clarifications, the **hint ladder** (hints from vague to specific) and a follow-up.",
+        "**Recording:** only if your partner agrees; it feeds today's AI debrief."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "clock",
+     "title": "The 45-minute run sheet",
+     "in_one_line": "Two problems at about 20 minutes each, a hard stop, then 15 minutes of feedback before you swap or finish.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Minute",
+        "What happens",
+        "Interviewer's checkpoint"
+       ],
+       "rows": [
+        [
+         "0-2",
+         "Rules, read problem 1 aloud",
+         "Start the timer"
+        ],
+        [
+         "2-7",
+         "Clarify, brute force, better idea",
+         "No plan by 7? Hint 1"
+        ],
+        [
+         "7-18",
+         "Code while talking",
+         "Note silences over 60 s and hints"
+        ],
+        [
+         "18-22",
+         "Dry-run, edge case, complexity",
+         "Ask for time and space if not offered"
+        ],
+        [
+         "22-42",
+         "Problem 2, same shape",
+         "Move on at 22 even if problem 1 is unfinished"
+        ],
+        [
+         "42-45",
+         "Candidate's questions",
+         "Hard stop at 45"
+        ],
+        [
+         "45-60",
+         "Feedback with the form; swap roles if planned",
+         "Evidence first, vote last"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "The hard stop is the point",
+       "text": "Moving to problem 2 at minute 22 with problem 1 unfinished, and saying what you would do next, is a skill you only build when someone else holds the clock."
+      }
+     ]
+    },
+    {
+     "id": "form",
+     "title": "The feedback form your partner fills in",
+     "in_one_line": "Four areas on Day 48's 1-to-4 scale, each with one line of evidence, plus counts that cannot be argued with; then every lost point becomes a mistake-log line.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Field",
+        "What the interviewer writes"
+       ],
+       "rows": [
+        [
+         "Problem solving (1-4)",
+         "Did the candidate find the approach unaided? Evidence: 'stated the optimal idea at 6:40 without a hint'"
+        ],
+        [
+         "Coding (1-4)",
+         "Clean, compiles in your head, sensible names, no dead code"
+        ],
+        [
+         "Communication (1-4)",
+         "Talked before and while coding; longest silence and when"
+        ],
+        [
+         "Testing (1-4)",
+         "Dry-ran, found own bug, named edge cases"
+        ],
+        [
+         "Hints",
+         "How many, which rung of the ladder, at what minute"
+        ],
+        [
+         "Bugs",
+         "Found by candidate vs found by interviewer"
+        ],
+        [
+         "Complexity",
+         "Stated correctly without a prompt? yes / prompted / wrong"
+        ],
+        [
+         "Keep / change",
+         "One thing to keep doing, one thing to change, both specific"
+        ],
+        [
+         "Vote",
+         "Strong hire / hire / lean no hire / no hire, and one sentence why"
+        ]
+       ]
+      },
+      {
+       "type": "steps",
+       "items": [
+        "Interviewer reads the evidence area by area, then the vote. You listen and write; no defending.",
+        "Ask only: 'Where did I lose you?' and 'What would have made it a clear hire?'",
+        "Copy the form verbatim: it is the input for today's AI debrief. Turn each lost point into one mistake-log line with a rule.",
+        "Swap roles if you can: interviewing someone shows you what silence and untested code look like from the other side."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If you have reviewed juniors' code or designs, you already give evidence-based feedback. Use that habit on your partner, and as a behavioural line: 'I give feedback with one specific example and one change, never a general verdict.'"
+      }
+     ]
+    }
+   ],
+   "problems": [
+    {
+     "num": 287,
+     "title": "Find the Duplicate Number",
+     "url": "https://leetcode.com/problems/find-the-duplicate-number/",
+     "difficulty": "Medium",
+     "statement": "An array `nums` has n + 1 integers, each in the range 1 to n. Exactly one value is repeated (possibly many times). Return that value without modifying the array and using only O(1) extra space.",
+     "example": "[1,3,4,2,2] → 2. [3,1,3,4,2] → 3. [3,3,3,3,3] → 3.",
+     "how_to_think": [
+      "Understand: no sorting (modifies the array) and no HashSet (O(n) space).",
+      "Brute force: compare every pair, O(n²). Say it, then move on.",
+      "Improve 1: binary search on the value. If more than mid numbers are ≤ mid, the duplicate is ≤ mid (more numbers than slots means two share one: the pigeonhole principle). O(n log n).",
+      "Improve 2: read index i as pointing to nums[i]. Every value is a valid index, so following pointers from 0 must loop, and the duplicate is where two arrows enter one node: the cycle's start. Floyd finds it in O(n), O(1)."
+     ],
+     "hints": [
+      "You cannot sort or use a set. What does 'values are 1 to n, and there are n + 1 of them' guarantee?",
+      "Count how many values are ≤ mid. What does that count tell you about where the duplicate is?",
+      "Read nums as 'from index i, go to nums[i]'. Where have you seen two pointers find where a loop begins?"
+     ],
+     "solution": {
+      "approach": [
+       "Read i → nums[i] as a **functional graph** (every index has exactly one outgoing arrow), which behaves like a linked list from index 0. No value is 0, so index 0 is outside the loop.",
+       "Phase 1: slow moves one step, fast moves two steps, until they meet inside the cycle.",
+       "Phase 2: reset slow to the start and move both one step at a time; they meet at the **cycle entrance**.",
+       "The entrance is a node with two incoming arrows, which means two indices hold the same value: that value is the duplicate."
+      ],
+      "code": "public int findDuplicate(int[] nums) {\n    // Phase 1: find a meeting point inside the cycle of i -> nums[i]\n    int slow = nums[0], fast = nums[0];\n    do {\n        slow = nums[slow];          // one step\n        fast = nums[nums[fast]];    // two steps\n    } while (slow != fast);\n\n    // Phase 2: distance from start to entrance == distance from meeting point to entrance\n    slow = nums[0];\n    while (slow != fast) {\n        slow = nums[slow];\n        fast = nums[fast];\n    }\n    return slow;                    // the cycle entrance is the duplicate value\n}",
+      "time": "O(n)",
+      "space": "O(1)"
+     },
+     "alternatives": [
+      {
+       "name": "HashSet of seen values",
+       "time": "O(n)",
+       "space": "O(n)",
+       "note": "Breaks the space rule"
+      },
+      {
+       "name": "Binary search on value with counting",
+       "time": "O(n log n)",
+       "space": "O(1)",
+       "note": "Easier to prove aloud"
+      },
+      {
+       "name": "Floyd's cycle detection",
+       "time": "O(n)",
+       "space": "O(1)",
+       "note": "Optimal, expected for a strong hire"
+      }
+     ],
+     "followups": [
+      {
+       "q": "Why does phase 2 meet exactly at the entrance?",
+       "a": "Let start-to-entrance be a and entrance-to-meeting be b, cycle length c. Fast went twice as far, so a + b is a multiple of c. From the meeting point, a more steps reach the entrance, which is also a steps from the start."
+      },
+      {
+       "q": "What if the array may be modified?",
+       "a": "Negate by index: for each value v, if nums[|v|] is already negative, |v| is the duplicate; otherwise negate it. O(n), O(1), but it changes the input."
+      }
+     ]
+    },
+    {
+     "num": 1029,
+     "title": "Two City Scheduling",
+     "url": "https://leetcode.com/problems/two-city-scheduling/",
+     "difficulty": "Medium",
+     "statement": "A company will interview 2n people. `costs[i] = [aCost, bCost]` is the cost of flying person i to city A or city B. Exactly n people must go to each city. Return the minimum total cost.",
+     "example": "[[10,20],[30,200],[400,50],[30,20]] → 110 (persons 0 and 1 to A for 10 + 30, persons 2 and 3 to B for 50 + 20).",
+     "how_to_think": [
+      "Understand: exactly n per city is what breaks 'everyone to their cheaper city'.",
+      "Brute force: every way to choose n people for A, C(2n, n). Exponential.",
+      "Better: DP over people and how many went to A, O(n²).",
+      "Best: book everyone to B, then switch n people to A. A switch changes the total by aCost - bCost, so switch the n smallest differences. Sort: O(n log n)."
+     ],
+     "hints": [
+      "Why does 'everyone goes to their cheaper city' fail?",
+      "Imagine everyone is booked to B. What does moving one person to A cost or save?",
+      "Sort people by aCost - bCost. Who should go to A?"
+     ],
+     "solution": {
+      "approach": [
+       "Sort people by aCost - bCost, ascending. People at the front gain most (or lose least) by flying to A.",
+       "Send the first n to A and the last n to B.",
+       "Defend it with an exchange argument: if some person x in A has a larger difference than some person y in B, swapping them changes the total by (diff(y) - diff(x)), which is ≤ 0. So the sorted split is never beaten."
+      ],
+      "code": "public int twoCitySchedCost(int[][] costs) {\n    // Smallest (aCost - bCost) first: these people save most by going to A\n    Arrays.sort(costs, (p, q) -> Integer.compare(p[0] - p[1], q[0] - q[1]));\n    int n = costs.length / 2, total = 0;\n    for (int i = 0; i < n; i++) total += costs[i][0];          // first half to A\n    for (int i = n; i < 2 * n; i++) total += costs[i][1];      // second half to B\n    return total;\n}",
+      "time": "O(n log n)",
+      "space": "O(n) worst case: Java sorts object arrays with TimSort, which may use a buffer (it also reorders the input)"
+     },
+     "alternatives": [
+      {
+       "name": "DP: dp[a] = best cost with a people in A so far",
+       "time": "O(n²)",
+       "space": "O(n)",
+       "note": "Correct and safe if you cannot prove the greedy"
+      },
+      {
+       "name": "Sort by cost difference",
+       "time": "O(n log n)",
+       "space": "O(n) for TimSort",
+       "note": "Expected answer, with the exchange argument"
+      }
+     ],
+     "followups": [
+      {
+       "q": "Why compare with Integer.compare instead of returning a difference of differences?",
+       "a": "Subtraction can overflow for large values and flip the sign; Integer.compare cannot. Costs here are small, but say the habit."
+      },
+      {
+       "q": "What if the split does not have to be exactly half, only at most k people per city?",
+       "a": "Send everyone to their cheaper city, then move the smallest-penalty people out of any city over its limit, or use the DP, which handles any limits."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "Find the duplicate in an array of n + 1 numbers from 1 to n, without changing the array and with O(1) extra space.",
+     "a": "A set or sorting breaks the rules. Binary search on the value works: count numbers ≤ mid, and if the count exceeds mid the duplicate is in the lower half, O(n log n). The optimal idea treats index i as pointing to nums[i]. That forms a cycle, and the duplicate is its entrance because two indices point to it. Floyd's slow and fast pointers meet inside the cycle; restart one from the beginning, step both once, and they meet at the entrance. O(n) time, O(1) space."
+    },
+    {
+     "q": "Two City Scheduling: why does sorting by cost difference give the optimum?",
+     "a": "Book everyone to B. Moving a person to A changes the total by aCost minus bCost, and exactly n must move, so move the n smallest differences. Exchange argument: if someone in A had a bigger difference than someone in B, swapping them would not raise the cost, so nothing beats the sorted split. O(n log n); an O(n²) DP is the safe fallback."
+    },
+    {
+     "q": "You are stuck five minutes into an unseen problem. What do you do?",
+     "a": "I say what I have tried and why it fails, restate the blocking constraint, and write the brute force so something works. Then I ask one focused question instead of going silent. Interviewers score how you work when stuck, and a clean brute force plus a clear question usually earns a useful hint."
+    }
+   ],
+   "takeaways": [
+    "A human mock needs three things: unseen problems, an interviewer with a script, and a written form with evidence.",
+    "Keep the hard stop: move to problem 2 at about minute 22 even if problem 1 is unfinished.",
+    "Find the Duplicate Number: values as pointers make a cycle; its entrance is the duplicate.",
+    "Two City Scheduling: book everyone to B, switch the n cheapest switches to A, and defend it with an exchange argument.",
+    "Every lost point on the form becomes one mistake-log line with a rule."
+   ],
+   "resources": [
+    {
+     "title": "LeetCode: Find the Duplicate Number",
+     "url": "https://leetcode.com/problems/find-the-duplicate-number/"
+    },
+    {
+     "title": "LeetCode: Two City Scheduling",
+     "url": "https://leetcode.com/problems/two-city-scheduling/"
+    },
+    {
+     "title": "interviewing.io: anonymous mock interviews",
+     "url": "https://interviewing.io/"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Find the Duplicate Number is frequently reported at Amazon, Microsoft, Google and Meta and in bank online tests; Two City Scheduling is reported at Bloomberg, Amazon and startups as a greedy-proof question",
+    "how_it_comes_up": "\"Find the repeated number; now do it in O(1) space without changing the input\"; \"Send exactly half the people to each city at minimum cost; why is your greedy correct?\"",
+    "strong_answer": "Clarify constraints, brute force in a sentence, the better idea with a reason, code while talking, dry-run an example and an edge case, and prove the key step (cycle entrance, exchange argument) in plain words.",
+    "pitfalls": "A HashSet after being told O(1) space; sorting the input in 287; 'everyone to their cheaper city' in 1029; an unproven greedy; silence when stuck; never starting problem 2."
+   }
+  },
+  "java": {
+   "title": "Rapid-fire: 30 core Java questions",
+   "minutes": 15,
+   "level": "Interview level",
+   "why": "Bank Java rounds (UBS, Morgan Stanley, Nomura) and many phone screens open with quick-fire core Java questions to check breadth fast; a weak HashMap or volatile answer can end the round early. Today you drill 30 short model answers grouped by theme.",
+   "builds_on": "Days 1-3: the JVM, stack vs heap, Strings. Days 7, 10, 11: equals/hashCode, HashMap internals, comparators. Days 13 and 16: exceptions, records, Optional. Days 17-19: memory and GC. Days 20-30: threads to virtual threads.",
+   "next": "Day 56: a bank Java round of 25 core Java questions asked the way banks phrase them, with follow-ups that push one level deeper than today.",
+   "subtopics": [
+    {
+     "id": "how",
+     "title": "How a rapid-fire round works",
+     "in_one_line": "Many short questions in a row; each answer is a definition, one inside detail and one example or trap, in under 20 seconds.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Part of the answer",
+        "Example for 'What is volatile?'"
+       ],
+       "rows": [
+        [
+         "1. Plain definition",
+         "It makes a variable's writes visible to all threads straight away."
+        ],
+        [
+         "2. One inside detail",
+         "A write to a volatile happens-before every later read of it, so it also stops reordering around it."
+        ],
+        [
+         "3. One example or trap",
+         "Good for a stop flag; not enough for count++, which needs an atomic or a lock."
+        ]
+       ]
+      },
+      {
+       "type": "steps",
+       "items": [
+        "A partner or the Interview Coach chat reads questions in random order; answer aloud, no notes.",
+        "Mark each green (clean), amber (slow or vague) or red (wrong).",
+        "Re-drill amber and red tonight and on Day 58.",
+        "Do not know? Say what you do know and how you would check. Never bluff."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "jvm",
+     "title": "JVM, memory and garbage collection (1-6)",
+     "in_one_line": "What runs your code, where objects live, and how memory is reclaimed.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "#",
+        "Question",
+        "Model answer (10-20 seconds)"
+       ],
+       "rows": [
+        [
+         "1",
+         "JDK vs JRE vs JVM?",
+         "JVM runs bytecode; JRE = JVM + core libraries; JDK = JRE + tools (javac, jcmd). Since Java 11 you ship a JDK or a jlink runtime."
+        ],
+        [
+         "2",
+         "Stack vs heap?",
+         "Each thread's stack holds frames with locals and references, freed on return. Objects live on the shared heap, freed by the GC."
+        ],
+        [
+         "3",
+         "How does the GC decide what to free?",
+         "Unreachable from GC roots (thread stacks, statics) means garbage. Collectors are generational: most objects die young and are collected cheaply."
+        ],
+        [
+         "4",
+         "G1 vs ZGC?",
+         "G1, the default, collects heap regions to meet a pause goal (200 ms default). ZGC works concurrently with sub-millisecond pauses, for big heaps and low latency."
+        ],
+        [
+         "5",
+         "Name types of OutOfMemoryError.",
+         "Java heap space (leak or too much live data), Metaspace (class or classloader leak), GC overhead limit exceeded, unable to create native thread. In a pod the kernel may OOMKill it instead."
+        ],
+        [
+         "6",
+         "What does the JIT do?",
+         "Compiles hot bytecode to native code at run time, using profiles to inline and optimise. Hence slow first seconds, fast once warm."
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Likely follow-up",
+       "text": "'How would you find a memory leak?' Take a heap dump (`jcmd <pid> GC.heap_dump`), open it in Eclipse MAT and read the dominator tree: what retains the most memory, and what still references it."
+      }
+     ]
+    },
+    {
+     "id": "strings",
+     "title": "Strings, equality and immutability (7-11)",
+     "in_one_line": "The questions where == and equals, caching and mutable keys trip people up.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "#",
+        "Question",
+        "Model answer (10-20 seconds)"
+       ],
+       "rows": [
+        [
+         "7",
+         "Why is String immutable?",
+         "So the pool can share them safely; they are thread-safe, safe as map keys and in security checks, and cache their hash code."
+        ],
+        [
+         "8",
+         "== vs equals on Strings?",
+         "== compares references, equals compares characters. Pooled literals make == look right by accident. **String interning**: intern() returns the pooled copy."
+        ],
+        [
+         "9",
+         "StringBuilder vs StringBuffer?",
+         "Both mutable; StringBuffer synchronises every method, StringBuilder does not and is faster. Use StringBuilder in loops."
+        ],
+        [
+         "10",
+         "The equals/hashCode contract?",
+         "Equal objects must have equal hash codes. Override both, from the same fields, or HashMap and HashSet lose objects."
+        ],
+        [
+         "11",
+         "Why is Integer 127 == 127 true but 128 == 128 false?",
+         "Autoboxing uses Integer.valueOf, which caches -128 to 127; 128 gives new objects. Compare wrappers with equals."
+        ]
+       ]
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "Integer c = 128, d = 128;\nSystem.out.println(c == d);              // false: two objects\nString s1 = \"java\", s2 = new String(\"java\");\nSystem.out.println(s1 == s2.intern());   // true: pooled copy\n\nMap<List<Integer>, String> m = new HashMap<>();\nList<Integer> key = new ArrayList<>(List.of(1, 2));\nm.put(key, \"v\");\nkey.add(3);                              // hashCode changed after insert\nSystem.out.println(m.get(key));          // null: wrong bucket"
+      }
+     ]
+    },
+    {
+     "id": "collections",
+     "title": "Collections (12-17)",
+     "in_one_line": "The most asked block in any Java screen: HashMap internals first, then choosing the right collection.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "#",
+        "Question",
+        "Model answer (10-20 seconds)"
+       ],
+       "rows": [
+        [
+         "12",
+         "How does HashMap work?",
+         "Bucket array; spread hash masked to an index; collisions chain, treeify at 8 (table ≥ 64); doubles at 0.75 load. O(1) average."
+        ],
+        [
+         "13",
+         "HashMap vs Hashtable vs ConcurrentHashMap?",
+         "HashMap: not thread-safe, one null key. Hashtable: every method locked, legacy. ConcurrentHashMap: lock-free reads, CAS and per-bin locks for writes, no nulls."
+        ],
+        [
+         "14",
+         "ArrayList vs LinkedList?",
+         "ArrayList: resizable array, O(1) index, cache-friendly. LinkedList: O(1) insert at a known node, O(n) access. Prefer ArrayList or ArrayDeque."
+        ],
+        [
+         "15",
+         "What is a fail-fast iterator?",
+         "Throws ConcurrentModificationException if the collection is structurally changed mid-iteration. Use iterator.remove or removeIf."
+        ],
+        [
+         "16",
+         "TreeMap vs LinkedHashMap?",
+         "TreeMap: sorted keys, O(log n), floor and ceiling. LinkedHashMap: insertion or access order, O(1); access order + removeEldestEntry = LRU."
+        ],
+        [
+         "17",
+         "Comparable vs Comparator?",
+         "Comparable: the class's one natural order. Comparator: external, chainable (comparing().thenComparing()). Use Integer.compare, not subtraction (overflow)."
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Likely follow-up",
+       "text": "'Two keys with the same hashCode?' Same bucket; equals decides whether they are the same key. Heavy collisions degrade a bucket to a tree, so lookups stay O(log n)."
+      }
+     ]
+    },
+    {
+     "id": "oop",
+     "title": "OOP, exceptions and modern Java (18-24)",
+     "in_one_line": "Language basics that must come out instantly, plus the Java 17-21 features interviewers now expect.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "#",
+        "Question",
+        "Model answer (10-20 seconds)"
+       ],
+       "rows": [
+        [
+         "18",
+         "Abstract class vs interface?",
+         "Abstract class: state and constructors, single inheritance. Interface: contract with default methods, no instance state, implement many. Prefer interfaces + composition."
+        ],
+        [
+         "19",
+         "Overloading vs overriding?",
+         "Overloading: same name, different parameters, picked at compile time. Overriding: same signature in a subclass, picked at run time by the real type."
+        ],
+        [
+         "20",
+         "Is Java pass-by-value?",
+         "Always. For objects it copies the reference: the method can change the object but not repoint the caller's variable."
+        ],
+        [
+         "21",
+         "Checked vs unchecked exceptions?",
+         "Checked (IOException) must be caught or declared: recoverable conditions. Unchecked (RuntimeException): bugs. Spring rolls back only on unchecked by default."
+        ],
+        [
+         "22",
+         "What does try-with-resources do?",
+         "Closes AutoCloseable resources in reverse order, even on exceptions; a close failure becomes a suppressed exception, not a hidden original."
+        ],
+        [
+         "23",
+         "Records and sealed classes?",
+         "Record: immutable data carrier with equals, hashCode, toString generated. Sealed: lists permitted subtypes, so switches are checked for completeness."
+        ],
+        [
+         "24",
+         "How should Optional be used?",
+         "As a return type for 'maybe absent', used with map, orElse, orElseThrow. Not for fields or parameters; never bare get()."
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Likely follow-up",
+       "text": "'Can an interface have fields or a constructor?' No constructor; any field is implicitly public static final. Private helper methods are allowed since Java 9."
+      }
+     ]
+    },
+    {
+     "id": "conc",
+     "title": "Concurrency (25-30)",
+     "in_one_line": "Banks and backend teams always ask at least two of these; pair every answer with when you would use it.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "#",
+        "Question",
+        "Model answer (10-20 seconds)"
+       ],
+       "rows": [
+        [
+         "25",
+         "synchronized vs ReentrantLock?",
+         "Both: mutual exclusion and visibility. ReentrantLock adds tryLock, timeouts, interruptibility, fairness, Conditions; unlock in finally. Default to synchronized."
+        ],
+        [
+         "26",
+         "volatile vs synchronized?",
+         "volatile: visibility and ordering, no atomicity. synchronized: both, for a block. Flag: volatile. count++: AtomicInteger or a lock."
+        ],
+        [
+         "27",
+         "What is a deadlock and how do you prevent it?",
+         "Threads each hold a lock the other needs and wait forever. Prevent with one global lock order or tryLock with timeout; find it with jstack."
+        ],
+        [
+         "28",
+         "Why use an ExecutorService instead of new Thread?",
+         "Reuses threads, bounds load with pool and queue, returns Futures. CPU-bound: about core count; I/O-bound: larger, or virtual threads."
+        ],
+        [
+         "29",
+         "What is CompletableFuture for?",
+         "Chaining async steps without blocking: supplyAsync, thenCompose, thenCombine, allOf, exceptionally. Pass your own executor, not the common pool."
+        ],
+        [
+         "30",
+         "What are virtual threads (Java 21)?",
+         "Cheap JVM-managed threads on a few carriers; blocking I/O unmounts them, so thread-per-request scales. No help for CPU work; on Java 21 blocking inside synchronized pins the carrier."
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If you have tuned a thread pool or Kafka consumer concurrency, or chased a memory issue in a Spring Boot service, add one true sentence to questions 5, 28 or 30."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "How does HashMap work internally?",
+     "a": "An array of buckets. put spreads the key's hashCode and masks it to a bucket index. Collisions chain in a list that becomes a red-black tree at eight entries once the table has 64 buckets. Past 75% load the table doubles. get and put are O(1) on average, provided keys have consistent equals and hashCode and are never mutated after insertion."
+    },
+    {
+     "q": "What is the equals and hashCode contract, and what breaks if you ignore it?",
+     "a": "Equal objects must return equal hash codes; the reverse need not hold. Override both from the same fields. Override only equals and equal objects land in different buckets: a HashSet keeps duplicates and get returns null for a key that is logically there. Records generate both, so I use them as keys."
+    },
+    {
+     "q": "Why is String immutable in Java?",
+     "a": "Strings are shared through the pool, which is only safe if they cannot change. Immutability also makes them thread-safe, safe as map keys, able to cache their hash code, and secure: a checked path or class name cannot be altered afterwards."
+    },
+    {
+     "q": "What is the difference between volatile and synchronized?",
+     "a": "volatile gives visibility and ordering for one variable, not atomicity, so count++ is still unsafe. synchronized gives mutual exclusion plus visibility for a block. Volatile for a stop flag; a lock or an atomic class for read-modify-write."
+    }
+   ],
+   "takeaways": [
+    "Answer shape: definition, one inside detail, one example or trap, then stop.",
+    "HashMap internals, equals/hashCode and volatile vs synchronized are the three most asked; make them flawless.",
+    "Know the traps by code: Integer caching, == on Strings, mutable map keys.",
+    "Mark answers green, amber or red and re-drill only amber and red.",
+    "Never bluff: say what you know and how you would check."
+   ],
+   "resources": [
+    {
+     "title": "Oracle Java SE 21 API: HashMap",
+     "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html"
+    },
+    {
+     "title": "dev.java: Learn Java",
+     "url": "https://dev.java/learn/"
+    },
+    {
+     "title": "Baeldung: Java concurrency interview questions",
+     "url": "https://www.baeldung.com/java-concurrency-interview-questions"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Bank Java rounds and phone screens (UBS, Morgan Stanley, Nomura, JPMorgan-style teams), Amazon and Microsoft phone screens for Java roles, Indian product companies and startups hiring senior Java engineers",
+    "how_it_comes_up": "\"Let's do some quick Java questions\", then ten to thirty questions in a row: \"How does HashMap work?\", \"Why is String immutable?\", \"volatile vs synchronized?\", with a follow-up after any answer that sounds memorised.",
+    "strong_answer": "Short exact answers with one inside detail each, a correct example on request, and calm honesty on the one you do not know.",
+    "pitfalls": "Two-minute answers to one-line questions; outdated facts (HashMap without treeification, G1 not the default); saying Java passes objects by reference; claiming volatile makes count++ safe; bluffing."
+   }
+  },
+  "design": {
+   "title": "Distributed cache",
+   "minutes": 30,
+   "level": "Interview level",
+   "why": "'Design a distributed cache' (or Redis, or Memcached) is a classic at Amazon, Microsoft, Google and bank platform teams, and a cache sits inside almost every other design. It tests combining hashing, replication, eviction and TTLs into one system, and handling hot keys, stampedes, failures and staleness honestly.",
+   "builds_on": "Days 7-8: cache-aside and invalidation. Days 12, 14, 15: replication, consistent hashing, CAP. Day 23: @Cacheable with Redis. Day 31: Bloom filters. Day 44 (Java): thread-safe LRU. Day 54: key-value store with TTL and heavy hitters.",
+   "next": "Day 56: startup-style design, an MVP that can scale, where the skill is choosing what not to build yet (often: no separate cache until the numbers demand one).",
+   "subtopics": [
+    {
+     "id": "reqs",
+     "title": "Requirements and estimates",
+     "in_one_line": "A key-value store in memory, spread over many nodes, that is fast and available but allowed to lose or serve slightly stale data.",
+     "blocks": [
+      {
+       "type": "list",
+       "items": [
+        "**Functional:** get, set with TTL, delete; optional increment and compare-and-set.",
+        "**Non-functional:** p99 under 1-2 ms in one data centre; about 2M reads/s and 200k writes/s at peak; survives a node failure; scales by adding nodes.",
+        "**Relaxed:** a cache, not the source of truth. Losing some entries on a crash is fine; reads may be stale for up to the TTL.",
+        "**Ask:** key and value sizes, read/write ratio, regions, and whether we can ship our own client library."
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Estimate",
+        "Working",
+        "Result"
+       ],
+       "rows": [
+        [
+         "Data",
+         "1 billion keys × about 1 KB",
+         "About 1 TB"
+        ],
+        [
+         "Memory per node",
+         "64 GB RAM, keep about 45 GB for data (headroom for fragmentation, replication buffers, spikes)",
+         "About 23 nodes, round to 24 primaries"
+        ],
+        [
+         "Throughput per node",
+         "2.2M ops/s ÷ 24",
+         "About 90k ops/s; one in-memory node can serve 100k+ simple ops/s"
+        ],
+        [
+         "Availability",
+         "One replica per primary",
+         "48 nodes"
+        ],
+        [
+         "Network",
+         "2M reads/s × 1 KB",
+         "About 2 GB/s in total, under 1 Gbit/s per node"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "node",
+     "title": "API and one cache node",
+     "in_one_line": "Each node is the Day 44 and Day 54 store: a hash table plus an eviction order plus TTL expiry, behind a memory limit.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "text",
+       "code": "GET key            -> value | miss\nSET key value TTL  -> OK\nDEL key            -> OK\nINCR key / CAS     -> new value | conflict\n\nnode = hash table (key -> value, expiresAt, version)\n     + approximate LRU/LFU eviction\n     + lazy and active TTL expiry\n     + memory cap: evict before accepting a write"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Choice",
+        "Options",
+        "Say in the interview"
+       ],
+       "rows": [
+        [
+         "Eviction",
+         "Exact LRU, sampled LRU, LFU",
+         "Sample a few keys, evict the oldest: near-LRU with no list update per read"
+        ],
+        [
+         "Expiry",
+         "Lazy, active, both",
+         "Both: lazy is free, active stops dead keys filling memory"
+        ],
+        [
+         "Threading",
+         "One event loop, or many threads",
+         "Single-threaded (Redis style) makes each command atomic; multi-threaded (Memcached style) uses more cores"
+        ],
+        [
+         "Memory",
+         "malloc per item, or size classes",
+         "A **slab allocator** groups items by size to limit fragmentation"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "hld",
+     "title": "High-level design: routing, sharding and replication",
+     "in_one_line": "A smart client hashes the key to a slot, the slot map names the primary node, and each primary copies writes to a replica asynchronously.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "App service + cache client library",
+         "note": "CRC16(key) mod 16384 gives a hash slot; local copy of the slot map"
+        },
+        {
+         "label": "Slot map",
+         "note": "Which primary owns which slot range; pushed by the config service or learned by gossip"
+        },
+        {
+         "label": "Primary node for the slot",
+         "note": "Serves get and set from memory; replies MOVED if the slot has moved"
+        },
+        {
+         "label": "Replica node",
+         "note": "Async copy of the primary; can serve reads that tolerate staleness"
+        },
+        {
+         "label": "Config service (etcd or ZooKeeper) or gossip",
+         "note": "Detects failures, promotes a replica, publishes the new slot map"
+        }
+       ]
+      },
+      {
+       "type": "p",
+       "text": "**Hash slots** sit between keys and nodes (Redis Cluster uses 16,384). Adding a node moves whole slots, so only about 1/N of keys move; consistent hashing with virtual nodes (Day 14) does the same. Routing lives in a **smart client** (one hop, needs a cluster-aware library) or a proxy tier such as mcrouter or Twemproxy (simple clients, one extra hop)."
+      }
+     ]
+    },
+    {
+     "id": "failure",
+     "title": "Deep dive 1: node failure and resharding",
+     "in_one_line": "Detect the failure, promote a replica, publish the new map; accept that a few recent writes can be lost.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Detect: nodes ping each other (a **gossip protocol** spreads 'node 7 is unreachable') or a config service watches heartbeats. Act only when a majority agrees.",
+        "Fail over: promote node 7's replica for its slots, bump the slot map version, publish it. Clients hitting the old node get an error or MOVED and refresh.",
+        "Accept the loss window: replication is async, so writes acknowledged just before the crash may be gone. For a cache that is fine; those reads miss and reload.",
+        "Reshard: move slots one at a time to new nodes; during a move the source redirects keys already copied, so no read sees an empty slot."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Split brain",
+       "text": "If the old primary is only cut off, it may keep accepting writes. Use majority-based failover, and make a primary stop taking writes when it cannot reach a majority. Saying this unprompted is a senior signal."
+      }
+     ]
+    },
+    {
+     "id": "hot",
+     "title": "Deep dive 2: hot keys, stampedes and penetration",
+     "in_one_line": "Three ways traffic overwhelms a cache or the database behind it, and the standard fix for each.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Problem",
+        "What happens",
+        "Fixes"
+       ],
+       "rows": [
+        [
+         "Hot key",
+         "One key (a cricket score, a viral product) gets 500k reads/s; its one node melts while others idle",
+         "**Near cache** in each app pod (1-5 s TTL); copies as key#1..key#N on different nodes, read at random; replica reads. Detect with Day 54's heavy hitters"
+        ],
+        [
+         "Stampede (thundering herd)",
+         "A popular key expires; thousands of requests miss at once and all hit the database",
+         "**Request coalescing** (one reload per key, others wait); random early refresh; serve stale while one worker refreshes"
+        ],
+        [
+         "Penetration",
+         "Requests for keys that do not exist (bugs or attacks) always miss and always reach the database",
+         "**Cache penetration** defence: cache 'not found' with a short TTL; a Bloom filter of keys that exist, checked before the database"
+        ],
+        [
+         "Mass expiry",
+         "Keys loaded together expire together",
+         "Add random jitter to every TTL, for example 600 s plus or minus 10%"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If a Spring Boot service of yours used Redis or a local cache in front of Oracle or Postgres, you met these problems at small scale. Use a real example only if it happened; otherwise describe how you would protect such a service."
+      }
+     ]
+    },
+    {
+     "id": "tradeoffs",
+     "title": "Consistency with the database, and trade-offs",
+     "in_one_line": "Cache-aside with delete-on-write is the default; know the race it leaves open and the levers that narrow it.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "The race: a slow reader misses and loads v1 from the database; a writer updates the database to v2 and deletes the key; the reader then sets v1. The cache is stale until the TTL ends."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Lever",
+        "Effect",
+        "Cost"
+       ],
+       "rows": [
+        [
+         "Short TTL",
+         "Bounds how long stale data lives",
+         "More misses and DB load"
+        ],
+        [
+         "Leases or versioned set",
+         "The cache refuses a set from a reader whose lease was invalidated by a later delete",
+         "Needs support in the cache server or client"
+        ],
+        [
+         "Invalidate from the DB change stream (CDC to Kafka)",
+         "Deletes follow every committed write, even from other apps",
+         "More moving parts, small delay"
+        ]
+       ]
+      },
+      {
+       "type": "list",
+       "items": [
+        "**AP, not CP:** during a partition the cache keeps serving and may be stale; correctness lives in the database (Day 15).",
+        "**Never cache balances as truth:** cache derived views; debit and credit against the database.",
+        "**Multi-region:** one cache per region, invalidated by events; never one cluster stretched across regions."
+       ]
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "Design a distributed cache.",
+     "a": "It is a cache, not a source of truth, so losing recent writes on a crash is acceptable. Each node is an in-memory hash table with approximate LRU, lazy plus active TTL expiry and a memory cap. Keys hash into 16,384 slots; a slot map assigns ranges to primaries and a smart client routes in one hop. Primaries replicate asynchronously; a config service or gossip detects failures by majority and promotes the replica. For 1 TB and 2M reads a second, about 24 primaries and 24 replicas. Then I deep-dive hot keys, stampedes and database consistency."
+    },
+    {
+     "q": "One key gets 500,000 reads a second. What do you do?",
+     "a": "Detect it with per-node top-K counters. Then spread it: a near cache in each app pod with a few seconds' TTL absorbs most reads; copies under suffixed keys on different nodes, read at random; reads from replicas. If it is expensive to rebuild, request coalescing so only one caller reloads it."
+    },
+    {
+     "q": "What happens when a cache node dies?",
+     "a": "Peers or a config service miss its heartbeats, a majority agrees, and its replica is promoted for the same slots. The slot map version is bumped and clients refresh after a MOVED or connection error. A few writes acknowledged just before the crash may be lost, which a cache tolerates. The old primary must stop taking writes if it cannot reach a majority, to avoid split brain."
+    },
+    {
+     "q": "How do you keep the cache consistent with the database?",
+     "a": "Cache-aside: read the cache, on a miss read the database and set with a TTL; on write, update the database then delete the key. A slow reader can still set an old value after the delete, so I bound it with a TTL and, where it matters, use leases or versioned sets or drive deletes from the change stream. Anything you debit, read from the database."
+    }
+   ],
+   "takeaways": [
+    "Say 'cache, not source of truth' first: it justifies async replication and AP behaviour.",
+    "Node = hash table + approximate LRU + lazy and active expiry + memory cap.",
+    "Hash slots or consistent hashing, a smart client or a proxy, async replicas, majority-based failover.",
+    "Hot key: near cache, key copies, replica reads. Stampede: coalescing, early refresh, TTL jitter. Penetration: negative caching, Bloom filter.",
+    "Cache-aside leaves a stale-set race; TTLs, leases or change-stream invalidation narrow it."
+   ],
+   "resources": [
+    {
+     "title": "Redis docs: scaling with Redis Cluster",
+     "url": "https://redis.io/docs/latest/operate/oss_and_stack/management/scaling/"
+    },
+    {
+     "title": "System Design Primer: cache",
+     "url": "https://github.com/donnemartin/system-design-primer#cache"
+    },
+    {
+     "title": "AWS whitepaper: database caching strategies using Redis",
+     "url": "https://docs.aws.amazon.com/whitepapers/latest/database-caching-strategies-using-redis/welcome.html"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon, Microsoft and Google system design rounds; bank platform and low-latency teams (Morgan Stanley, UBS, Nomura); startups scaling read-heavy products",
+    "how_it_comes_up": "\"Design a distributed cache like Redis or Memcached\", \"Design the caching layer for this product\", then \"one key is very hot\", \"a node just died\", \"how stale can a user's data be?\"",
+    "strong_answer": "Relaxed requirements up front, numbers that size the cluster, a clean routing and replication picture, then failover with split brain, hot keys, stampedes and honest cache-database consistency.",
+    "pitfalls": "Treating the cache as durable; modulo-N hashing that reshuffles everything when a node is added; ignoring hot keys; no stampede plan; promising strong consistency with async replicas; forgetting memory headroom in the estimate."
+   }
+  },
+  "ai": {
+   "title": "Debriefing a mock with AI",
+   "minutes": 10,
+   "level": "Interview level",
+   "why": "Today's mock leaves raw material: your partner's form, your notes, maybe a recording. AI can turn it into a timeline, root causes and a plan in minutes, with the final mock four days away. The skill is keeping the human verdict as ground truth and checking every AI claim, the habit interviewers probe when they ask how you use AI.",
+   "builds_on": "Day 7: verifying AI output. Day 43: using AI to grade a mock and grading the grader (biases, rubrics, evidence before scores). Day 48: the self-scoring rubric. Day 54: a personal drill built from your mistake log.",
+   "next": "Day 56: an AI news briefing for interviews, turning the last month's AI news into two or three talking points you can use when asked what you follow.",
+   "subtopics": [
+    {
+     "id": "what",
+     "title": "Debrief, not grade",
+     "in_one_line": "On Day 43 AI scored a mock; today a human has already scored it, and AI only organises the evidence and plans the fix.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "AI does",
+        "AI does not"
+       ],
+       "rows": [
+        [
+         "Build a minute-by-minute timeline from the transcript",
+         "Overrule your partner's scores or vote"
+        ],
+        [
+         "Group symptoms into two or three root causes",
+         "Invent moments that are not in the transcript"
+        ],
+        [
+         "Draft mistake-log lines with a rule each",
+         "Decide what you will practise without your judgement"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "A **symptom** is what happened ('silent for 90 seconds at 12:10'). A **root cause** is why ('I started coding before the plan was clear, then got lost'). Fix root causes; symptoms come back otherwise."
+      }
+     ]
+    },
+    {
+     "id": "inputs",
+     "title": "Inputs, consent and privacy",
+     "in_one_line": "Give the AI the form verbatim, a labelled transcript and your final code; leave out anything about your partner that is not needed.",
+     "blocks": [
+      {
+       "type": "list",
+       "items": [
+        "**Partner's form**, copied word for word, with their scores and vote.",
+        "**Transcript** from the recording, with **speaker diarisation** (labels for who is speaking, such as Interviewer and Candidate) and timestamps. Record and transcribe only with your partner's agreement.",
+        "**Your final code** for both problems, and the problem names.",
+        "**Leave out** your partner's name, employer and anything personal. Never paste code or data from your employer."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Transcripts are not perfect",
+       "text": "Automatic transcripts drop words and mislabel speakers. If the AI quotes you saying something that changes its advice, play that minute of the recording before you accept it."
+      }
+     ]
+    },
+    {
+     "id": "hands",
+     "title": "Hands-on: debrief today's mock",
+     "in_one_line": "Paste the inputs, get a timeline and root causes, then check every claim against the recording and the form.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Paste the prompt below into your Interview Coach chat, then the form, transcript and code.",
+        "Read the timeline. Spot-check three timestamps against the recording.",
+        "For each root cause, ask: is there evidence on the form or in the transcript? Delete any without it.",
+        "Compare with your partner's vote. If the AI is kinder or harsher, the partner wins; ask the AI to explain the gap.",
+        "Keep at most three mistake-log lines and one drill per day for Days 56-59."
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Check",
+        "Reject the output if"
+       ],
+       "rows": [
+        [
+         "Evidence",
+         "A claim has no timestamp or form quote"
+        ],
+        [
+         "Specific",
+         "Advice is generic ('communicate more') instead of a rule ('state the plan before typing')"
+        ],
+        [
+         "Faithful",
+         "Scores differ from your partner's without a stated reason"
+        ]
+       ]
+      }
+     ]
+    }
+   ],
+   "prompt": "Act as my interview coach and debrief a 45-minute coding mock I did with a human interviewer (two LeetCode Mediums, Java). I will paste my partner's feedback form verbatim, a timestamped transcript labelled Interviewer and Candidate, and my final code. Rules: the partner's scores and vote are the truth; do not re-score. Cite a timestamp or form quote for every claim, or leave the claim out. Give me: a) a timeline marking silences over 60 seconds, hints and bugs; b) at most three root causes with evidence; c) three mistake-log lines, each with a concrete rule; d) one 20-minute drill per day for Days 56 to 59; e) any bug you see in my code, with the input that shows it. Keep it short. Then ask me five rapid-fire core Java questions (I can also type QUIZ JAVA).",
+   "interview_qa": [
+    {
+     "q": "How do you use AI in your own learning or preparation?",
+     "a": "As an organiser and sparring partner, not a judge. After a peer mock I gave an assistant the written feedback and transcript and asked for a timeline and root causes, each with a timestamp. I kept the peer's verdict as the truth, spot-checked timestamps against the recording and deleted anything without evidence. The output was one rule I then practised."
+    },
+    {
+     "q": "Tell me about a time you received critical feedback.",
+     "a": "A real moment in STAR shape: the situation, the feedback word for word, what I did and the measurable change. If true, a mock debrief works: the peer said I went quiet while coding, I traced it to starting before my plan was clear, made stating the plan a rule, and my longest silence dropped in later mocks."
+    },
+    {
+     "q": "How do you check that an AI-generated summary is accurate?",
+     "a": "I make it cite its sources, in this case timestamps or quotes, and I spot-check a sample against the original. Anything without a source gets deleted. I compare it with an independent human view where I have one, and anything that would change a decision gets checked fully, not sampled."
+    }
+   ],
+   "takeaways": [
+    "The human's form is the truth; AI organises evidence and plans the fix.",
+    "Fix root causes, not symptoms; keep at most three mistake-log lines.",
+    "Every AI claim needs a timestamp or a form quote, or it goes.",
+    "Record and paste transcripts only with your partner's consent, and strip personal details."
+   ],
+   "resources": [
+    {
+     "title": "Claude docs: reduce hallucinations",
+     "url": "https://docs.claude.com/en/docs/test-and-evaluate/strengthen-guardrails/reduce-hallucinations"
+    },
+    {
+     "title": "Amazon: Leadership Principles (feedback and learning stories)",
+     "url": "https://www.amazon.jobs/content/en/our-workplace/leadership-principles"
+    },
+    {
+     "title": "interviewing.io blog",
+     "url": "https://interviewing.io/blog"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon and Microsoft behavioural rounds (feedback and learning questions), Google and Meta interviews that now ask how you use AI tools, startups that expect daily AI use",
+    "how_it_comes_up": "\"Tell me about a time you got tough feedback\", \"How do you use AI day to day?\", \"How do you know when the AI is wrong?\"",
+    "strong_answer": "A specific, true story where a human gave the judgement, AI did the organising, you verified the output against the source and changed one measurable habit.",
+    "pitfalls": "Letting AI re-score over the human; generic advice accepted as insight; pasting someone's personal details or employer code; a story that sounds invented or has no result."
+   }
+  },
+  "cloud": {
+   "title": "Rapid-fire: 30 Spring Boot questions",
+   "minutes": 15,
+   "level": "Interview level",
+   "why": "Java backend interviews, bank rounds especially, include a burst of Spring Boot questions: what auto-configuration does, why @Transactional did not roll back, how health reaches Kubernetes. A vague answer signals use without understanding. Today: 30 model answers, container to production.",
+   "builds_on": "Days 10-13: IoC, beans, auto-configuration, profiles. Days 14-19: MVC, ProblemDetail, JPA, @Transactional and AOP proxies. Days 20-24: Security, Kafka, caching, Resilience4j, testing. Day 30: Actuator probes.",
+   "next": "Day 56: rapid-fire on 30 AWS questions, the same drill for IAM, VPC, compute, storage, messaging and EKS.",
+   "subtopics": [
+    {
+     "id": "core",
+     "title": "Container and dependency injection (1-6)",
+     "in_one_line": "What Spring does before your code runs: create beans, wire them, manage their lifetime.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "#",
+        "Question",
+        "Model answer (10-20 seconds)"
+       ],
+       "rows": [
+        [
+         "1",
+         "What are IoC and DI?",
+         "IoC: the container creates and wires objects instead of your code calling new. DI is how: dependencies arrive through the constructor, so classes stay loosely coupled and testable."
+        ],
+        [
+         "2",
+         "Why constructor injection?",
+         "Dependencies are explicit and final, objects are never half-built, tests pass mocks without Spring, and a long constructor exposes a class doing too much."
+        ],
+        [
+         "3",
+         "@Component vs @Bean?",
+         "@Component: on your own class, found by scanning. @Bean: a method in a @Configuration class, for third-party types or custom construction."
+        ],
+        [
+         "4",
+         "Bean scopes?",
+         "Singleton (default), prototype (new per lookup), and web scopes request, session, application. Singletons are shared, so no mutable per-request fields."
+        ],
+        [
+         "5",
+         "A prototype bean injected into a singleton?",
+         "It is injected once and reused forever. Inject `ObjectProvider<T>` and call getObject() each time, or use @Lookup."
+        ],
+        [
+         "6",
+         "Two beans of one type: which is injected?",
+         "Startup fails (NoUniqueBeanDefinitionException) unless one is @Primary or you use @Qualifier. `List<T>` injects all of them."
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Likely follow-up",
+       "text": "'What about circular dependencies?' Boot 2.6+ fails at startup by default. Fix the design (extract a third bean or publish an event) rather than switching circular references back on."
+      }
+     ]
+    },
+    {
+     "id": "boot",
+     "title": "How Spring Boot works (7-13)",
+     "in_one_line": "Starters, auto-configuration, conditions and externalised config: the 'magic', explained.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "#",
+        "Question",
+        "Model answer (10-20 seconds)"
+       ],
+       "rows": [
+        [
+         "7",
+         "What does @SpringBootApplication do?",
+         "@SpringBootConfiguration + @EnableAutoConfiguration + @ComponentScan from its package down, so the main class sits in the root package."
+        ],
+        [
+         "8",
+         "How does auto-configuration work?",
+         "Boot 3 loads classes listed in each jar's AutoConfiguration.imports file. Conditions (@ConditionalOnClass, @ConditionalOnMissingBean) apply them only if the library is present and you have no bean of your own."
+        ],
+        [
+         "9",
+         "How do you see why something was or was not auto-configured?",
+         "Run with --debug for the **condition evaluation report**, or call Actuator's conditions endpoint: each auto-configuration and why it matched or not."
+        ],
+        [
+         "10",
+         "What is a starter?",
+         "A code-free dependency bundle (spring-boot-starter-web) of version-aligned libraries that trigger the matching auto-configuration."
+        ],
+        [
+         "11",
+         "Config precedence?",
+         "Highest first: command line, system properties, environment variables, profile files, application.yml; outside the jar beats inside. **Relaxed binding**: SPRING_DATASOURCE_URL sets spring.datasource.url."
+        ],
+        [
+         "12",
+         "@Value vs @ConfigurationProperties?",
+         "@Value injects one property. @ConfigurationProperties binds a prefix to a typed class or record, validated with @Validated. Prefer it beyond one value."
+        ],
+        [
+         "13",
+         "What is in a Boot fat JAR?",
+         "Your classes and all dependency jars under BOOT-INF plus a launcher, built by the Boot plugin; runs with java -jar, embedded Tomcat included. Layered jars help Docker caching."
+        ]
+       ]
+      },
+      {
+       "type": "code",
+       "lang": "yaml",
+       "code": "spring:\n  profiles:\n    active: ${SPRING_PROFILES_ACTIVE:local}\n  threads:\n    virtual:\n      enabled: true          # Boot 3.2+ on Java 21\nserver:\n  shutdown: graceful         # finish in-flight requests on SIGTERM\nmanagement:\n  endpoints:\n    web:\n      exposure:\n        include: health,info,prometheus\n  endpoint:\n    health:\n      probes:\n        enabled: true        # /actuator/health/liveness and /readiness"
+      }
+     ]
+    },
+    {
+     "id": "web",
+     "title": "Web layer and errors (14-17)",
+     "in_one_line": "Controllers, validation, error responses, and where cross-cutting web logic goes.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "#",
+        "Question",
+        "Model answer (10-20 seconds)"
+       ],
+       "rows": [
+        [
+         "14",
+         "@Controller vs @RestController?",
+         "@RestController = @Controller + @ResponseBody: return values become JSON via Jackson, not view names."
+        ],
+        [
+         "15",
+         "How does request validation work?",
+         "Bean Validation annotations on the DTO, @Valid on the @RequestBody. Failures throw MethodArgumentNotValidException, a 400."
+        ],
+        [
+         "16",
+         "How do you return consistent errors?",
+         "@RestControllerAdvice with @ExceptionHandler methods returning ProblemDetail (RFC 9457 JSON). No stack traces to clients; log with a correlation ID."
+        ],
+        [
+         "17",
+         "Filter vs HandlerInterceptor?",
+         "A Filter runs before Spring MVC on every request (security, correlation IDs). An interceptor runs inside MVC and knows the handler method."
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Likely follow-up",
+       "text": "'Where does a correlation ID go?' A Filter reads or creates it, puts it in the logging MDC and returns it as a response header, so every log line for one request can be found."
+      }
+     ]
+    },
+    {
+     "id": "data",
+     "title": "Data and transactions (18-23)",
+     "in_one_line": "The most asked block for backend roles: proxies, rollback rules and JPA performance.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "#",
+        "Question",
+        "Model answer (10-20 seconds)"
+       ],
+       "rows": [
+        [
+         "18",
+         "How does @Transactional work?",
+         "A proxy wraps the bean: calls through it begin a transaction, run the method, then commit or roll back."
+        ],
+        [
+         "19",
+         "Why did @Transactional do nothing?",
+         "Usually self-invocation (this.save() skips the proxy). Also private methods, non-Spring objects, or swallowing the exception. Move it to another bean."
+        ],
+        [
+         "20",
+         "Which exceptions roll back?",
+         "Unchecked exceptions and Errors. Checked exceptions commit unless rollbackFor = Exception.class."
+        ],
+        [
+         "21",
+         "REQUIRED vs REQUIRES_NEW?",
+         "REQUIRED (default) joins or starts one. REQUIRES_NEW suspends the outer and commits alone, such as audit rows; it takes a second connection."
+        ],
+        [
+         "22",
+         "What is the N+1 problem and the fix?",
+         "1 query for N parents plus N lazy loads. Fix with a fetch join, @EntityGraph, batch fetching or a DTO projection; catch it with query counts in tests."
+        ],
+        [
+         "23",
+         "What is open-in-view and should it be on?",
+         "Keeps the persistence context open through the web request so lazy loads work in controllers. On by default with a warning; set it false and fetch in the service."
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Likely follow-up",
+       "text": "'How do you catch N+1 before production?' A @DataJpaTest that asserts the query count (Hibernate statistics or a counting datasource) and fails when one call runs more queries than expected."
+      }
+     ]
+    },
+    {
+     "id": "prod",
+     "title": "Production: Actuator, resilience, security and tests (24-30)",
+     "in_one_line": "How a Boot service behaves on EKS: health, shutdown, caching, failure isolation, security and proof that it works.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "#",
+        "Question",
+        "Model answer (10-20 seconds)"
+       ],
+       "rows": [
+        [
+         "24",
+         "What does Actuator give you?",
+         "Production endpoints: health, metrics, prometheus, loggers, env. Expose only what you need, on a management port or behind security."
+        ],
+        [
+         "25",
+         "Liveness vs readiness in Boot?",
+         "Liveness: restart me. Readiness: no traffic yet. Both under /actuator/health, auto-enabled on Kubernetes. No database check in liveness, or an outage restarts every pod."
+        ],
+        [
+         "26",
+         "How does graceful shutdown work?",
+         "On SIGTERM it stops taking requests and finishes in-flight ones within spring.lifecycle.timeout-per-shutdown-phase. Default from Boot 3.4; earlier set server.shutdown=graceful."
+        ],
+        [
+         "27",
+         "How do you cache a method's result?",
+         "@EnableCaching + @Cacheable on a public bean method, Redis via the data-redis starter, with TTLs. sync = true coalesces misses in one JVM only."
+        ],
+        [
+         "28",
+         "Circuit breaker in Spring Boot?",
+         "Resilience4j @CircuitBreaker with a fallback: opens past a failure rate, fails fast, then tries again half-open. Add timeouts; retry only idempotent calls."
+        ],
+        [
+         "29",
+         "How is a REST API secured?",
+         "A SecurityFilterChain bean: stateless, OAuth2 resource server validating JWTs, rules by scope or role per path; CSRF off for token-only APIs."
+        ],
+        [
+         "30",
+         "How do you test a Boot app?",
+         "JUnit + Mockito units; slices @WebMvcTest, @DataJpaTest; @SpringBootTest with Testcontainers and @ServiceConnection. @MockitoBean replaces @MockBean from Boot 3.4."
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If your Spring Boot services ran on EKS, add one true sentence to questions 19, 22, 25 or 26: a silent non-rollback, an N+1 slowdown, or dropped requests during a rollout."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "How does Spring Boot auto-configuration work?",
+     "a": "@SpringBootApplication enables auto-configuration. Boot loads the classes listed in each jar's AutoConfiguration.imports file, each guarded by conditions: @ConditionalOnClass checks the library is present, @ConditionalOnProperty checks settings, @ConditionalOnMissingBean backs off if I defined my own bean. So a starter brings libraries plus sensible defaults, and the condition evaluation report (--debug) shows every decision."
+    },
+    {
+     "q": "Your @Transactional method did not roll back. Why?",
+     "a": "Usual causes: a call from inside the same class skipped the proxy; the method was private; the exception was checked, which commits unless rollbackFor is set; or the code swallowed the exception. I would confirm with transaction debug logs, then move the method to another bean or set rollbackFor."
+    },
+    {
+     "q": "How do you make a Spring Boot service behave well on Kubernetes?",
+     "a": "Liveness and readiness through Actuator, with dependency checks only in readiness; graceful shutdown with a pod grace period longer than the shutdown timeout; config from environment variables and mounted secrets; the JVM sized to the container limit; Prometheus metrics; timeouts and circuit breakers on remote calls."
+    },
+    {
+     "q": "Constructor injection or field injection?",
+     "a": "Constructor injection. Dependencies are final and visible, the object is never half-wired, and unit tests just call the constructor with mocks. A long constructor warns that the class does too much. Field injection only in tests."
+    }
+   ],
+   "takeaways": [
+    "Auto-configuration = imports file + conditions + backing off for your own beans; prove it with the condition evaluation report.",
+    "@Transactional is a proxy: self-invocation, private methods and checked exceptions are the classic failures.",
+    "Readiness may check dependencies; liveness must not.",
+    "Config precedence: command line, then environment, then profile files, then application.yml; outside the jar wins.",
+    "Drill green, amber, red, and re-drill amber and red on Day 58."
+   ],
+   "resources": [
+    {
+     "title": "Spring Boot reference: auto-configuration",
+     "url": "https://docs.spring.io/spring-boot/reference/using/auto-configuration.html"
+    },
+    {
+     "title": "Spring Boot reference: externalized configuration",
+     "url": "https://docs.spring.io/spring-boot/reference/features/external-config.html"
+    },
+    {
+     "title": "Spring Framework reference: declarative transaction management",
+     "url": "https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative.html"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Bank Java rounds (UBS, Morgan Stanley, Nomura, JPMorgan-style teams), Amazon and Microsoft Java backend screens, Indian product companies and startups on Spring Boot",
+    "how_it_comes_up": "\"Quick Spring questions\": \"What does @SpringBootApplication do?\", \"Why didn't my transaction roll back?\", \"How do you expose health to Kubernetes?\", often followed by \"show me the config\".",
+    "strong_answer": "Precise one-breath answers that name the mechanism (proxy, condition, precedence order), one production detail each, and a config snippet from memory when asked.",
+    "pitfalls": "Saying auto-configuration 'just works' with no mechanism; forgetting checked exceptions commit; database checks in liveness; field injection as the default; @MockBean and spring.factories as if nothing changed in Boot 3."
+   }
+  }
+ },
+ "glossary": [
+  {
+   "term": "Cycle entrance",
+   "meaning": "The first node of a cycle reached when you walk from the start; two arrows point into it. Floyd's second phase finds it, and in Find the Duplicate Number it is the repeated value."
+  },
+  {
+   "term": "Functional graph",
+   "meaning": "A graph where every node has exactly one outgoing arrow, such as index i pointing to nums[i]. Following arrows from any start must eventually loop."
+  },
+  {
+   "term": "Hint ladder",
+   "meaning": "The interviewer's hints for a problem written in order from vague to specific, given one rung at a time only when the candidate is stuck."
+  },
+  {
+   "term": "String interning",
+   "meaning": "Keeping one shared copy of each distinct string in the string pool. intern() returns that pooled copy, so equal strings become the same object."
+  },
+  {
+   "term": "Hash slot",
+   "meaning": "One of a fixed number of buckets (16,384 in Redis Cluster) that keys hash into. Nodes own ranges of slots, so resharding moves whole slots instead of single keys."
+  },
+  {
+   "term": "Smart client",
+   "meaning": "A client library that knows the cluster's layout and sends each request straight to the right node, avoiding a separate proxy hop."
+  },
+  {
+   "term": "Gossip protocol",
+   "meaning": "Nodes regularly swap what they know about each other with a few random peers, so news such as 'node 7 is unreachable' spreads through the cluster without a central server."
+  },
+  {
+   "term": "Near cache",
+   "meaning": "A small in-process cache inside each application instance, in front of the shared cache, with a short TTL. Absorbs reads of hot keys at the cost of a few seconds of staleness."
+  },
+  {
+   "term": "Request coalescing",
+   "meaning": "When many requests miss the same key at once, only one goes to the database and the rest wait for and share its result. Stops a stampede."
+  },
+  {
+   "term": "Cache penetration",
+   "meaning": "Repeated requests for keys that do not exist, which always miss the cache and hit the database. Defended by caching 'not found' briefly or with a Bloom filter."
+  },
+  {
+   "term": "Slab allocator",
+   "meaning": "Memory management that pre-divides memory into chunks of fixed size classes and stores each item in the closest size, reducing fragmentation (used by Memcached)."
+  },
+  {
+   "term": "Condition evaluation report",
+   "meaning": "Spring Boot's report, printed with --debug, listing each auto-configuration and which conditions matched or failed. The first thing to read when a bean is unexpectedly missing or present."
+  },
+  {
+   "term": "Relaxed binding",
+   "meaning": "Spring Boot's rule that lets one property be written in several forms, so the environment variable SPRING_DATASOURCE_URL sets spring.datasource.url."
+  },
+  {
+   "term": "Speaker diarisation",
+   "meaning": "Labelling a transcript with who spoke when, for example Interviewer and Candidate. Automatic diarisation can mislabel speakers, so check key moments."
+  }
+ ],
+ "checklist": [
+  "Book a partner and send them the two problem cards and the feedback form; do not open the cards yourself",
+  "Run the 45-minute mock with a hard stop at 45, recorded only if your partner agrees",
+  "Get the form filled with evidence, then read the solutions to 287 and 1029 and redo any you missed",
+  "Drill the 30 Java questions aloud; mark green, amber or red",
+  "Design a distributed cache in 30 minutes, including failover, hot keys and the stale-set race",
+  "Run the AI debrief and check every claim against the form and recording",
+  "Spring & Cloud: drill the 30 Spring Boot questions and write the probe and graceful-shutdown YAML from memory",
+  "Add today's top three mistake-log lines"
+ ]
+}

@@ -1,0 +1,1400 @@
+{
+ "day": 59,
+ "date": "2027-01-30",
+ "phase": "Interview mode",
+ "headline": "Final mock day: two unseen Mediums, a meeting room LLD, a web crawler design, a last AI-enabled round and a backend service you build and ship to Kubernetes",
+ "intro": "Today is the last full rehearsal before real interviews. Every track is a timed mock with the clock, rules and scoring you have used since Day 48, so the work is execution, not new theory. Run each one cold, open the reference only afterwards, and finish by comparing your scores with earlier mocks so tomorrow's cheat sheet and your first interviews lean on your weakest area.",
+ "connections": [
+  "The room calendar from the LLD mock (Java) is the core you wrap in a REST API, a container and a pod (Spring & Cloud); the moment you add a second replica its per-room lock stops protecting anything, and the database has to become the referee.",
+  "The crawler keeps one queue per host trimmed by a next-allowed time (Design), and Level 3 keeps one deque of timestamps per user trimmed to the last 60 seconds (AI): the same idea of a small queue per key, cut by time.",
+  "Half-open intervals let back-to-back meetings coexist (Java), and the same boundary choice decides whether a request exactly 60 seconds old still counts in Level 3 (AI); in both, the test at the exact boundary is the one that finds the bug.",
+  "Run the coding round and the design round back to back with a 10-minute break (Coding, Design), exactly like two slots of a real loop, and score both from the recording with the Day 48 sheets before you open any reference answer."
+ ],
+ "tracks": {
+  "dsa": {
+   "title": "Final mock",
+   "minutes": 50,
+   "level": "Interview level",
+   "why": "This is your last full coding round before the real ones. Two Mediums you have not been shown, 45 minutes, no AI, recorded, then scored with the same 16-point sheet as Day 48. The point is not to learn a new pattern. It is to prove that you can spot a familiar pattern in an unfamiliar costume, talk while you code, and test without being asked.",
+   "builds_on": "Day 48: the loop, the two-problem clock, narration and the 16-point self-score. Days 9 and 10: fixed-size sliding windows and letter counts (567 Permutation in String). Days 11 and 42: stacks, and a stack that stores more than the item (1249). Day 6: running a mock on yourself.",
+   "next": "Day 60 puts every pattern from the 60 days on one page, with the signal that tells you to use each one and its Java template.",
+   "subtopics": [
+    {
+     "id": "rules",
+     "title": "Final mock rules and setup",
+     "in_one_line": "Same rules as Day 48, but stricter: a plain editor, a visible timer and nothing open but the problem.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Clock",
+        "What happens",
+        "Rule"
+       ],
+       "rows": [
+        [
+         "Before 0:00",
+         "Set up",
+         "Plain editor with no autocomplete (CoderPad-like), timer visible, audio recording on, phone in another room"
+        ],
+        [
+         "0:00 to 0:45",
+         "Two problems: 438 then 1209",
+         "Read only the problem statement and example; hints and solutions stay closed"
+        ],
+        [
+         "0:45 to 1:05",
+         "Debrief",
+         "Score the four Day 48 areas with timestamped evidence; put the total next to Day 48; name the weakest area; then open the solutions"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Do not scroll past the titles yet",
+       "text": "Read the two problem titles, then start the timer and open only the statement and example of each. If you have solved either before, swap in **1004 Max Consecutive Ones III** or **901 Online Stock Span** (both Medium, not in this plan) and keep the same clock."
+      },
+      {
+       "type": "p",
+       "text": "It is a Saturday: run this round and the Design mock back to back in the morning, like a loop. The LLD, AI and Spring & Cloud mocks can wait until later or Sunday."
+      }
+     ]
+    },
+    {
+     "id": "script",
+     "title": "The round, minute by minute, and recovery moves",
+     "in_one_line": "A literal script: what you do and what you say at each checkpoint.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Minute",
+        "You do",
+        "Say out loud (example)"
+       ],
+       "rows": [
+        [
+         "0 to 2",
+         "Read problem 1, restate it",
+         "\"So the input is ..., and I return ...\""
+        ],
+        [
+         "2 to 5",
+         "Ask 2 or 3 questions, write two examples",
+         "\"Which characters can appear? Can it be empty? How large can n be?\""
+        ],
+        [
+         "5 to 8",
+         "Brute force, its Big-O, then the better idea",
+         "\"The simple way repeats work on ...; if I keep that work, it becomes ...\""
+        ],
+        [
+         "8 to 18",
+         "Code with narration",
+         "Say each decision, not the syntax: \"this variable holds what is still needed\""
+        ],
+        [
+         "18 to 21",
+         "Dry-run one example and one edge case",
+         "\"Empty or too-short input: the guard returns early.\""
+        ],
+        [
+         "21 to 40",
+         "Problem 2: the same five steps, faster",
+         "\"Each new item only interacts with ..., so I'll keep ... in a ...\""
+        ],
+        [
+         "40 to 45",
+         "Big-O recap, a follow-up, your question",
+         "\"Both run in ... time; for a streaming input I would change ...\""
+        ]
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "If this happens",
+        "Do this"
+       ],
+       "rows": [
+        [
+         "Blank for 60 seconds",
+         "Code the brute force; a working slow answer is a floor, and the better idea often appears while you write it"
+        ],
+        [
+         "Dry run gives a wrong answer",
+         "Say so, find the first line where the trace and your intent differ, fix only that line, re-run the same example"
+        ],
+        [
+         "Problem 1 still broken at minute 25",
+         "Name the suspected bug in a comment, move to problem 2, come back if time remains"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Free marks",
+       "text": "Open each problem with a one-line restatement and close it with a one-line summary: 'O(n) time, O(1) extra space, tested on the example and the empty case.' Interviewers copy such lines into their notes."
+      }
+     ]
+    },
+    {
+     "id": "patterns",
+     "title": "Open after the mock: the two patterns",
+     "in_one_line": "438 is a fixed-size window with one counter; 1209 is a stack that remembers run lengths.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Problem",
+        "Signal in the statement",
+        "Pattern",
+        "Key invariant"
+       ],
+       "rows": [
+        [
+         "438 Find All Anagrams",
+         "Every candidate substring has the same length as p",
+         "Fixed-size sliding window with letter counts",
+         "`missing` = letters of p the window does not yet cover; anagram when it is 0"
+        ],
+        [
+         "1209 Remove Duplicates II",
+         "Removing a block makes new neighbours touch",
+         "Stack of (char, run length)",
+         "The top of the stack always holds the run length of the last surviving letter"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "438 is a sibling of 567 Permutation in String from Day 10: same window, but you collect every index instead of returning on the first. Spotting that link in the first two minutes is exactly the skill this round tests."
+      },
+      {
+       "type": "p",
+       "text": "1209 uses a **run-length stack**: a stack where each entry stores a character together with how many times it repeats in a row. Storing the count is what saves you from rescanning after a pop. The StringBuilder version below is the same stack, flattened into an array."
+      }
+     ]
+    }
+   ],
+   "problems": [
+    {
+     "num": 438,
+     "title": "Find All Anagrams in a String",
+     "url": "https://leetcode.com/problems/find-all-anagrams-in-a-string/",
+     "difficulty": "Medium",
+     "statement": "Given two strings s and p of lowercase English letters, return all start indices of substrings of s that are anagrams of p (the same letters with the same counts, in any order). The answer can be in any order. Lengths are up to 30,000.",
+     "example": "s = \"cbaebabacd\", p = \"abc\" \u2192 [0, 6] (\"cba\" and \"bac\"). s = \"abab\", p = \"ab\" \u2192 [0, 1, 2]. Edge: s = \"a\", p = \"ab\" \u2192 [].",
+     "how_to_think": [
+      "Understand: an anagram has exactly len(p) letters, so every candidate is a window of fixed length m = len(p). Windows may overlap.",
+      "Brute force: for each of the n \u2212 m + 1 windows, sort it and compare with sorted p. O(n \u00b7 m log m).",
+      "Better: when the window slides, one letter enters and one leaves, so update counts and compare 26 numbers: O(26n). Best: keep one number, `missing`, the count of p's letters the window does not yet cover. Update it only when the entering or leaving letter matters. O(n)."
+     ],
+     "hints": [
+      "Every substring you care about has the same length. What changes when the window moves one step right?",
+      "Keep need[letter] = how many more of that letter the window needs. It can go negative when the window has extras.",
+      "A letter entering reduces `missing` only if need was positive before; a letter leaving increases it only if need becomes positive after."
+     ],
+     "solution": {
+      "approach": [
+       "If m > n return an empty list.",
+       "need[c] = count of c in p; missing = m.",
+       "For each r: the letter s[r] enters (decrement need; if it was positive, missing\u2212\u2212).",
+       "If r \u2265 m, the letter s[r \u2212 m] leaves (increment need; if it is now positive, missing++).",
+       "Once r \u2265 m \u2212 1, the window is [r \u2212 m + 1, r]; if missing == 0, record r \u2212 m + 1."
+      ],
+      "code": "public List<Integer> findAnagrams(String s, String p) {\n    List<Integer> res = new ArrayList<>();\n    int n = s.length(), m = p.length();\n    if (m > n) return res;                     // no window fits\n    int[] need = new int[26];                  // how many of each letter the window still needs\n    for (int i = 0; i < m; i++) need[p.charAt(i) - 'a']++;\n    int missing = m;                           // letters of p not yet covered by the window\n    for (int r = 0; r < n; r++) {\n        // s[r] enters: if it was still needed, one fewer letter is missing\n        if (need[s.charAt(r) - 'a']-- > 0) missing--;\n        // s[r - m] leaves once the window is longer than m: if it becomes needed again, one more is missing\n        if (r >= m && ++need[s.charAt(r - m) - 'a'] > 0) missing++;\n        // the window is [r - m + 1, r]; nothing missing means it is an anagram of p\n        if (r >= m - 1 && missing == 0) res.add(r - m + 1);\n    }\n    return res;\n}",
+      "time": "O(n + m)",
+      "space": "O(1): 26 counters (the output list aside)"
+     },
+     "alternatives": [
+      {
+       "name": "Sort every window",
+       "time": "O(n \u00b7 m log m)",
+       "space": "O(m)",
+       "note": "Say it first, then improve"
+      },
+      {
+       "name": "Two count arrays, compare 26 each step",
+       "time": "O(26n)",
+       "space": "O(1)",
+       "note": "Perfectly acceptable in an interview and harder to get wrong"
+      },
+      {
+       "name": "One need array and a missing counter",
+       "time": "O(n)",
+       "space": "O(1)",
+       "note": "Today's solution; explain the two update rules out loud"
+      }
+     ],
+     "followups": [
+      {
+       "q": "What if the letters can be any Unicode character?",
+       "a": "Replace `int[26]` with a `HashMap<Character, Integer>` (or `int[128]` for ASCII); the window logic does not change."
+      },
+      {
+       "q": "What if s arrives as a stream?",
+       "a": "It is already online: keep the last m characters in a circular buffer and report an index whenever missing hits 0."
+      }
+     ]
+    },
+    {
+     "num": 1209,
+     "title": "Remove All Adjacent Duplicates in String II",
+     "url": "https://leetcode.com/problems/remove-all-adjacent-duplicates-in-string-ii/",
+     "difficulty": "Medium",
+     "statement": "Given a string s and an integer k, repeatedly remove k adjacent equal letters, joining the left and right parts, until no such block remains. Return the final string; it is guaranteed to be unique. s has up to 100,000 lowercase letters and 2 \u2264 k \u2264 10,000.",
+     "example": "s = \"deeedbbcccbdaa\", k = 3 \u2192 \"aa\" (remove eee and ccc, then bbb, then ddd). s = \"pbbcggttciiippooaais\", k = 2 \u2192 \"ps\". Edge: s = \"abcd\", k = 2 \u2192 \"abcd\".",
+     "how_to_think": [
+      "Understand: removing a block can make the letters on either side touch and form a new block, so one pass from left to right without memory is not enough.",
+      "Brute force: scan for any run of k, cut it out, start again. Each cut costs O(n) and there can be n/k cuts: up to O(n\u00b2/k), which is slow for k = 2.",
+      "Better: keep survivors on a stack; a new letter only meets the top, the nearest survivor on its left. Store the run length with each survivor so you never count backwards; when the count reaches k, pop the whole run in one step."
+     ],
+     "hints": [
+      "After a removal, which letter does the next letter touch? Something that remembers 'what is on my left' is a stack.",
+      "Counting the run again after each pop is what makes it slow. What could you store so you never recount?",
+      "Push {char, count}. Same char as the top: increment; reaching k: pop."
+     ],
+     "solution": {
+      "approach": [
+       "Use a StringBuilder as the stack of survivors and an int array run[] for the run length ending at each position.",
+       "For each letter c: count = run of the top + 1 if the top equals c, else 1.",
+       "Append c and record the count.",
+       "If count == k, cut the last k characters with setLength. The run length of the new top is still stored, so the next letter continues correctly.",
+       "Return the builder as a string."
+      ],
+      "code": "public String removeDuplicates(String s, int k) {\n    StringBuilder sb = new StringBuilder();    // the characters that survive so far (works as the stack)\n    int[] run = new int[s.length()];           // run[i] = length of the equal-letter run ending at sb[i]\n    for (char c : s.toCharArray()) {\n        int len = sb.length();\n        int count = (len > 0 && sb.charAt(len - 1) == c) ? run[len - 1] + 1 : 1;\n        sb.append(c);\n        run[len] = count;\n        if (count == k) sb.setLength(len + 1 - k);   // pop the whole run of k at once\n    }\n    return sb.toString();\n}",
+      "time": "O(n): each letter is appended once and removed at most once",
+      "space": "O(n)"
+     },
+     "alternatives": [
+      {
+       "name": "Repeated scan and cut",
+       "time": "O(n\u00b2/k)",
+       "space": "O(n)",
+       "note": "Say it, then move on"
+      },
+      {
+       "name": "Deque of int[]{char, count}",
+       "time": "O(n)",
+       "space": "O(n)",
+       "note": "Clearest to explain: same char as top, increment, pop at k; build the answer from the bottom"
+      },
+      {
+       "name": "StringBuilder plus run[] array",
+       "time": "O(n)",
+       "space": "O(n)",
+       "note": "Today's solution; same stack without boxing objects"
+      }
+     ],
+     "followups": [
+      {
+       "q": "What is the k = 2 version and how does it differ?",
+       "a": "1047 Remove All Adjacent Duplicates In String (Easy). With k = 2 you do not need counts: if the top equals the new letter, pop; otherwise push. Counts are only needed because a run can be longer than 2 before it is removed."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "How do you recognise a sliding window problem, and which kind it is?",
+     "a": "The question asks about a contiguous part of an array or string, and the answer for one window can be updated cheaply from the previous one. If every candidate has the same length, as in an anagram of p, it is a fixed-size window: add the new item, drop the old one. If the length depends on a condition, such as 'at most k distinct', it is a variable window: grow the right edge, shrink the left until the condition holds again."
+    },
+    {
+     "q": "In 1209, why does the stack solution never need to rescan?",
+     "a": "Because each stack entry stores the run length ending at that letter. After a pop, the new top already knows its own run length, so the next letter just adds one to it. Each letter is pushed once and popped at most once, which gives O(n) total."
+    },
+    {
+     "q": "You finish the first problem at minute 30 of 45. What do you do?",
+     "a": "I state its Big-O and tests in one line and move straight to the second problem with a compressed version of the same steps. If the second needs more than the 15 minutes left, I get the brute force working first and describe the improvement, because two working answers score better than one perfect one."
+    }
+   ],
+   "takeaways": [
+    "Fixed length of every candidate means a fixed-size window: one letter in, one letter out.",
+    "A single 'missing' counter turns a 26-way comparison into O(1) per step; explain both update rules aloud.",
+    "When removing items makes new neighbours meet, keep survivors on a stack, and store whatever you would otherwise recount.",
+    "Score today against Day 48: 13+ of 16 means book loops; 10 to 12 means drill the one leaking area; 9 or less means redo the patterns cold."
+   ],
+   "resources": [
+    {
+     "title": "NeetCode roadmap (sliding window and stack)",
+     "url": "https://neetcode.io/roadmap"
+    },
+    {
+     "title": "LeetCode 438: Find All Anagrams in a String",
+     "url": "https://leetcode.com/problems/find-all-anagrams-in-a-string/"
+    },
+    {
+     "title": "LeetCode 1209: Remove All Adjacent Duplicates in String II",
+     "url": "https://leetcode.com/problems/remove-all-adjacent-duplicates-in-string-ii/"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "438 is widely reported at Amazon, Meta, Microsoft and Google phone screens; 1209 is reported at Meta, Amazon and Bloomberg, and both suit bank online tests (Morgan Stanley, UBS, Nomura) and startup screens",
+    "how_it_comes_up": "\"Find every place where a rearrangement of this word appears\", \"Collapse repeated characters until none remain\", usually as the second problem of a 45-minute round with \"can you do it in one pass?\"",
+    "strong_answer": "Restate, name the brute force and its cost, spot the fixed window or the stack within five minutes, explain the invariant before coding, dry-run the example and an edge case, and finish with Big-O in one line.",
+    "pitfalls": "Rebuilding a count map for every window; comparing maps with == instead of contents; forgetting the m > n guard; rescanning the string after each removal; popping one letter at a time instead of the whole run; going silent while debugging."
+   }
+  },
+  "java": {
+   "title": "Mock low-level design round",
+   "minutes": 20,
+   "level": "Interview level",
+   "why": "The low-level design (LLD) round, called a **machine-coding round** at Indian product companies and some banks (45 to 90 minutes to design and write working classes for a small system), is where experienced candidates often lose offers by drawing too much and coding too little. Today is a full 45-minute mock on a problem this plan has not shown you: meeting room booking. It tests the whole LLD set at once: scope, entities, one good data structure, a pattern with a reason, and a concurrency story.",
+   "builds_on": "Day 43: the LLD round minute by minute. Day 11: TreeMap with floorKey and ceilingKey. Day 27 (Coding): interval overlap. Day 34: Strategy and Observer. Day 37: java.time and Instant. Day 47: check-then-act under one lock in BookMyShow. Days 44 to 54: the rest of the LLD set.",
+   "next": "Day 60 puts the Java and LLD material on one page: the core Java answers, the LLD round template and the patterns with the signal for each.",
+   "subtopics": [
+    {
+     "id": "run",
+     "title": "Running the mock: 45 minutes",
+     "in_one_line": "Timer on, blank file, the prompt below; open the reference only when the clock ends.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Use the Day 43 clock: 5 minutes of requirements, 5 of entities and API, 20 of core code, 8 for concurrency and one test, 7 for extensions. Write in a blank file and say every decision aloud."
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "The prompt (cover the next four subtopics first)",
+       "text": "'Design a meeting room booking system for an office.' Interviewer facts if you ask: about 50 rooms with different capacities; users book a named room or ask for any room for N people; no double booking; cancel; see a room's schedule for a day; attendees are told about bookings and cancellations; recurring meetings are out of scope unless time is left."
+      }
+     ]
+    },
+    {
+     "id": "reqs",
+     "title": "Reference: requirements and entities",
+     "in_one_line": "Five entities, one hard operation: 'is this room free for this interval?'",
+     "blocks": [
+      {
+       "type": "list",
+       "items": [
+        "**Functional:** add rooms; book a named room for [start, end); book any room that fits N people; cancel; notify listeners. (A day view is a subMap call; mention it, do not code it.)",
+        "**Rules:** no two bookings of one room may overlap; back-to-back meetings (10:00 to 11:00, then 11:00 to 12:00) are allowed; start must be before end.",
+        "**Non-functional:** correct under many concurrent users; booking cost O(log b) for b bookings per room; easy to change the room-picking rule.",
+        "**Out of scope:** recurring meetings, time zones in the UI (store Instant), approvals, equipment booking."
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Class",
+        "Responsibility",
+        "Why it exists"
+       ],
+       "rows": [
+        [
+         "Room, Booking (records)",
+         "Immutable values; Booking checks start < end",
+         "Safe to share between threads"
+        ],
+        [
+         "RoomCalendar",
+         "One room's bookings in a TreeMap; isFree, tryBook, cancel",
+         "Holds the lock for that room only"
+        ],
+        [
+         "RoomSelector (Strategy)",
+         "Picks a room from the free candidates",
+         "BestFit today, 'nearest floor' tomorrow, service unchanged"
+        ],
+        [
+         "BookingService",
+         "Entry point; routes to calendars; Observer hook for notices",
+         "Keeps the API small and the rules in one place"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "**Best-fit allocation** means choosing the smallest resource that is still big enough, here the smallest room that seats everyone. It keeps large rooms free for large meetings, and saying why you chose it is worth a mark."
+      }
+     ]
+    },
+    {
+     "id": "overlap",
+     "title": "The core: overlap check with a TreeMap",
+     "in_one_line": "Sort a room's bookings by start; only the neighbour before (floorEntry) and the one after (ceilingEntry) can clash.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Store every booking as a **half-open interval** [start, end): the start minute belongs to the meeting, the end minute does not. Two bookings [a, b) and [c, d) overlap exactly when a < d and c < b. With half-open intervals, 10:00 to 11:00 and 11:00 to 12:00 do not overlap, which is what users expect."
+      },
+      {
+       "type": "table",
+       "head": [
+        "New booking 10:30 to 11:30 against",
+        "floorEntry check",
+        "ceilingEntry check",
+        "Result"
+       ],
+       "rows": [
+        [
+         "10:00 to 11:00",
+         "ends 11:00, after 10:30: clash",
+         "not reached",
+         "Rejected"
+        ],
+        [
+         "11:30 to 12:00",
+         "none before",
+         "starts 11:30, not before 11:30",
+         "Free"
+        ],
+        [
+         "11:00 to 11:15",
+         "none before 10:30",
+         "starts 11:00, before 11:30: clash",
+         "Rejected"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Why only two neighbours?",
+       "text": "Bookings of one room never overlap each other, so sorted by start they are also sorted by end. Anything earlier than the floor entry ends before the floor entry does, and anything later than the ceiling entry starts after it. Say this sentence; it is the proof the interviewer wants."
+      }
+     ]
+    },
+    {
+     "id": "code",
+     "title": "The code (compiled and tested today)",
+     "in_one_line": "About 90 lines of Java 17+: records, one lock per room, Strategy for picking a room.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "import java.time.*;\nimport java.util.*;\nimport java.util.concurrent.*;\nimport java.util.concurrent.atomic.*;\n\npublic class MeetingRooms {\n\n    record Room(String id, int capacity) {}\n\n    record Booking(String id, String roomId, String organiser, Instant start, Instant end) {\n        Booking {\n            if (!start.isBefore(end)) throw new IllegalArgumentException(\"start must be before end\");\n        }\n    }\n\n    static final class BookingConflictException extends RuntimeException {\n        BookingConflictException(String msg) { super(msg); }\n    }\n\n    /** One room's diary: bookings sorted by start, half-open [start, end). */\n    static final class RoomCalendar {\n        private final Room room;\n        private final TreeMap<Instant, Booking> byStart = new TreeMap<>();\n\n        RoomCalendar(Room room) { this.room = room; }\n\n        synchronized boolean isFree(Instant start, Instant end) {\n            Map.Entry<Instant, Booking> before = byStart.floorEntry(start);   // last booking starting at or before start\n            if (before != null && before.getValue().end().isAfter(start)) return false;\n            Map.Entry<Instant, Booking> after = byStart.ceilingEntry(start);  // first booking starting at or after start\n            return after == null || !after.getKey().isBefore(end);\n        }\n\n        /** Check and insert under the same lock, so two threads cannot both see \"free\". */\n        synchronized Optional<Booking> tryBook(String id, String organiser, Instant start, Instant end) {\n            if (!isFree(start, end)) return Optional.empty();\n            Booking b = new Booking(id, room.id(), organiser, start, end);\n            byStart.put(start, b);\n            return Optional.of(b);\n        }\n\n        synchronized boolean cancel(Booking b) { return byStart.remove(b.start(), b); }\n    }\n\n    /** Strategy: which free room to pick when the caller does not name one. */\n    interface RoomSelector { Optional<Room> pick(List<Room> candidates); }\n\n    static final class BestFit implements RoomSelector {               // smallest room that fits\n        public Optional<Room> pick(List<Room> c) {\n            return c.stream().min(Comparator.comparingInt(Room::capacity).thenComparing(Room::id));\n        }\n    }\n\n    static final class BookingService {\n        private final Map<String, Room> rooms = new ConcurrentHashMap<>();\n        private final Map<String, RoomCalendar> calendars = new ConcurrentHashMap<>();\n        private final Map<String, Booking> bookings = new ConcurrentHashMap<>();\n        private final RoomSelector selector;\n        private final AtomicLong ids = new AtomicLong();\n\n        BookingService(RoomSelector selector) { this.selector = selector; }\n\n        void addRoom(Room r) { rooms.put(r.id(), r); calendars.put(r.id(), new RoomCalendar(r)); }\n\n        Booking book(String roomId, String organiser, Instant start, Instant end) {\n            RoomCalendar cal = calendars.get(roomId);\n            if (cal == null) throw new IllegalArgumentException(\"unknown room \" + roomId);\n            Booking b = cal.tryBook(\"B\" + ids.incrementAndGet(), organiser, start, end)\n                    .orElseThrow(() -> new BookingConflictException(roomId + \" is taken\"));\n            bookings.put(b.id(), b);\n            // Observer hook: tell attendees here (see extensions)\n            return b;\n        }\n\n        /** Find a room with enough seats and book it; retries if another thread wins a room first. */\n        Booking bookAny(int attendees, String organiser, Instant start, Instant end) {\n            Set<String> tried = new HashSet<>();\n            while (true) {\n                List<Room> free = rooms.values().stream()\n                        .filter(r -> r.capacity() >= attendees && !tried.contains(r.id()))\n                        .filter(r -> calendars.get(r.id()).isFree(start, end))\n                        .toList();\n                Room pick = selector.pick(free)\n                        .orElseThrow(() -> new BookingConflictException(\"no room for \" + attendees));\n                tried.add(pick.id());\n                try {\n                    return book(pick.id(), organiser, start, end);\n                } catch (BookingConflictException lostRace) {\n                    // someone booked it between isFree and tryBook: try the next best room\n                }\n            }\n        }\n\n        boolean cancel(String bookingId) {\n            Booking b = bookings.remove(bookingId);\n            return b != null && calendars.get(b.roomId()).cancel(b);\n        }\n    }\n\n    // main() with the tests listed below is in the same file\n}"
+      },
+      {
+       "type": "list",
+       "items": [
+        "Tests that passed today: an overlap is rejected; back-to-back is allowed; best fit picks the 4-seat room for 3 people and falls back to the 20-seat room when smaller ones are taken; cancel frees the slot.",
+        "Race test: 16 threads released together by a CountDownLatch try to book the same hour in one room, repeated 200 times. Exactly one wins every round."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "The bug interviewers look for",
+       "text": "isFree then put, without one lock across both, is check-then-act: two threads both see 'free'. tryBook does both inside one synchronized method; bookAny can still lose a room after its scan, so it catches the conflict and tries the next best room."
+      }
+     ]
+    },
+    {
+     "id": "conc",
+     "title": "Concurrency and extensions",
+     "in_one_line": "The four follow-ups that decide the score, with crisp answers. Score yourself with the Day 43 LLD areas.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Follow-up",
+        "Strong answer"
+       ],
+       "rows": [
+        [
+         "Why a lock per room, not one global lock?",
+         "Bookings of different rooms never conflict, so they should not wait for each other. One lock per RoomCalendar gives correctness with almost no contention."
+        ],
+        [
+         "Three app servers share one database. Now what?",
+         "In-memory locks protect nothing across servers, so the database must refuse overlaps. In Postgres, an **exclusion constraint** (a rule that rejects any new row overlapping an existing one on the columns you name) on room_id WITH = and tstzrange(start, end) WITH &&; it needs the btree_gist extension. Or lock the room row with SELECT ... FOR UPDATE."
+        ],
+        [
+         "Add recurring meetings",
+         "A RecurrenceRule expands into concrete occurrences up to a horizon; book them all under the room lock, all or nothing, and report the clashing dates."
+        ],
+        [
+         "Notify attendees reliably",
+         "Write an event to an outbox table in the same transaction and let a worker send emails, so a slow mail server never blocks a booking."
+        ]
+       ]
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "Design a meeting room booking system.",
+     "a": "I would agree scope first: book a named room or any room for N people, cancel, view a schedule, no double booking, notifications. Entities are Room and Booking as records, a RoomCalendar per room and a BookingService. Each calendar keeps bookings in a TreeMap by start time, as half-open intervals, so an overlap check looks only at the floor and ceiling entries: O(log n). Check and insert happen inside one lock per room. Room choice is a Strategy, best fit by default. Across many servers I would move the no-overlap rule into the database with an exclusion constraint."
+    },
+    {
+     "q": "How do you check whether two bookings overlap?",
+     "a": "Treat each as [start, end), with the end excluded. Two intervals overlap when each starts before the other ends: a < d and c < b. Half-open intervals let back-to-back meetings coexist. With bookings sorted by start, a new booking can only clash with the booking just before it or just after it, which a TreeMap gives through floorEntry and ceilingEntry."
+    },
+    {
+     "q": "Two users click 'book' for the same slot at the same moment. What happens?",
+     "a": "Both calls reach tryBook on the same RoomCalendar, which is synchronized, so they run one after another. The first sees the room free and inserts; the second sees the new booking and gets a conflict error. The important part is that the check and the insert are in the same critical section; checking first and inserting later is the classic check-then-act race."
+    },
+    {
+     "q": "How would you prevent double booking with several application servers?",
+     "a": "Make the database the referee. In Postgres I would add an exclusion constraint on room_id with equality and the booking time range with overlap, so any overlapping insert fails whichever server sends it, and map that failure to a 409. Alternatives are locking the room's row with SELECT FOR UPDATE inside the transaction, or splitting the day into fixed slots with a unique key on (room, slot)."
+    }
+   ],
+   "takeaways": [
+    "Half-open intervals [start, end): overlap when a < d and c < b; back-to-back is allowed.",
+    "TreeMap floorEntry and ceilingEntry make the overlap check O(log n) per room.",
+    "Check and insert inside one lock; one lock per room, not one for the system.",
+    "Many servers: move the rule into the database (exclusion constraint or row lock).",
+    "Use a pattern only where something will vary: Strategy for room choice."
+   ],
+   "resources": [
+    {
+     "title": "Oracle Java 21 API: TreeMap (floorEntry, ceilingEntry, subMap)",
+     "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/TreeMap.html"
+    },
+    {
+     "title": "Baeldung: A guide to TreeMap in Java",
+     "url": "https://www.baeldung.com/java-treemap"
+    },
+    {
+     "title": "Refactoring Guru: Strategy pattern",
+     "url": "https://refactoring.guru/design-patterns/strategy"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon and Microsoft LLD rounds, Google's occasional object-design question, Uber, Flipkart and other Indian product companies (machine-coding rounds), bank Java rounds at Morgan Stanley, UBS and Nomura, startups",
+    "how_it_comes_up": "\"Design a meeting room booking system\" or \"a calendar\", then \"how do you check overlaps fast?\", \"two people book at once?\", \"now we have three servers\", \"add recurring meetings\"",
+    "strong_answer": "Scope in five minutes, half-open intervals, a TreeMap per room with the two-neighbour proof, check-and-insert under one per-room lock, Strategy and Observer with a reason, then the database constraint for many servers.",
+    "pitfalls": "Closed intervals that reject back-to-back meetings; scanning every booking (O(n)) without saying why not; one global lock; check-then-act across two methods; LocalDateTime without a zone; spending 20 minutes on a class diagram and writing no code."
+   }
+  },
+  "design": {
+   "title": "Full mock design in 45 minutes",
+   "minutes": 45,
+   "level": "Interview level",
+   "why": "This is the last full design rehearsal, on a classic prompt the plan has not covered: a web crawler. It is asked at Google, Amazon and Microsoft because it has no user-facing API to hide behind. You have to drive the whole round yourself, and the hard parts (politeness, de-duplication, scale) are all back-end judgement. Score it with the Day 48 rubric and compare.",
+   "builds_on": "Day 24: the design framework. Day 48: the five-area rubric and the 45-minute clock. Day 19: estimation. Day 31: Bloom filters. Day 14: consistent hashing. Day 23: object storage. Day 16: Kafka. Day 43: the job scheduler, whose 'due time' idea returns here as recrawl scheduling.",
+   "next": "Day 60 puts system design on one page: the framework, the numbers to know and the standard building blocks with the trade-off for each.",
+   "subtopics": [
+    {
+     "id": "run",
+     "title": "Running the final mock",
+     "in_one_line": "Same clock as Day 48; this time you name the hard part before the interviewer does.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Day 48's clock: requirements to minute 5, estimates to 10, high-level design to 22, deep dives to 38, failures and wrap-up to 45. Draw as you talk and record it."
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "The prompt (cover the next four subtopics first)",
+       "text": "'Design a web crawler that collects pages for a search engine.' Interviewer facts if you ask: 1 billion pages a month; HTML only; respect robots.txt; never overload a single website; recrawl pages that change often more often; store raw pages for the indexing team; skip duplicate content. Ranking and indexing are out of scope."
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Say the hard part early",
+       "text": "Around minute 10, say: 'The interesting problems are the frontier, which must be polite to each host while keeping 1,000 fetches a second busy, and de-duplication at billions of URLs. I'll sketch the loop, then go deep on those.' That one sentence is the senior signal from Day 48."
+      }
+     ]
+    },
+    {
+     "id": "reqs",
+     "title": "Reference part 1: requirements and estimates",
+     "in_one_line": "About 400 pages a second on average, 100 TB a month raw, and a seen-URL set too big for a plain HashSet.",
+     "blocks": [
+      {
+       "type": "list",
+       "items": [
+        "**Functional:** start from seed URLs; fetch pages; extract links; store raw HTML and metadata; schedule recrawls; skip URLs and content already seen.",
+        "**Politeness:** obey **robots.txt** (a file at the root of every site, such as example.com/robots.txt, that says which paths crawlers may fetch and sometimes how slowly) and never send more than about one request every few seconds to one host. Being gentle with each site like this is called **politeness**.",
+        "**Non-functional:** 1B pages a month, robust to bad HTML, slow servers and traps, horizontal scale, restart without losing the frontier."
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Quantity",
+        "Estimate",
+        "Decision it drives"
+       ],
+       "rows": [
+        [
+         "Fetch rate",
+         "1B \u00f7 2.6M seconds \u2248 385 pages/s; plan for ~1,000/s peak",
+         "Hundreds of fetches in flight: async I/O, many workers"
+        ],
+        [
+         "Raw storage",
+         "1B \u00d7 100 KB = 100 TB a month; ~6 PB raw over 5 years",
+         "Object storage (S3), compressed; metadata elsewhere"
+        ],
+        [
+         "Seen URLs",
+         "~10B known URLs \u00d7 ~100 bytes \u2248 1 TB",
+         "Too big for memory: Bloom filter in front of a key-value store"
+        ],
+        [
+         "Bloom filter",
+         "10B URLs at 1% false positives \u2248 9.6 bits each \u2248 12 GB",
+         "Fits in memory when split across a few nodes"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "hld",
+     "title": "Reference part 2: the crawl loop and data model",
+     "in_one_line": "Frontier \u2192 fetch \u2192 parse \u2192 de-duplicate \u2192 store \u2192 extract links \u2192 filter \u2192 back to the frontier.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Seed URLs",
+         "note": "A hand-picked starting list, plus URLs from sitemaps"
+        },
+        {
+         "label": "URL frontier",
+         "note": "Priority plus one queue per host; hands a worker a URL only when that host is due"
+        },
+        {
+         "label": "Fetcher workers",
+         "note": "Async HTTP with timeouts; DNS cache and robots.txt cache per host"
+        },
+        {
+         "label": "Parser",
+         "note": "Decode, validate HTML, compute a content fingerprint"
+        },
+        {
+         "label": "Content de-duplication",
+         "note": "Exact hash and SimHash; duplicates are recorded, not stored again"
+        },
+        {
+         "label": "Storage",
+         "note": "Raw page in S3 keyed by content hash; metadata row keyed by URL hash"
+        },
+        {
+         "label": "Link extractor and URL filter",
+         "note": "Resolve relative links, normalise, drop blocked or trap-like URLs"
+        },
+        {
+         "label": "URL seen check",
+         "note": "Bloom filter, then the metadata store; new URLs go back into the frontier"
+        }
+       ]
+      },
+      {
+       "type": "p",
+       "text": "**URL normalisation** turns the many spellings of one address into one canonical form before the seen check: lower-case the host, drop the #fragment and default ports, resolve ../ segments, sort or strip tracking query parameters. Without it, one page enters the frontier under ten names."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Store",
+        "Key",
+        "Fields",
+        "Why this store"
+       ],
+       "rows": [
+        [
+         "url_metadata (Cassandra or DynamoDB)",
+         "url_hash",
+         "url, host, status, last_crawled, next_crawl, content_hash, etag",
+         "Billions of rows, point reads and writes, easy to partition"
+        ],
+        [
+         "host_state",
+         "host",
+         "robots rules, crawl delay, next_allowed_at, error count",
+         "Small; cached by the worker that owns the host"
+        ],
+        [
+         "Raw pages (S3)",
+         "content_hash",
+         "compressed HTML",
+         "Cheap, durable, handed to the indexing team"
+        ],
+        [
+         "Frontier queues",
+         "priority, host",
+         "pending URLs",
+         "Mostly on local disk per worker, checkpointed; or Kafka topics"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "frontier",
+     "title": "Deep dive: the frontier and politeness",
+     "in_one_line": "Front queues decide what matters; back queues, one host each, decide when it is allowed.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "The **URL frontier** is the crawler's to-do list. A plain FIFO queue fails twice: it treats an important news page like a forgotten archive page, and it lets one site's 10,000 links sit next to each other, so workers hammer that site. The classic answer (used by the Mercator crawler) splits the frontier in two."
+      },
+      {
+       "type": "steps",
+       "items": [
+        "**Front queues by priority:** a prioritiser puts each URL in one of, say, 10 queues by importance (page rank estimate, change rate, freshness need). A selector pulls more often from high-priority queues.",
+        "**Back queues by host:** each back queue holds URLs for exactly one host. A router moves URLs from front to back queues, keeping every host's URLs together.",
+        "**A min-heap by time:** the heap holds one entry per back queue with that host's next allowed fetch time. A worker pops the earliest host, fetches one URL, then pushes the host back with now + crawl delay.",
+        "**Partition by host across machines:** hash the host name onto a consistent-hash ring so every host has exactly one owning worker. Politeness then needs no cross-machine lock; when a worker dies, its hosts move to the next node on the ring."
+       ]
+      },
+      {
+       "type": "p",
+       "text": "Kafka partitioned by host hash is a fair alternative: durable and replayable, but the per-host delay must still be enforced in the consumer and re-prioritising is awkward. Name it, then say why the two-level frontier wins for priority."
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If you have used Kafka with a message key, this is the same idea as keying by account so one consumer owns all of its events: here the key is the host, and ownership is what makes per-host rules cheap. Say it that way."
+      }
+     ]
+    },
+    {
+     "id": "deep",
+     "title": "Deep dives: duplicates, freshness, traps and failures",
+     "in_one_line": "Four short answers, a trade-off table, then score yourself against Day 48.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Topic",
+        "Answer to give"
+       ],
+       "rows": [
+        [
+         "Same URL twice",
+         "Normalise, hash, check the Bloom filter; on 'maybe', confirm in url_metadata. A 1% false positive skips a few new URLs, which is acceptable for a crawler."
+        ],
+        [
+         "Same content, different URL",
+         "Exact duplicates: compare a SHA-256 of the body. Near duplicates (same article, different ads): **SimHash**, a 64-bit fingerprint where similar documents differ in only a few bits; treat 3 or fewer differing bits as a duplicate."
+        ],
+        [
+         "Freshness",
+         "Each URL has next_crawl. If the page changed since the last fetch, halve its interval; if not, double it, within bounds such as 1 hour to 30 days. Use ETag or If-Modified-Since so unchanged pages cost a 304, not a full download."
+        ],
+        [
+         "Crawler traps",
+         "A **crawler trap** is a site, accidental or deliberate, that generates endless URLs (calendars with a 'next month' link forever, session IDs in every link). Defences: maximum URL length and path depth, a page budget per host per day, and normalisation that strips session parameters."
+        ],
+        [
+         "Worker crash",
+         "The frontier is checkpointed to disk or Kafka, so the new owner of the host resumes. Fetching a URL twice is harmless because writes are keyed by URL hash: at-least-once is fine here."
+        ]
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Decision",
+        "Chosen",
+        "Because",
+        "Cost"
+       ],
+       "rows": [
+        [
+         "Seen-URL check",
+         "Bloom filter + KV store",
+         "12 GB instead of 1 TB in memory",
+         "~1% of new URLs skipped"
+        ],
+        [
+         "Politeness",
+         "One owner per host",
+         "No distributed lock",
+         "Hot hosts limit throughput per owner"
+        ],
+        [
+         "Fetching",
+         "Async I/O, timeouts, size cap",
+         "Slow servers do not block workers",
+         "More complex worker code"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Score it now",
+       "text": "Score the five Day 48 areas from 1 to 4 with one line of evidence each. Did you raise politeness and de-duplication yourself before minute 25? Compare with Day 48 and write the one habit worth the most points."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "Design a web crawler.",
+     "a": "I would clarify scale and rules: a billion HTML pages a month, respect robots.txt, never overload a host, recrawl changing pages, skip duplicates. That is about 400 pages a second on average and 100 TB a month raw. The loop is: a URL frontier hands URLs to async fetchers, which use cached DNS and robots rules; a parser fingerprints the page; duplicates are dropped; pages go to S3 and metadata to a key-value store; links are normalised, checked against a Bloom filter and fed back. The frontier has priority queues in front and one queue per host behind, with a heap of next allowed times, and hosts are partitioned across workers by consistent hashing so politeness needs no shared lock."
+    },
+    {
+     "q": "How do you make sure you do not overload a website?",
+     "a": "Every host is owned by exactly one worker, through consistent hashing on the host name. That worker keeps one queue per host and a heap of next allowed fetch times, so it fetches from a host only after its crawl delay, taken from robots.txt or a default of a few seconds. I would also back off on errors, such as 429 or 503 responses and timeouts, by increasing that host's delay."
+    },
+    {
+     "q": "How do you avoid crawling the same page twice?",
+     "a": "Two levels. For URLs, I normalise them and check a Bloom filter, confirming in the metadata store only when it says 'maybe seen', which keeps memory around 12 GB for 10 billion URLs. For content, I compare a hash of the body for exact duplicates and a SimHash for near duplicates, so a mirrored page is recorded but not stored or re-parsed."
+    },
+    {
+     "q": "What happens when a crawler machine dies?",
+     "a": "Its hosts move to the next nodes on the consistent-hash ring, and those workers load the dead worker's checkpointed frontier for those hosts. Some URLs may be fetched twice, but every write is keyed by URL hash or content hash, so repeats overwrite rather than duplicate. The Bloom filter is rebuilt from the metadata store or restored from a snapshot."
+    }
+   ],
+   "takeaways": [
+    "Name the hard parts early: the polite frontier and de-duplication at billions of URLs.",
+    "Front queues for priority, back queues per host, a heap of next allowed times.",
+    "Partition by host so politeness needs no distributed lock.",
+    "Bloom filter in front of a KV store for URLs; hash and SimHash for content.",
+    "Every estimate must end in a decision."
+   ],
+   "resources": [
+    {
+     "title": "System Design Primer",
+     "url": "https://github.com/donnemartin/system-design-primer"
+    },
+    {
+     "title": "Google Search Central: introduction to robots.txt",
+     "url": "https://developers.google.com/search/docs/crawling-indexing/robots/intro"
+    },
+    {
+     "title": "RFC 9309: Robots Exclusion Protocol",
+     "url": "https://www.rfc-editor.org/rfc/rfc9309"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Google, Amazon and Microsoft design rounds (a long-standing favourite), Meta occasionally, and data-heavy startups; banks may ask the same shape as 'scrape and reconcile data from many external sources'",
+    "how_it_comes_up": "\"Design a web crawler\", \"Design the system that feeds a search engine\", \"Crawl a billion pages a month\", then \"how are you polite?\", \"how do you avoid duplicates?\", \"what if a machine dies?\"",
+    "strong_answer": "Requirements with politeness and freshness made explicit, numbers that drive decisions (400 pages/s, 100 TB a month, 12 GB Bloom filter), the crawl loop, then a deep dive on the two-level frontier with host ownership, followed by duplicates, traps and failures.",
+    "pitfalls": "A single FIFO queue; a central lock per host; forgetting robots.txt and per-host delays; storing every URL in an in-memory HashSet; no URL normalisation; ignoring traps; spending ten minutes on the HTML parser."
+   }
+  },
+  "ai": {
+   "title": "Final AI-enabled mock",
+   "minutes": 15,
+   "level": "Interview level",
+   "why": "AI-enabled rounds are spreading: Meta is reported to run one in its onsite, and several companies now allow an assistant in some interviews. Today's mock is the last rehearsal, built from scratch rather than on a codebase you know: a four-level task in 60 minutes where the assistant is allowed and your judgement is what gets scored. You finish by grading yourself and comparing with Day 50.",
+   "builds_on": "Day 20: narrating plan, ask, check, decide. Days 24 and 30: the first two AI-enabled mocks. Day 32: reviewing code AI wrote. Day 50: Meta's round and the four grading areas. Day 57: a multi-part problem with an assistant.",
+   "next": "Day 60 turns all of this into your 60-second AI pitch: how you use AI, how you check it and where you would not use it.",
+   "subtopics": [
+    {
+     "id": "task",
+     "title": "The task and the rules",
+     "in_one_line": "Four levels, unlocked one at a time; each needs passing tests before the next.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "You get lines like `2027-01-30T10:00:10Z,u1,/orders,200,50` (time, user, endpoint, HTTP status, latency in ms). Plain Java 17+, any editor, an AI assistant allowed, timer at 60 minutes, recording on. Run the Interview Coach prompt below and let it play the interviewer."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Level",
+        "Ask",
+        "Done when"
+       ],
+       "rows": [
+        [
+         "1 (10 min)",
+         "Parse lines into records; skip and count malformed ones",
+         "Tests pass for a good line, a missing field and a non-number"
+        ],
+        [
+         "2 (15 min)",
+         "p95 latency per endpoint",
+         "1 to 100 gives 95; a single value gives itself"
+        ],
+        [
+         "3 (20 min)",
+         "Users with more than N requests in any 60-second window",
+         "Boundary test at exactly 60 seconds passes; unsorted input passes"
+        ],
+        [
+         "4 (10 min)",
+         "The log is 50 GB. What changes?",
+         "You can explain memory, ordering and an approximate p95"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "The **nearest-rank percentile** is the simplest exact definition: sort the n values and take the one at 1-based position ceil(0.95 \u00d7 n). For 1 to 100 that is the 95th value. Agree this definition with the interviewer before coding, because other definitions interpolate and give different numbers."
+      }
+     ]
+    },
+    {
+     "id": "plan",
+     "title": "Your 60-minute plan: what you do, what you delegate",
+     "in_one_line": "You own the definitions and the tests; the assistant drafts the boilerplate.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Piece",
+        "Who",
+        "Why"
+       ],
+       "rows": [
+        [
+         "Restating each level, edge cases, definitions (p95, window boundary)",
+         "You",
+         "This is the understanding they grade, and the AI will guess differently"
+        ],
+        [
+         "Record, parser skeleton, test scaffolding",
+         "Assistant",
+         "Boilerplate is fast to check and slow to type"
+        ],
+        [
+         "The window loop in Level 3",
+         "You write it or you dictate it line by line",
+         "It is the part with the boundary bug; you must be able to defend every line"
+        ],
+        [
+         "Test cases at the boundaries",
+         "You choose them; the assistant may type them",
+         "Choosing tests is judgement; typing them is not"
+        ],
+        [
+         "Level 4 discussion",
+         "You",
+         "Design judgement; no code needed"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "One ask, one check, one sentence",
+       "text": "For every piece the assistant writes, say one sentence about what you are checking before you accept it: 'the window must drop a request exactly 60 seconds old; let me find that comparison.' That habit was the main fix in most Day 50 grades; today, count how many times you do it."
+      }
+     ]
+    },
+    {
+     "id": "verify",
+     "title": "Where the AI's answer is likely to be wrong",
+     "in_one_line": "Five places to look first, each with the test that exposes it.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Likely slip",
+        "Why it happens",
+        "Test that catches it"
+       ],
+       "rows": [
+        [
+         "p95 index off by one: xs.get((int)(0.95 * n))",
+         "Mixes 0-based and 1-based ranks",
+         "Values 1 to 100 must give 95, not 96"
+        ],
+        [
+         "Window keeps a request exactly 60 s old",
+         "isBefore vs !isAfter at the boundary",
+         "Requests at 10:00:00 and 10:01:00 with N = 1 must not flag the user"
+        ],
+        [
+         "Assumes the input is sorted by time",
+         "The example happened to be sorted",
+         "Shuffle the lines; the answer must not change"
+        ],
+        [
+         "Catches only NumberFormatException",
+         "Forgets that Instant.parse throws DateTimeParseException",
+         "A line with a bad timestamp is counted as malformed, not a crash"
+        ],
+        [
+         "split(\",\") drops trailing empty fields",
+         "Default split removes trailing empties",
+         "\"t,u1,/x,200,\" must be malformed; use split(\",\", -1)"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Green tests are not the finish line",
+       "text": "If all tests pass on the assistant's first try, ask yourself which of the five rows above your tests cover. Usually it is two. Add the missing boundary tests before you unlock the next level, and say that you are doing it."
+      }
+     ]
+    },
+    {
+     "id": "reference",
+     "title": "Reference for Levels 2 and 3 (compiled and run today)",
+     "in_one_line": "Open after the mock: sort-then-index for p95, a deque of timestamps per user for the window.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "record Entry(Instant ts, String user, String endpoint, int status, int latencyMs) {}\n\n// Level 2: p95 latency per endpoint, nearest-rank method\nstatic Map<String, Integer> p95ByEndpoint(List<Entry> entries) {\n    Map<String, List<Integer>> lat = new TreeMap<>();\n    for (Entry e : entries) lat.computeIfAbsent(e.endpoint(), k -> new ArrayList<>()).add(e.latencyMs());\n    Map<String, Integer> out = new TreeMap<>();\n    lat.forEach((ep, xs) -> {\n        Collections.sort(xs);\n        int rank = (int) Math.ceil(0.95 * xs.size());     // 1-based rank: 100 values -> 95th\n        out.put(ep, xs.get(rank - 1));\n    });\n    return out;\n}\n\n// Level 3: users with more than `limit` requests in any window of `windowSec` seconds\nstatic Set<String> heavyUsers(List<Entry> entries, int limit, long windowSec) {\n    List<Entry> sorted = new ArrayList<>(entries);\n    sorted.sort(Comparator.comparing(Entry::ts));           // log lines can arrive out of order\n    Map<String, ArrayDeque<Instant>> recent = new HashMap<>();\n    Set<String> heavy = new TreeSet<>();\n    for (Entry e : sorted) {\n        ArrayDeque<Instant> q = recent.computeIfAbsent(e.user(), k -> new ArrayDeque<>());\n        Instant cutoff = e.ts().minusSeconds(windowSec);     // window is (ts - 60 s, ts]\n        while (!q.isEmpty() && !q.peekFirst().isAfter(cutoff)) q.pollFirst();\n        q.addLast(e.ts());\n        if (q.size() > limit) heavy.add(e.user());\n    }\n    return heavy;\n}"
+      },
+      {
+       "type": "list",
+       "items": [
+        "Checked today: 1 to 100 gives p95 = 95; a user with requests at 10:00:00, 10:00:10, 10:00:59 and 10:01:00 is flagged for N = 2 but not for N = 3, because the 10:00:00 request leaves the window at 10:01:00.",
+        "Cost: O(n log n) for the sorts; the window itself is O(n), since each timestamp enters and leaves its deque once.",
+        "Level 4 answer: with 50 GB, stream the file instead of loading it; for p95 keep a fixed-bucket histogram of latencies per endpoint (or a t-digest) instead of every value; for the window, sort externally by time or rely on the logs being nearly ordered and keep only each user's last 60 seconds in memory."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "grade",
+     "title": "Grade it, then close the AI track",
+     "in_one_line": "Four areas, evidence for each, compared with Day 50.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Area",
+        "What strong looks like today"
+       ],
+       "rows": [
+        [
+         "Understanding",
+         "Restated each level; fixed the p95 and window definitions before any code"
+        ],
+        [
+         "Direction",
+         "Small, specific asks; wrote the risky loop yourself"
+        ],
+        [
+         "Verification",
+         "Boundary and unsorted tests added unprompted; read every line"
+        ],
+        [
+         "Communication",
+         "Said what you were checking every time; no silence over a minute"
+        ]
+       ]
+      },
+      {
+       "type": "steps",
+       "items": [
+        "Ask the Interview Coach for its grades, then check each piece of its evidence against your recording.",
+        "Write your Day 50 and today's grades side by side; note any area that did not rise.",
+        "Keep one sentence for real interviews: 'I use the assistant for boilerplate and tests, I own the definitions and the risky logic, and I check every line before I accept it.'",
+        "Type QUIZ JAVA in your Interview Coach chat for five quick questions to cool down."
+       ]
+      }
+     ]
+    }
+   ],
+   "prompt": "Act as an interviewer running a 60-minute AI-enabled Java coding round: a request-log analyser in four levels, given one at a time. 1) Parse 'timestamp,user,endpoint,status,latencyMs' lines and count malformed ones. 2) p95 latency per endpoint, nearest-rank. 3) Users with more than N requests in any 60-second window. 4) What changes if the log is 50 GB? Unlock a level only when I show passing tests. I will narrate and paste my AI asks, its answers, my code and test output. Interrupt when I accept output unchecked or go quiet. Do not solve it for me. At the end grade me weak / ok / strong on understanding, direction, verification and communication, one fix each, and compare with my Day 50 grades if I paste them. Keep turns short.",
+   "interview_qa": [
+    {
+     "q": "The assistant gives you a p95 function. How do you check it in under a minute?",
+     "a": "I read the index line first, because that is where it goes wrong: it should take position ceil(0.95 \u00d7 n) counting from 1, so index ceil(0.95 \u00d7 n) \u2212 1. Then I run three quick tests: values 1 to 100 must give 95, a single value must give itself, and an unsorted list must give the same answer as a sorted one. If all three pass and the code sorts a copy rather than my input, I accept it."
+    },
+    {
+     "q": "In a timed round with an assistant, how do you decide what to delegate?",
+     "a": "I delegate what is quick to verify and slow to type: records, parsing skeletons, test scaffolding. I keep what decides correctness: definitions, the core loop with its boundary conditions, and the choice of test cases. Each delegated piece gets one sentence about what I am checking and a test before I build on it."
+    },
+    {
+     "q": "The log is now 50 GB. What changes in your design?",
+     "a": "I can no longer hold every line. I stream the file. For percentiles I keep a histogram of latency buckets per endpoint, or a t-digest, which gives a close p95 in fixed memory. For the per-user window I keep only the last 60 seconds of timestamps per user, which needs time-ordered input: either the logs are nearly ordered and I buffer a little, or I sort externally first. I would state the accuracy I am trading for memory."
+    }
+   ],
+   "takeaways": [
+    "Fix the definitions (p95, window boundary) yourself before any code.",
+    "Delegate boilerplate; own the risky loop and the choice of tests.",
+    "Test the boundary, the unsorted case and the malformed line every time.",
+    "Say what you are checking before accepting any AI output.",
+    "Compare today's grades with Day 50 and keep the one habit that moved most."
+   ],
+   "resources": [
+    {
+     "title": "Hello Interview: Meta's AI-enabled coding interview",
+     "url": "https://www.hellointerview.com/blog/meta-ai-enabled-coding"
+    },
+    {
+     "title": "Oracle Java 21 API: Instant (parse, isAfter, minusSeconds)",
+     "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/Instant.html"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Meta onsite (one coding round reported as AI-enabled), companies that allow assistants in some rounds, AI-first startups; banks and Amazon more often ask you to talk about how you use AI than to use it live",
+    "how_it_comes_up": "\"Here is a task in levels; use the assistant however you like\", then \"how do you know that is right?\", \"why did you write that part yourself?\", \"what if the data were 100 times bigger?\"",
+    "strong_answer": "Restate and define first, delegate small pieces, read every line, add boundary and unsorted tests unprompted, narrate each check, and finish with the scaling discussion in your own words.",
+    "pitfalls": "Letting the AI choose the definitions; accepting code because it compiles; no boundary test; a giant prompt per level; silence while pasting; being unable to explain a generated line when asked."
+   }
+  },
+  "cloud": {
+   "title": "Mock backend round: build, containerise and deploy",
+   "minutes": 20,
+   "level": "Interview level",
+   "why": "Startups, some product companies and a few bank teams test backend skill by asking you to build a small service live or as a short take-home, then spend the follow-up asking why you built it that way. Today you run that round in 90 minutes: wrap the Java track's room booking core in a Spring Boot API, test it, put it in a container, run it on a local Kubernetes cluster, and then defend every choice.",
+   "builds_on": "Day 14: REST controllers and validation. Day 15: ProblemDetail errors. Day 24: @WebMvcTest slices. Day 9: multi-stage Dockerfiles. Day 30: probes and Actuator. Day 31: requests, limits and MaxRAMPercentage. Day 48: the full path to EKS. Day 58: a clean project structure for take-home tasks.",
+   "next": "Day 60 puts Spring, AWS and Kubernetes on one page: the answers you will be asked most, with the config line or command behind each.",
+   "subtopics": [
+    {
+     "id": "brief",
+     "title": "The brief and the 90-minute plan",
+     "in_one_line": "Build a walking skeleton first, then fill it in; never end with a beautiful service that does not run.",
+     "blocks": [
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "The brief",
+       "text": "'Build a REST service for booking meeting rooms: create a booking and cancel a booking. Overlapping bookings must be rejected with a clear error. Include tests, a Dockerfile and Kubernetes manifests, and be ready to explain how it would run in production.' Time: 90 minutes, then a 15-minute discussion."
+      },
+      {
+       "type": "p",
+       "text": "Start with a **walking skeleton**: the thinnest version that builds, runs in a container and answers one real request end to end. Once the whole path works, every later minute adds value; if you polish the code first, a Docker problem at minute 80 can sink the round."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Minutes",
+        "Goal",
+        "Done when"
+       ],
+       "rows": [
+        [
+         "0 to 10",
+         "Project from start.spring.io (Web, Validation, Actuator); paste the Java track's domain classes",
+         "./mvnw test is green on an empty test"
+        ],
+        [
+         "10 to 25",
+         "Walking skeleton: POST /api/bookings, Dockerfile, docker run",
+         "curl creates a booking inside the container"
+        ],
+        [
+         "25 to 50",
+         "DELETE, validation, 409 and 400 as ProblemDetail",
+         "Manual curls show every status code"
+        ],
+        [
+         "50 to 65",
+         "Two controller tests and one domain race test",
+         "./mvnw test is green"
+        ],
+        [
+         "65 to 80",
+         "Manifests, kind cluster, probes",
+         "kubectl rollout status succeeds; curl through port-forward works"
+        ],
+        [
+         "80 to 90",
+         "README: run steps, decisions, next steps",
+         "A stranger can run it in three commands"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "code",
+     "title": "The Spring Boot layer and its tests",
+     "in_one_line": "A thin controller, validation on a request record, ProblemDetail errors, and one slice test for the error contract.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "@RestController\n@RequestMapping(\"/api/bookings\")\nclass BookingController {\n    private final BookingService service;          // the Java track's class, registered as a @Bean\n    BookingController(BookingService service) { this.service = service; }\n\n    record BookRequest(@NotBlank String roomId, @NotBlank String organiser,\n                       @NotNull Instant start, @NotNull Instant end) {}\n\n    @PostMapping\n    ResponseEntity<Booking> book(@Valid @RequestBody BookRequest r) {\n        Booking b = service.book(r.roomId(), r.organiser(), r.start(), r.end());\n        return ResponseEntity.created(URI.create(\"/api/bookings/\" + b.id())).body(b);\n    }\n\n    @DeleteMapping(\"/{id}\")\n    ResponseEntity<Void> cancel(@PathVariable String id) {\n        return service.cancel(id) ? ResponseEntity.noContent().build()\n                                  : ResponseEntity.notFound().build();\n    }\n}\n\n@RestControllerAdvice\nclass ApiErrors {\n    @ExceptionHandler(BookingConflictException.class)\n    ProblemDetail conflict(BookingConflictException e) {           // 409: valid request, state clash\n        ProblemDetail pd = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());\n        pd.setTitle(\"Room already booked\");\n        return pd;\n    }\n\n    @ExceptionHandler(IllegalArgumentException.class)\n    ProblemDetail badRequest(IllegalArgumentException e) {         // unknown room, start >= end\n        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());\n    }\n}"
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Keep the domain free of Spring",
+       "text": "The Java track's classes have no annotations; a @Configuration class creates the BookingService bean and its rooms. In application.yml set spring.mvc.problemdetails.enabled: true so validation errors are ProblemDetail too, and management.endpoint.health.probes.enabled: true for the probe endpoints."
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "@WebMvcTest(BookingController.class)\nclass BookingControllerTest {\n    @Autowired MockMvc mvc;\n    @MockitoBean BookingService service;           // Spring Boot 3.4+; replaces @MockBean\n\n    @Test\n    void overlapReturns409AsProblemDetail() throws Exception {\n        when(service.book(any(), any(), any(), any()))\n                .thenThrow(new BookingConflictException(\"R8 is taken\"));\n        mvc.perform(post(\"/api/bookings\").contentType(MediaType.APPLICATION_JSON).content(\"\"\"\n                {\"roomId\":\"R8\",\"organiser\":\"aastha\",\n                 \"start\":\"2027-01-30T10:00:00Z\",\"end\":\"2027-01-30T11:00:00Z\"}\"\"\"))\n           .andExpect(status().isConflict())\n           .andExpect(jsonPath(\"$.title\").value(\"Room already booked\"));\n    }\n\n    // second test: a body without roomId returns 400 and never reaches the service\n}"
+      },
+      {
+       "type": "p",
+       "text": "The Java track's race test (16 threads, one winner) stays a plain JUnit test in the domain package: no Spring needed. That split, slice tests for the HTTP contract and plain tests for the logic, is what reviewers want to see."
+      }
+     ]
+    },
+    {
+     "id": "ship",
+     "title": "Containerise and deploy on your laptop",
+     "in_one_line": "A multi-stage, non-root image; kind as the cluster; a Deployment with probes and a Service.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "dockerfile",
+       "code": "# build stage: full JDK and Maven wrapper\nFROM eclipse-temurin:21-jdk AS build\nWORKDIR /src\nCOPY .mvn .mvn\nCOPY mvnw pom.xml ./\nRUN ./mvnw -q dependency:go-offline           # cached layer while pom.xml is unchanged\nCOPY src src\nRUN ./mvnw -q package -DskipTests             # tests already ran in ./mvnw test\n\n# run stage: JRE only, non-root\nFROM eclipse-temurin:21-jre\nWORKDIR /app\nRUN useradd --system --uid 10001 app\nCOPY --from=build /src/target/*.jar app.jar\nUSER 10001\nEXPOSE 8080\nENTRYPOINT [\"java\", \"-XX:MaxRAMPercentage=75\", \"-jar\", \"/app/app.jar\"]"
+      },
+      {
+       "type": "p",
+       "text": "Spring Boot packages your code and every dependency into one executable **fat jar**, so the run stage needs only a JRE and that file. **kind** (Kubernetes in Docker) runs a whole Kubernetes cluster inside Docker containers on your laptop: free, created in about a minute, and close enough to EKS for the manifests to be the same."
+      },
+      {
+       "type": "code",
+       "lang": "bash",
+       "code": "docker build -t room-booking:0.1.0 .\ndocker run --rm -p 8080:8080 room-booking:0.1.0          # smoke test, then Ctrl+C\nkind create cluster --name mock\nkind load docker-image room-booking:0.1.0 --name mock     # copy the image into the cluster node\nkubectl apply -f k8s/\nkubectl rollout status deploy/room-booking\nkubectl port-forward svc/room-booking 8080:80\n\ncurl -i -X POST localhost:8080/api/bookings -H 'Content-Type: application/json' \\\n  -d '{\"roomId\":\"R8\",\"organiser\":\"aastha\",\"start\":\"2027-01-30T10:00:00Z\",\"end\":\"2027-01-30T11:00:00Z\"}'\n# send the same request again: expect 409 with a ProblemDetail body"
+      },
+      {
+       "type": "code",
+       "lang": "yaml",
+       "code": "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: room-booking\nspec:\n  replicas: 1                      # state is in memory: read the defence table before raising this\n  selector:\n    matchLabels: {app: room-booking}\n  template:\n    metadata:\n      labels: {app: room-booking}\n    spec:\n      containers:\n        - name: app\n          image: room-booking:0.1.0\n          imagePullPolicy: IfNotPresent\n          ports: [{containerPort: 8080}]\n          resources:\n            requests: {cpu: 250m, memory: 512Mi}\n            limits: {memory: 512Mi}\n          readinessProbe:\n            httpGet: {path: /actuator/health/readiness, port: 8080}\n          livenessProbe:\n            httpGet: {path: /actuator/health/liveness, port: 8080}\n            initialDelaySeconds: 20\n          securityContext: {runAsNonRoot: true, allowPrivilegeEscalation: false}\n---\napiVersion: v1\nkind: Service\nmetadata:\n  name: room-booking\nspec:\n  selector: {app: room-booking}\n  ports: [{port: 80, targetPort: 8080}]"
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "The kind trap that eats 15 minutes",
+       "text": "If you tag the image `latest`, Kubernetes defaults imagePullPolicy to Always and tries to pull from a registry that does not have it: ErrImagePull, then ImagePullBackOff. Use a fixed tag such as 0.1.0 with imagePullPolicy IfNotPresent, and remember to run kind load docker-image after every rebuild."
+      }
+     ]
+    },
+    {
+     "id": "defend",
+     "title": "The defence: what the reviewer asks",
+     "in_one_line": "Short, honest answers that show you know the limits of what you built.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Question",
+        "Strong answer"
+       ],
+       "rows": [
+        [
+         "Why only one replica?",
+         "Bookings live in memory, so each pod would have its own calendar and two pods could accept overlapping bookings; a restart also loses everything. Next step: Postgres with an exclusion constraint, then scale out freely."
+        ],
+        [
+         "Why 409 for an overlap, not 400?",
+         "The request is well formed but conflicts with the resource's current state; 400 is for malformed input."
+        ],
+        [
+         "Why limit = request for memory, and 75%?",
+         "Memory cannot be throttled, only killed, so a fixed amount avoids surprise OOMKills; 75% leaves room for metaspace, threads and buffers."
+        ],
+        [
+         "How would this reach production on EKS?",
+         "The Day 48 path: CI builds and scans the image, pushes an immutable tag to ECR using OIDC, Argo CD syncs the manifests, an ALB Ingress exposes it, and the probes and graceful shutdown make rolling updates safe."
+        ],
+        [
+         "What would you do with another hour?",
+         "Postgres with Flyway and Testcontainers, an Idempotency-Key header on POST so retries cannot double-book, and structured logs."
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If you have run Spring Boot services on EKS, use one real detail in the defence, such as how your team handled probes or rollouts, phrased as what you did and why. One concrete production memory is worth more than three textbook answers."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "Walk me through how you built and shipped this service.",
+     "a": "I started with a walking skeleton: one POST endpoint, a multi-stage Dockerfile and a curl inside the container, so the whole path worked early. Then I added the other endpoints, validation and ProblemDetail errors: 409 for an overlap, 400 for bad input. Tests are a WebMvc slice for the error contract and a plain JUnit race test on the domain. For deployment I loaded the image into a kind cluster and applied a Deployment with readiness and liveness probes on Actuator, plus a Service, and checked it with port-forward and curl. In production the same manifests go to EKS through CI, ECR and Argo CD."
+    },
+    {
+     "q": "Your service keeps bookings in memory. What happens with three replicas?",
+     "a": "It breaks correctness. Each pod has its own calendar and its own locks, so two requests for the same room landing on different pods can both succeed, and a restart loses every booking. That is why I set one replica and said so. The fix is to move state into Postgres and let the database refuse overlaps with an exclusion constraint on the room and the time range; after that the pods are stateless and can scale out."
+    },
+    {
+     "q": "Why separate readiness and liveness probes, and what does Spring Boot give you?",
+     "a": "Readiness controls whether the Service sends traffic to the pod; liveness controls whether the kubelet restarts it. They answer different questions, so a temporary dependency problem should fail readiness only. Spring Boot Actuator exposes /actuator/health/readiness and /liveness, enabled automatically on Kubernetes or with management.endpoint.health.probes.enabled, and it ties them to the application's lifecycle, including graceful shutdown."
+    }
+   ],
+   "takeaways": [
+    "Walking skeleton first: build, container, one real request, then fill in.",
+    "Thin controller, Spring-free domain, ProblemDetail errors with the right status codes.",
+    "Multi-stage, non-root image; fixed tag; kind load after every rebuild.",
+    "Readiness and liveness on Actuator; memory limit equal to request.",
+    "In-memory state means one replica: say it before the reviewer does, then give the database fix."
+   ],
+   "resources": [
+    {
+     "title": "kind: Quick Start",
+     "url": "https://kind.sigs.k8s.io/docs/user/quick-start/"
+    },
+    {
+     "title": "Spring Boot reference: Dockerfiles",
+     "url": "https://docs.spring.io/spring-boot/reference/packaging/container-images/dockerfiles.html"
+    },
+    {
+     "title": "Kubernetes docs: configure liveness, readiness and startup probes",
+     "url": "https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Startups and scale-ups (live build or take-home), Amazon and Microsoft team-specific rounds that discuss a take-home, bank engineering teams at UBS, Morgan Stanley and Nomura that ask for a small Spring Boot exercise, platform and backend roles anywhere",
+    "how_it_comes_up": "\"Build a small REST service and containerise it\", \"Here is a take-home: 2 hours\", then in the follow-up \"what breaks if we scale this?\", \"how would you deploy it?\", \"why this status code?\"",
+    "strong_answer": "A working end-to-end path early, a clean split between Spring and the domain, correct status codes, focused tests, a small non-root image, probes, and an honest list of limits (in-memory state, one replica) with the next step for each.",
+    "pitfalls": "Running out of time before anything runs in a container; business logic in the controller; 500s for conflicts; no tests; the `latest` tag on kind; scaling an in-memory service to several replicas; claiming it is production-ready."
+   }
+  }
+ },
+ "glossary": [
+  {
+   "term": "Machine-coding round",
+   "meaning": "An interview, common at Indian product companies and some banks, where you get 45 to 90 minutes to design classes for a small system and write code that actually runs."
+  },
+  {
+   "term": "Half-open interval",
+   "meaning": "A range written [start, end) that includes its start but not its end, so back-to-back ranges such as 10:00 to 11:00 and 11:00 to 12:00 do not overlap."
+  },
+  {
+   "term": "Best-fit allocation",
+   "meaning": "Choosing the smallest resource that is still big enough, such as the smallest room that seats everyone, so larger resources stay free for larger requests."
+  },
+  {
+   "term": "Run-length stack",
+   "meaning": "A stack whose entries store an item together with how many times it repeats in a row, so a whole run can be counted or removed without rescanning."
+  },
+  {
+   "term": "URL frontier",
+   "meaning": "A web crawler's to-do list of URLs waiting to be fetched, usually ordered by priority and split into one queue per host so no site is fetched too often."
+  },
+  {
+   "term": "Politeness (crawler)",
+   "meaning": "The crawler rule of not overloading any website: obey robots.txt and leave a delay of a few seconds between requests to the same host."
+  },
+  {
+   "term": "robots.txt",
+   "meaning": "A text file at the root of a website (example.com/robots.txt) that tells crawlers which paths they may fetch and sometimes how slowly; standardised as RFC 9309."
+  },
+  {
+   "term": "URL normalisation",
+   "meaning": "Rewriting the different spellings of one address into a single canonical form (lower-case host, no #fragment or default port, tracking parameters removed) before checking whether it was seen."
+  },
+  {
+   "term": "SimHash",
+   "meaning": "A short fingerprint, often 64 bits, built so that similar documents get fingerprints differing in only a few bits; used to detect near-duplicate pages."
+  },
+  {
+   "term": "Crawler trap",
+   "meaning": "A site that generates endless distinct URLs, such as a calendar with an infinite 'next month' link or session IDs in every link, which can keep a crawler busy forever."
+  },
+  {
+   "term": "Nearest-rank percentile",
+   "meaning": "A simple exact percentile: sort the n values and take the one at 1-based position ceil(p \u00d7 n); the p95 of 1 to 100 is 95."
+  },
+  {
+   "term": "Walking skeleton",
+   "meaning": "The thinnest version of a system that builds, deploys and handles one real request end to end, built first so that every later step adds to something that already works."
+  },
+  {
+   "term": "Exclusion constraint",
+   "meaning": "A database rule, available in PostgreSQL, that rejects any new row overlapping an existing one on the columns you name, such as the same room with an overlapping time range."
+  },
+  {
+   "term": "kind (Kubernetes in Docker)",
+   "meaning": "A tool that runs a complete Kubernetes cluster inside Docker containers on your laptop, used for local testing; images are copied in with kind load docker-image."
+  }
+ ],
+ "checklist": [
+  "Run the 45-minute coding mock cold: 438 then 1209, timer and recording on, no AI",
+  "Run the 45-minute web crawler design mock, then score it with the Day 48 rubric",
+  "Run the 45-minute meeting room LLD mock from a blank file, then compare with the reference",
+  "Do the 60-minute AI-enabled log analyser mock and grade all four areas against Day 50",
+  "Spring & Cloud: build, containerise and deploy the booking API to kind within 90 minutes",
+  "Put today's scores next to Day 48 and Day 50 and name your single weakest area",
+  "Add one mistake-log line per lost point, each with the rule that fixes it"
+ ]
+}

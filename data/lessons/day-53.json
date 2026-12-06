@@ -1,0 +1,1283 @@
+{
+ "day": 53,
+ "date": "2027-01-23",
+ "phase": "Interview mode",
+ "headline": "Bank online test practice with Happy Number and Longest Palindrome, a tested Uber-style ride matcher, bank order matching and trade booking, AI behavioural questions, and the 'cannot reach the database' scenario",
+ "intro": "Today is bank day. Coding runs two problems under online-test conditions, the way UBS, Morgan Stanley and Nomura commonly screen. Java builds and tests a ride matcher whose core is a race for the nearest driver, design turns Day 48's order book into a full matching and booking system, AI covers the harder behavioural questions about AI use, and Spring & Cloud debugs a service that cannot reach its database, layer by layer.",
+ "connections": [
+  "Floyd's pointers work because `next(x)` is deterministic (Coding); the matching engine's replay and hot standby work for the same reason: the same input in the same order always gives the same state (Design).",
+  "The ride matcher claims a driver with one compare-and-set so two riders cannot both win (Java); the matching engine avoids the race altogether with one writer and one sequenced queue per symbol (Design). Both answer 'who gets the scarce thing?': say which you chose and why.",
+  "Booking keeps working through a database outage because trades wait in the journal and the consumer is idempotent (Design); today's scenario is that outage from the service's side, where the error text tells you whether it is DNS, the network, credentials or the pool (Spring & Cloud).",
+  "A database incident you debugged makes a good STAR story (Spring & Cloud), and the AI failure family wants exactly that shape: the situation, the check you ran, the fix, and what changed afterwards (AI)."
+ ],
+ "tracks": {
+  "dsa": {
+   "title": "Bank online test practice",
+   "minutes": 40,
+   "level": "Interview level",
+   "why": "Banks such as UBS, Morgan Stanley and Nomura commonly screen with a timed online test before any human interview, and it is usually auto-graded on test cases you cannot see. Two Easy problems sound safe, but under a clock, with input parsing and edge cases deciding the score, Easy is exactly where careless candidates drop out. Today you practise the test conditions as much as the problems.",
+   "builds_on": "Day 3: counting with hash maps and arrays. Day 17: Floyd's fast and slow pointers on a linked list. Day 6 and Day 48: timed mocks. Days 49 to 52: company-focus days for Google, Meta, Amazon and Microsoft.",
+   "next": "Day 54: weak-spot review, where you redo three problems from your mistake log. Log anything today's timed set exposed: parsing, overflow, a missed edge case.",
+   "subtopics": [
+    {
+     "id": "format",
+     "title": "What bank online tests look like",
+     "in_one_line": "A proctored, auto-graded, timed test, often on HackerRank or Codility, usually sent before any human round.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Aspect",
+        "Commonly reported",
+        "What you do"
+       ],
+       "rows": [
+        [
+         "Platform",
+         "HackerRank or Codility, sometimes a bank's own portal; varies by bank and year",
+         "Ask which platform; take its free sample test once"
+        ],
+        [
+         "Length",
+         "Roughly 60 to 120 minutes, 2 to 4 coding questions; some add multiple choice on Java, SQL, OOP or aptitude",
+         "Read every question first and budget minutes"
+        ],
+        [
+         "Grading",
+         "Hidden test cases, including edge cases and large inputs; score is often the share passed",
+         "Test edges yourself; a correct O(n²) can still time out"
+        ],
+        [
+         "Rules",
+         "Webcam or screen proctoring and plagiarism checks are common; tab switches may be logged",
+         "No AI, no other tabs, unless the invite says otherwise"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Hedge, then confirm",
+       "text": "Formats differ by bank, team, country and year. Treat the table as commonly reported; the invite states the duration, question count and languages, so read it twice."
+      }
+     ]
+    },
+    {
+     "id": "playbook",
+     "title": "The timed-test playbook",
+     "in_one_line": "You score by passing tests: read everything, bank the sure question, test edges, and never leave a question without a compiling submission.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "**Minutes 0 to 5:** read every question; the constraints tell you the Big-O you need.",
+        "**Easiest first:** solve the sure one, submit, bank the score.",
+        "**Brute-force fallback:** stuck? Submit a correct slow version; it often passes the small hidden tests.",
+        "**Test before submit:** the sample, then empty, single, all equal, maximum values; sums that can overflow go in `long`.",
+        "**Last 5 minutes:** no new ideas; every question gets something that compiles."
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Input size n",
+        "Target",
+        "Typical approach"
+       ],
+       "rows": [
+        [
+         "up to 20",
+         "O(2ⁿ)",
+         "Backtracking, bitmasks"
+        ],
+        [
+         "up to 10³",
+         "O(n²)",
+         "Nested loops, simple DP"
+        ],
+        [
+         "up to 10⁵ or 10⁶",
+         "O(n log n) or O(n)",
+         "Sort, hash map, two pointers, heap"
+        ],
+        [
+         "one number up to 10⁹ or more",
+         "O(log n) or O(√n)",
+         "Digit loops, binary search, maths"
+        ]
+       ]
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "import java.io.*;\n\npublic class Solution {\n    public static void main(String[] args) throws IOException {\n        BufferedReader in = new BufferedReader(new InputStreamReader(System.in));\n        StringBuilder out = new StringBuilder();             // print once, at the end\n        int t = Integer.parseInt(in.readLine().trim());      // first line: number of cases\n        for (int i = 0; i < t; i++) {\n            int n = Integer.parseInt(in.readLine().trim());  // trim: stray spaces are common\n            out.append(new HappyNumber().isHappy(n) ? \"YES\" : \"NO\").append('\\n');\n        }\n        System.out.print(out);\n    }\n}\n// paste the LeetCode-style class (HappyNumber, below) after this one"
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Why this template",
+       "text": "`BufferedReader` is much faster than `Scanner` on large inputs, and one `StringBuilder` printed at the end avoids thousands of slow prints. Keep the logic in the LeetCode-style class so you can test it alone; follow the class name in the platform's stub."
+      }
+     ]
+    },
+    {
+     "id": "cycle",
+     "title": "Pattern: cycle detection on an implicit sequence",
+     "in_one_line": "When each value fully decides the next, the values either reach a target or loop forever; fast and slow pointers tell which with O(1) memory.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "An **implicit sequence** has no array or list: you generate each value from the previous one with a function `next(x)`. If the values stay in a limited range, the **pigeonhole principle** (more steps than possible values forces a repeat) guarantees that some value comes back."
+      },
+      {
+       "type": "p",
+       "text": "Once a value repeats, it loops forever: Day 17's linked list with a cycle, with `next(x)` as `node.next`. Use a HashSet of seen values, or Floyd's fast and slow pointers for O(1) memory. The same shape appears in 141 Linked List Cycle and 287 Find the Duplicate Number."
+      }
+     ]
+    },
+    {
+     "id": "timed",
+     "title": "Today's timed set and self-scoring",
+     "in_one_line": "Do both problems in 30 minutes as full stdin programs, then score yourself the way the grader would.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Set a 30-minute timer: plain editor, no AI.",
+        "Write both as full programs with the stdin template (first line T, then one input per line), plus five edge inputs each.",
+        "Score 1 point each for compiling, passing your edge cases, and the optimal Big-O stated in a comment."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Self-quiz",
+       "text": "Why can the Happy Number sequence not grow forever? What does Longest Palindrome return for `Aa`? Log any miss for Day 54."
+      }
+     ]
+    }
+   ],
+   "problems": [
+    {
+     "num": 202,
+     "title": "Happy Number",
+     "url": "https://leetcode.com/problems/happy-number/",
+     "difficulty": "Easy",
+     "statement": "A number is happy if repeatedly replacing it with the sum of the squares of its digits eventually reaches 1. An unhappy number loops forever in a cycle that never contains 1. Given a positive integer n, return true if it is happy.",
+     "example": "n = 19 → true: 1² + 9² = 82, 8² + 2² = 68, 6² + 8² = 100, 1² + 0² + 0² = 1. n = 2 → false: it falls into the loop 4 → 16 → 37 → 58 → 89 → 145 → 42 → 20 → 4.",
+     "how_to_think": [
+      "Why it cannot grow without limit: a number with d digits maps to at most 81·d. For d ≥ 4 that is smaller than the number (81·4 = 324 < 1,000), so values fall below 1,000 and stay there. For an int, the first step is already at most 810.",
+      "Brute force: simulate with a HashSet of seen values; stop at 1 or a repeat. Already fast.",
+      "Better on memory: Floyd's fast and slow pointers on `next(x)`, O(1) extra space: the expected follow-up."
+     ],
+     "hints": [
+      "Write `next(n)` first: peel digits with `% 10` and `/ 10`.",
+      "Repeated `next` has only two possible endings. How did you detect the second one on a linked list?",
+      "Move slow one step and fast two steps; stop when fast is 1 or fast meets slow."
+     ],
+     "solution": {
+      "approach": [
+       "`next(n)` returns the sum of the squares of the digits.",
+       "Start slow at n and fast at next(n).",
+       "Loop while fast is not 1 and the pointers differ: slow moves once, fast twice.",
+       "Happy exactly when the loop stopped because fast reached 1 (1 maps to itself, so it is a cycle of length one)."
+      ],
+      "code": "public boolean isHappy(int n) {\n    int slow = n, fast = next(n);\n    while (fast != 1 && slow != fast) {   // stop at 1, or when fast laps slow (a cycle)\n        slow = next(slow);                // one step\n        fast = next(next(fast));          // two steps\n    }\n    return fast == 1;\n}\n\nprivate int next(int n) {                 // sum of the squares of the digits\n    int sum = 0;\n    while (n > 0) {\n        int d = n % 10;\n        sum += d * d;\n        n /= 10;\n    }\n    return sum;\n}",
+      "time": "O(log n) for the first step; after that values are below 1,000, so the number of steps is bounded by a constant",
+      "space": "O(1)"
+     },
+     "alternatives": [
+      {
+       "name": "HashSet of seen values",
+       "time": "O(log n)",
+       "space": "O(1) in theory (under 1,000 distinct values), a few dozen entries in practice",
+       "note": "Simplest to write under time pressure; mention Floyd as the follow-up"
+      }
+     ],
+     "followups": [
+      {
+       "q": "Where else does this pattern show up?",
+       "a": "Linked List Cycle, and Find the Duplicate Number, where each value points to an index. There you also need Floyd's second phase: reset one pointer to the start, move both one step at a time, and they meet at the cycle's entry."
+      }
+     ]
+    },
+    {
+     "num": 409,
+     "title": "Longest Palindrome",
+     "url": "https://leetcode.com/problems/longest-palindrome/",
+     "difficulty": "Easy",
+     "statement": "Given a string of uppercase and lowercase English letters, return the length of the longest palindrome that can be built from those letters. Letters are case-sensitive, so `Aa` is not a palindrome.",
+     "example": "s = abccccdd → 7 (for example dccaccd). s = a → 1. Edge case: s = Aa → 1.",
+     "how_to_think": [
+      "Understand: you may rearrange freely, so this is about choosing letters, not finding a substring. Do not confuse it with Longest Palindromic Substring (5).",
+      "Insight: a palindrome is mirrored pairs plus at most one middle letter. Every pair of a letter can be used, and one leftover letter can sit in the middle.",
+      "So count each letter in an `int[128]` (faster than a HashMap for ASCII), add `c / 2 * 2`, and add 1 if any count was odd."
+     ],
+     "hints": [
+      "Does the order of letters in s matter at all?",
+      "What does a palindrome look like with its middle character removed?",
+      "How many letters with an odd count can contribute a single extra character?"
+     ],
+     "solution": {
+      "approach": [
+       "Count every character in an `int[128]`.",
+       "Add the even part of each count: `c / 2 * 2`.",
+       "Remember whether any count was odd.",
+       "Return the total, plus 1 if there was an odd count to use as the middle."
+      ],
+      "code": "public int longestPalindrome(String s) {\n    int[] count = new int[128];               // ASCII: covers 'A'-'Z' and 'a'-'z'\n    for (char c : s.toCharArray()) count[c]++;\n    int length = 0;\n    boolean hasOdd = false;\n    for (int c : count) {\n        length += c / 2 * 2;                  // every pair can sit on both sides\n        if (c % 2 == 1) hasOdd = true;        // a leftover letter can go in the middle\n    }\n    return hasOdd ? length + 1 : length;\n}",
+      "time": "O(n)",
+      "space": "O(1): 128 counters whatever the input size"
+     },
+     "alternatives": [
+      {
+       "name": "Set of unpaired letters",
+       "time": "O(n)",
+       "space": "O(1)",
+       "note": "Add a letter on first sight, remove it and count a pair on second; answer is pairs × 2 plus 1 if the set is not empty"
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "How do you approach a timed online coding test?",
+     "a": "I read every question and its constraints first, because they tell me the target Big-O. I solve the surest one and submit it, so the score is banked. If stuck, I submit a correct brute force for partial credit. Before each submit I run the sample plus my own edges: empty, single, maximum values, overflow. In the last five minutes I make sure everything compiles."
+    },
+    {
+     "q": "Your code passes the sample but fails hidden tests. What do you check?",
+     "a": "Four things in order. Edge inputs: empty, single, all equal, negatives. Overflow: should a sum be a long? Time limits: is my solution O(n²) when n is 10⁵? And input and output format: trailing spaces, blank lines, exact case of YES and NO. Then I add a test for each and resubmit."
+    }
+   ],
+   "takeaways": [
+    "Bank online tests are commonly auto-graded on hidden tests: edge cases and large inputs decide the score.",
+    "Bank a sure solution first; a correct brute force beats an unfinished optimal one.",
+    "If each value decides the next and the range is bounded, a repeat is guaranteed: detect it with a set or Floyd's pointers.",
+    "When order does not matter, count, then reason about pairs and odd counts."
+   ],
+   "resources": [
+    {
+     "title": "NeetCode practice list",
+     "url": "https://neetcode.io/practice"
+    },
+    {
+     "title": "Cycle detection (Floyd's tortoise and hare), Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Cycle_detection"
+    },
+    {
+     "title": "BufferedReader (Java 21 API)",
+     "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/io/BufferedReader.html"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Online assessments at UBS, Morgan Stanley, Nomura, JPMorgan-style banks and many startups; Amazon also commonly sends an online assessment before interviews",
+    "how_it_comes_up": "An emailed HackerRank or Codility link with a deadline: 'complete within 72 hours, 90 minutes once started'. Two to four problems, often an Easy and a Medium or two, sometimes with Java or SQL multiple choice.",
+    "strong_answer": "A banked first solution within 20 minutes, input parsed correctly, edge cases tested before submitting, long where sums can overflow, and every question submitted.",
+    "pitfalls": "Starting with the hardest question; Scanner on huge input; int overflow; a blank question instead of a brute force; tab switching or AI in a proctored test; ignoring the output format (YES vs Yes)."
+   }
+  },
+  "java": {
+   "title": "LLD: ride matching (Uber-style)",
+   "minutes": 15,
+   "level": "Interview level",
+   "why": "Ride matching is a favourite LLD prompt at Uber, Amazon and Indian product companies, and bank Java rounds use it because it packs clean entities, two state machines, a pluggable strategy and a real race condition into 45 minutes. The race (two riders, one nearest driver) and the offer timeout are what separate a senior answer from a class diagram.",
+   "builds_on": "Day 29: atomics and compare-and-set. Day 21: synchronized and race conditions. Day 34: Strategy. Day 38: geohash and quadtrees for 'near me'. Day 43: the LLD round method. Day 44: injectable clocks. Day 47: BookMyShow's 'two users, one seat'. Day 50: state machines.",
+   "next": "Day 54: LLD of an in-memory key-value store with TTL, where expiry uses the same 'deadline plus sweeper' idea as today's offer timeout.",
+   "subtopics": [
+    {
+     "id": "reqs",
+     "title": "Scope, entities and the two state machines",
+     "in_one_line": "Agree a small scope in two minutes, then draw the driver and trip state machines: most bugs hide in their transitions.",
+     "blocks": [
+      {
+       "type": "list",
+       "items": [
+        "**In scope:** drivers go online and send locations; a rider requests a ride; the nearest available driver gets an offer; accept or decline within 15 seconds; start; complete with a fare; cancel before the trip starts.",
+        "**Out of scope (say so):** payments, ratings, pooled rides, road-network ETAs, how the surge multiplier is computed. Each becomes an extension.",
+        "**Assumptions:** one city, in memory, money in paise as `long` (Day 37), haversine distances. Classes: Location, Driver, Trip, GridIndex, MatchingStrategy, PricingStrategy and a RideService facade."
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "State machine",
+        "States",
+        "Key transitions"
+       ],
+       "rows": [
+        [
+         "Driver",
+         "OFFLINE, AVAILABLE, OFFERED, ON_TRIP",
+         "online: OFFLINE→AVAILABLE; offer: AVAILABLE→OFFERED (atomic); accept: OFFERED→ON_TRIP; decline or timeout: OFFERED→AVAILABLE; complete or cancel: ON_TRIP→AVAILABLE"
+        ],
+        [
+         "Trip",
+         "OFFERED, ACCEPTED, IN_PROGRESS, COMPLETED, CANCELLED, NO_DRIVER",
+         "decline or timeout: offer the next driver; accept; start; complete; cancel only before start"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "code",
+     "title": "The code (compiled and tested today)",
+     "in_one_line": "About 240 lines of Java 21: a grid index for 'near me', nearest-first ranking, an atomic claim on the driver and a per-trip lock.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "import java.util.*;\nimport java.util.concurrent.*;\nimport java.util.concurrent.atomic.*;\nimport java.util.function.LongSupplier;\n\nrecord Location(double lat, double lng) {\n    double distanceKm(Location o) {  // haversine\n        double dLat = Math.toRadians(o.lat - lat), dLng = Math.toRadians(o.lng - lng);\n        double a = Math.pow(Math.sin(dLat / 2), 2) + Math.cos(Math.toRadians(lat))\n                 * Math.cos(Math.toRadians(o.lat)) * Math.pow(Math.sin(dLng / 2), 2);\n        return 2 * 6371 * Math.asin(Math.sqrt(a));\n    }\n}\n\nenum DriverStatus { OFFLINE, AVAILABLE, OFFERED, ON_TRIP }\nenum TripStatus { OFFERED, ACCEPTED, IN_PROGRESS, COMPLETED, CANCELLED, NO_DRIVER }\n\nfinal class Driver {\n    final String id;\n    private final AtomicReference<DriverStatus> status = new AtomicReference<>(DriverStatus.OFFLINE);\n    private volatile Location location;\n    Driver(String id, Location loc) { this.id = id; this.location = loc; }\n    DriverStatus status() { return status.get(); }\n    Location location() { return location; }\n    void moveTo(Location l) { location = l; }\n    boolean transition(DriverStatus from, DriverStatus to) {  // atomic: one racer wins\n        return status.compareAndSet(from, to);\n    }\n}\n\nfinal class Trip {  // mutable fields guarded by synchronized (trip)\n    final String id, riderId;\n    final Location pickup, drop;\n    final Set<String> tried = new HashSet<>();  // drivers already offered\n    TripStatus status;\n    Driver driver;\n    long offerDeadline, farePaise;\n    Trip(String id, String riderId, Location pickup, Location drop) {\n        this.id = id; this.riderId = riderId; this.pickup = pickup; this.drop = drop;\n    }\n    synchronized TripStatus status() { return status; }\n    synchronized String driverId() { return driver == null ? null : driver.id; }\n}\n\nfinal class GridIndex {  // fixed cells: a geohash prefix in its simplest form\n    private final double cellDeg;\n    private final Map<Long, Set<String>> cells = new ConcurrentHashMap<>();\n    GridIndex(double cellDeg) { this.cellDeg = cellDeg; }\n    private long key(long row, long col) { return (row << 32) ^ (col & 0xffffffffL); }\n    private long row(Location l) { return (long) Math.floor(l.lat() / cellDeg); }\n    private long col(Location l) { return (long) Math.floor(l.lng() / cellDeg); }\n    void add(String id, Location l) {\n        cells.computeIfAbsent(key(row(l), col(l)), k -> ConcurrentHashMap.newKeySet()).add(id);\n    }\n    void remove(String id, Location l) {\n        Set<String> s = cells.get(key(row(l), col(l)));\n        if (s != null) s.remove(id);\n    }\n    List<String> near(Location l, int ring) {  // own cell + neighbours\n        List<String> out = new ArrayList<>();\n        long r = row(l), c = col(l);\n        for (long dr = -ring; dr <= ring; dr++)\n            for (long dc = -ring; dc <= ring; dc++) {\n                Set<String> s = cells.get(key(r + dr, c + dc));\n                if (s != null) out.addAll(s);\n            }\n        return out;\n    }\n}\n\ninterface MatchingStrategy { List<Driver> rank(Location pickup, List<Driver> candidates); }\n\nfinal class NearestFirst implements MatchingStrategy {\n    public List<Driver> rank(Location pickup, List<Driver> candidates) {\n        Map<Driver, Double> dist = new HashMap<>();  // snapshot: drivers keep moving\n        for (Driver d : candidates) dist.put(d, d.location().distanceKm(pickup));\n        List<Driver> out = new ArrayList<>(candidates);\n        out.sort(Comparator.comparingDouble(dist::get));\n        return out;\n    }\n}\n\ninterface PricingStrategy { long farePaise(double km); }\n\nrecord StandardPricing(long basePaise, long perKmPaise, double surge) implements PricingStrategy {\n    public long farePaise(double km) { return Math.round((basePaise + perKmPaise * km) * surge); }\n}\n\npublic final class RideService {\n    private final Map<String, Driver> drivers = new ConcurrentHashMap<>();\n    private final Map<String, Trip> trips = new ConcurrentHashMap<>();\n    private final GridIndex index = new GridIndex(0.01);  // about 1.1 km cells\n    private final AtomicLong tripSeq = new AtomicLong();\n    private final MatchingStrategy matcher;\n    private final PricingStrategy pricing;\n    private final LongSupplier clock;  // millis; tests inject a fake\n    private final long offerTimeoutMs;\n\n    public RideService(MatchingStrategy m, PricingStrategy p, LongSupplier clock, long offerTimeoutMs) {\n        this.matcher = m; this.pricing = p; this.clock = clock; this.offerTimeoutMs = offerTimeoutMs;\n    }\n\n    public void addDriver(String id, Location loc) {\n        if (drivers.putIfAbsent(id, new Driver(id, loc)) != null) throw new IllegalArgumentException(\"duplicate \" + id);\n    }\n    public void goOnline(String id) {\n        Driver d = driver(id);\n        if (d.transition(DriverStatus.OFFLINE, DriverStatus.AVAILABLE)) index.add(id, d.location());\n    }\n    public void updateLocation(String id, Location loc) {  // every few seconds per driver\n        Driver d = driver(id);\n        index.remove(id, d.location());\n        d.moveTo(loc);\n        if (d.status() != DriverStatus.OFFLINE) index.add(id, loc);\n    }\n    public DriverStatus driverStatus(String id) { return driver(id).status(); }\n\n    public Trip requestRide(String riderId, Location pickup, Location drop) {\n        Trip t = new Trip(\"T\" + tripSeq.incrementAndGet(), riderId, pickup, drop);\n        trips.put(t.id, t);\n        synchronized (t) { offerNext(t); }\n        return t;\n    }\n\n    private void offerNext(Trip t) {  // caller holds the trip's lock\n        List<Driver> candidates = new ArrayList<>();\n        for (String id : index.near(t.pickup, 1)) {\n            Driver d = drivers.get(id);\n            if (d.status() == DriverStatus.AVAILABLE && !t.tried.contains(id)) candidates.add(d);\n        }\n        for (Driver d : matcher.rank(t.pickup, candidates)) {\n            if (d.transition(DriverStatus.AVAILABLE, DriverStatus.OFFERED)) {  // atomic claim\n                t.tried.add(d.id);\n                t.driver = d;\n                t.offerDeadline = clock.getAsLong() + offerTimeoutMs;\n                t.status = TripStatus.OFFERED;\n                return;\n            }  // lost the race: try the next\n        }\n        t.driver = null;\n        t.status = TripStatus.NO_DRIVER;\n    }\n\n    public boolean accept(String tripId, String driverId) {\n        Trip t = trip(tripId);\n        synchronized (t) {\n            if (t.status != TripStatus.OFFERED || !t.driver.id.equals(driverId)) return false;\n            if (clock.getAsLong() > t.offerDeadline) return false;  // too late\n            t.driver.transition(DriverStatus.OFFERED, DriverStatus.ON_TRIP);\n            t.status = TripStatus.ACCEPTED;\n            return true;\n        }\n    }\n\n    public void decline(String tripId, String driverId) {\n        Trip t = trip(tripId);\n        synchronized (t) {\n            if (t.status != TripStatus.OFFERED || !t.driver.id.equals(driverId)) return;\n            releaseOffer(t);\n            offerNext(t);\n        }\n    }\n\n    public int expireOffers() {  // a scheduler calls this every second\n        int expired = 0;\n        long now = clock.getAsLong();\n        for (Trip t : trips.values()) {\n            synchronized (t) {\n                if (t.status == TripStatus.OFFERED && now > t.offerDeadline) {\n                    releaseOffer(t);\n                    offerNext(t);\n                    expired++;\n                }\n            }\n        }\n        return expired;\n    }\n\n    public void start(String tripId) {\n        Trip t = trip(tripId);\n        synchronized (t) {\n            require(t, TripStatus.ACCEPTED);\n            t.status = TripStatus.IN_PROGRESS;\n        }\n    }\n\n    public long complete(String tripId) {\n        Trip t = trip(tripId);\n        Driver d;\n        synchronized (t) {\n            require(t, TripStatus.IN_PROGRESS);\n            t.farePaise = pricing.farePaise(t.pickup.distanceKm(t.drop));\n            t.status = TripStatus.COMPLETED;\n            d = t.driver;\n        }\n        updateLocation(d.id, t.drop);  // driver is now at the drop\n        d.transition(DriverStatus.ON_TRIP, DriverStatus.AVAILABLE);\n        return t.farePaise;\n    }\n\n    public boolean cancel(String tripId) {\n        Trip t = trip(tripId);\n        synchronized (t) {\n            switch (t.status) {\n                case OFFERED -> releaseOffer(t);\n                case ACCEPTED -> t.driver.transition(DriverStatus.ON_TRIP, DriverStatus.AVAILABLE);\n                case NO_DRIVER -> { }\n                default -> { return false; }  // started or finished\n            }\n            t.status = TripStatus.CANCELLED;\n            return true;\n        }\n    }\n\n    private void releaseOffer(Trip t) {\n        t.driver.transition(DriverStatus.OFFERED, DriverStatus.AVAILABLE);\n        t.driver = null;\n    }\n    private static void require(Trip t, TripStatus s) {\n        if (t.status != s) throw new IllegalStateException(t.id + \" is \" + t.status + \", expected \" + s);\n    }\n    private Driver driver(String id) { return Objects.requireNonNull(drivers.get(id), id); }\n    private Trip trip(String id) { return Objects.requireNonNull(trips.get(id), id); }\n}"
+      },
+      {
+       "type": "list",
+       "items": [
+        "**Grid, not a scan:** `GridIndex` buckets drivers into roughly 1.1 km cells and looks only at the 3 × 3 block around the pickup. It is Day 38's geohash idea in its simplest form; in production say geohash or H3 cells, or Redis GEO.",
+        "**Snapshot before sorting:** drivers move while you rank them, and sorting on live locations can break the comparator's contract, so `NearestFirst` computes distances once."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "race",
+     "title": "The race: two riders, one driver",
+     "in_one_line": "The driver is shared across trips, so claim it with one compare-and-set; each trip has its own small lock for its transitions.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Two riders request at the same instant and the same driver is nearest to both. Both threads see the driver as AVAILABLE. If each then sets OFFERED, the driver gets two offers and one rider waits on a driver who will never come."
+      },
+      {
+       "type": "compare",
+       "items": [
+        {
+         "title": "Check-then-act (broken)",
+         "points": [
+          "`if (d.status() == AVAILABLE) d.setStatus(OFFERED);`",
+          "Both threads pass the check before either writes",
+          "Bug shows only under load, so tests on one thread pass"
+         ]
+        },
+        {
+         "title": "Compare-and-set (today)",
+         "points": [
+          "`d.transition(AVAILABLE, OFFERED)` is one atomic step",
+          "Exactly one thread gets true",
+          "The loser simply tries its next-ranked driver"
+         ]
+        }
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Accept versus timeout",
+       "text": "A driver taps accept at second 15 while the sweeper expires the offer. Both run inside `synchronized (trip)`, and accept re-checks the status, the offered driver and the deadline. So a late accept can never steal a trip that was already re-offered to someone else."
+      }
+     ]
+    },
+    {
+     "id": "tests",
+     "title": "Tests, timeouts without sleeping, and extensions",
+     "in_one_line": "Pass a fake clock so a 15-second timeout is tested instantly; race 200 threads to prove no driver is double-booked.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "The harness (30 checks, five runs, all passing) passes `now::get` from an `AtomicLong` as the clock (Day 44), so a test jumps 16 seconds and calls `expireOffers()` without sleeping. It covers nearest-first offers, decline and expiry re-offers, a rejected late accept, the fare, illegal transitions, cancel, and two latch-started races: 50 riders for one driver (one winner) and 200 riders for 20 drivers (no driver twice)."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Follow-up ask",
+        "Change"
+       ],
+       "rows": [
+        [
+         "Surge pricing",
+         "A `SurgePricing` strategy reading demand and supply per cell; the fare is fixed at request time and shown to the rider"
+        ],
+        [
+         "Rank by ETA, rating or vehicle type",
+         "Another `MatchingStrategy`; the service does not change (Open/Closed)"
+        ],
+        [
+         "Millions of location updates",
+         "Updates go through a stream into a sharded geo index; matching reads that index (Day 38)"
+        ]
+       ]
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "Design the ride-matching part of Uber as classes.",
+     "a": "I scope it to request, offer, accept or decline with a timeout, start, complete and cancel. Entities are Location, Driver, Trip, a GridIndex, and Matching and Pricing strategies behind a RideService facade; driver and trip each have a small state machine. A request takes candidates from the pickup's cell and its eight neighbours, ranks them nearest first and claims the first one atomically; declines and timeouts re-offer to the next untried driver. Money is long paise; surge or ETA ranking are new strategies."
+    },
+    {
+     "q": "Two riders request at the same moment and the same driver is nearest to both. What happens?",
+     "a": "The driver's status is an AtomicReference, and an offer is a compareAndSet from AVAILABLE to OFFERED. Exactly one request wins; the other sees false and tries its next-ranked driver. I avoid a check-then-set because both threads would pass the check. At higher scale I would partition by city or cell and have one writer per partition, which removes the race by design."
+    },
+    {
+     "q": "How do you handle a driver who does not respond to the offer?",
+     "a": "Each offer stores a deadline. A scheduler calls expireOffers every second: any trip still OFFERED past its deadline releases the driver back to AVAILABLE and offers the next untried driver. Accept and expiry both take the trip's lock and accept re-checks the deadline, so a late accept is rejected. I inject the clock so tests can jump 16 seconds without sleeping."
+    }
+   ],
+   "takeaways": [
+    "Scope in two minutes, then draw the driver and trip state machines before any code.",
+    "Search the pickup cell and its neighbours, then rank candidates by exact distance: never scan every driver.",
+    "Claim a shared driver with compare-and-set; guard each trip's transitions with its own lock.",
+    "Timeouts need a deadline, a sweeper and a re-check on accept; test them with an injected clock."
+   ],
+   "resources": [
+    {
+     "title": "AtomicReference (Java 21 API)",
+     "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/atomic/AtomicReference.html"
+    },
+    {
+     "title": "Strategy pattern, Refactoring.Guru",
+     "url": "https://refactoring.guru/design-patterns/strategy"
+    },
+    {
+     "title": "Haversine formula, Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Haversine_formula"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Uber, Amazon, Microsoft and Indian product companies' machine-coding rounds; bank Java and LLD rounds (UBS, Morgan Stanley, Nomura); startups in mobility and delivery",
+    "how_it_comes_up": "\"Design Uber's driver matching\", \"Model a ride-hailing app\", then \"what if two riders get the same driver?\", \"the driver ignores the request\", \"add surge pricing\", \"how do you test the timeout?\"",
+    "strong_answer": "Tight scope, two state machines, a grid or geohash index instead of a scan, an atomic claim on the driver, deadline plus sweeper with a re-check on accept, integer money, and tests with an injected clock and a thread race.",
+    "pitfalls": "Scanning all drivers; check-then-act on status; no timeout story; Thread.sleep in tests; double for fares; one god class; forgetting neighbouring cells."
+   }
+  },
+  "design": {
+   "title": "Bank-style: order matching and trade booking",
+   "minutes": 30,
+   "level": "Interview level",
+   "why": "Banks such as UBS, Morgan Stanley and Nomura ask this because it is their business: orders matched fairly, every trade booked exactly once, and everything replayable for audit and regulators. Day 48 built the order book in memory; today you put it inside a whole system and answer what a bank panel pushes on: determinism, recovery and booking.",
+   "builds_on": "Day 48: the in-memory order book and single-writer matching. Day 36: idempotency keys and the double-entry ledger. Day 27: event sourcing. Day 26: the outbox pattern. Day 29: leader election. Days 16 and 17: Kafka and exactly-once processing.",
+   "next": "Day 54: Top-K and heavy hitters, for example 'the ten most traded instruments in the last minute', counting at stream scale.",
+   "subtopics": [
+    {
+     "id": "reqs",
+     "title": "Requirements and estimates",
+     "in_one_line": "Clarify which system you are building, then let the numbers show that latency and correctness matter far more than storage.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Ask first: an exchange, or a bank's internal venue that matches client orders and books the trades? Assume the second. Then split it in two: a **hot path** (order in, match, report back) and a **booking path** (record every trade in the bank's books)."
+      },
+      {
+       "type": "list",
+       "items": [
+        "**Functional:** new, cancel, amend; pre-trade risk checks; price-time matching (Day 48); execution reports; market data; book every trade; feed settlement, risk and reporting.",
+        "**Non-functional:** matching in microseconds to low milliseconds; deterministic order; no lost or duplicate trades; full audit; recovery in seconds; booking may lag a few seconds."
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Quantity",
+        "Assumption",
+        "Result"
+       ],
+       "rows": [
+        [
+         "Orders",
+         "Peak 50,000 per second; 200 million per day",
+         "About 8,500 per second averaged over a 6.5-hour session"
+        ],
+        [
+         "Journal",
+         "200 bytes per order message",
+         "10 MB/s at peak; about 40 GB per day"
+        ],
+        [
+         "Trades",
+         "About 1 in 10 orders trades",
+         "20 million per day: easy for a database at about 850 per second"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "The sentence to say",
+       "text": "'The hot path is small and must be fast; the booking path is larger and must be exactly right. I'll design them separately and join them with a durable, sequenced event log.'"
+      }
+     ]
+    },
+    {
+     "id": "api",
+     "title": "API and data model",
+     "in_one_line": "Orders arrive with a client order id for idempotency; everything after matching is an immutable, sequenced event.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "text",
+       "code": "POST   /orders            {clOrdId, account, symbol, side, type, priceTicks, qty, timeInForce}\n       -> 202 {orderId, status: PENDING_NEW}       # same clOrdId again -> same orderId, no new order\nDELETE /orders/{orderId}  -> 202 {status: PENDING_CANCEL}\nPUT    /orders/{orderId}  {priceTicks?, qty?}     # amend = cancel/replace; a new price loses time priority\n\nstream to client: ExecutionReport {orderId, execId, execType: NEW|TRADE|CANCELED|REJECTED,\n                                   lastQty, lastPx, leavesQty, seq}"
+      },
+      {
+       "type": "p",
+       "text": "Bank clients mostly speak **FIX** (Financial Information eXchange): a long-established standard of tag=value messages such as NewOrderSingle and ExecutionReport. Say 'FIX for clients, REST for internal tools'."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Record",
+        "Key fields",
+        "Rule"
+       ],
+       "rows": [
+        [
+         "Order event",
+         "seq, orderId, clOrdId, kind (new, cancel, amend), payload",
+         "Append-only journal; the book can be rebuilt from it"
+        ],
+        [
+         "Trade",
+         "tradeId, seq, buyOrderId, sellOrderId, symbol, priceTicks, qty",
+         "Created once by the matching engine; never updated"
+        ],
+        [
+         "Booked trade",
+         "tradeId + version, book, counterparty, tradeDate, settleDate, status",
+         "A correction is a new version, never an in-place update"
+        ],
+        [
+         "Ledger entry",
+         "tradeId, account, instrument, signed qty, signed cash",
+         "Double-entry (Day 36): securities and cash both balance"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "hld",
+     "title": "High-level design",
+     "in_one_line": "Gateway, risk, sequencer, matching engine and journal on the hot path; an idempotent booking service and downstream feeds on the other side of the log.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "FIX gateway",
+         "note": "Authenticates, rejects duplicate clOrdIds, throttles per client"
+        },
+        {
+         "label": "Pre-trade risk",
+         "note": "In memory: size, price bands, account limits, kill switch"
+        },
+        {
+         "label": "Sequencer",
+         "note": "One gap-free sequence number per message, journaled and replicated before anyone acts"
+        },
+        {
+         "label": "Matching engine, one writer per symbol shard",
+         "note": "Day 48's OrderBook; applies the stream in order; emits trades"
+        },
+        {
+         "label": "Output journal",
+         "note": "Sequenced trades and executions: the single source downstream"
+        },
+        {
+         "label": "Execution reports and market data",
+         "note": "To clients and subscribers"
+        },
+        {
+         "label": "Trade booking",
+         "note": "Idempotent by tradeId; booked trade and ledger rows in one transaction"
+        },
+        {
+         "label": "Downstream",
+         "note": "Settlement, risk and P&L, reporting, reconciliation against the drop copy"
+        }
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Why no database on the hot path",
+       "text": "A database round trip costs around a millisecond and adds row locks on the hottest price levels. The book lives in memory; durability comes from the journal, replicated before matching, and replay rebuilds the book exactly. The database belongs to booking, where seconds are fine."
+      }
+     ]
+    },
+    {
+     "id": "replay",
+     "title": "Deep dive: sequencing, replay and failover",
+     "in_one_line": "If every engine sees the same messages in the same order, it reaches the same state: that one fact gives you recovery, hot standby and audit.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "The sequencer persists each numbered message on two machines before matching sees it.",
+        "The engine is a pure function of that input: no wall-clock reads, no randomness, no threads racing inside.",
+        "A **hot standby** applies the same stream with its output muted; on failure it catches up to the last journaled number and takes over, and FIX resends any gap.",
+        "Snapshots cap recovery time: load the snapshot at seq N, replay from N + 1."
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Failure",
+        "Effect",
+        "Mitigation"
+       ],
+       "rows": [
+        [
+         "Sequencer leader fails",
+         "No new orders accepted",
+         "Elect a new leader with a lease and an epoch (Day 29); old leader is fenced"
+        ],
+        [
+         "Consumer sees seq 1005 after 1003",
+         "A message may be missing",
+         "Gap detection: stop and request a resend; never skip"
+        ],
+        [
+         "Two primaries at once",
+         "Duplicate trades",
+         "Every journal write carries the epoch; writes from an old epoch are rejected"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Order by sequence, not by timestamp",
+       "text": "Clocks drift between machines, so timestamps cannot define fairness. The sequence number defines order; timestamps are kept for audit."
+      }
+     ]
+    },
+    {
+     "id": "booking",
+     "title": "Deep dive: trade booking exactly once",
+     "in_one_line": "Matching creates each trade once; booking must record it once, in the right book, and keep every correction as a new version.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "**Trade booking** records an executed trade in the bank's books and records: which book (a desk's trading account) owns it, the counterparty, the trade and settlement dates, and the resulting positions and cash. **Straight-through processing (STP)** means a trade flows to settlement with no manual touch; banks track the share that does."
+      },
+      {
+       "type": "steps",
+       "items": [
+        "Consume trades from the journal or Kafka, partitioned by symbol or book so order holds per key.",
+        "In one transaction: the booked trade with a unique (tradeId, version), the ledger entries, an outbox row (Day 26).",
+        "Commit, then commit the consumer offset. A crash in between replays the event; the unique key absorbs it.",
+        "Corrections are new versions with reversing ledger entries (wrong book, busted trade); nothing is updated in place or deleted."
+       ]
+      },
+      {
+       "type": "code",
+       "lang": "sql",
+       "code": "-- PostgreSQL. A replayed event inserts nothing, so the ledger rows are skipped too.\nINSERT INTO booked_trade (trade_id, version, book, counterparty, symbol, side,\n                          qty, price_ticks, trade_date, settle_date, status)\nVALUES (:tradeId, 1, :book, :cpty, :symbol, :side, :qty, :px, :tradeDate, :settleDate, 'BOOKED')\nON CONFLICT (trade_id, version) DO NOTHING;"
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Settlement and T+1",
+       "text": "**Settlement** is the actual exchange of securities and cash. India moved equities to T+1 (one business day after trade date) in 2023 and the US in May 2024, so booking breaks must be found within hours: hence daily reconciliation against the drop copy."
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If your netting engine posted to SAP with a unique key per business event, say: 'downstream of matching is the part I know: idempotent postings and daily reconciliation.' Do not claim trading-system experience you do not have."
+      }
+     ]
+    },
+    {
+     "id": "tradeoffs",
+     "title": "Trade-offs and failure modes",
+     "in_one_line": "Say each choice with its price; bank panels reward knowing what you gave up.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Decision",
+        "Choice",
+        "Price paid"
+       ],
+       "rows": [
+        [
+         "Hot-path state",
+         "In-memory book plus journal",
+         "Recovery needs replay or a standby; memory sized per shard"
+        ],
+        [
+         "Scaling",
+         "Shard by symbol, one writer per shard",
+         "A hot symbol is capped at one core; no cross-symbol atomicity"
+        ],
+        [
+         "Booking",
+         "Asynchronous, from the journal",
+         "Booked view lags by seconds; risk must say 'positions as of seq N'"
+        ],
+        [
+         "Consistency",
+         "Consistency over availability (CAP, Day 15)",
+         "During failover the venue pauses instead of risking duplicate trades"
+        ]
+       ]
+      },
+      {
+       "type": "list",
+       "items": [
+        "**Booking database down:** matching carries on; trades wait in the journal and the idempotent consumer catches up.",
+        "**Poison trade:** dead-letter queue plus an alert; never skip silently, or the books will not reconcile."
+       ]
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "Design an order matching and trade booking system for a bank.",
+     "a": "I split it into a hot path and a booking path joined by a sequenced log. Orders arrive through a FIX gateway, pass in-memory risk checks, and a sequencer numbers and journals each one with replication. A matching engine per symbol shard applies that stream with price-time priority and journals the trades; clients get execution reports. A booking service consumes trades idempotently by trade id and writes the booked trade and ledger rows in one transaction, with an outbox downstream. Recovery is replay or a hot standby."
+    },
+    {
+     "q": "How do you make sure a trade is never lost and never booked twice?",
+     "a": "Never lost: every message is journaled on two machines before matching acts, trades are journaled before clients hear of them, and consumers stop on sequence gaps and request resends. Never twice: booking writes in one transaction with a unique key on trade id and version, and commits its offset only after that, so a replay is a no-op. Daily reconciliation against the drop copy catches anything else."
+    },
+    {
+     "q": "The matching engine crashes mid-session. How do you recover?",
+     "a": "Because the engine is deterministic, its state is a function of the sequenced input. A hot standby has been applying the same stream, so it finishes up to the last journaled number and takes over in seconds. Without a standby, I load the latest snapshot and replay from the next sequence number. Clients reconnect and FIX resends from their last sequence. A new epoch fences the old primary so it cannot publish duplicate trades."
+    }
+   ],
+   "takeaways": [
+    "Split the hot path (match fast) from the booking path (record exactly once), joined by a sequenced journal.",
+    "Same input in the same order gives the same state: that gives replay, hot standby and audit.",
+    "Order by sequence numbers, never timestamps; detect gaps and fence old leaders with an epoch.",
+    "Book idempotently with a unique trade key in one transaction with the ledger and an outbox; correct by new versions, never updates."
+   ],
+   "resources": [
+    {
+     "title": "The LMAX Architecture, Martin Fowler",
+     "url": "https://martinfowler.com/articles/lmax.html"
+    },
+    {
+     "title": "Event Sourcing, Martin Fowler",
+     "url": "https://martinfowler.com/eaaDev/EventSourcing.html"
+    },
+    {
+     "title": "System Design Primer",
+     "url": "https://github.com/donnemartin/system-design-primer"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "UBS, Morgan Stanley, Nomura, JPMorgan-style investment banks, trading firms and fintech brokers; sometimes Amazon or Google teams near payments",
+    "how_it_comes_up": "\"Design a stock exchange\", \"Design the system that matches client orders and books the trades\", then \"the engine crashes, what now?\", \"how do you stop double booking?\", \"how do you scale to more symbols?\"",
+    "strong_answer": "Hot path and booking path named early, a sequencer and journal as the backbone, a deterministic single writer per symbol shard, replay and hot standby, idempotent versioned booking with double-entry, reconciliation, and an honest trade-off table.",
+    "pitfalls": "The book in a database; ordering by timestamps; no recovery story; updating booked trades in place; claiming exactly-once without saying how; no risk checks or kill switch."
+   }
+  },
+  "ai": {
+   "title": "AI-specific behavioral questions",
+   "minutes": 10,
+   "level": "Interview level",
+   "why": "Behavioural rounds now regularly include questions about how you use AI, how you check it and where you refuse to. Banks add a risk lens: client data, accountability and controls. Days 29 and 34 built your core GenAI story; today covers the harder situational questions around it, where judgement is what gets graded.",
+   "builds_on": "Day 23: when not to use AI in an interview. Day 29: STAR plus verification for Amazon-style GenAI questions. Day 31: responsible AI in regulated finance. Day 34: your 60-second GenAI story. Day 46: how banks govern AI use.",
+   "next": "Day 54: a personal drill built from your mistake log, where the coach quizzes you only on what you got wrong.",
+   "subtopics": [
+    {
+     "id": "families",
+     "title": "The six question families",
+     "in_one_line": "Most AI behavioural questions fall into one of six families; recognise which one you are hearing and what it really tests.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Family",
+        "Typical phrasing",
+        "What it tests"
+       ],
+       "rows": [
+        [
+         "Everyday use",
+         "\"How do you use AI tools in your work?\"",
+         "Real habits, not hype (your Day 34 story)"
+        ],
+        [
+         "A failure",
+         "\"Tell me about a time AI gave you a wrong answer.\"",
+         "That you verify, and own the miss"
+        ],
+        [
+         "Choosing not to",
+         "\"Tell me about a time you decided not to use AI.\"",
+         "Judgement and risk sense"
+        ],
+        [
+         "Team and influence",
+         "\"A teammate merges AI code with little review. What do you do?\" \"How would you roll out an assistant to your team?\"",
+         "Standards, coaching, changing the process"
+        ],
+        [
+         "Data and ethics",
+         "\"Would you paste production data into a chatbot to debug faster?\"",
+         "Controls and client confidentiality (critical at banks)"
+        ],
+        [
+         "Outlook",
+         "\"How do you keep up with AI? Will it replace engineers?\"",
+         "Curiosity with realism"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Where they come up",
+       "text": "Commonly reported: Amazon maps them to Leadership Principles; banks (UBS, Morgan Stanley, Nomura) add a risk angle; startups ask about everyday use. Exact questions vary by team."
+      }
+     ]
+    },
+    {
+     "id": "shape",
+     "title": "What a strong answer contains",
+     "in_one_line": "Use STAR (Day 29), and make sure the action shows a check you ran, a boundary you kept and a decision you own.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Signal interviewers want",
+        "Red flag"
+       ],
+       "rows": [
+        [
+         "A specific tool and task",
+         "\"I use AI for everything\""
+        ],
+        [
+         "How you checked: tests run, diff read, docs compared",
+         "\"It was usually right\""
+        ],
+        [
+         "A boundary you kept: approved tools only, no client data",
+         "Pasting code or data into a public tool"
+        ],
+        [
+         "Ownership: \"I shipped it, so the bug was mine\"",
+         "Blaming the tool"
+        ],
+        [
+         "A balanced view",
+         "Evangelist or sceptic only"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Never invent a story",
+       "text": "Interviewers probe two or three levels deep. Use only true events; with no story for a family, say how you would act and label it hypothetical. That is still a good answer."
+      }
+     ]
+    },
+    {
+     "id": "hard",
+     "title": "Model answers to the three hardest",
+     "in_one_line": "The teammate incident, the data temptation and 'will AI replace you': short, calm, and ending with what you would do again.",
+     "blocks": [
+      {
+       "type": "compare",
+       "items": [
+        {
+         "title": "A teammate's unreviewed AI code broke something",
+         "points": [
+          "Situation in one line, no blame: 'a change passed CI but mishandled a null case in production'.",
+          "Action: restore service first (roll back), then a blameless review of why review missed it.",
+          "Fix the system, not the person: tests for the missed case, a review checklist line for AI-assisted changes, pairing on risky areas.",
+          "Close: 'AI-written code gets the same or stricter review as anyone's code.'"
+         ]
+        },
+        {
+         "title": "Would you paste production data into a chatbot?",
+         "points": [
+          "No, and say why: client confidentiality, data classification and approved-tool policy (Day 46).",
+          "Give the safe path: reproduce with masked or synthetic data, or use the firm's approved internal assistant.",
+          "If you saw someone do it: talk to them and raise it through the right channel; at a bank it is a reportable risk, not a style issue.",
+          "Close: 'Speed never justifies moving client data outside approved boundaries.'"
+         ]
+        },
+        {
+         "title": "Will AI replace engineers like you?",
+         "points": [
+          "Neither hype nor dismissal.",
+          "'It moves my time: less boilerplate, more specifying, reviewing and system judgement.'",
+          "One task it speeds up (tests, summaries of unfamiliar code) and one it cannot own (trade-offs, accountability in production).",
+          "Close with action: 'so I am getting better at writing precise specs and verifying output fast.'"
+         ]
+        }
+       ]
+      },
+      {
+       "type": "p",
+       "text": "Pattern: a short situation, the check or boundary, a change to the process, one quotable closing line, all in under a minute."
+      }
+     ]
+    },
+    {
+     "id": "exercise",
+     "title": "Today's exercise: a six-story bank",
+     "in_one_line": "Write one true story or one honest 'how I would' answer per family, rehearse aloud at 60 seconds, let the coach probe, then check its feedback yourself.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "For each family write four bullets: situation, task, action including the check, result. Mark it hypothetical if it is not a true event.",
+        "If you used an approved assistant at JPMorgan, that is your everyday-use story. If tools were restricted, say so: 'we followed the bank's policy' is a strong answer in itself.",
+        "Paste the prompt below into your Interview Coach chat and answer each question aloud, timed.",
+        "Check the coach's feedback using the table below, then type QUIZ JAVA for a short Java warm-up."
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Likely coach mistake",
+        "Your check"
+       ],
+       "rows": [
+        [
+         "Suggests adding numbers or details you did not say",
+         "Reject it: anything you cannot defend under probing costs more than it adds"
+        ],
+        [
+         "Praises a vague answer",
+         "Compare against the signal table: tool, check, boundary, ownership, result"
+        ],
+        [
+         "Model answer quotes a policy or regulation as fact",
+         "Keep only what you know is true at your firm; otherwise speak in general terms"
+        ]
+       ]
+      }
+     ]
+    }
+   ],
+   "prompt": "Act as a behavioural interviewer at a large bank (UBS, Morgan Stanley or Nomura style) asking a senior Java engineer AI-specific behavioural questions. Ask one at a time across six families: everyday AI use, an AI failure, choosing not to use AI, a team issue with AI, data and ethics, outlook. After each answer, probe two levels deeper, then score me weak / ok / strong on specificity, verification, boundaries, ownership and result, and quote the sentence that cost me most. Never invent details for me. After six questions, name my two weakest families with one practice question each. Keep your turns short.",
+   "interview_qa": [
+    {
+     "q": "Tell me about a time you decided not to use an AI tool.",
+     "a": "Shape, filled with your true example: 'We were changing [a calculation that feeds finance reports]. The rules lived in people's heads and old tickets, not the code, so an assistant would produce plausible output I could not verify. I wrote it myself, had the rule confirmed by the business owner, and added tests from real cases; afterwards AI suggested extra edge cases, which I checked one by one. I use it where I can verify the output.'"
+    },
+    {
+     "q": "A teammate keeps merging AI-generated code with little review. What do you do?",
+     "a": "First I talk to them privately and assume good intent: usually it is time pressure. I ask how they checked the last change, and share how I verify mine. Then I fix the system rather than the person: the same review bar for all code, tests required for changed logic, and a checklist line asking what was AI-assisted and how it was checked. If it continues on risky code, I raise it with the lead. The goal is speed with safety, not banning the tool."
+    },
+    {
+     "q": "Would you use a public chatbot to debug a production issue involving client data?",
+     "a": "No. Client data cannot leave approved systems, whatever the time pressure, and at a bank that is a control, not a preference. I would reproduce the issue with masked or synthetic data, use the firm's approved internal assistant if there is one, and keep any logs I share redacted. If I saw someone else do it, I would raise it with them and through the right channel, because a data leak has to be reported, not hidden."
+    }
+   ],
+   "takeaways": [
+    "AI behavioural questions come in six families; name the family in your head before answering.",
+    "Every answer needs a specific task, the check you ran, a boundary you kept, ownership and a result.",
+    "For team problems, change the process (tests, review bar, checklist), not just the person.",
+    "At a bank, client data never goes into unapproved tools: say it plainly and offer the safe path."
+   ],
+   "resources": [
+    {
+     "title": "Amazon Leadership Principles",
+     "url": "https://www.amazon.jobs/content/en/our-workplace/leadership-principles"
+    },
+    {
+     "title": "NIST AI Risk Management Framework",
+     "url": "https://www.nist.gov/itl/ai-risk-management-framework"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Bank behavioural and hiring-manager rounds (UBS, Morgan Stanley, Nomura), Amazon behavioural rounds mapped to Leadership Principles, Microsoft and Google 'how do you work' questions, startups screening for AI fluency (commonly reported; varies by team)",
+    "how_it_comes_up": "Mixed into a normal behavioural round: \"How has AI changed how you work?\", \"Tell me about a time AI got it wrong\", \"What would you do if a colleague pasted client data into ChatGPT?\", \"How would you introduce Copilot to your team?\"",
+    "strong_answer": "Sixty seconds, one true situation, the specific check, the boundary, what changed in the process afterwards, and a closing line that shows judgement. For hypotheticals: the principle first, then the steps.",
+    "pitfalls": "Invented or inflated stories; blaming the tool; 'I never use AI' (looks out of date) or 'I use it for everything' (looks careless); missing the client-data angle at a bank; long answers without a result."
+   }
+  },
+  "cloud": {
+   "title": "Scenario: the service cannot reach the database",
+   "minutes": 15,
+   "level": "Interview level",
+   "why": "'The app can't connect to the database' is one of the most common production incidents and a favourite troubleshooting question for backend engineers at banks and on Amazon and Microsoft platform teams. The interviewer wants a calm, layered method, not a guess, and the exception text usually tells you which layer to start with.",
+   "builds_on": "Day 5: VPC, subnets, security groups and NACLs. Day 7: RDS and Multi-AZ. Day 27: Services and cluster DNS. Day 30: probes. Day 40: the pod debugging order. Day 43: Secrets Manager rotation. Day 46: NetworkPolicy and private subnets. Days 51 and 52: the first two scenario days.",
+   "next": "Day 54: the scenario 'a Kafka consumer is lagging behind', the same layered method applied to a queue instead of a database.",
+   "subtopics": [
+    {
+     "id": "errors",
+     "title": "Read the error: it names the layer",
+     "in_one_line": "Each layer fails with its own message, so the exception text tells you where to start before you change anything.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "What the app logs",
+        "Layer",
+        "Usual causes"
+       ],
+       "rows": [
+        [
+         "`UnknownHostException: mydb...rds.amazonaws.com`",
+         "DNS",
+         "Typo in the endpoint; egress NetworkPolicy blocks port 53; private hosted zone not linked to the VPC"
+        ],
+        [
+         "`connect timed out`",
+         "Network path",
+         "Security group, NACL or route table drops packets; database in another VPC with no route"
+        ],
+        [
+         "`Connection refused`",
+         "Host reached, nothing listening",
+         "Wrong port or host; database rebooting or failing over"
+        ],
+        [
+         "`password authentication failed` or `no pg_hba.conf entry ... no encryption`",
+         "Auth and TLS",
+         "Wrong or rotated secret (Day 43); server forces TLS but the client did not use it"
+        ],
+        [
+         "`HikariPool-1 - Connection is not available, request timed out after 30000ms`",
+         "Connection pool",
+         "Database fine, but every pooled connection is busy: leaks, slow queries, pool too small"
+        ],
+        [
+         "`remaining connection slots are reserved` or `too many connections`",
+         "Database capacity",
+         "Pods times pool size exceeds max_connections, often right after scaling out"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Timed out versus refused",
+       "text": "**Timed out** means packets vanished: a firewall dropped them silently, so look at security groups, NACLs and routes. **Refused** means a machine answered 'nothing listening here', so the network path works and you check the host and port."
+      }
+     ]
+    },
+    {
+     "id": "method",
+     "title": "The layered method, from the pod outwards",
+     "in_one_line": "Prove config, then DNS, then TCP, then firewalls, then auth and TLS, then the pool, each from inside the cluster.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "1. What is the app really using?",
+         "note": "The URL and user from the running pod, not from Git: a wrong profile or stale secret is common"
+        },
+        {
+         "label": "2. DNS",
+         "note": "Resolve the endpoint from a pod in the same namespace"
+        },
+        {
+         "label": "3. TCP",
+         "note": "`nc` to port 5432: timed out or refused tells you the layer"
+        },
+        {
+         "label": "4. Firewalls and routes",
+         "note": "Database security group allows 5432 from the app's security group; NACLs; routes; Reachability Analyzer; VPC Flow Logs REJECT lines"
+        },
+        {
+         "label": "5. Auth and TLS",
+         "note": "psql with the same secret and sslmode; compare with the RDS parameter group"
+        },
+        {
+         "label": "6. Pool and app",
+         "note": "Hikari metrics (active, pending), slow queries, leak warnings"
+        }
+       ]
+      },
+      {
+       "type": "code",
+       "lang": "bash",
+       "code": "# 1. what the pod actually has\nkubectl -n payments exec deploy/booking -- printenv SPRING_DATASOURCE_URL\n\n# 2 and 3. DNS and TCP from a throwaway pod with the app's labels, so the same NetworkPolicies apply\nkubectl -n payments run netcheck --rm -it --restart=Never --labels=app=booking \\\n  --image=busybox:1.36 -- sh\nnslookup mydb.cluster-abc123.ap-south-1.rds.amazonaws.com\nnc -zv -w 3 mydb.cluster-abc123.ap-south-1.rds.amazonaws.com 5432\n\n# 4. allow the app's security group into the database's security group\naws ec2 authorize-security-group-ingress --group-id sg-0db00000000000000 \\\n  --protocol tcp --port 5432 --source-group sg-0app0000000000000"
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Test from the right place",
+       "text": "A connection from your laptop or a bastion host proves nothing about the pod: different network, security groups and policies. Test from a pod with the same namespace, labels and, if used, pod security group."
+      }
+     ]
+    },
+    {
+     "id": "eks",
+     "title": "The EKS and AWS causes people miss",
+     "in_one_line": "Most real cases are a security group naming the wrong source, an egress policy that forgot DNS, a rotated secret, or a failover the pool did not notice.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Symptom",
+        "Hidden cause",
+        "Fix"
+       ],
+       "rows": [
+        [
+         "Timeouts from some pods only",
+         "Security Groups for Pods gives those pods their own group, but the database allows only the node group",
+         "Add the pod security group as a source on the database group"
+        ],
+        [
+         "UnknownHostException after a hardening change",
+         "A default-deny egress NetworkPolicy also blocked DNS to kube-dns",
+         "Allow DNS egress, then database egress (below)"
+        ],
+        [
+         "Auth failures hours after a rotation",
+         "Secrets Manager rotated the password; pods hold the old one (Day 43)",
+         "Re-read the secret on auth failure, or roll the deployment"
+        ],
+        [
+         "Errors for a minute or two after an RDS failover",
+         "DNS now points at the new primary; pooled connections still point at the old host",
+         "Hikari `max-lifetime` and validation; a short JVM DNS cache (`networkaddress.cache.ttl`); or RDS Proxy"
+        ]
+       ]
+      },
+      {
+       "type": "code",
+       "lang": "yaml",
+       "code": "apiVersion: networking.k8s.io/v1\nkind: NetworkPolicy\nmetadata:\n  name: booking-egress\n  namespace: payments\nspec:\n  podSelector:\n    matchLabels:\n      app: booking\n  policyTypes: [\"Egress\"]\n  egress:\n  - to:                                  # DNS: forget this and every hostname fails\n    - namespaceSelector:\n        matchLabels:\n          kubernetes.io/metadata.name: kube-system\n      podSelector:\n        matchLabels:\n          k8s-app: kube-dns\n    ports:\n    - { protocol: UDP, port: 53 }\n    - { protocol: TCP, port: 53 }\n  - to:                                  # the database subnets\n    - ipBlock:\n        cidr: 10.0.32.0/20\n    ports:\n    - { protocol: TCP, port: 5432 }"
+      }
+     ]
+    },
+    {
+     "id": "pool",
+     "title": "When the database is reachable but the app still fails",
+     "in_one_line": "Pool exhaustion and connection limits look like outages but are capacity problems: size pools against max_connections and keep the database out of liveness.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "**HikariCP** is Spring Boot's default connection pool: it keeps a set of open database connections and lends them to requests. If all are busy, a request waits `connection-timeout` (30 seconds by default) and then fails, even though the database is healthy. Do the multiplication: 30 pods × a pool of 10 = 300 connections, and an HPA scale-out to 60 pods (Day 32) needs 600, possibly over `max_connections`. Smaller pools, a max replica count or RDS Proxy fix it."
+      },
+      {
+       "type": "code",
+       "lang": "yaml",
+       "code": "spring:\n  datasource:\n    url: jdbc:postgresql://mydb.cluster-abc123.ap-south-1.rds.amazonaws.com:5432/booking?sslmode=require\n    hikari:\n      maximum-pool-size: 10            # per pod: pods x 10 must stay well under max_connections\n      connection-timeout: 3000         # ms: fail fast instead of queueing requests for 30 s\n      max-lifetime: 600000             # recycle every 10 min: picks up failover and DNS changes\n      leak-detection-threshold: 20000  # log a stack trace if a connection is held over 20 s"
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Liveness must not check the database",
+       "text": "If liveness includes the database, a 30-second database blip makes Kubernetes restart every pod at once, turning a blip into an outage. Keep the database out of liveness (Day 30); use readiness at most, and alert on it."
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If your Spring Boot services on EKS talked to Oracle or Postgres, say: 'I start from the exception text, prove DNS and TCP from a pod with the same labels, then check security groups, credentials and the pool.' Only describe incidents you actually handled."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "Your Spring Boot service on EKS cannot connect to its RDS database. How do you debug it?",
+     "a": "I start from the exact exception, because it names the layer. Then outwards from the pod: the URL and credentials the running pod really has; DNS from a pod with the same namespace and labels; TCP to 5432 with nc. A timeout means security groups, NACLs or routes, so I check that the database group allows the app's group, with Reachability Analyzer or Flow Logs. Refused means host or port. If TCP works: credentials and TLS, then the Hikari pool."
+    },
+    {
+     "q": "What is the difference between 'connection timed out' and 'connection refused'?",
+     "a": "Timed out means no answer came back: something dropped the packets silently, typically a security group, NACL, missing route or NetworkPolicy, so it is a network-path problem. Refused means the host answered with a reset because nothing listens on that port, so the path works and the problem is the port, the host, or the database being down or failing over. That one distinction halves the search."
+    },
+    {
+     "q": "The logs say 'HikariPool connection is not available, request timed out after 30000ms'. What does it mean?",
+     "a": "The database may be perfectly healthy; the application's pool is empty. Every connection is checked out and new requests waited the 30-second default. Causes are connection leaks (a connection not closed), slow queries holding connections, or a pool too small for the load. I check Hikari's active and pending metrics, turn on leak detection, look for slow queries, and lower connection-timeout so requests fail fast instead of piling up."
+    }
+   ],
+   "takeaways": [
+    "The exception text names the layer: DNS, network path, listener, auth and TLS, pool, or database capacity.",
+    "Timed out means a silent drop (firewall or route); refused means the path works but nothing listens.",
+    "Test from a pod with the same namespace, labels and security group; default-deny egress must also allow DNS.",
+    "Pods times pool size must fit max_connections, and the database stays out of liveness probes."
+   ],
+   "resources": [
+    {
+     "title": "Troubleshooting for Amazon RDS (AWS docs)",
+     "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/CHAP_Troubleshooting.html"
+    },
+    {
+     "title": "Debugging DNS resolution (Kubernetes docs)",
+     "url": "https://kubernetes.io/docs/tasks/administer-cluster/dns-debugging-resolution/"
+    },
+    {
+     "title": "HikariCP on GitHub (configuration reference)",
+     "url": "https://github.com/brettwooldridge/HikariCP"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Bank backend and platform rounds (UBS, Morgan Stanley, Nomura), Amazon and Microsoft production-support style questions, SRE and DevOps-leaning interviews, startups running on EKS",
+    "how_it_comes_up": "\"It's 9 a.m., the service can't reach the database. Walk me through it.\", \"What does connect timed out tell you?\", \"Everything was fine until we scaled out. Why?\"",
+    "strong_answer": "Start from the error text, then a layered check from inside the cluster (config, DNS, TCP, security groups and routes, auth and TLS, pool), name the EKS-specific traps, fix, then prevent: alerts on connections and pool waits, and the database kept out of liveness.",
+    "pitfalls": "Restarting pods before reading the error; testing from a laptop; treating timeout and refused alike; forgetting DNS in egress policies; raising pool size when the database is the limit; a liveness probe that checks the database."
+   }
+  }
+ },
+ "glossary": [
+  {
+   "term": "Pigeonhole principle",
+   "meaning": "If there are more items than boxes, some box holds at least two. In code: a sequence that can only take a limited set of values must eventually repeat one."
+  },
+  {
+   "term": "Hidden test cases",
+   "meaning": "Tests an online judge runs after you submit, which you cannot see. They usually include edge cases and very large inputs, and your score is often the share you pass."
+  },
+  {
+   "term": "Offer timeout",
+   "meaning": "A deadline to accept an offer, such as a driver accepting a ride. When it passes, the offer is withdrawn and the next candidate is tried."
+  },
+  {
+   "term": "Sequencer",
+   "meaning": "The component that gives every incoming message one gap-free sequence number and records it before anything acts on it, so every consumer sees the same order."
+  },
+  {
+   "term": "Pre-trade risk check",
+   "meaning": "Checks on an order before it reaches the market, such as size, price band and account limits, that block mistakes like a fat-finger order (a typo in price or quantity)."
+  },
+  {
+   "term": "Kill switch",
+   "meaning": "A control that instantly blocks new orders, and usually cancels open ones, for a client, a desk or a whole venue when something goes wrong."
+  },
+  {
+   "term": "Trade booking",
+   "meaning": "Recording an executed trade in a bank's books and records: which book owns it, the counterparty, trade and settlement dates, and the resulting positions and cash."
+  },
+  {
+   "term": "Straight-through processing (STP)",
+   "meaning": "A trade flowing from execution to settlement with no manual touch. Banks track the share of trades that do."
+  },
+  {
+   "term": "Drop copy",
+   "meaning": "A separate real-time copy of every execution sent to another system, such as risk, compliance or a client's back office, so it can check and reconcile independently."
+  },
+  {
+   "term": "Settlement (T+1)",
+   "meaning": "The actual exchange of securities for cash after a trade. T+1 means it happens one business day after the trade date."
+  },
+  {
+   "term": "Connection timed out vs refused",
+   "meaning": "Timed out: no reply came back because something silently dropped the packets, usually a firewall or route. Refused: the host replied that nothing is listening on that port, so the network path works."
+  },
+  {
+   "term": "HikariCP",
+   "meaning": "Spring Boot's default database connection pool. It keeps a set of open connections and lends them to requests; if all are busy, requests wait and then time out."
+  },
+  {
+   "term": "VPC Flow Logs",
+   "meaning": "AWS logs of network traffic to and from network interfaces in a VPC, each line marked ACCEPT or REJECT. Useful to prove a security group or NACL is dropping traffic."
+  }
+ ],
+ "checklist": [
+  "Say in 30 seconds what a bank online test is commonly like and what you will confirm from the invite",
+  "Solve Happy Number and Longest Palindrome in 30 minutes total as full stdin programs, with five edge tests each",
+  "Explain why the Happy Number sequence cannot grow forever, then write Floyd's version from memory",
+  "Draw the driver and trip state machines and code requestRide with the atomic claim",
+  "Design order matching and trade booking in 30 minutes and say the 'same input, same order, same state' sentence",
+  "Write one true story (or an honest hypothetical) for each of the six AI behavioural families and run the coach prompt",
+  "Spring & Cloud: map six database error messages to their layer from memory",
+  "Add one line to your mistake log"
+ ]
+}

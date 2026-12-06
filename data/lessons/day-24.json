@@ -1261,14 +1261,6 @@
    "meaning": "Finding the kth smallest or largest by partitioning like quicksort but keeping only one side; O(n) on average."
   },
   {
-   "term": "Thread safety",
-   "meaning": "A class works correctly when many threads call it at once, without extra locking by the caller."
-  },
-  {
-   "term": "Lock ordering",
-   "meaning": "Always acquiring several locks in one fixed global order, so threads can never wait on each other in a cycle."
-  },
-  {
    "term": "Base62 encoding",
    "meaning": "Writing a number using 62 characters (0–9, a–z, A–Z) to make short, URL-safe codes."
   },

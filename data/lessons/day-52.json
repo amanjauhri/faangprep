@@ -1,0 +1,1258 @@
+{
+ "day": 52,
+ "date": "2027-01-22",
+ "phase": "Interview mode",
+ "headline": "Microsoft focus: atoi and Set Matrix Zeroes with every edge case, a tested library system, OneDrive-style sync, a timed Copilot task and a latency spike after a deploy",
+ "intro": "Day four of company focus is Microsoft, where classic problems, careful edge cases and testing your own code are what candidates commonly report being judged on. Coding drills two frequently reported Microsoft questions, Java builds a compiled and tested library management system, and design tackles file storage and sync. AI runs a timed GitHub Copilot task on today's library code, and Spring & Cloud walks a latency spike after a release step by step.",
+ "connections": [
+  "Set Matrix Zeroes records its markers before overwriting anything (Coding); a sync client sends its base version so the server can spot a conflict before overwriting (Design): note what you need before you change state.",
+  "Today's library system (Java) is the codebase for the timed Copilot task (AI): you add loan renewal and check the assistant against the same rules you just designed, such as using the injected Clock.",
+  "The library's check-then-update must be atomic or two members get one copy (Java); after a deploy, code that holds a database connection during a remote call drains the pool and spikes latency (Spring & Cloud): shared resources need short, deliberate critical sections."
+ ],
+ "tracks": {
+  "dsa": {
+   "title": "Microsoft focus",
+   "minutes": 40,
+   "level": "Interview level",
+   "why": "Microsoft's coding rounds are widely reported to favour classic, well-known problems on strings, arrays, matrices, linked lists and trees, judged on clean code, careful edge cases and testing your own work. String to Integer (atoi) and Set Matrix Zeroes are both commonly reported Microsoft questions. Neither needs a clever algorithm; both punish sloppy edge-case handling, which is exactly what is being tested.",
+   "builds_on": "Day 13: midpoint overflow and why int arithmetic needs a guard. Day 38: in-place matrix moves and writing the index map first. Day 47: the string parsing toolkit (walk with an index, stop at a rule). Day 49 and Day 50: company-focus days for Google and Meta; Day 51 (Amazon) shifts the bar to explaining choices.",
+   "next": "Day 53: bank online test practice with Happy Number and Longest Palindrome under HackerRank-style time limits, where hidden test cases replace a human checking your edge cases.",
+   "subtopics": [
+    {
+     "id": "format",
+     "title": "What Microsoft's coding rounds are like",
+     "in_one_line": "Commonly reported: a recruiter screen, one or two technical screens, then a loop of about four or five interviews that mix coding, design and behavioural questions.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "What candidates commonly report",
+        "What it means for you"
+       ],
+       "rows": [
+        [
+         "Classic problems, often one main problem per round",
+         "Drill the well-known lists; clarity beats tricks"
+        ],
+        [
+         "You are asked for edge cases and test cases",
+         "List inputs before coding: empty, sign, overflow, single row"
+        ],
+        [
+         "A shared editor, often over Teams; code may not be run",
+         "Dry-run by hand every time"
+        ],
+        [
+         "Behavioural questions inside technical rounds",
+         "Keep 2-3 short stories ready for every round"
+        ],
+        [
+         "Some loops end with a senior leader (often called 'as appropriate')",
+         "Treat the last round as seriously as the first"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "Microsoft's stated culture centres on **growth mindset**: learning from mistakes rather than looking all-knowing. In a coding round, that means saying when you are unsure and fixing your own bug calmly."
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Formats vary by team",
+       "text": "Microsoft hires team by team, so the number of rounds, an online assessment (Codility is often mentioned) and whether code is run all vary. The loop, not your years, decides the level. Confirm the round list with your recruiter."
+      }
+     ]
+    },
+    {
+     "id": "parse",
+     "title": "Pattern: parse with an index and a strict order of rules",
+     "in_one_line": "Walk the string once with an index; apply each rule in order (spaces, sign, digits) and stop at the first character that breaks it.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Parsing problems are really **rule-following** problems. Write the rules as a numbered list, then turn each into one small loop or `if` that moves the index forward. Avoid `trim()`, `split()` and `Integer.parseInt`: they hide the edge cases being tested."
+      },
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Skip spaces",
+         "note": "only ' ', not tabs"
+        },
+        {
+         "label": "Read one sign",
+         "note": "'+' or '-', optional"
+        },
+        {
+         "label": "Read digits",
+         "note": "stop at the first non-digit"
+        },
+        {
+         "label": "Guard overflow",
+         "note": "check before result * 10 + d"
+        },
+        {
+         "label": "Apply sign",
+         "note": "return sign * result"
+        }
+       ]
+      },
+      {
+       "type": "p",
+       "text": "The overflow guard is the heart of it. Multiplying first and checking after is too late: the int has already wrapped round. Ask `result > (MAX - d) / 10` first; if true, **clamp** (return the nearest limit). Clamping a negative to MIN also gives -2147483648 exactly."
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "The long shortcut",
+       "text": "A `long` accumulator is accepted if you clamp the moment it passes the int limit. Checking only at the end fails: twenty 9s overflow even a long. The pure-int guard is the stronger answer."
+      }
+     ]
+    },
+    {
+     "id": "markers",
+     "title": "Pattern: in-place markers",
+     "in_one_line": "When you must change a grid based on its original values and cannot use extra memory, store the notes inside the grid itself.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "The trap: zero a row as soon as you see a 0, and the new zeros look like original ones and wipe the matrix. You must remember which rows and columns had a zero. Two boolean arrays work in O(m + n); for O(1), use **marker cells**: row 0 and column 0 become the notes."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Approach",
+        "Extra space",
+        "Note"
+       ],
+       "rows": [
+        [
+         "Copy the matrix, read the copy",
+         "O(mn)",
+         "Simplest; say it first"
+        ],
+        [
+         "Two boolean arrays rows[] and cols[]",
+         "O(m + n)",
+         "Clean; most interviewers accept it"
+        ],
+        [
+         "Row 0 and column 0 as markers + one flag",
+         "O(1)",
+         "Expected follow-up answer"
+        ]
+       ]
+      },
+      {
+       "type": "steps",
+       "items": [
+        "Cell [0][0] can only mark one thing. Let it mark row 0, and keep a separate boolean for column 0.",
+        "Pass 1: for each zero at (i, j), set `matrix[i][0] = 0` and `matrix[0][j] = 0`.",
+        "Pass 2: fill from the bottom-right corner backwards, so the markers in row 0 are read before row 0 itself is overwritten.",
+        "Finally, apply the column-0 flag to each row as you finish it."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "tests",
+     "title": "Write the tests before they ask",
+     "in_one_line": "Microsoft interviewers are often reported to ask 'how would you test this?'; answer with a short, grouped list.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Group",
+        "atoi",
+        "Set Matrix Zeroes"
+       ],
+       "rows": [
+        [
+         "Normal",
+         "\"42\", \"   -042\"",
+         "One zero in the middle"
+        ],
+        [
+         "Boundaries",
+         "\"2147483647\", \"2147483648\", \"-2147483648\"",
+         "Zero only in row 0, only in column 0, at [0][0]; [[0]]"
+        ],
+        [
+         "Bad input and stop rules",
+         "\"\", \"-\", \"+-12\", \"1337c0d3\", \"\\t42\"",
+         "No zeros at all"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "Say the groups, not every case, then hand-run two. Both solutions were compiled and run today on 21 cases, all passing."
+      }
+     ]
+    }
+   ],
+   "problems": [
+    {
+     "num": 8,
+     "title": "String to Integer (atoi)",
+     "url": "https://leetcode.com/problems/string-to-integer-atoi/",
+     "difficulty": "Medium",
+     "statement": "Convert a string to a 32-bit signed integer. Skip leading spaces, read an optional '+' or '-', then read digits until a non-digit or the end. Ignore everything after. If no digits were read, return 0. If the number is outside [-2^31, 2^31 - 1], clamp it to the nearest limit.",
+     "example": "\"42\" \u2192 42. \"   -042\" \u2192 -42. \"1337c0d3\" \u2192 1337. \"0-1\" \u2192 0. \"words and 987\" \u2192 0. \"-91283472332\" \u2192 -2147483648.",
+     "how_to_think": [
+      "Understand: a rules problem. Ask: are tabs spaces? (no, only ' '); two signs? (no).",
+      "Brute force: regex or Long.parseLong on the digit prefix; breaks on very long strings and hides the edge cases.",
+      "Better: one pass with a long, clamping as soon as it passes the limit.",
+      "Best: one pass with an int and a guard before each multiply."
+     ],
+     "hints": [
+      "Use an index i and move it forward through each stage: spaces, sign, digits.",
+      "Before computing result * 10 + d, how can you tell whether it would go past Integer.MAX_VALUE without computing it?",
+      "Rearrange: result * 10 + d > MAX is the same as result > (MAX - d) / 10."
+     ],
+     "solution": {
+      "approach": [
+       "Skip ' ' characters only.",
+       "Read at most one sign.",
+       "Read digits; before each step, check result > (MAX - d) / 10 and clamp if so.",
+       "Return sign * result."
+      ],
+      "code": "public int myAtoi(String s) {\n    int i = 0, n = s.length();\n    while (i < n && s.charAt(i) == ' ') i++;              // 1. skip leading spaces only\n    int sign = 1;\n    if (i < n && (s.charAt(i) == '+' || s.charAt(i) == '-')) {\n        if (s.charAt(i) == '-') sign = -1;                 // 2. at most one sign\n        i++;\n    }\n    int result = 0;\n    while (i < n && Character.isDigit(s.charAt(i))) {      // 3. digits until the first non-digit\n        int d = s.charAt(i) - '0';\n        // 4. would result * 10 + d pass Integer.MAX_VALUE? check BEFORE multiplying\n        if (result > (Integer.MAX_VALUE - d) / 10) {\n            return sign == 1 ? Integer.MAX_VALUE : Integer.MIN_VALUE;\n        }\n        result = result * 10 + d;\n        i++;\n    }\n    return sign * result;\n}",
+      "time": "O(n)",
+      "space": "O(1)"
+     },
+     "alternatives": [
+      {
+       "name": "long accumulator with early clamp",
+       "time": "O(n)",
+       "space": "O(1)",
+       "note": "Accepted if you stop as soon as it passes the limit"
+      },
+      {
+       "name": "Finite state machine (start, signed, number, end)",
+       "time": "O(n)",
+       "space": "O(1)",
+       "note": "Same logic as a transition table; ties to Day 50's State pattern"
+      }
+     ],
+     "followups": [
+      {
+       "q": "Why does clamping to MIN also handle -2147483648 exactly?",
+       "a": "The digits 2147483648 trip the guard at the last digit, and the negative branch returns Integer.MIN_VALUE, which is exactly -2147483648. So the one value that does not fit as positive still comes out right."
+      }
+     ]
+    },
+    {
+     "num": 73,
+     "title": "Set Matrix Zeroes",
+     "url": "https://leetcode.com/problems/set-matrix-zeroes/",
+     "difficulty": "Medium",
+     "statement": "Given an m x n integer matrix, if a cell is 0, set its entire row and entire column to 0. Do it in place. Follow-up: use O(1) extra space.",
+     "example": "[[1,1,1],[1,0,1],[1,1,1]] \u2192 [[1,0,1],[0,0,0],[1,0,1]]. [[0,1,2,0],[3,4,5,2],[1,3,1,5]] \u2192 [[0,0,0,0],[0,4,5,0],[0,3,1,0]].",
+     "how_to_think": [
+      "Understand: zeros you create must not spread; only original zeros count.",
+      "Brute force: copy the matrix and read from the copy; O(mn) space.",
+      "Better: two boolean arrays for zero rows and columns; O(m + n).",
+      "Best: row 0 and column 0 as those arrays, plus one flag for column 0; O(1)."
+     ],
+     "hints": [
+      "What do you actually need to remember: every zero, or just which rows and columns had one?",
+      "Is there space already in the matrix you could use as those two arrays?",
+      "Cell [0][0] belongs to both row 0 and column 0. Give one of them its own boolean, and fill in an order that reads markers before overwriting them."
+     ],
+     "solution": {
+      "approach": [
+       "Pass 1: note whether column 0 has a zero; for every zero at (i, j) with j >= 1, mark matrix[i][0] and matrix[0][j].",
+       "Pass 2: go from the last row up and the last column left; zero a cell if its row or column marker is 0.",
+       "Zero column 0 of each row if the flag is set.",
+       "The backwards order keeps row 0's markers intact until they have been used."
+      ],
+      "code": "public void setZeroes(int[][] matrix) {\n    int m = matrix.length, n = matrix[0].length;\n    boolean firstColZero = false;              // column 0 shares cell [0][0] with row 0\n    // Pass 1: record markers in row 0 and column 0\n    for (int i = 0; i < m; i++) {\n        if (matrix[i][0] == 0) firstColZero = true;\n        for (int j = 1; j < n; j++) {\n            if (matrix[i][j] == 0) {\n                matrix[i][0] = 0;              // mark row i\n                matrix[0][j] = 0;              // mark column j\n            }\n        }\n    }\n    // Pass 2: fill from the bottom-right, so row 0's markers are read before row 0 changes\n    for (int i = m - 1; i >= 0; i--) {\n        for (int j = n - 1; j >= 1; j--) {\n            if (matrix[i][0] == 0 || matrix[0][j] == 0) matrix[i][j] = 0;\n        }\n        if (firstColZero) matrix[i][0] = 0;\n    }\n}",
+      "time": "O(mn)",
+      "space": "O(1)"
+     },
+     "alternatives": [
+      {
+       "name": "Two boolean arrays",
+       "time": "O(mn)",
+       "space": "O(m + n)",
+       "note": "Say this first; then improve"
+      },
+      {
+       "name": "Mark with a sentinel value",
+       "time": "O(mn(m + n))",
+       "space": "O(1)",
+       "note": "Fragile: any int could be real data"
+      }
+     ],
+     "followups": [
+      {
+       "q": "Why not mark cells with a special value like Integer.MIN_VALUE instead?",
+       "a": "Any int could be real data, so a sentinel can collide with a real value, and marking whole rows each time costs O(mn(m + n)). The marker-row approach uses no magic value and stays O(mn)."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "What is Microsoft's coding interview like, and how are you preparing?",
+     "a": "From what candidates commonly report: a recruiter screen, one or two technical screens, then a loop of about four or five interviews mixing coding, design and behavioural questions, often over Teams with a shared editor. Problems are usually classic, so I focus on clean code, stating edge cases before I start and testing by hand. I have confirmed the exact rounds with my recruiter, because Microsoft hires by team and formats vary."
+    },
+    {
+     "q": "How do you detect integer overflow before it happens?",
+     "a": "I check before the operation. result * 10 + d overflows exactly when result > (Integer.MAX_VALUE - d) / 10, so I test that first and clamp. Java also has Math.multiplyExact and Math.addExact, which throw ArithmeticException on overflow."
+    },
+    {
+     "q": "Why is O(1) space possible for Set Matrix Zeroes, and what is the catch?",
+     "a": "Because I only need one bit per row and per column, and row 0 and column 0 can hold those bits. The catch is that cell [0][0] belongs to both, so I keep one extra boolean for column 0, and I fill backwards so I read the markers before I overwrite them."
+    }
+   ],
+   "takeaways": [
+    "Parsing problems are rule lists: one index, one loop or if per rule, stop at the first break.",
+    "Guard overflow before the multiply: result > (MAX - d) / 10, then clamp.",
+    "In-place markers: reuse part of the input as your notes, and fill in an order that reads notes before overwriting them.",
+    "At Microsoft, say your test groups out loud: normal, boundaries, bad input, stop rules."
+   ],
+   "resources": [
+    {
+     "title": "LeetCode: String to Integer (atoi)",
+     "url": "https://leetcode.com/problems/string-to-integer-atoi/"
+    },
+    {
+     "title": "LeetCode: Set Matrix Zeroes",
+     "url": "https://leetcode.com/problems/set-matrix-zeroes/"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Microsoft phone screens and loop coding rounds (both problems are commonly reported there); also Amazon, Bloomberg and bank online tests for atoi-style parsing",
+    "how_it_comes_up": "\"Implement atoi\" or \"parse this string into an integer without using library functions\", then \"how would you test it?\"; \"Set the rows and columns of every zero to zero\", then \"can you do it with constant extra space?\"",
+    "strong_answer": "List the rules and edge cases before typing, code a single clean pass, guard overflow before multiplying, give the O(m + n) answer then improve to O(1) markers with the [0][0] catch, and finish with a grouped list of test cases and one hand trace.",
+    "pitfalls": "Using trim() or parseInt and hiding the edge cases; checking overflow after multiplying; treating tabs as spaces; zeroing cells during the first pass; forgetting that [0][0] marks two things; not offering tests until asked."
+   }
+  },
+  "java": {
+   "title": "LLD: library management system",
+   "minutes": 15,
+   "level": "Interview level",
+   "why": "The library management system is a classic low-level design (LLD) question, commonly reported at Microsoft and Amazon and in bank Java rounds. It looks easy, so interviewers judge the details: separating a book from its physical copies, a fair hold queue, fines worked out from dates without using double, and what happens when two members want the last copy at the same moment.",
+   "builds_on": "Day 43: the LLD round framework (requirements, entities, class diagram in words, core code, extensions). Day 34: Strategy and Observer. Day 37: money as integers and java.time, including injecting a Clock. Day 21: synchronized. Day 47: BookMyShow, the other 'last item, two buyers' design. Day 51: the notification service, which today's hold notices would plug into.",
+   "next": "Day 53: LLD of Uber-style ride matching, where the 'one copy, many members' problem becomes 'one driver, many riders', with location in the mix.",
+   "subtopics": [
+    {
+     "id": "reqs",
+     "title": "Requirements and entities in three minutes",
+     "in_one_line": "Pin down borrowing, returning, holds and fines; then split Book (the title) from BookCopy (the thing on the shelf).",
+     "blocks": [
+      {
+       "type": "list",
+       "items": [
+        "**Functional:** add books and copies; register members; search; borrow; return; place a hold when no copy is free; fines for late returns; pay fines.",
+        "**Rules (ask, then state):** loan period 14 days; a loan limit per member; borrowing blocked above a fine threshold; holds are first come, first served; a held copy waits 3 days, then passes to the next person.",
+        "**Non-functional:** correct money (integer paise), fair under concurrency (two members cannot get the same copy), testable dates.",
+        "**Out of scope unless asked:** payments gateway, e-books, multiple branches, librarian roles and login."
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Entity",
+        "Owns",
+        "Why it is separate"
+       ],
+       "rows": [
+        [
+         "Book (record)",
+         "ISBN, title, author",
+         "One title, many copies"
+        ],
+        [
+         "BookCopy",
+         "copyId, status, held for",
+         "Status lives on the copy"
+        ],
+        [
+         "Member",
+         "loan limit, fines, loans",
+         "Rules are per member"
+        ],
+        [
+         "Loan (record)",
+         "copy, member, dates",
+         "Fines come from it"
+        ],
+        [
+         "FinePolicy",
+         "late fee rule",
+         "Strategy: swap without touching Library"
+        ],
+        [
+         "Library (facade)",
+         "maps, hold queues, lock",
+         "Rules in one place"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "The first thing to say",
+       "text": "'A Book is the title; a BookCopy is the physical item.' A `count` field on Book cannot answer 'which copy is overdue?'. Splitting them early is the strongest signal in this question."
+      }
+     ]
+    },
+    {
+     "id": "states",
+     "title": "Copy states and the hold queue",
+     "in_one_line": "A copy is AVAILABLE, ON_LOAN or ON_HOLD; a returned copy goes to the head of the hold queue before it ever reaches the shelf.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Event",
+        "From",
+        "To"
+       ],
+       "rows": [
+        [
+         "Borrow (no one waiting, or it is held for you)",
+         "AVAILABLE or ON_HOLD",
+         "ON_LOAN"
+        ],
+        [
+         "Return, hold queue empty",
+         "ON_LOAN",
+         "AVAILABLE"
+        ],
+        [
+         "Return, someone waiting",
+         "ON_LOAN",
+         "ON_HOLD for the head of the queue"
+        ],
+        [
+         "Hold expires after 3 days",
+         "ON_HOLD",
+         "ON_HOLD for the next person, or AVAILABLE"
+        ],
+        [
+         "New copy added while people wait",
+         "(new)",
+         "ON_HOLD for the head of the queue"
+        ],
+        [
+         "Hold placed while a copy is on the shelf",
+         "AVAILABLE",
+         "Refused: borrow it instead"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "The **hold queue** is a first-in, first-out list of member IDs per ISBN. Fairness rule: if anyone is waiting, nobody else takes a free copy. The code keeps an invariant (a rule that is always true): a copy is AVAILABLE only when its ISBN's queue is empty."
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Lazy expiry, said out loud",
+       "text": "Holds expire when someone next touches that ISBN, not on a timer. That is correct and simple for an interview; in production add a scheduled job (Day 43) so the next member is told on time, and say so."
+      }
+     ]
+    },
+    {
+     "id": "code",
+     "title": "The code (compiled and tested today)",
+     "in_one_line": "Records and an enum for data, a FinePolicy strategy, an injected Clock, and a Library facade whose public methods share one lock.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "import java.time.*;\nimport java.time.temporal.ChronoUnit;\nimport java.util.*;\n\nrecord Book(String isbn, String title, String author) {}\n\nenum CopyStatus { AVAILABLE, ON_LOAN, ON_HOLD }\n\nfinal class BookCopy {\n    final String copyId; final Book book;\n    CopyStatus status = CopyStatus.AVAILABLE;\n    String heldFor; LocalDate holdExpires;            // set while ON_HOLD\n    BookCopy(String copyId, Book book) { this.copyId = copyId; this.book = book; }\n}\n\nfinal class Member {\n    final String id; final int maxLoans;\n    long finesPaise;                                  // money as integers (Day 37)\n    final Set<String> loans = new HashSet<>();        // copy ids\n    Member(String id, int maxLoans) { this.id = id; this.maxLoans = maxLoans; }\n}\n\nrecord Loan(BookCopy copy, Member member, LocalDate borrowedOn, LocalDate dueOn) {}\n\ninterface FinePolicy { long fineFor(Loan loan, LocalDate returnedOn); }   // Strategy\n\nrecord PerDayFine(long perDay, long cap) implements FinePolicy {\n    public long fineFor(Loan l, LocalDate returnedOn) {\n        long late = Math.max(0, ChronoUnit.DAYS.between(l.dueOn(), returnedOn));\n        return Math.min(late * perDay, cap);\n    }\n}\n\nclass LibraryException extends RuntimeException { LibraryException(String m) { super(m); } }\n\n// Facade: the single entry point; every public method holds the library's lock\npublic class Library {\n    static final int LOAN_DAYS = 14, HOLD_DAYS = 3;\n    static final long BLOCK_AT = 50_000;                     // Rs 500 owed blocks borrowing\n    private final Clock clock;                               // injected: tests can move time\n    private final FinePolicy fines;\n    private final Map<String, Book> books = new HashMap<>();\n    private final Map<String, List<BookCopy>> copiesByIsbn = new HashMap<>();\n    private final Map<String, Member> members = new HashMap<>();\n    private final Map<String, Loan> openLoans = new HashMap<>();             // copyId -> loan\n    private final Map<String, Deque<String>> holds = new HashMap<>();        // isbn -> member ids (FIFO)\n\n    Library(Clock clock, FinePolicy fines) { this.clock = clock; this.fines = fines; }\n    private LocalDate today() { return LocalDate.now(clock); }\n\n    public synchronized void addMember(String id, int maxLoans) { members.put(id, new Member(id, maxLoans)); }\n\n    public synchronized void addCopy(Book b, String copyId) {\n        books.putIfAbsent(b.isbn(), b);\n        BookCopy c = new BookCopy(copyId, b);\n        copiesByIsbn.computeIfAbsent(b.isbn(), k -> new ArrayList<>()).add(c);\n        assignOrShelve(c);                                   // someone may already be waiting\n    }\n\n    public synchronized Loan borrow(String memberId, String isbn) {\n        Member m = member(memberId);\n        expireHolds(isbn);\n        if (m.loans.size() >= m.maxLoans) throw new LibraryException(\"Loan limit reached\");\n        if (m.finesPaise >= BLOCK_AT) throw new LibraryException(\"Pay fines first\");\n        List<BookCopy> all = copiesByIsbn.getOrDefault(isbn, List.of());\n        BookCopy copy = all.stream()                         // a copy held for this member wins\n                .filter(c -> c.status == CopyStatus.ON_HOLD && memberId.equals(c.heldFor))\n                .findFirst().orElse(null);\n        if (copy == null) {\n            if (!holds.getOrDefault(isbn, new ArrayDeque<>()).isEmpty())\n                throw new LibraryException(\"Others are waiting; place a hold\");\n            copy = all.stream().filter(c -> c.status == CopyStatus.AVAILABLE).findFirst()\n                    .orElseThrow(() -> new LibraryException(\"No copy available; place a hold\"));\n        }\n        copy.status = CopyStatus.ON_LOAN; copy.heldFor = null; copy.holdExpires = null;\n        Loan loan = new Loan(copy, m, today(), today().plusDays(LOAN_DAYS));\n        openLoans.put(copy.copyId, loan); m.loans.add(copy.copyId);\n        return loan;\n    }\n\n    public synchronized long giveBack(String copyId) {       // returns the fine charged\n        Loan loan = openLoans.remove(copyId);\n        if (loan == null) throw new LibraryException(\"Copy \" + copyId + \" is not on loan\");\n        long fine = fines.fineFor(loan, today());\n        loan.member().finesPaise += fine; loan.member().loans.remove(copyId);\n        assignOrShelve(loan.copy());\n        return fine;\n    }\n\n    public synchronized void placeHold(String memberId, String isbn) {\n        member(memberId);\n        if (!books.containsKey(isbn)) throw new LibraryException(\"Unknown ISBN \" + isbn);\n        expireHolds(isbn);\n        if (copiesByIsbn.get(isbn).stream().anyMatch(c -> c.status == CopyStatus.AVAILABLE))\n            throw new LibraryException(\"A copy is available; borrow it\");\n        Deque<String> q = holds.computeIfAbsent(isbn, k -> new ArrayDeque<>());\n        if (q.contains(memberId)) throw new LibraryException(\"Already in the queue\");\n        q.addLast(memberId);\n    }\n\n    public synchronized void payFine(String memberId, long paise) {\n        Member m = member(memberId); m.finesPaise = Math.max(0, m.finesPaise - paise);\n    }\n\n    // Invariant: a copy is AVAILABLE only when nobody is waiting for its ISBN\n    private void assignOrShelve(BookCopy c) {\n        String next = holds.getOrDefault(c.book.isbn(), new ArrayDeque<>()).pollFirst();\n        c.status = next == null ? CopyStatus.AVAILABLE : CopyStatus.ON_HOLD;   // ON_HOLD: notify (Observer)\n        c.heldFor = next;\n        c.holdExpires = next == null ? null : today().plusDays(HOLD_DAYS);\n    }\n\n    private void expireHolds(String isbn) {                  // lazy: checked when the ISBN is touched\n        for (BookCopy c : copiesByIsbn.getOrDefault(isbn, List.of()))\n            if (c.status == CopyStatus.ON_HOLD && today().isAfter(c.holdExpires)) assignOrShelve(c);\n    }\n\n    private Member member(String id) {\n        return Optional.ofNullable(members.get(id)).orElseThrow(() -> new LibraryException(\"Unknown member \" + id));\n    }\n}"
+      },
+      {
+       "type": "p",
+       "text": "Note the choices: `LocalDate.now(clock)` everywhere so tests can move time; fines as `long` paise; every public method `synchronized` so a borrow and a return never interleave; each broken rule throws a `LibraryException` with a message."
+      }
+     ]
+    },
+    {
+     "id": "test",
+     "title": "Testing it, and the questions that follow",
+     "in_one_line": "Test each rule and each state change, including the race for the last copy; then be ready to scale the lock down.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "The harness (20 checks, all passing over five runs) covers due dates, the loan limit, a 3-day-late fine, the fine cap, blocking and unblocking on fines, queue fairness, hold expiry passing to the next member, a new copy going to a waiting member, double returns, and 50 threads racing for 5 copies: exactly 5 loans of 5 distinct copies every run. Search is a stream filter on title and author, left out to keep the code short."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Follow-up",
+        "Answer in one line"
+       ],
+       "rows": [
+        [
+         "One lock is a bottleneck",
+         "Lock per ISBN; when a member lock is also needed, always take ISBN then member to avoid deadlock (Day 23)"
+        ],
+        [
+         "Many branches",
+         "Add a Branch that owns copies; holds can say 'any branch' or 'this branch'"
+        ],
+        [
+         "Notify on hold ready",
+         "Publish a HoldReady event; Day 51's notification service sends email or SMS (Observer)"
+        ],
+        [
+         "Persist it",
+         "Borrow becomes one transaction with a conditional update on the copy's status (Day 47)"
+        ],
+        [
+         "Different fine rules for students",
+         "Another FinePolicy, chosen per member type: no change to Library"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If you have built a service where several requests compete for one record (for example two jobs picking up the same posting), say: 'I handled it with a conditional update or a lock on that record, and tested it with concurrent calls.' Only claim what you built."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "Design a library management system.",
+     "a": "I would confirm scope: borrow, return, holds, fines, search. The key split is Book, the title, versus BookCopy, the physical item with a status. Member has a loan limit and fines; Loan records copy, member and dates. A Library facade enforces the rules: loan limit, fine threshold, and a fair FIFO hold queue per ISBN where a returned copy goes to the next person before the shelf. Fines come from a FinePolicy strategy with integer paise and an injected Clock. Public methods share one lock; to scale, I would lock per ISBN."
+    },
+    {
+     "q": "How do you make sure two members cannot borrow the last copy at the same time?",
+     "a": "The check and the update must be one atomic step. In memory I make borrow synchronized, so 'find an available copy' and 'mark it on loan' cannot interleave; I tested it with 50 threads racing for 5 copies. In a database I would do it with a conditional update, UPDATE copy SET status = 'ON_LOAN' WHERE id = ? AND status = 'AVAILABLE', and check that one row changed."
+    },
+    {
+     "q": "Which design patterns did you use, and where?",
+     "a": "Strategy for FinePolicy, so fine rules change without touching Library. Facade for Library, one entry point that keeps the rules together. Observer is the natural extension for 'your hold is ready' notices. I would not force more in: an enum is enough for a copy with three states."
+    }
+   ],
+   "takeaways": [
+    "Split Book (title) from BookCopy (physical item with a status) in the first minute.",
+    "A fair hold queue means: if anyone waits, no one else takes a free copy; returns go to the queue first.",
+    "Inject a Clock and use integer money so fines are testable and exact.",
+    "Make check-then-update atomic: a lock in memory, a conditional update in a database."
+   ],
+   "resources": [
+    {
+     "title": "Oracle Java docs: java.time.Clock",
+     "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/Clock.html"
+    },
+    {
+     "title": "Refactoring Guru: Facade pattern",
+     "url": "https://refactoring.guru/design-patterns/facade"
+    },
+    {
+     "title": "Refactoring Guru: Strategy pattern",
+     "url": "https://refactoring.guru/design-patterns/strategy"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Microsoft and Amazon LLD rounds, Indian product companies with a machine-coding round, bank Java rounds (Morgan Stanley, UBS, Nomura), startups",
+    "how_it_comes_up": "\"Design a library management system\", \"Write the classes for borrowing and returning books\", then \"what if two people want the last copy?\", \"how are fines calculated?\", \"add reservations\"",
+    "strong_answer": "Scope in two minutes, Book versus BookCopy, a copy-status table, a FIFO hold queue with the fairness rule, Strategy for fines with integer money and an injected Clock, one synchronized facade, then per-ISBN locking or a conditional database update as the scaling answer.",
+    "pitfalls": "A count field on Book instead of copies; double for fines; LocalDate.now() inside the logic; letting a walk-in member take a copy someone is waiting for; no answer for the last-copy race; a dozen patterns where an enum would do."
+   }
+  },
+  "design": {
+   "title": "Microsoft-style: file storage and sync",
+   "minutes": 30,
+   "level": "Interview level",
+   "why": "Designing a file storage and sync service (think OneDrive or Dropbox) is a commonly reported system design question at Microsoft, and it appears at Google, Amazon and startups too. It tests whether you can split metadata from file bytes, move only what changed, keep many devices in step, and handle two people editing the same file offline, which is the part most candidates rush.",
+   "builds_on": "Day 23: object storage, pre-signed URLs and multipart upload. Day 17: idempotency keys. Day 28: long polling and WebSockets. Day 13: sharding. Day 45: per-conversation sequence numbers, reused today as a per-folder change log. Day 49: collaborative editing, which merges at character level; today works at whole-file level.",
+   "next": "Day 53: bank-style order matching and trade booking, where ordering and exactly-once booking matter more than bandwidth.",
+   "subtopics": [
+    {
+     "id": "reqs",
+     "title": "Requirements and estimates",
+     "in_one_line": "Upload, download, sync across devices, share and keep versions; the numbers show that metadata changes and bandwidth, not raw storage, shape the design.",
+     "blocks": [
+      {
+       "type": "list",
+       "items": [
+        "**Functional:** upload and download any size; a desktop client keeps a folder in sync across devices within seconds; offline edits sync later; sharing; version history and restore.",
+        "**Non-functional:** never lose a file (durability first); upload only what changed; strong consistency for metadata (a file's version list must not fork silently); eventual consistency is fine for notifying other devices.",
+        "**Out of scope (say so):** real-time co-editing inside a document (Day 49), search inside files, virus scanning, billing."
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Estimate (assumed)",
+        "Value",
+        "So what"
+       ],
+       "rows": [
+        [
+         "Users / daily active",
+         "500 million / 100 million",
+         "Shard metadata by user or folder"
+        ],
+        [
+         "Stored per user",
+         "~10 GB average",
+         "~5 exabytes raw: deduplication and cheap storage tiers matter"
+        ],
+        [
+         "File changes per day",
+         "100M users x 10 = 1 billion",
+         "~12k commits per second, ~35k at peak"
+        ],
+        [
+         "Connected devices",
+         "~200 million",
+         "Thousands of notification servers holding open connections"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "model",
+     "title": "API and data model",
+     "in_one_line": "Files are lists of content-hashed blocks; metadata lives in a sharded SQL store; every change is appended to a per-folder log that clients read with a cursor.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "text",
+       "code": "POST /v1/blocks/check   { hashes: [...] }  -> { missing: [...], uploadUrls: {...} }\nPUT  <pre-signed URL>    block bytes go straight to object storage\nPOST /v1/files/commit    Idempotency-Key: <uuid>\n     { fileId, baseVersion: 7, blocks: [...], size, deviceId }\n     -> 200 { version: 8 }  |  409 { conflict: true, savedAs: \"... (conflicted copy)\" }\nGET  /v1/changes?cursor=c_41827  -> { entries: [...], cursor: \"c_41901\", hasMore }\nGET  /v1/notify?cursor=c_41901   long poll: returns early when something changed"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Store",
+        "Holds",
+        "Technology and key"
+       ],
+       "rows": [
+        [
+         "File metadata",
+         "fileId, folder, name, latest version, deleted",
+         "Sharded SQL, by namespace (a user's root or a shared folder)"
+        ],
+        [
+         "Versions",
+         "fileId, version, block list, size, device",
+         "Same shard: one transaction per commit"
+        ],
+        [
+         "Change log",
+         "namespace, sequence number, fileId, operation",
+         "Append-only; the cursor is the last sequence read"
+        ],
+        [
+         "Blocks",
+         "bytes, named by SHA-256 hash",
+         "Object storage (Day 23); one copy per hash"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Why content hashes as names",
+       "text": "If a block's name is the hash of its bytes, two identical blocks get the same name, so the server stores it once (**deduplication**) and the client can ask 'which of these do you already have?' before uploading. OneDrive's public API (a delta call with a token) and Dropbox's (a cursor plus a long-poll endpoint) follow the cursor shape shown here."
+      }
+     ]
+    },
+    {
+     "id": "hld",
+     "title": "High-level design: one edit, end to end",
+     "in_one_line": "Chunk and hash on the device, upload only missing blocks, commit a new version, append to the log, nudge other devices, and let them pull the changes.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Client watcher",
+         "note": "notices the file changed"
+        },
+        {
+         "label": "Chunk + hash",
+         "note": "~4 MB blocks, SHA-256 each"
+        },
+        {
+         "label": "POST /blocks/check",
+         "note": "server returns the missing hashes"
+        },
+        {
+         "label": "Upload to object storage",
+         "note": "pre-signed URLs, parallel, retry per block"
+        },
+        {
+         "label": "POST /files/commit",
+         "note": "new version if baseVersion matches"
+        },
+        {
+         "label": "Append to change log",
+         "note": "same transaction as the version"
+        },
+        {
+         "label": "Notification service",
+         "note": "wakes other devices' long polls"
+        },
+        {
+         "label": "Other devices",
+         "note": "GET /changes?cursor, download missing blocks"
+        }
+       ]
+      },
+      {
+       "type": "p",
+       "text": "**Delta sync** means sending only the blocks that changed. Editing one slide in a 200 MB deck re-uploads a few blocks, not the file. The commit is the only step that changes what users see, so a failed upload half-way leaves nothing broken: the old version is still current."
+      }
+     ]
+    },
+    {
+     "id": "deep",
+     "title": "Deep dives: chunking, conflicts and notifications",
+     "in_one_line": "Content-defined chunks survive inserts, conflicts become a second file rather than lost work, and notifications are only hints.",
+     "blocks": [
+      {
+       "type": "compare",
+       "items": [
+        {
+         "title": "Fixed-size chunks",
+         "points": [
+          "Cut every 4 MB",
+          "Simple and fast",
+          "Insert one byte at the start and every block shifts and changes",
+          "Fine for media files that are rarely edited in the middle"
+         ]
+        },
+        {
+         "title": "Content-defined chunking",
+         "points": [
+          "Cut where a rolling hash of the bytes hits a pattern",
+          "An insert changes only the nearby block",
+          "More CPU on the client; variable block sizes",
+          "Better for documents edited in place"
+         ]
+        }
+       ]
+      },
+      {
+       "type": "steps",
+       "items": [
+        "**Detect conflicts:** each commit carries `baseVersion`. If the server's latest is newer, someone got there first (optimistic concurrency, Day 47).",
+        "**Resolve without loss:** keep the server's version and save the client's as a **conflicted copy** named with the device. Office files can co-author in-file (Day 49), but the sync layer must never drop bytes.",
+        "**Notifications are hints:** they only say 'something changed after cursor X'; the device then calls `/changes`. A lost one is covered by a periodic poll; a duplicate is harmless.",
+        "**Large uploads:** blocks go in parallel and retry alone; resuming just re-runs `/blocks/check`."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "tradeoffs",
+     "title": "Trade-offs and failure modes",
+     "in_one_line": "Lean towards never losing data and keeping metadata strongly consistent; accept a few seconds' delay in spreading changes.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Decision",
+        "Lean",
+        "Why"
+       ],
+       "rows": [
+        [
+         "Metadata store",
+         "Sharded SQL",
+         "Commits need a transaction across version + log; shard by namespace keeps it on one node"
+        ],
+        [
+         "Dedup scope",
+         "Per user or per tenant",
+         "Cross-user dedup saves space but can leak that someone else has a file"
+        ],
+        [
+         "Notify channel",
+         "Long poll (WebSocket optional)",
+         "Simple through proxies; changes are pulled anyway"
+        ],
+        [
+         "Conflicts",
+         "Conflicted copy, not last writer wins",
+         "Last writer wins silently loses someone's work"
+        ]
+       ]
+      },
+      {
+       "type": "list",
+       "items": [
+        "**Orphan blocks** from abandoned uploads: a garbage collector deletes blocks no version references after a grace period (reference counts or a periodic mark-and-sweep).",
+        "**Client clocks are wrong:** order by server version and sequence numbers, never by device timestamps.",
+        "**Mass delete or ransomware:** soft delete, a recycle bin and version history let users restore a whole folder to an earlier point."
+       ]
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "Design a file storage and sync service like OneDrive or Dropbox.",
+     "a": "I would split file bytes from metadata. The client cuts files into blocks named by their SHA-256 hash, asks the server which blocks are missing, uploads only those to object storage with pre-signed URLs, then commits a new version that lists the block hashes. Metadata, versions and a per-folder change log live in sharded SQL, so a commit is one transaction. Other devices get a long-poll nudge and pull changes after their cursor. Conflicts are detected with a base version and saved as a conflicted copy, so no one's work is lost."
+    },
+    {
+     "q": "Two people edit the same file offline and both come online. What happens?",
+     "a": "The first commit succeeds and becomes version 8. The second carries base version 7, so the server sees it is stale and refuses to overwrite. It stores the second edit as a conflicted copy named with the device, and both devices sync both files. The user merges. For Office files, real-time co-authoring avoids most of this, but the sync layer itself must never drop bytes."
+    },
+    {
+     "q": "How do you avoid re-uploading a 2 GB file when one paragraph changes?",
+     "a": "Delta sync with content-defined chunking. Block boundaries are chosen by a rolling hash of the content, so an insert only changes the blocks near it. The client hashes all blocks, the server says which hashes it lacks, and only those few blocks are uploaded before a new version is committed."
+    }
+   ],
+   "takeaways": [
+    "Bytes in object storage as content-hashed blocks; metadata, versions and the change log in sharded SQL.",
+    "Delta sync: hash, ask what is missing, upload only that, then commit.",
+    "Devices sync by cursor over a per-folder change log; notifications are only hints.",
+    "Detect conflicts with a base version and save a conflicted copy; never last-writer-wins on files."
+   ],
+   "resources": [
+    {
+     "title": "System Design Primer",
+     "url": "https://github.com/donnemartin/system-design-primer"
+    },
+    {
+     "title": "Microsoft Graph: track changes to a drive (delta)",
+     "url": "https://learn.microsoft.com/en-us/graph/api/driveitem-delta"
+    },
+    {
+     "title": "Dropbox tech blog: Streaming file synchronization",
+     "url": "https://dropbox.tech/infrastructure/streaming-file-synchronization"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Microsoft design rounds (OneDrive-style sync is a commonly reported prompt), Google and Amazon (Google Drive, S3-backed storage), Dropbox-style startups; banks less often, but 'sync documents between branches' variants appear",
+    "how_it_comes_up": "\"Design Dropbox\", \"Design OneDrive\", \"How would you keep a folder in sync across a laptop and a phone?\", then \"what if two people edit offline?\", \"how do you upload a 10 GB file on a flaky network?\"",
+    "strong_answer": "Clarify scope, show the numbers that make bandwidth and metadata the hard parts, separate blocks from metadata, walk one edit through hash, check, upload, commit, log and notify, then go deep on conflicts (base version plus conflicted copy) and content-defined chunking, with failure modes at the end.",
+    "pitfalls": "Storing whole files in a database; re-uploading whole files; last writer wins; trusting device timestamps; treating notifications as the data itself; no plan for half-finished uploads or orphan blocks."
+   }
+  },
+  "ai": {
+   "title": "Copilot in VS Code: a timed task",
+   "minutes": 10,
+   "level": "Interview level",
+   "why": "GitHub, and so Copilot, belongs to Microsoft, and many teams there and elsewhere now expect engineers to work fluently with it. Whether you are allowed to use AI in a Microsoft interview depends on the team and the round, so ask your recruiter and assume no unless told. What you can count on is being asked how you use these tools, and take-home or pairing tasks where using one well is the skill. Today you practise a timed task with Copilot on code you know.",
+   "builds_on": "Day 8: using AI to generate test cases. Day 22: AI coding agents and how their loop works. Day 32: reviewing code AI wrote. Day 45: building a feature with an AI coding agent. Day 50: the 60-minute AI-enabled round simulation and its four signals.",
+   "next": "Day 53: AI-specific behavioural questions, where you turn today's task into a short, honest story about how you use AI at work.",
+   "subtopics": [
+    {
+     "id": "modes",
+     "title": "What Copilot in VS Code can do",
+     "in_one_line": "Inline suggestions for the next lines, a chat that answers questions, and an agent mode that edits several files and runs commands.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Feature",
+        "What it does",
+        "Use it in a timed task for"
+       ],
+       "rows": [
+        [
+         "Inline suggestions",
+         "Grey 'ghost text' as you type; Tab accepts",
+         "Boilerplate, test set-up"
+        ],
+        [
+         "Chat (ask)",
+         "Answers about selected code or the workspace",
+         "'Where is this set?'"
+        ],
+        [
+         "Edits / agent mode",
+         "Changes several files, can run build and tests",
+         "A small feature, reviewed as a diff"
+        ],
+        [
+         "Slash commands, # references",
+         "`/explain`, `/fix`, `/tests`; `#file`, `#codebase`",
+         "Giving exactly the right context"
+        ],
+        [
+         "Custom instructions file",
+         "`.github/copilot-instructions.md`, sent with every request",
+         "House rules: Java 21, integer money"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Names change often",
+       "text": "Copilot's modes and menus have been renamed and merged several times. Learn the ideas (suggest, ask, edit with a diff, agent that runs commands) and check the current names in your VS Code before any task. Never claim a feature you have not used."
+      }
+     ]
+    },
+    {
+     "id": "task",
+     "title": "Today's 35-minute task: loan renewal",
+     "in_one_line": "Add renewals to today's library code with Copilot, in four timed stages, talking as if an interviewer were watching.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Open the Java track's `Library` in VS Code with Copilot on. The spec: a member may **renew** a loan at most twice; each renewal moves the due date 14 days on from the current due date; refuse if the loan is already overdue or if anyone is in the hold queue for that ISBN."
+      },
+      {
+       "type": "steps",
+       "items": [
+        "**0-5 min, brief:** write the custom instructions file (Java 21, money as long paise, use the injected `clock`, JUnit 5). Then paste the spec into chat and ask for a plan only, no code.",
+        "**5-20 min, build:** accept the plan or correct it, then let it edit. Read every diff before accepting. Say out loud what you accept and why.",
+        "**20-30 min, verify:** compile, run the existing harness, then ask for tests of the three refusal rules. Add one test yourself that it did not write.",
+        "**30-35 min, wrap up:** summarise what changed, what you checked, and one thing you would do with more time."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "check",
+     "title": "Check the AI's output yourself",
+     "in_one_line": "These mistakes are likely on this exact task; look for each one by name.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Likely mistake",
+        "How you catch it"
+       ],
+       "rows": [
+        [
+         "Uses `LocalDate.now()` instead of `LocalDate.now(clock)`",
+         "Search the diff for `now(`; a time-travel test fails"
+        ],
+        [
+         "Makes `dueOn` mutable but forgets a renewal count, or counts on Member",
+         "Renew three times in a test: the third must be refused"
+        ],
+        [
+         "Extends from today instead of from the current due date",
+         "Test renewing on day 10 of 14: new due date is day 28"
+        ],
+        [
+         "Skips the hold-queue check",
+         "Place a hold, then renew: must be refused"
+        ],
+        [
+         "New method not `synchronized`",
+         "Read the signature; renew races with return otherwise"
+        ],
+        [
+         "Tests that assert what the code does, not the rule",
+         "Read each assertion against the spec, not the code"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "Say the order every time: read the diff, compile, run the tests, add a test of your own. Then paste the prompt below into your Interview Coach chat, and type QUIZ JAVA there for a quick core Java round."
+      }
+     ]
+    }
+   ],
+   "prompt": "Act as a Microsoft interviewer reviewing a 35-minute task I just did with GitHub Copilot in VS Code: adding loan renewal (max two renewals, +14 days from the current due date, refused if overdue or if anyone holds the ISBN) to a Java library management system with an injected Clock and integer money. 1) Ask me, one at a time, what I asked Copilot, what it produced, and what I checked. 2) Push on anything I accepted without verifying, and ask me to show the test for each refusal rule. 3) Ask one growth-mindset question about a mistake I made. 4) At the end grade me weak / ok / strong on direction, verification, code quality and communication, with one specific fix each. Keep your turns short.",
+   "interview_qa": [
+    {
+     "q": "How do you use GitHub Copilot in your day-to-day work?",
+     "a": "Mostly for well-understood code: tests, mapping code, and first drafts of small features. I give it context, such as a custom instructions file with our Java version and rules like integer money, and I ask for a plan before code on anything non-trivial. I read every diff, compile and run the tests, and add at least one test myself. For example, in a practice task adding loan renewal it used LocalDate.now() instead of the injected clock, and a time-based test caught it (swap in your own real example). I do not use it where policy forbids, such as on client data."
+    },
+    {
+     "q": "What are the risks of AI coding assistants, and how do you manage them?",
+     "a": "Plausible but wrong code, subtle security issues, outdated APIs, and tests that confirm the code instead of the requirement. I manage it with small steps, reading diffs, running tests, writing at least one test from the spec myself, and keeping it away from secrets and data the firm's policy excludes. Speed only counts if the change is correct."
+    },
+    {
+     "q": "Would you let an agent run commands and edit many files?",
+     "a": "Yes, for a well-scoped task on a branch with tests, and I review the full diff before merging. I keep its permissions narrow, I do not let it touch secrets or deployment, and I stop it if it starts changing things outside the task. The agent saves typing, not thinking."
+    }
+   ],
+   "takeaways": [
+    "Know the ideas, not just menu names: inline suggest, ask, edit with a diff, agent that runs commands.",
+    "Brief it with a custom instructions file and a plan-first request.",
+    "Verify in a fixed order: read the diff, compile, run tests, add your own test.",
+    "Ask your recruiter whether AI is allowed in each round; assume not unless told."
+   ],
+   "resources": [
+    {
+     "title": "VS Code docs: GitHub Copilot overview",
+     "url": "https://code.visualstudio.com/docs/copilot/overview"
+    },
+    {
+     "title": "GitHub Docs: GitHub Copilot",
+     "url": "https://docs.github.com/en/copilot"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Microsoft behavioural and hiring-manager conversations, GitHub, startups with take-home or pairing tasks, Amazon and banks in 'how do you use GenAI?' questions",
+    "how_it_comes_up": "\"How do you use Copilot or other AI tools?\", \"Tell me about a time AI gave you wrong code\", or a pairing task: \"feel free to use Copilot, talk me through it\"",
+    "strong_answer": "A specific task, how you briefed the tool, one mistake you caught and the check that caught it, where you deliberately did not use it, and a clear verification order.",
+    "pitfalls": "Vague praise ('it saves me hours'); accepting suggestions without reading them; claiming features you have not used; ignoring company AI policy; using AI in a round where it was not allowed."
+   }
+  },
+  "cloud": {
+   "title": "Scenario: latency spike after a deployment",
+   "minutes": 15,
+   "level": "Interview level",
+   "why": "'Latency went up right after a release. Walk me through what you do' is one of the most common production scenario questions, asked at Microsoft, Amazon and Google and in bank SRE-flavoured Java rounds. It tests order of thought more than tools: confirm, stop the damage, then find the cause with evidence. Candidates who jump straight to guessing a cause, or who debug for an hour while users suffer, do badly.",
+   "builds_on": "Day 17: the N+1 query problem. Day 22: logs, metrics and traces. Day 31: CPU limits and throttling. Day 33: rollouts, rollbacks and canary. Day 39: Micrometer, Prometheus and tracing on Kubernetes. Day 40: a fixed debugging order. Day 44: GitOps with Argo CD. Day 51: the first scenario day, a pod that keeps restarting.",
+   "next": "Day 53: scenario 'the service cannot reach the database', where the symptom is errors and timeouts and the cause hides in networking, DNS, security groups or credentials.",
+   "subtopics": [
+    {
+     "id": "scene",
+     "title": "The scenario and the first five minutes",
+     "in_one_line": "Confirm the signal, measure how wide it is, and line it up with what changed before touching anything.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "The set-up: `orders` (Spring Boot on EKS) was rolled out to v2.8 at 14:05. By 14:15 the p99 latency (the time 99% of requests finish within) is 1.4 s instead of 180 ms. The p50 barely moved, and errors are slightly up. An alert fired on the latency **SLO** (service level objective: the target you promised)."
+      },
+      {
+       "type": "steps",
+       "items": [
+        "**Confirm:** is it real, or a broken dashboard? Check a second source: load balancer latency, or traces.",
+        "**Scope:** all endpoints or one? All pods, or only new ones? One availability zone? p99 only (some requests slow) or p50 too (everything slow)?",
+        "**Correlate:** line the start time up with changes: this deployment, a config change, a dependency's deployment, a traffic jump, a node or database change. This is **change correlation**.",
+        "**Communicate:** post in the incident channel what you see and what you will do next."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "mitigate",
+     "title": "Mitigate first: roll back",
+     "in_one_line": "If the spike started with the deploy and rollback is safe, roll back now and find the cause afterwards.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "bash",
+       "code": "# What changed, and when?\nkubectl rollout history deployment/orders -n payments\nkubectl get rs -n payments -l app=orders -o wide        # old and new ReplicaSets, image tags\n\n# Mitigate: go back to the previous ReplicaSet\nkubectl rollout undo deployment/orders -n payments\nkubectl rollout status deployment/orders -n payments\n\n# With GitOps (Argo CD auto-sync), revert the commit instead,\n# or the controller will re-apply the bad version over your undo\ngit revert <bad-commit> && git push"
+      },
+      {
+       "type": "p",
+       "text": "Rolling back is a decision, not a defeat: users get relief in minutes, and you debug the bad version calmly on a canary or in staging. Watch p99 return to normal after the rollback; that alone proves the deployment was the cause."
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "When rollback is not safe",
+       "text": "If v2.8 ran a database migration that the old version cannot read (Day 33's expand and contract rule broken), rolling back makes it worse. Then fix forward, or turn off the new code path with a **feature flag** (a config switch that turns a code path on or off without a deploy), if one exists."
+      }
+     ]
+    },
+    {
+     "id": "diagnose",
+     "title": "Diagnose: follow the slow request",
+     "in_one_line": "Compare old and new on the golden signals, open a slow trace, and ask: is the time spent working, or waiting?",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "The four **golden signals** are latency, traffic, errors and saturation (how full a resource is: CPU, memory, threads, connections). Compare them for old and new pods side by side, then open a slow trace: the longest span shows whether time goes to the database, another service, or inside the app."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Likely cause after a deploy",
+        "Evidence",
+        "Fix"
+       ],
+       "rows": [
+        [
+         "**Connection pool exhaustion** (requests wait for a DB connection)",
+         "Hikari pending > 0, acquire time up; often new code holds a connection during a remote call inside @Transactional",
+         "Move the remote call out of the transaction; right-size the pool"
+        ],
+        [
+         "N+1 queries or a missing index on a new query",
+         "More DB spans per request; slow-query log",
+         "Fetch join or batch (Day 17); add the index"
+        ],
+        [
+         "CPU throttling",
+         "Throttled periods high on new pods; limits lowered or code heavier",
+         "Raise the CPU limit or remove it, keep the request (Day 31)"
+        ],
+        [
+         "GC pauses",
+         "jvm_gc_pause up; heap near max",
+         "Fix the allocation; size the heap to the container (Day 31)"
+        ],
+        [
+         "Cold pods: JIT and caches not warm",
+         "Slow only for minutes after each pod starts",
+         "Warm-up before readiness passes; slower rollout"
+        ],
+        [
+         "New synchronous call or changed retries and timeouts",
+         "New span in traces; downstream latency; retry counts up",
+         "Async or cache it; timeouts, retry budget, circuit breaker (Day 23)"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If you have run Spring Boot on EKS with Prometheus or CloudWatch dashboards, say: 'First I compare old and new pods on latency and saturation, then I open a slow trace.' If you once found a slow query or pool problem after a release, that is your 30-second story; tell only what you did."
+      }
+     ]
+    },
+    {
+     "id": "prove",
+     "title": "Prove it with queries, then fix forward",
+     "in_one_line": "Turn each suspicion into one metric that confirms or rules it out, so the fix is based on evidence.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "text",
+       "code": "# p99 latency per version (Boot 3 + Micrometer; needs percentiles-histogram on)\nhistogram_quantile(0.99,\n  sum by (le, version) (rate(http_server_requests_seconds_bucket{app=\"orders\"}[5m])))\n\n# Waiting for a DB connection? pending > 0 and rising acquire time = pool exhaustion\nsum by (version) (hikaricp_connections_pending{app=\"orders\"})\nrate(hikaricp_connections_acquire_seconds_sum[5m]) / rate(hikaricp_connections_acquire_seconds_count[5m])\n\n# CPU throttling: share of CPU periods where the container hit its limit\nsum by (pod) (rate(container_cpu_cfs_throttled_periods_total{container=\"orders\"}[5m]))\n  / sum by (pod) (rate(container_cpu_cfs_periods_total{container=\"orders\"}[5m]))"
+      },
+      {
+       "type": "code",
+       "lang": "yaml",
+       "code": "# application.yml: what makes this diagnosis possible\nmanagement:\n  metrics:\n    distribution:\n      percentiles-histogram:\n        http.server.requests: true      # buckets for histogram_quantile\n    tags:\n      version: ${APP_VERSION:unknown}   # compare old vs new pods"
+      },
+      {
+       "type": "p",
+       "text": "Tagging metrics with the version is what lets you compare old and new pods on one graph. Once the cause is confirmed, fix it, reproduce the load in staging, and re-release behind a canary."
+      }
+     ]
+    },
+    {
+     "id": "prevent",
+     "title": "Prevent it, and say it in 60 seconds",
+     "in_one_line": "Catch it at 5% of traffic next time, and tell the story in four beats: confirm, mitigate, diagnose, prevent.",
+     "blocks": [
+      {
+       "type": "list",
+       "items": [
+        "**Canary with automatic analysis:** 5-10% of traffic to the new version; abort if its p99 or error rate is worse than stable (Day 33).",
+        "**Alert on the SLO and on saturation** (pool pending, throttling), not only on errors.",
+        "**Load test** hot endpoints in the pipeline against the last release; write a **blameless postmortem** with owned actions."
+       ]
+      },
+      {
+       "type": "p",
+       "text": "Say it as: 'I would confirm and scope it, roll back because it started with the deploy, then compare old and new pods on latency and saturation, open a slow trace, and confirm the cause with one metric. Then fix, re-release behind a canary, and add the alert or test that would have caught it.'"
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "Latency spiked right after a deployment. What do you do?",
+     "a": "First confirm it is real and scope it: which endpoints, all pods or only new ones, p99 only or p50 too. If it started with the deploy and the change is backward compatible, I roll back right away to stop user impact; with Argo CD I revert the commit. Then I diagnose calmly: compare old and new pods on latency and saturation, open a slow trace to see where the time goes, and confirm the cause with one metric, such as Hikari pending connections or CPU throttling. Then I fix, re-release behind a canary, and add the alert or test that would have caught it."
+    },
+    {
+     "q": "Why roll back before you know the root cause?",
+     "a": "Because users are affected now, and a rollback is usually the fastest safe fix. It also proves the deployment caused it if latency recovers. The root cause can be found afterwards on a canary or in staging without pressure. The exception is when rollback is unsafe, for example a database migration the old version cannot handle; then I fix forward or switch off the feature flag."
+    },
+    {
+     "q": "p99 latency doubled but p50 is unchanged. What does that suggest?",
+     "a": "Most requests are fine and a slice is slow, which points to waiting rather than everything doing more work: a connection or thread pool running out, lock contention, GC pauses, a slow dependency on some code paths, or cold new pods. I would check pool pending metrics, GC pause time and traces of the slowest requests first."
+    }
+   ],
+   "takeaways": [
+    "Order of thought: confirm and scope, mitigate, diagnose, prevent.",
+    "If it started with the deploy and rollback is safe, roll back first; with GitOps, revert the commit.",
+    "p99 up and p50 flat means waiting: pools, locks, GC, cold pods, a slow dependency.",
+    "Tag metrics with the version and use golden signals plus one slow trace to find the cause.",
+    "Prevent with a canary that compares versions and alerts on saturation."
+   ],
+   "resources": [
+    {
+     "title": "Kubernetes docs: rolling back a Deployment",
+     "url": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-back-a-deployment"
+    },
+    {
+     "title": "Spring Boot reference: metrics",
+     "url": "https://docs.spring.io/spring-boot/reference/actuator/metrics.html"
+    },
+    {
+     "title": "Google SRE book: Monitoring distributed systems (golden signals)",
+     "url": "https://sre.google/sre-book/monitoring-distributed-systems/"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Microsoft, Amazon and Google scenario or 'operational excellence' questions, SRE-flavoured rounds, bank production-support and Java rounds (Morgan Stanley, UBS, Nomura), startups where engineers carry the pager",
+    "how_it_comes_up": "\"We deployed and latency went up. What do you do?\", \"Your p99 doubled after a release\", or as a behavioural prompt: \"Tell me about a production incident you handled\"",
+    "strong_answer": "Four beats in order: confirm and scope with numbers, roll back first if safe, diagnose by comparing versions on golden signals plus a slow trace, confirm with one metric, then fix forward behind a canary and add the missing alert or test.",
+    "pitfalls": "Guessing a cause before scoping; debugging for an hour instead of rolling back; kubectl undo under Argo CD auto-sync; rolling back across an incompatible migration; looking only at averages; blaming the database without evidence."
+   }
+  }
+ },
+ "glossary": [
+  {
+   "term": "Clamping",
+   "meaning": "Replacing a value that is out of range with the nearest allowed limit, for example returning Integer.MAX_VALUE instead of overflowing."
+  },
+  {
+   "term": "Marker cells",
+   "meaning": "Cells of the input (such as row 0 and column 0 of a matrix) reused to store notes, so an algorithm needs no extra memory."
+  },
+  {
+   "term": "As-appropriate interview",
+   "meaning": "A name often used for the last interview in some Microsoft loops, usually with a senior leader; practice varies by team."
+  },
+  {
+   "term": "Growth mindset",
+   "meaning": "The belief that skills grow through effort and learning from mistakes; central to Microsoft's stated culture and its behavioural questions."
+  },
+  {
+   "term": "Hold queue",
+   "meaning": "A first-come, first-served list of members waiting for a title; a returned copy goes to the person at the front before the shelf."
+  },
+  {
+   "term": "Facade pattern",
+   "meaning": "One simple class that is the single entry point to a group of classes, hiding how they work together."
+  },
+  {
+   "term": "Delta sync",
+   "meaning": "Syncing a file by sending only the parts that changed rather than the whole file."
+  },
+  {
+   "term": "Content-defined chunking",
+   "meaning": "Cutting a file into blocks at points chosen by its content (a rolling hash), so an insert changes only nearby blocks."
+  },
+  {
+   "term": "Conflicted copy",
+   "meaning": "A second file saved next to the original when two edits clash, so neither person's work is lost."
+  },
+  {
+   "term": "Agent mode",
+   "meaning": "A mode of an AI coding assistant in which it edits several files, runs commands such as builds and tests, and repeats until the task is done."
+  },
+  {
+   "term": "Custom instructions file",
+   "meaning": "A file in a repository, such as .github/copilot-instructions.md, whose rules are sent to the assistant with every request."
+  },
+  {
+   "term": "Golden signals",
+   "meaning": "Four metrics to watch for any service: latency, traffic, errors and saturation (how full a resource is)."
+  },
+  {
+   "term": "Connection pool exhaustion",
+   "meaning": "When every connection in a pool is in use, so new requests wait for one and latency jumps."
+  },
+  {
+   "term": "Change correlation",
+   "meaning": "Lining up when a problem started with what changed at that moment (a deploy, config, traffic) to find the likely cause."
+  }
+ ],
+ "checklist": [
+  "Say in 30 seconds what a Microsoft loop commonly looks like and what you will confirm with your recruiter",
+  "Solve atoi in under 15 minutes (no AI) and list its four test groups out loud",
+  "Solve Set Matrix Zeroes with O(m + n) space, then improve to O(1) and explain the [0][0] catch",
+  "Explain Book versus BookCopy and the hold-queue fairness rule, then code borrow from memory",
+  "Design file sync in 30 minutes and walk one edit from hash to other devices",
+  "Do the 35-minute Copilot renewal task and add one test the assistant did not write",
+  "Spring & Cloud: say the latency-spike answer in four beats: confirm, roll back, diagnose, prevent",
+  "Add one line to your mistake log"
+ ]
+}

@@ -1,0 +1,1559 @@
+{
+ "day": 56,
+ "date": "2027-01-27",
+ "phase": "Interview mode",
+ "headline": "Two classic Hards, a 25-question bank Java round, an MVP that scales, your own AI news briefing and 30 rapid-fire AWS questions",
+ "intro": "Today mixes depth and breadth. Coding takes on Edit Distance and Longest Valid Parentheses, each a known pattern with one twist. Java and Spring & Cloud are breadth drills grouped by theme, design shows how a startup wants version one built, and AI gives you a briefing you can keep fresh until your last interview.",
+ "connections": [
+  "Longest Valid Parentheses re-checks the stack after every pop because the base can change (Coding), the same habit as calling wait() in a loop in bank question Q15: never assume the state you last saw still holds (Java).",
+  "The MVP stores amounts as integer minor units and dedupes webhooks on a primary key (Design), the same correctness instinct as the BigDecimal and immutable Money answers in Q22 and Q23 (Java).",
+  "The MVP's managed pieces, Fargate, RDS Multi-AZ, SQS with a DLQ and S3 for PDFs (Design), are exactly the answers to rapid-fire Q11, Q16, Q25 and Q15 (Spring & Cloud).",
+  "A rapid-fire answer is two sentences with a choosing rule (Spring & Cloud); a briefing item is one dated fact plus a 'so what' (AI): both train you to be short, specific and honest about what you do not know."
+ ],
+ "tracks": {
+  "dsa": {
+   "title": "Hard mix",
+   "minutes": 40,
+   "level": "Interview level",
+   "why": "Edit Distance and Longest Valid Parentheses are two of the most repeated Hards at Google, Amazon, Microsoft and Meta, and both appear in bank online tests. Each is a Medium pattern you already know (the two-string prefix table from Day 36, the stack of indices from Days 11 and 42) with one twist. Solving them cleanly shows you can climb from brute force to optimal under pressure.",
+   "builds_on": "Day 36: the two-string prefix table (Longest Common Subsequence). Day 11: Valid Parentheses with a stack. Day 42: a stack of indices and a balance counter (Minimum Remove to Make Valid Parentheses). Day 43: how to attack a Hard in 45 minutes.",
+   "next": "Day 57: an AI-enabled round practice with one multi-part problem, where you extend a working solution in stages with an assistant beside you.",
+   "subtopics": [
+    {
+     "id": "dp",
+     "title": "Two strings, three moves: the edit table",
+     "in_one_line": "dp[i][j] is the cheapest way to turn the first i characters of one word into the first j of the other; each cell looks at three neighbours.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Edit distance (also called **Levenshtein distance**) is the fewest single-character inserts, deletes and replaces that turn one string into another. Spell-checkers and fuzzy search use it."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Neighbour",
+        "Meaning in words",
+        "Cost"
+       ],
+       "rows": [
+        [
+         "`dp[i-1][j-1]`",
+         "Last characters equal: both are already aligned",
+         "0"
+        ],
+        [
+         "`dp[i-1][j-1]`",
+         "Replace word1's last character with word2's",
+         "1"
+        ],
+        [
+         "`dp[i-1][j]`",
+         "Delete word1's last character",
+         "1"
+        ],
+        [
+         "`dp[i][j-1]`",
+         "Insert word2's last character at the end of word1",
+         "1"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "Base cases: i characters to empty costs i deletes; empty to j characters costs j inserts. Same table shape as LCS on Day 36; only the cell rule changes."
+      },
+      {
+       "type": "code",
+       "code": "// Same recurrence, one row: O(n) space\npublic int minDistanceOneRow(String word1, String word2) {\n    int m = word1.length(), n = word2.length();\n    int[] row = new int[n + 1];\n    for (int j = 0; j <= n; j++) row[j] = j;       // row for i = 0\n    for (int i = 1; i <= m; i++) {\n        int diag = row[0];                         // dp[i-1][j-1] for j = 1\n        row[0] = i;\n        for (int j = 1; j <= n; j++) {\n            int up = row[j];                       // dp[i-1][j], about to be overwritten\n            if (word1.charAt(i - 1) == word2.charAt(j - 1)) row[j] = diag;\n            else row[j] = 1 + Math.min(diag, Math.min(up, row[j - 1]));\n            diag = up;                             // becomes dp[i-1][j-1] for the next j\n        }\n    }\n    return row[n];\n}",
+       "lang": "java"
+      }
+     ]
+    },
+    {
+     "id": "stack",
+     "title": "Longest valid run: a stack with a base index",
+     "in_one_line": "Keep indices on a stack with a sentinel base underneath; after every match, the run length is the current index minus whatever is on top.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Day 11 asked \"is the whole string valid?\". Today asks \"what is the longest valid substring?\". The trick is to push **indices**, not characters, so you can measure lengths."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Rule",
+        "Why"
+       ],
+       "rows": [
+        [
+         "Start with -1 on the stack",
+         "A base index: the position just before the current valid run"
+        ],
+        [
+         "On `(`, push its index",
+         "It may be matched later"
+        ],
+        [
+         "On `)`, pop; if empty, push i",
+         "Nothing to match: this `)` is a wall, the new base"
+        ],
+        [
+         "On `)`, pop; if not empty, length = i - top",
+         "Everything after the top index is balanced"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "The trap",
+       "text": "Counting matched pairs is not enough: in `()(()` there are two pairs, but the longest valid run is 2, not 4. You need positions, which is why the stack holds indices."
+      }
+     ]
+    },
+    {
+     "id": "climb",
+     "title": "Brute force to optimal, out loud",
+     "in_one_line": "Both problems have a clear ladder; walking it calmly is what interviewers grade on Hards.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Problem",
+        "Brute force",
+        "Better",
+        "Best"
+       ],
+       "rows": [
+        [
+         "Edit Distance",
+         "Recursion trying 3 edits at each mismatch: about O(3^(m+n))",
+         "Memoised recursion on (i, j): O(mn)",
+         "Bottom-up table, one row: O(mn) time, O(n) space"
+        ],
+        [
+         "Longest Valid Parentheses",
+         "Check every even-length substring: O(n^3), or O(n^2) with a running balance",
+         "DP on 'longest valid ending at i': O(n)",
+         "Stack of indices O(n) space, or two counter passes O(1) space"
+        ]
+       ]
+      }
+     ]
+    }
+   ],
+   "problems": [
+    {
+     "num": 72,
+     "title": "Edit Distance",
+     "url": "https://leetcode.com/problems/edit-distance/",
+     "difficulty": "Hard",
+     "statement": "Given two strings word1 and word2, return the minimum number of operations needed to convert word1 into word2. Allowed operations on word1: insert a character, delete a character, replace a character.",
+     "example": "word1 = \"horse\", word2 = \"ros\" -> 3 (horse -> rorse, replace h; rorse -> rose, delete r; rose -> ros, delete e). word1 = \"intention\", word2 = \"execution\" -> 5. Edge: word1 = \"\", word2 = \"abc\" -> 3.",
+     "how_to_think": [
+      "Understand: each operation costs 1; lengths up to 500, so an O(mn) table is fine.",
+      "Brute force: compare the last characters; if equal, recurse on both shorter strings, else try insert, delete and replace and take the best. Exponential, because the same (i, j) pairs repeat.",
+      "Better: memoise on (i, j), the lengths of the two prefixes. That gives O(mn) states, each O(1).",
+      "Best: fill the same table bottom-up from the empty-string base cases, then notice each row only needs the row above, so keep one row and a saved diagonal."
+     ],
+     "hints": [
+      "Define a state on prefixes: what is the cost to turn the first i characters of word1 into the first j characters of word2?",
+      "If word1[i-1] equals word2[j-1], what does the last character cost? If not, which three smaller states can you come from?",
+      "What is dp[i][0] and dp[0][j]? When you shrink to one row, which value gets overwritten before you need it?"
+     ],
+     "solution": {
+      "approach": [
+       "Create dp of size (m+1) x (n+1); dp[i][0] = i and dp[0][j] = j.",
+       "For each i, j: if the characters match, copy the diagonal.",
+       "Otherwise take 1 + min(diagonal for replace, up for delete, left for insert).",
+       "Return dp[m][n]. Optional: keep one row plus a 'diag' variable for O(n) space."
+      ],
+      "code": "public int minDistance(String word1, String word2) {\n    int m = word1.length(), n = word2.length();\n    int[][] dp = new int[m + 1][n + 1];            // dp[i][j]: first i chars of word1 -> first j of word2\n    for (int i = 0; i <= m; i++) dp[i][0] = i;     // delete all i characters\n    for (int j = 0; j <= n; j++) dp[0][j] = j;     // insert all j characters\n    for (int i = 1; i <= m; i++) {\n        for (int j = 1; j <= n; j++) {\n            if (word1.charAt(i - 1) == word2.charAt(j - 1)) {\n                dp[i][j] = dp[i - 1][j - 1];       // last chars match: no cost\n            } else {\n                dp[i][j] = 1 + Math.min(dp[i - 1][j - 1],          // replace\n                               Math.min(dp[i - 1][j],              // delete from word1\n                                        dp[i][j - 1]));            // insert into word1\n            }\n        }\n    }\n    return dp[m][n];\n}",
+      "time": "O(m x n)",
+      "space": "O(m x n) for the table; O(n) with the one-row version"
+     },
+     "alternatives": [
+      {
+       "name": "Top-down recursion with a memo array",
+       "time": "O(m x n)",
+       "space": "O(m x n) plus recursion depth O(m + n)",
+       "note": "Fine to say first; mention recursion depth for long strings"
+      },
+      {
+       "name": "One row and a saved diagonal",
+       "time": "O(m x n)",
+       "space": "O(min(m, n)) if you put the shorter word on the columns",
+       "note": "The expected follow-up; code in the first subtopic, compiled and tested today"
+      }
+     ],
+     "followups": [
+      {
+       "q": "How would you return the actual sequence of edits?",
+       "a": "Keep the full table, then walk back from (m, n): a matching diagonal is free, otherwise step to whichever neighbour gave the minimum and record replace, delete or insert. That needs the O(mn) table, so the one-row trick no longer applies."
+      }
+     ]
+    },
+    {
+     "num": 32,
+     "title": "Longest Valid Parentheses",
+     "url": "https://leetcode.com/problems/longest-valid-parentheses/",
+     "difficulty": "Hard",
+     "statement": "Given a string containing only the characters '(' and ')', return the length of the longest valid (well-formed) parentheses substring.",
+     "example": "s = \"(()\" -> 2 (\"()\"). s = \")()())\" -> 4 (\"()()\"). s = \"\" -> 0. Edge: s = \"()(())\" -> 6, s = \"())((())\" -> 4.",
+     "how_to_think": [
+      "Understand: substring means contiguous; n up to 3 x 10^4, so O(n^2) is borderline and O(n^3) is out.",
+      "Brute force: for every start, extend to the right with a running balance; record lengths where the balance returns to 0, stop when it goes negative. O(n^2).",
+      "The waste: after a valid run breaks at an unmatched ')', no run can cross that ')'. That position is a wall.",
+      "Best: a stack of indices whose bottom is the last wall (start with -1). Each match gives a run length i - top in O(1), so one pass is O(n)."
+     ],
+     "hints": [
+      "Push indices instead of characters. What would the length of a valid run be in terms of two indices?",
+      "What should sit at the bottom of the stack before you read anything?",
+      "When a ')' pops the stack empty, what has that ')' become?"
+     ],
+     "solution": {
+      "approach": [
+       "Push -1 as the base.",
+       "On '(' push its index.",
+       "On ')' pop. If the stack is now empty, push i as the new base; otherwise best = max(best, i - peek()).",
+       "Return best. Trace \")()())\": bases -1 then 0; matches at i = 2 and i = 4 give 2 and 4; i = 5 empties the stack and becomes the new base."
+      ],
+      "code": "public int longestValidParentheses(String s) {\n    Deque<Integer> stack = new ArrayDeque<>();\n    stack.push(-1);                                // base: index just before the current valid run\n    int best = 0;\n    for (int i = 0; i < s.length(); i++) {\n        if (s.charAt(i) == '(') {\n            stack.push(i);                         // remember where this '(' is\n        } else {\n            stack.pop();                           // match the top '(' (or pop the base)\n            if (stack.isEmpty()) {\n                stack.push(i);                     // unmatched ')': it becomes the new base\n            } else {\n                best = Math.max(best, i - stack.peek());   // valid run since the index on top\n            }\n        }\n    }\n    return best;\n}",
+      "time": "O(n)",
+      "space": "O(n) for the stack"
+     },
+     "alternatives": [
+      {
+       "name": "DP: dp[i] = longest valid run ending at i",
+       "time": "O(n)",
+       "space": "O(n)",
+       "note": "Correct but easy to get an index wrong; mention it, code the stack"
+      },
+      {
+       "name": "Two passes with open and close counters",
+       "time": "O(n)",
+       "space": "O(1)",
+       "note": "Left to right, reset when close > open; then right to left, reset when open > close, which catches \"(()\". Compiled and tested today."
+      }
+     ],
+     "followups": [
+      {
+       "q": "Why does the left-to-right counter pass alone fail?",
+       "a": "On \"(()\" the open count never falls back to equal the close count, so it never records the inner \"()\". Scanning right to left with the mirror rule catches it, and the maximum of both passes is correct."
+      },
+      {
+       "q": "What if the string has three bracket types?",
+       "a": "The counter trick breaks because types must match. Keep the stack of indices, and on a closing bracket pop only if the top index holds the matching opener; otherwise push i as a wall."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "Walk me through the recurrence for Edit Distance.",
+     "a": "dp[i][j] is the minimum edits to turn the first i characters of word1 into the first j of word2. Base cases: dp[i][0] = i deletes, dp[0][j] = j inserts. If the last characters match, dp[i][j] = dp[i-1][j-1]. Otherwise it is 1 plus the minimum of the diagonal (replace), the cell above (delete) and the cell to the left (insert). O(mn) time; O(n) space with one row."
+    },
+    {
+     "q": "Why push -1 onto the stack in Longest Valid Parentheses?",
+     "a": "The stack's bottom must always be the index just before the current valid run, so that i - top gives the run's length. Before anything is read, the run would start at 0, so the base is -1. Whenever a ')' empties the stack, that ')' can never be matched, so its index becomes the new base."
+    }
+   ],
+   "takeaways": [
+    "A Hard is usually a Medium pattern plus one twist: name both in the first ten minutes.",
+    "Edit Distance: prefix states, three neighbours, match copies the diagonal; base row and column are 0..n and 0..m.",
+    "Longest Valid Parentheses: a stack of indices with a base underneath; unmatched ')' becomes the new base.",
+    "Space-optimise a 2D DP by keeping one row and saving the diagonal before you overwrite it.",
+    "Always test the empty string and an all-unmatched input such as \"(((\"."
+   ],
+   "resources": [
+    {
+     "title": "LeetCode: Edit Distance",
+     "url": "https://leetcode.com/problems/edit-distance/"
+    },
+    {
+     "title": "LeetCode: Longest Valid Parentheses",
+     "url": "https://leetcode.com/problems/longest-valid-parentheses/"
+    },
+    {
+     "title": "NeetCode roadmap: 2-D Dynamic Programming and Stack",
+     "url": "https://neetcode.io/roadmap"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Google and Amazon onsites (Edit Distance is a classic), Microsoft and Meta, bank online tests on HackerRank (UBS, Morgan Stanley, Nomura) where Hards appear as the last question",
+    "how_it_comes_up": "\"Minimum operations to convert one string to another\", \"How similar are these two names?\", \"Longest well-formed bracket substring\", often followed by \"can you do it in less space?\"",
+    "strong_answer": "Define the state in one sentence, write the base cases first, explain each neighbour, code it, then trace a small example and offer the space optimisation. For parentheses, explain why indices, why the -1 base, and trace \")()())\".",
+    "pitfalls": "Off-by-one between dp indices and string indices (dp[i] uses charAt(i-1)); mixing up insert and delete directions; counting pairs instead of measuring positions; forgetting to push the new base when the stack empties."
+   }
+  },
+  "java": {
+   "title": "Bank Java round: 25 core Java questions",
+   "minutes": 20,
+   "level": "Interview level",
+   "why": "UBS, Morgan Stanley, Nomura, Barclays and Citi still run a dedicated core-Java round: short questions plus 'what does this print?' snippets, each pushed one level deeper than a textbook answer. Day 55 drilled the 30 standard definitions; today's 25 questions are the bank-phrased follow-ups that come after them, grouped by theme so you can find and fix gaps.",
+   "builds_on": "Day 55: rapid-fire core Java (the first-level answers). Days 10 and 27: HashMap and ConcurrentHashMap internals. Days 22, 25 and 29: the memory model, thread pools, atomics. Day 31: JVM memory in pods. Days 36 and 37: immutability, BigDecimal and java.time.",
+   "next": "Day 57: the code review round, where today's traps (mutable keys, return in finally, double for money, unbounded queues) reappear as bugs to spot in real code.",
+   "subtopics": [
+    {
+     "id": "format",
+     "title": "How a bank Java round goes one level deeper",
+     "in_one_line": "The first question is the textbook one; the score comes from the follow-up. Answer in three beats and stop.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "You are asked",
+        "The follow-up that decides the score"
+       ],
+       "rows": [
+        [
+         "How does HashMap work?",
+         "Why is the capacity a power of two? What if two threads put at once?"
+        ],
+        [
+         "Why BigDecimal?",
+         "Which constructor? What does divide do with 1/3?"
+        ],
+        [
+         "What does volatile do?",
+         "Why does double-checked locking need it?"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Three beats, 20 to 40 seconds",
+       "text": "Definition in one sentence, the mechanism in one or two, then a trap or where you used it. If you do not know, reason aloud from what you do know; bank panels reward that over a confident guess."
+      }
+     ]
+    },
+    {
+     "id": "objects",
+     "title": "Objects and language (Q1 to Q5)",
+     "in_one_line": "Questions about what the language really guarantees, not what it seems to.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "#",
+        "Question",
+        "Model answer (say this)"
+       ],
+       "rows": [
+        [
+         "1",
+         "`new String(\"abc\")`: how many objects?",
+         "Up to two: the literal in the String pool (created once, when first loaded) and a new heap copy. `s == \"abc\"` is false; `s.intern() == \"abc\"` is true. Never write new String in real code."
+        ],
+        [
+         "2",
+         "Can you override a static or private method? What are the override rules?",
+         "No: static methods are hidden (picked by reference type), private ones are invisible. An override cannot reduce visibility or throw broader checked exceptions, and may return a subtype (a **covariant return type**)."
+        ],
+        [
+         "3",
+         "Is `finally` always executed?",
+         "Almost: not after System.exit, a JVM crash or kill, or if the thread never leaves try. A return in finally overrides the try's return and swallows its exception; never do it."
+        ],
+        [
+         "4",
+         "What does `final` on a List field guarantee?",
+         "Only that the reference never changes; the list can still be modified. Collections.unmodifiableList is a read-only view that still shows changes to the original; List.copyOf gives a true unmodifiable copy."
+        ],
+        [
+         "5",
+         "Shallow vs deep copy; why avoid clone()?",
+         "A shallow copy shares inner objects, a deep copy duplicates them. clone() is shallow by default, skips constructors and needs Cloneable; prefer a copy constructor or static factory."
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "collections",
+     "title": "Collections, one level deeper (Q6 to Q11)",
+     "in_one_line": "HashMap internals is the favourite bank topic; these are the follow-ups.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "#",
+        "Question",
+        "Model answer (say this)"
+       ],
+       "rows": [
+        [
+         "6",
+         "Why is HashMap's capacity a power of two?",
+         "So the bucket is `hash & (n - 1)`, a cheap mask instead of modulo. HashMap first XORs the high 16 bits into the low ones so keys differing only in high bits still spread. On resize each bucket splits cleanly into 'stay' or 'move by n'."
+        ],
+        [
+         "7",
+         "Two threads put into one HashMap at once: what can happen?",
+         "Lost entries, a wrong size, corrupted buckets; in Java 7 a concurrent resize could form a cycle and hang get. It is undefined: use ConcurrentHashMap."
+        ],
+        [
+         "8",
+         "How is ConcurrentHashMap thread-safe in Java 8+? Why no nulls?",
+         "Lock-free volatile reads; CAS to fill an empty bin; otherwise synchronized on that bin's first node only; resizing shared by helping threads. Null is banned so get returning null always means 'absent'."
+        ],
+        [
+         "9",
+         "Why must map keys be immutable?",
+         "The bucket comes from the hash at insert time. Mutate the key and lookups search the wrong bucket: in today's snippet the set holds the list yet contains is false. Use records or Strings."
+        ],
+        [
+         "10",
+         "How do you remove items while iterating?",
+         "Not list.remove inside for-each: the fail-fast iterator throws ConcurrentModificationException. Use Iterator.remove or removeIf. Concurrent collections give a **fail-safe iterator** that never throws but may miss recent changes."
+        ],
+        [
+         "11",
+         "Which map for a price ladder?",
+         "TreeMap: a red-black tree with O(log n) puts and price-ordered navigation (firstKey, floorKey, headMap), as in Day 48's order book. LinkedHashMap keeps insertion or access order, handy for an LRU with removeEldestEntry."
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If you have keyed a cache or lookup by account plus currency, say: \"the key is a record, so equals and hashCode come from the same immutable fields and the key cannot drift.\" That answers Q9 with real use."
+      }
+     ]
+    },
+    {
+     "id": "concurrency",
+     "title": "Concurrency, one level deeper (Q12 to Q17)",
+     "in_one_line": "Banks weight concurrency heavily; give the mechanism, not just the keyword.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "#",
+        "Question",
+        "Model answer (say this)"
+       ],
+       "rows": [
+        [
+         "12",
+         "What is happens-before?",
+         "The memory model's visibility rule: if A happens-before B, B sees A's writes. Edges: unlock before the next lock of that monitor, a volatile write before later reads, Thread.start before the thread runs, a thread's work before join returns."
+        ],
+        [
+         "13",
+         "Why does double-checked locking need volatile?",
+         "`instance = new X()` can be reordered so the reference is published before the constructor finishes; another thread sees a half-built object. volatile forbids that. Simpler: a holder class or an enum singleton."
+        ],
+        [
+         "14",
+         "A ThreadPoolExecutor's queue is full: what happens?",
+         "Order: threads up to core size, then queue, then threads up to max, then reject. AbortPolicy (default) throws RejectedExecutionException; CallerRunsPolicy slows the producer. Checked today: core 1, max 2, queue 1, the fourth task is rejected."
+        ],
+        [
+         "15",
+         "Why call wait() in a loop?",
+         "Spurious wakeups happen and another thread may take the condition first, so re-check it. wait and notify need the monitor held, else IllegalMonitorStateException. Prefer Condition or a BlockingQueue."
+        ],
+        [
+         "16",
+         "AtomicLong vs LongAdder vs synchronized counter?",
+         "synchronized blocks threads; AtomicLong retries CAS and spins under heavy contention; LongAdder spreads updates over cells and sums on read, best for hot metrics, but the sum is not an atomic snapshot."
+        ],
+        [
+         "17",
+         "Make an account transfer deadlock-free.",
+         "Lock both accounts in a fixed order (lower id first) or use tryLock with timeout and retry; check the balance inside the locks; move BigDecimal amounts; unlock in finally. Across services the database transaction or an idempotent ledger is the referee (Day 47)."
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "jvm",
+     "title": "JVM and exceptions (Q18 to Q21), plus a snippet",
+     "in_one_line": "Questions that show you have debugged Java in production, then a 'what does this print?' set.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "#",
+        "Question",
+        "Model answer (say this)"
+       ],
+       "rows": [
+        [
+         "18",
+         "ClassNotFoundException vs NoClassDefFoundError?",
+         "CNFE is checked: loading a class by name (Class.forName, a class loader) found nothing. NoClassDefFoundError is an Error: a class present at compile time is missing at runtime, or its static initialiser failed earlier. Suspect jar conflicts or a failing static block."
+        ],
+        [
+         "19",
+         "How do you investigate an OutOfMemoryError?",
+         "Read the message (Java heap space, Metaspace, unable to create native thread). Run with -XX:+HeapDumpOnOutOfMemoryError, open the dump in Eclipse MAT, read the dominator tree, compare GC logs over time; in a pod also check the container limit (Day 31)."
+        ],
+        [
+         "20",
+         "close() throws inside try-with-resources?",
+         "The body's exception wins and the close exception is attached as a suppressed exception (getSuppressed). With a hand-written finally, an exception in finally replaces the original, which is why try-with-resources is safer."
+        ],
+        [
+         "21",
+         "Error vs Exception; should you catch Throwable?",
+         "Errors (OutOfMemoryError, StackOverflowError) are JVM-level and usually unrecoverable; Exceptions belong to the application. Catch specific types; catch Throwable only at a top-level boundary to log and then rethrow or exit."
+        ]
+       ]
+      },
+      {
+       "type": "code",
+       "code": "static int f() { try { return 1; } finally { return 2; } }    // A: f() returns ?\nList<Integer> nums = new ArrayList<>(List.of(10, 20, 30));\nnums.remove(1);  System.out.println(nums);                     // B\nSystem.out.println(new BigDecimal(\"2.0\").equals(new BigDecimal(\"2.00\")));   // C\nSet<List<Integer>> set = new HashSet<>();\nList<Integer> key = new ArrayList<>(List.of(1));\nset.add(key); key.add(2);\nSystem.out.println(set.contains(key) + \" \" + set.size());     // D\nSystem.out.println(BigDecimal.valueOf(0.1) + \" vs \" + new BigDecimal(0.1));  // E\ntry (Res r = new Res()) { throw new RuntimeException(\"body\"); }  // Res.close() throws \"close\"\ncatch (RuntimeException e) { System.out.println(e.getMessage() + \" \" + e.getSuppressed()[0].getMessage()); } // F\nString s = new String(\"abc\");\nSystem.out.println((s == \"abc\") + \" \" + (s.intern() == \"abc\"));  // G",
+       "lang": "java"
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Answers (all checked by running them)",
+       "text": "A: 2 (return in finally wins). B: `[10, 30]` (remove by index, not the value 1). C: `false` (equals compares scale; use compareTo). D: `false 1` (the mutated key hashes to another bucket). E: `0.1 vs 0.1000000000000000055511...` (the double constructor keeps binary error). F: `body close` (close's exception is suppressed). G: `false true` (new String is a separate heap object)."
+      }
+     ]
+    },
+    {
+     "id": "bank",
+     "title": "Money and time (Q22 to Q25)",
+     "in_one_line": "Four questions that tell a bank you will not corrupt a balance or a settlement date.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "#",
+        "Question",
+        "Model answer (say this)"
+       ],
+       "rows": [
+        [
+         "22",
+         "`new BigDecimal(0.1)` vs `BigDecimal.valueOf(0.1)` vs `new BigDecimal(\"0.1\")`?",
+         "The first keeps the double's exact binary value; valueOf goes through Double.toString and gives 0.1; the String form is exact and clearest. Also: divide 1 by 3 with no scale and RoundingMode throws ArithmeticException."
+        ],
+        [
+         "23",
+         "Design an immutable Money type.",
+         "A record with BigDecimal amount and Currency, validated in the compact constructor, scale fixed per currency, operations returning new instances, currency mismatch rejected. Code below, compiled today."
+        ],
+        [
+         "24",
+         "HALF_UP vs HALF_EVEN?",
+         "HALF_UP sends a tie of 5 away from zero; HALF_EVEN (banker's rounding) sends it to the even neighbour, so ties do not bias totals upwards over millions of postings. Use the rule the business or regulator specifies."
+        ],
+        [
+         "25",
+         "How do you store a trade time and a settlement date?",
+         "Trade time as an Instant (UTC point on the timeline); settlement date as a LocalDate (a calendar date with no zone); exchange-local times as ZonedDateTime with a ZoneId so daylight saving is handled. Never java.util.Date or the non-thread-safe SimpleDateFormat."
+        ]
+       ]
+      },
+      {
+       "type": "code",
+       "code": "public record Money(BigDecimal amount, Currency currency) {\n    public Money {                                         // compact constructor: validate and normalise\n        Objects.requireNonNull(amount, \"amount\");\n        Objects.requireNonNull(currency, \"currency\");\n        amount = amount.setScale(currency.getDefaultFractionDigits(), RoundingMode.HALF_EVEN);\n    }\n    public static Money of(String amount, String code) {    // String constructor, never double\n        return new Money(new BigDecimal(amount), Currency.getInstance(code));\n    }\n    public Money plus(Money other) {                        // returns a new object; this one never changes\n        if (!currency.equals(other.currency)) throw new IllegalArgumentException(\"currency mismatch\");\n        return new Money(amount.add(other.amount), currency);\n    }\n}\n// Money.of(\"10.005\", \"INR\") -> 10.00 (half-even); Money.of(\"2.0\",\"USD\").equals(Money.of(\"2.00\",\"USD\")) -> true",
+       "lang": "java"
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "Why should you not use double for money, and which BigDecimal constructor do you use?",
+     "a": "double stores binary fractions, so 0.1 is not exact and errors add up across postings. I build BigDecimal from a String, or BigDecimal.valueOf for an existing double, never new BigDecimal(0.1), which keeps the binary error. I fix the scale per currency, always pass a RoundingMode when dividing (1/3 otherwise throws ArithmeticException), and compare with compareTo, because equals treats 2.0 and 2.00 as different."
+    },
+    {
+     "q": "What is the difference between ClassNotFoundException and NoClassDefFoundError?",
+     "a": "ClassNotFoundException is checked: code asked for a class by name at runtime, through Class.forName or a class loader, and it is not on the classpath. NoClassDefFoundError is an Error: the class existed at compile time but cannot be loaded now, because a jar is missing or a conflicting version won, or because its static initialiser failed earlier. I check the dependency tree and look for an earlier ExceptionInInitializerError."
+    },
+    {
+     "q": "How is ConcurrentHashMap thread-safe, and what goes wrong with a plain HashMap under concurrent writes?",
+     "a": "A plain HashMap can lose entries, corrupt a bucket or report the wrong size; in Java 7 a concurrent resize could even hang get. ConcurrentHashMap reads without locks through volatile fields, fills an empty bin with CAS and otherwise locks only that bin's first node. It has atomic computeIfAbsent and merge, and rejects nulls so a null from get always means absent."
+    },
+    {
+     "q": "What happens when you submit a task to a ThreadPoolExecutor whose queue is full?",
+     "a": "It fills threads up to the core size, then the queue, then adds threads up to the maximum, then runs the rejection policy: AbortPolicy throws RejectedExecutionException, CallerRunsPolicy runs the task on the caller and so slows the producer. That is why I use a bounded queue and choose the policy, rather than newFixedThreadPool's unbounded queue."
+    }
+   ],
+   "takeaways": [
+    "Bank rounds score the follow-up: prepare the second-level answer for every Day 55 topic.",
+    "Collections: power-of-two masks, CAS plus per-bin locks, immutable keys, Iterator.remove or removeIf.",
+    "Concurrency: happens-before edges, volatile in double-checked locking, core then queue then max then reject.",
+    "Money and time: BigDecimal from a String, explicit RoundingMode, HALF_EVEN for ties; Instant for timestamps, LocalDate for settlement dates.",
+    "In snippets read every token: remove(int), return in finally, scale in equals, suppressed exceptions."
+   ],
+   "resources": [
+    {
+     "title": "Oracle Java 21 API: ThreadPoolExecutor",
+     "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ThreadPoolExecutor.html"
+    },
+    {
+     "title": "Oracle Java 21 API: BigDecimal",
+     "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/math/BigDecimal.html"
+    },
+    {
+     "title": "Baeldung: ClassNotFoundException vs NoClassDefFoundError",
+     "url": "https://www.baeldung.com/java-classnotfoundexception-and-noclassdeffounderror"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "UBS, Morgan Stanley, Nomura, Barclays, Citi, Goldman Sachs and Deutsche Bank core-Java rounds; Indian GCCs of global banks; Amazon and Microsoft phone screens for Java roles",
+    "how_it_comes_up": "A standard question followed by \"and why?\" or \"what if two threads...?\": \"Why is HashMap's size a power of two?\", \"Which BigDecimal constructor?\", \"NoClassDefFoundError in production: what do you check?\", \"What does this print?\"",
+    "strong_answer": "A precise first answer, then the mechanism underneath, then a production trap or real use; a calm 'let me reason it through' when unsure. Two or three ties to real work: records as keys, BigDecimal in postings, bounded pools.",
+    "pitfalls": "Stopping at the textbook answer; new BigDecimal(0.1); thinking final makes a list immutable; claiming finally always runs; unbounded executor queues; guessing a snippet's output instead of tracing it."
+   }
+  },
+  "design": {
+   "title": "Startup-style: an MVP that can scale",
+   "minutes": 30,
+   "level": "Interview level",
+   "why": "Startups ask a different design question from big tech: 'we have three engineers and three months; what do you build, and how does it grow to 100x?'. They score pragmatism: buy instead of build, one deployable, **managed services** (the cloud provider runs the servers, patching, backups and failover), and a path to scale when numbers demand it, not before. Big-tech interviewers respect the same answer to 'how would you start?'.",
+   "builds_on": "Day 17: idempotency. Day 21: microservices vs monolith. Day 24: the design framework. Day 26: the outbox pattern. Day 36: payments and ledger. Day 49: cloud cost basics.",
+   "next": "Day 57: the trade-off language interviewers want to hear, which turns today's 'not yet, because' decisions into crisp sentences.",
+   "subtopics": [
+    {
+     "id": "req",
+     "title": "What startup rounds test, plus requirements and estimates",
+     "in_one_line": "Scope to one core flow, size it honestly (it is small), and say what you will not build.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "The prompt: **design version one of an invoicing app for small businesses.** A business creates an invoice, the customer pays through a link, and the app sends reminders. A **minimum viable product (MVP)** is the smallest version real customers would use and pay for."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Area",
+        "In the MVP",
+        "Explicitly later"
+       ],
+       "rows": [
+        [
+         "Functional",
+         "Sign-up, create and send invoice, pay by link (card or UPI through a payment provider), reminders, paid/unpaid dashboard",
+         "Accounting exports, multi-currency, approvals, mobile app"
+        ],
+        [
+         "Non-functional",
+         "Never double-charge or lose a payment status; 99.9% available; data isolated per business",
+         "Multi-region, five nines"
+        ],
+        [
+         "Team",
+         "3 engineers, 3 months, small budget",
+         "A platform or SRE team"
+        ]
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Estimate",
+        "Year 1",
+        "At 100x"
+       ],
+       "rows": [
+        [
+         "Businesses (tenants)",
+         "2,000",
+         "200,000"
+        ],
+        [
+         "Invoices per day",
+         "10,000 (about 0.1 per second)",
+         "1 million (about 12 per second, peaks near 100)"
+        ],
+        [
+         "Storage",
+         "About 2 KB per invoice row; 100 KB PDF in S3: about 0.4 TB of PDFs a year",
+         "About 0.7 TB of rows a year (one Postgres, partitioned by month); tens of TB of PDFs"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Say the punchline",
+       "text": "\"Even at 100x this is about 100 writes per second at peak, which one Postgres primary handles. The risks are correctness and delivery speed, not raw scale, so I design for those first.\""
+      }
+     ]
+    },
+    {
+     "id": "api",
+     "title": "API and data model",
+     "in_one_line": "A few REST endpoints, one relational database, tenant id on every row.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Endpoint",
+        "Purpose and note"
+       ],
+       "rows": [
+        [
+         "POST /invoices",
+         "Create a draft; Idempotency-Key header so a retried click does not create two"
+        ],
+        [
+         "POST /invoices/{id}/send",
+         "Enqueue the email job; return 202"
+        ],
+        [
+         "GET /invoices?status=unpaid&cursor=...",
+         "Dashboard list with cursor pagination"
+        ],
+        [
+         "GET /pay/{token}",
+         "Public pay page; random unguessable token; redirects to the provider's checkout"
+        ],
+        [
+         "POST /webhooks/payments",
+         "Provider reports success or failure; verify the signature, process idempotently"
+        ]
+       ]
+      },
+      {
+       "type": "code",
+       "code": "invoice(id, tenant_id, customer_id, number, status, currency, total_minor, due_date,\n        pay_token UNIQUE, version)              -- status: DRAFT, SENT, PAID, VOID\ninvoice_line(id, invoice_id, description, qty, unit_price_minor)\npayment_event(provider_event_id PRIMARY KEY, invoice_id, type, amount_minor, received_at)\noutbox(id, tenant_id, type, payload_json, created_at, sent_at)\n-- plus tenant, app_user, customer; every table has tenant_id; index (tenant_id, status, due_date)",
+       "lang": "sql"
+      },
+      {
+       "type": "p",
+       "text": "Amounts are integer minor units (paise or cents) plus a currency code. The provider's event id is a primary key, so the database itself rejects a duplicate webhook."
+      }
+     ]
+    },
+    {
+     "id": "hld",
+     "title": "The MVP design: one deployable on managed services",
+     "in_one_line": "A modular monolith on a managed container platform, managed Postgres, a queue for background work, and bought-in auth, payments and email.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Browser or emailed pay link",
+         "note": "Static front end from a CDN"
+        },
+        {
+         "label": "ALB with TLS",
+         "note": "One public entry point"
+        },
+        {
+         "label": "Spring Boot modular monolith",
+         "note": "Modules: invoicing, payments, notifications, tenants; 2 to 3 tasks on ECS Fargate or a PaaS (a platform that runs your app for you)"
+        },
+        {
+         "label": "Postgres on RDS, Multi-AZ",
+         "note": "Source of truth; point-in-time recovery on"
+        },
+        {
+         "label": "SQS + worker from the same codebase",
+         "note": "Emails, PDFs, reminder jobs; retries and a dead-letter queue"
+        },
+        {
+         "label": "Bought services",
+         "note": "Payment provider (Stripe, Razorpay), SES email, Cognito or Auth0, PDFs in S3"
+        }
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Decision",
+        "MVP choice",
+        "Why"
+       ],
+       "rows": [
+        [
+         "Architecture",
+         "Modular monolith",
+         "One deploy, real transactions; module seams allow a split later"
+        ],
+        [
+         "Runtime",
+         "Fargate or PaaS, not Kubernetes",
+         "No cluster to run with 3 engineers"
+        ],
+        [
+         "Database",
+         "Managed Postgres",
+         "Transactions for money, flexible queries, row-level security"
+        ],
+        [
+         "Payments, auth, email",
+         "Buy",
+         "Not the differentiator; keeps card data, and most PCI (card-security) rules, out of your systems"
+        ],
+        [
+         "Background work",
+         "SQS",
+         "Durable and cheap; Kafka only when many consumers need the same events"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If you built the IA platform from scratch, you can say: \"I started with one Spring Boot app and one pipeline, and added pieces when finance users needed them.\" Claim only the parts you actually did."
+      }
+     ]
+    },
+    {
+     "id": "deep",
+     "title": "Deep dives: payment webhooks and multi-tenancy",
+     "in_one_line": "Where startup designs really break: money arriving twice, and one customer seeing another's data.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Customer pays on the provider's page; the provider calls our **webhook** endpoint.",
+        "Verify signature and timestamp; reject unsigned or stale calls.",
+        "One transaction: insert `payment_event` (duplicate key means already done: return 200), update the invoice SENT to PAID with a version check, insert an outbox row.",
+        "Return 200 fast; the outbox relay sends the receipt through the queue.",
+        "Nightly reconciliation lists the provider's payments and fixes any invoice that disagrees (a missed webhook)."
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Multi-tenancy option",
+        "How",
+        "Fits when"
+       ],
+       "rows": [
+        [
+         "Shared tables + `tenant_id`",
+         "Filter in code, with Postgres **row-level security** as a safety net",
+         "MVP and most SaaS"
+        ],
+        [
+         "Schema per tenant",
+         "One schema each, same database",
+         "Hundreds of tenants needing light separation"
+        ],
+        [
+         "Database per tenant",
+         "Own instance",
+         "A few large or regulated customers"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "**Multi-tenancy** means many customers share one deployment while each sees only its own data. Start shared, enforce isolation in code and in the database, and keep a path to move a big tenant out."
+      }
+     ]
+    },
+    {
+     "id": "scale",
+     "title": "The scaling path, then trade-offs and failures",
+     "in_one_line": "Name the trigger, then the change; state what each choice costs and how each failure is caught.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Trigger you would see",
+        "Change",
+        "Stage"
+       ],
+       "rows": [
+        [
+         "Dashboard reads slow; primary CPU above about 60%",
+         "Indexes, then a read replica for dashboards",
+         "10x"
+        ],
+        [
+         "Webhook bursts slow the web app",
+         "Split payments into its own service and deploy",
+         "10x to 100x"
+        ],
+        [
+         "Reminder jobs pile up at 9 am",
+         "Separate worker service, autoscaled on queue depth",
+         "100x"
+        ],
+        [
+         "Several teams need the same events",
+         "Outbox to SNS or Kafka",
+         "100x"
+        ],
+        [
+         "One huge tenant dominates",
+         "Move it to its own database",
+         "100x+"
+        ]
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Failure",
+        "Mitigation"
+       ],
+       "rows": [
+        [
+         "Webhook lost or provider down",
+         "Provider retries plus nightly reconciliation"
+        ],
+        [
+         "Duplicate webhook",
+         "Event-id primary key and conditional status update"
+        ],
+        [
+         "A query misses the tenant filter",
+         "Row-level security, per-tenant tests, review"
+        ],
+        [
+         "Primary AZ fails",
+         "Multi-AZ failover; app retries with backoff"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "The startup sentence",
+       "text": "\"I would not build that yet. This metric would tell me to, and this seam in the code is where it plugs in.\" Then name the cost of your choices: a monolith means one big deploy; buying means fees and lock-in; Fargate costs more per unit at large scale."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "You are the first backend engineer at a startup. Would you start with microservices?",
+     "a": "No. A modular monolith: one Spring Boot app with clear module boundaries, one Postgres database and a queue, on a managed platform. That means one pipeline and real transactions, which matter most when the team is small and requirements change weekly. I would split a module out when a measured need appears, such as webhook load or a separate team owning payments, and the module boundaries keep that split cheap."
+    },
+    {
+     "q": "How do you make sure a payment webhook does not mark an invoice paid twice, or not at all?",
+     "a": "Verify the signature, then in one transaction insert the provider's event id into a table where it is the primary key, update the invoice with a conditional status change, and write an outbox row for side effects. A duplicate hits the unique key and is acknowledged with no change. For missed webhooks, the provider retries and a nightly reconciliation compares our statuses with the provider's list."
+    },
+    {
+     "q": "How would you handle multi-tenancy in version one?",
+     "a": "Shared tables with tenant_id on every row, enforced twice: in the data access layer and with Postgres row-level security. It is cheapest and works for thousands of tenants. I keep tenant_id in every index and log line, and plan a path to move a very large or regulated customer to its own schema or database later."
+    }
+   ],
+   "takeaways": [
+    "Size it first: most MVPs are small, so the risks are correctness and delivery speed.",
+    "Start with a modular monolith on managed services; buy payments, auth and email.",
+    "Webhooks: verify, dedupe on the provider's event id, conditional update, outbox, nightly reconciliation.",
+    "Multi-tenancy: shared tables with tenant_id plus row-level security; isolate big tenants later.",
+    "For each scaling step, name the trigger metric, the change and the seam in the code."
+   ],
+   "resources": [
+    {
+     "title": "Martin Fowler: MonolithFirst",
+     "url": "https://martinfowler.com/bliki/MonolithFirst.html"
+    },
+    {
+     "title": "Stripe docs: Receive events with webhooks",
+     "url": "https://docs.stripe.com/webhooks"
+    },
+    {
+     "title": "System Design Primer",
+     "url": "https://github.com/donnemartin/system-design-primer"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Indian and global startups and scale-ups (fintech, SaaS), founder or CTO rounds, and big-tech rounds that ask 'how would you build version one?'",
+    "how_it_comes_up": "\"Design our backend with a team of three\", \"What would you build in month one?\", \"Now we have 100x the customers: what changes?\", \"Why not microservices?\"",
+    "strong_answer": "Scope one core flow, estimate and note that scale is modest, choose a modular monolith on managed services with bought payments and auth, deep-dive money correctness and tenant isolation, then give a trigger-driven scaling path.",
+    "pitfalls": "Kafka, Kubernetes and ten services for 0.1 writes per second; building your own auth or card handling; ignoring cost; no answer for duplicate or missed webhooks; forgetting tenant isolation."
+   }
+  },
+  "ai": {
+   "title": "AI news briefing for interviews",
+   "minutes": 10,
+   "level": "Interview level",
+   "why": "'What has caught your eye in AI recently?' is now a common warm-up or closing question at Google, Microsoft, Amazon, startups and bank technology teams. A vague or stale answer signals low curiosity; a specific, dated, sourced answer with an engineer's view signals the opposite. News changes weekly, so today you build a briefing you can refresh in 20 minutes instead of memorising a list.",
+   "builds_on": "Day 5: how AI shows up in 2026 interviews. Day 7: verifying AI output. Day 34: your 'how I use GenAI' story. Day 46: how banks govern AI use.",
+   "next": "Day 57: a take-home task with AI, where you use an assistant on a real deliverable and explain your choices.",
+   "subtopics": [
+    {
+     "id": "why",
+     "title": "What the question is really testing",
+     "in_one_line": "Not news trivia: curiosity, judgement, and whether you can connect a development to engineering work.",
+     "blocks": [
+      {
+       "type": "list",
+       "items": [
+        "**\"What's new in AI that interests you?\"** checks that you follow the field: answer with one specific item, roughly when, and why it matters to engineers.",
+        "**\"How do you keep up?\"** checks for a habit: give your sources and weekly routine in two sentences.",
+        "**\"What do you think of X?\"** checks judgement: what it does well, one risk, how you would test it."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "The two ways to fail",
+       "text": "Naming something stale or wrong (common when you rely on memory or an AI's training data), and enthusiasm with no 'so what'. A dated, sourced one-pager fixes both."
+      }
+     ]
+    },
+    {
+     "id": "template",
+     "title": "The one-page briefing",
+     "in_one_line": "Five buckets, two items each, every item with a date, a source and your view.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Bucket",
+        "Track",
+        "Ties to"
+       ],
+       "rows": [
+        [
+         "Models",
+         "Releases and what changed: reasoning, context, price, open weights",
+         "Day 37 model routing"
+        ],
+        [
+         "Coding tools and agents",
+         "Assistants, agents, protocols like MCP",
+         "Days 22 and 45"
+        ],
+        [
+         "Hiring and interviews",
+         "AI-enabled rounds and AI-use policies",
+         "Days 5, 49 and 50"
+        ],
+        [
+         "Banking and regulation",
+         "Public bank deployments, EU AI Act, model risk rules",
+         "Days 31 and 46"
+        ],
+        [
+         "Engineering patterns",
+         "RAG, evals, guardrails, cost and latency",
+         "Days 12 to 17 and 42"
+        ]
+       ]
+      },
+      {
+       "type": "code",
+       "code": "ITEM: <one line, what happened>\nDATE: <month year>        SOURCE: <primary source, link saved>\nSO WHAT FOR ENGINEERS: <one line>\nMY VIEW: <what I would try, or the risk I would test for>\nCHECKED: <DD MMM against the primary source | needs re-check>",
+       "lang": "text"
+      }
+     ]
+    },
+    {
+     "id": "refresh",
+     "title": "The 20-minute weekly refresh",
+     "in_one_line": "Read primary sources first, verify what you keep, and date everything.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "**Primary sources (10 min):** the official news or release-notes pages of the major labs, the GitHub changelog, the AWS machine learning blog, the European Commission's AI Act page.",
+        "**One digest (5 min):** a newsletter you trust, only to spot what to check; never cite it as the **primary source**.",
+        "**Verify and update (5 min):** confirm date and claim on the company's own page; drop items older than about three months unless they are still the reference point."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Never ask an AI for 'the latest news'",
+       "text": "Without live search an assistant answers from training data that can be months old, and may invent releases or dates. Use it to summarise an article you have opened, then check the summary against the article."
+      }
+     ]
+    },
+    {
+     "id": "examples",
+     "title": "Example entries, hedged",
+     "in_one_line": "Well-established developments up to about mid-2026; re-check each before an interview, because details move.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Item (approximate date)",
+        "So what for engineers",
+        "Re-check"
+       ],
+       "rows": [
+        [
+         "**Model Context Protocol (MCP)**, an open standard for connecting assistants to tools and data, introduced by Anthropic in late 2024 and adopted by other major vendors during 2025",
+         "Reusable tool integrations; tool permissions become a security design topic",
+         "Spec version and governance on modelcontextprotocol.io"
+        ],
+        [
+         "**Reasoning models**, from OpenAI's o1 (2024) to **open-weight** ones such as DeepSeek-R1 (early 2025)",
+         "Better at multi-step problems, slower and costlier: route only hard queries to them",
+         "Which models lead now, and prices"
+        ],
+        [
+         "**Coding agents** went mainstream in 2025 (for example Claude Code, OpenAI's Codex, GitHub Copilot's coding agent)",
+         "Work shifts to specifying, reviewing and testing (Day 32)",
+         "Your target company's tool policy"
+        ],
+        [
+         "**EU AI Act**: in force since August 2024, obligations phased in from 2025; most high-risk rules were scheduled for August 2026 and changes to that timetable were proposed",
+         "Credit scoring and some HR uses are high-risk: documentation, oversight, logging",
+         "Current dates on the Commission's page"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "Notice the hedges: 'about', 'scheduled', 'proposed'. \"As of when I last checked, in January\" sounds careful, not weak."
+      }
+     ]
+    },
+    {
+     "id": "exercise",
+     "title": "Today's exercise",
+     "in_one_line": "Build the page, check it, rehearse 45 seconds, then let the coach push back.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Fill two items per bucket from primary sources you have opened (25 minutes); save each link and date.",
+        "Paste one article into an assistant and ask for three lines plus 'so what for a backend engineer'. Compare line by line with the article and correct anything overstated or wrong.",
+        "Say your best item aloud in 45 seconds: what, when, why it matters, your view.",
+        "Paste the prompt below into your Interview Coach chat with your page. Then type QUIZ JAVA there for today's Java drill."
+       ]
+      }
+     ]
+    }
+   ],
+   "prompt": "Act as an interviewer at a bank technology team and then at a big-tech company. I will paste my one-page AI briefing (each item has a date, source and my view). 1) Ask me three versions of 'what's new in AI that interests you?' and 'how do you keep up?', one at a time. 2) After each answer, flag anything stale, unhedged or not supported by my page. 3) Do not add news of your own; if you think something changed, tell me to re-check the source. 4) Grade each answer weak / ok / strong on specificity, honest hedging, engineering 'so what' and brevity (under 60 seconds), with one fix each. Keep your turns short.",
+   "interview_qa": [
+    {
+     "q": "What is a recent development in AI that you find interesting, and why?",
+     "a": "Use one item from your page in this shape: \"One I have followed is coding agents going mainstream in 2025, tools like Claude Code and Copilot's coding agent that make multi-file changes and run tests. For engineers the work shifts to clear specs and careful review. I use an assistant for boilerplate and tests, but I read every line and run the tests myself, because I have seen it write code that compiles and is still wrong.\" Swap in whatever is current when you check."
+    },
+    {
+     "q": "How do you keep up with AI developments?",
+     "a": "\"About twenty minutes a week: official release notes from the main labs and the tools I use, plus one digest to spot things. Before I repeat anything, I check the date and claim on the primary source, and I keep a one-page note with my view on each item. I do not ask an assistant for news, because its knowledge can be months old.\""
+    },
+    {
+     "q": "Do you think AI will replace software engineers?",
+     "a": "\"It changes the job more than it removes it. Assistants write code fast but are weaker at understanding the business problem, making trade-offs and owning correctness in production, so the valuable skills move to specifying, reviewing, testing and design. In a bank, accountability also stays with people.\" Add one concrete example from your own use."
+    }
+   ],
+   "takeaways": [
+    "The question tests curiosity and judgement: one specific, dated item with a 'so what' beats five vague ones.",
+    "Keep a one-page briefing: five buckets; each item has date, source, so-what and your view.",
+    "Refresh weekly from primary sources; never ask an AI for 'latest news'.",
+    "Hedge honestly, and never share your employer's internal AI plans."
+   ],
+   "resources": [
+    {
+     "title": "Model Context Protocol: official site",
+     "url": "https://modelcontextprotocol.io/"
+    },
+    {
+     "title": "European Commission: AI Act regulatory framework",
+     "url": "https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai"
+    },
+    {
+     "title": "Anthropic newsroom",
+     "url": "https://www.anthropic.com/news"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Google, Microsoft and Amazon behavioural or closing segments, startup founder rounds, and bank technology interviews (UBS, Morgan Stanley, Nomura) where AI strategy is topical",
+    "how_it_comes_up": "\"What's caught your eye in AI lately?\", \"How do you stay current?\", \"What do you think of AI coding tools?\"",
+    "strong_answer": "One specific development with an approximate date and source, why it matters for engineers, a measured view and how you would test it, in under 60 seconds; then your weekly routine if asked.",
+    "pitfalls": "Stale or invented facts; hype with no 'so what'; a list of model names; disclosing internal tools; false certainty about fast-moving details."
+   }
+  },
+  "cloud": {
+   "title": "Rapid-fire: 30 AWS questions",
+   "minutes": 15,
+   "level": "Interview level",
+   "why": "Amazon backend loops, banks moving to AWS and most startups include a fast AWS check: many short questions to see whether your cloud experience is real. You covered AWS on Days 1 to 7 and 41 to 49; today compresses it into 30 questions grouped by theme, each with a model answer of one or two sentences.",
+   "builds_on": "Days 1 to 7: regions, IAM, EC2, S3, VPC, load balancers, databases. Day 38: IRSA. Days 41 to 47: messaging, Lambda, KMS, CI/CD, IaC, security, HA and DR. Day 49: cost.",
+   "next": "Day 57: rapid-fire Kubernetes questions in the same format.",
+   "subtopics": [
+    {
+     "id": "format",
+     "title": "How to answer rapid-fire cloud questions",
+     "in_one_line": "What it is, then when you would choose it or the trap; one concrete setting if you are sure of it.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Answer comparisons directly ('X when..., Y when...'), give a number only if you are sure of it, and tie to what you ran (Spring Boot on EKS, Kinesis, RDS). 'I haven't used that; I would expect...' beats a bluff."
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Run it as a drill",
+       "text": "Cover the answer, say yours aloud in under 20 seconds, compare. Mark misses and redo only those tomorrow."
+      }
+     ]
+    },
+    {
+     "id": "iam",
+     "title": "Foundations and IAM (Q1 to Q6)",
+     "in_one_line": "Who can do what, and where: every AWS check starts here.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "#",
+        "Question",
+        "Model answer"
+       ],
+       "rows": [
+        [
+         "1",
+         "Region vs Availability Zone?",
+         "A region is a geographic area of several isolated AZs; an AZ is one or more data centres with independent power and network. Run across at least two AZs."
+        ],
+        [
+         "2",
+         "Shared responsibility?",
+         "AWS secures the cloud itself; you secure what you put in it: IAM, data, network rules, patching your instances and images."
+        ],
+        [
+         "3",
+         "IAM user vs role?",
+         "A user has long-lived credentials; a role is assumed for temporary STS credentials. Workloads and cross-account access use roles."
+        ],
+        [
+         "4",
+         "How is a request evaluated?",
+         "Denied by default; an applicable allow permits; an explicit deny always wins. SCPs and permission boundaries only restrict."
+        ],
+        [
+         "5",
+         "How do EKS pods get AWS access?",
+         "IRSA or EKS Pod Identity map the service account to an IAM role with temporary credentials; never keys in images or ConfigMaps."
+        ],
+        [
+         "6",
+         "Least privilege in practice?",
+         "Only needed actions on specific ARNs with conditions, tightened using Access Analyzer and CloudTrail evidence of actual use."
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "compute",
+     "title": "Compute, containers and serverless (Q7 to Q12)",
+     "in_one_line": "Where code runs, and the limits that decide it.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "#",
+        "Question",
+        "Model answer"
+       ],
+       "rows": [
+        [
+         "7",
+         "EC2 vs ECS vs EKS vs Lambda?",
+         "EC2: you run servers. ECS: simple AWS-native containers. EKS: Kubernetes, portable, more to run. Lambda: short event-driven functions, spiky traffic."
+        ],
+        [
+         "8",
+         "Auto Scaling group?",
+         "Keeps the desired number of healthy instances across AZs, replaces failures and scales on metrics such as CPU or requests per target."
+        ],
+        [
+         "9",
+         "When is spot safe?",
+         "Stateless, interruptible work that tolerates a two-minute warning: batch, CI, stateless pods across instance types. Never a lone stateful database."
+        ],
+        [
+         "10",
+         "Lambda limits and cold starts?",
+         "15-minute maximum run, up to 10 GB memory with CPU scaling alongside. Java cold starts: SnapStart, provisioned concurrency, slimmer dependencies."
+        ],
+        [
+         "11",
+         "What is Fargate?",
+         "Serverless compute for ECS and EKS: set CPU and memory per task or pod, no nodes to patch, higher unit price."
+        ],
+        [
+         "12",
+         "ALB vs NLB?",
+         "ALB: layer 7, path or host routing, TLS, gRPC, WebSockets. NLB: layer 4 TCP/UDP, very high throughput, static IPs, keeps client IP."
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "data",
+     "title": "Storage and databases (Q13 to Q19)",
+     "in_one_line": "The most probed area: consistency, durability, and which store fits which access pattern.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "#",
+        "Question",
+        "Model answer"
+       ],
+       "rows": [
+        [
+         "13",
+         "Is S3 strongly consistent?",
+         "Yes: since December 2020, strong read-after-write consistency for puts, overwrites, deletes and lists."
+        ],
+        [
+         "14",
+         "S3 storage classes?",
+         "Standard (hot), Intelligent-Tiering (unknown access), Standard-IA (infrequent), Glacier tiers (archive); lifecycle rules move objects."
+        ],
+        [
+         "15",
+         "S3 vs EBS vs EFS?",
+         "S3: objects over HTTP. EBS: a block disk for one instance in one AZ. EFS: shared NFS across AZs and many clients."
+        ],
+        [
+         "16",
+         "RDS Multi-AZ vs read replica?",
+         "Classic Multi-AZ: synchronous standby for automatic failover, serves no reads. Read replicas: asynchronous, scale reads, may lag."
+        ],
+        [
+         "17",
+         "Why Aurora?",
+         "MySQL or Postgres compatible, storage kept as six copies across three AZs, fast failover, up to 15 replicas; costs more than plain RDS."
+        ],
+        [
+         "18",
+         "DynamoDB table design?",
+         "Start from access patterns: partition key spreads load (avoid hot keys), sort key gives ranges, a GSI adds another pattern. Items up to 400 KB."
+        ],
+        [
+         "19",
+         "Redis or Memcached on ElastiCache?",
+         "Redis (or Valkey) for data structures, replication and persistence; Memcached for a simple multi-threaded cache. Cache-aside with TTLs."
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "net",
+     "title": "Networking and messaging (Q20 to Q25)",
+     "in_one_line": "How traffic flows in a VPC, and how services talk without calling each other.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "#",
+        "Question",
+        "Model answer"
+       ],
+       "rows": [
+        [
+         "20",
+         "Public vs private subnet?",
+         "Public: route 0.0.0.0/0 to an internet gateway. Private: no such route; outbound goes via a NAT gateway in a public subnet."
+        ],
+        [
+         "21",
+         "Security group vs NACL?",
+         "SG: stateful, on network interfaces, allow rules only. NACL: stateless, per subnet, numbered allow and deny, return traffic opened explicitly."
+        ],
+        [
+         "22",
+         "VPC endpoints?",
+         "Private access to AWS services without internet or NAT. A **gateway endpoint** is free and exists only for S3 and DynamoDB; interface endpoints (PrivateLink) cover most others, paid hourly."
+        ],
+        [
+         "23",
+         "Route 53?",
+         "Managed DNS with routing policies: weighted (canary), latency, geolocation, failover with health checks."
+        ],
+        [
+         "24",
+         "SQS vs SNS vs EventBridge vs Kinesis?",
+         "SQS: a queue workers pull from. SNS: push fan-out. EventBridge: event bus with content rules. Kinesis: ordered, replayable stream per shard."
+        ],
+        [
+         "25",
+         "SQS standard vs FIFO; DLQ?",
+         "Standard: at-least-once, best-effort order, very high throughput. FIFO: ordered per group, deduplicated, lower throughput. DLQ catches messages past maxReceiveCount."
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If Kinesis triggered your IA pipeline, Q24 is your moment: \"Kinesis because consumers needed ordered, replayable records; SQS suits independent jobs.\" Say only what matches what you built."
+      }
+     ]
+    },
+    {
+     "id": "ops",
+     "title": "Security, operations and cost (Q26 to Q30)",
+     "in_one_line": "Closing questions: keys, audit, recovery targets and the bill.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "#",
+        "Question",
+        "Model answer"
+       ],
+       "rows": [
+        [
+         "26",
+         "KMS envelope encryption?",
+         "KMS issues a data key; you encrypt locally and store the data key encrypted under a KMS key. Only kms:Decrypt unlocks it; CloudTrail logs every use."
+        ],
+        [
+         "27",
+         "Secrets Manager vs Parameter Store?",
+         "Secrets Manager: managed rotation, cross-account, paid per secret. Parameter Store: config and SecureString values, cheaper, no managed rotation."
+        ],
+        [
+         "28",
+         "CloudWatch vs CloudTrail?",
+         "CloudWatch: metrics, logs, alarms (operations). CloudTrail: who called which AWS API, when, from where (audit)."
+        ],
+        [
+         "29",
+         "RTO, RPO and DR options?",
+         "RTO: allowed downtime. RPO: allowed data loss. Cheapest to fastest: backup and restore, pilot light, warm standby, active-active."
+        ],
+        [
+         "30",
+         "Three ways to cut a bill?",
+         "Right-size from p95 usage; Savings Plans for steady load and spot for interruptible work; remove waste such as idle resources, NAT traffic to S3 (use a gateway endpoint), old snapshots."
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Score yourself",
+       "text": "Below 24 of 30 clean answers under 20 seconds: redo the weakest theme tomorrow. This list also feeds Day 60's cheat sheet."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "What is the difference between an IAM user and an IAM role, and which should an application use?",
+     "a": "A user has long-lived credentials, meant for a person or a legacy integration. A role has none; a trusted principal assumes it and STS issues temporary keys that expire. Applications should always use roles: an instance profile on EC2, an execution role on Lambda, IRSA or Pod Identity on EKS. No stored keys, auditable, easy to revoke."
+    },
+    {
+     "q": "When would you use SQS, SNS, Kinesis or EventBridge?",
+     "a": "SQS when work items are independent and each should be processed once by a pool of workers, with retries and a DLQ. SNS to push one event to many subscribers, often SNS into several SQS queues. Kinesis when per-key order and replay matter and several consumers read at their own pace. EventBridge for rule-based routing between services or from SaaS sources without glue code."
+    },
+    {
+     "q": "Explain RDS Multi-AZ versus read replicas.",
+     "a": "Classic Multi-AZ keeps a synchronous standby in another AZ; on failure, DNS moves to the standby, usually within a minute or two, without losing committed data, but the standby serves no traffic. Read replicas are asynchronous copies that serve reads and can lag slightly. Production setups often use both: Multi-AZ for availability, replicas for reporting."
+    }
+   ],
+   "takeaways": [
+    "Rapid-fire answers: what it is, then when to choose it or the trap.",
+    "Applications use roles, never stored keys; an explicit deny always wins.",
+    "S3 is strongly consistent; gateway endpoints exist only for S3 and DynamoDB.",
+    "Multi-AZ is for availability, read replicas for read scale; SGs are stateful, NACLs stateless.",
+    "Know the SQS, SNS, EventBridge, Kinesis comparison cold."
+   ],
+   "resources": [
+    {
+     "title": "AWS IAM: policy evaluation logic",
+     "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic.html"
+    },
+    {
+     "title": "AWS Well-Architected Framework",
+     "url": "https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html"
+    },
+    {
+     "title": "Amazon S3 User Guide",
+     "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon (all backend roles), banks with AWS migrations (UBS, Morgan Stanley, Nomura), startups on AWS, and Microsoft or Google when your CV lists AWS",
+    "how_it_comes_up": "\"Quick round: IAM user or role?\", \"SQS or Kinesis?\", \"How does your pod reach S3?\", \"Multi-AZ or read replica?\", \"How would you cut this bill?\"",
+    "strong_answer": "Crisp answers with the choosing rule, one concrete setting each, honest links to what you ran (Spring Boot on EKS, Kinesis, RDS), and 'I haven't used that' when true.",
+    "pitfalls": "Saying S3 is eventually consistent (out of date since 2020); access keys in pods; confusing the Multi-AZ standby with a read replica; thinking NACLs are stateful; inventing limits."
+   }
+  }
+ },
+ "glossary": [
+  {
+   "term": "Edit distance (Levenshtein distance)",
+   "category": "Coding",
+   "meaning": "The fewest single-character inserts, deletes and replaces needed to turn one string into another."
+  },
+  {
+   "term": "Base index (stack)",
+   "category": "Coding",
+   "meaning": "In Longest Valid Parentheses, the index kept at the bottom of the stack that marks the position just before the current valid run; it starts at -1."
+  },
+  {
+   "term": "Covariant return type",
+   "category": "Java",
+   "meaning": "When an overriding method returns a subtype of the type the parent method returns, for example a parent returning Animal and the override returning Dog."
+  },
+  {
+   "term": "Fail-safe iterator",
+   "category": "Java",
+   "meaning": "An iterator over a concurrent collection that works on a snapshot or a weakly consistent view, so it never throws ConcurrentModificationException."
+  },
+  {
+   "term": "Minimum viable product (MVP)",
+   "category": "System design",
+   "meaning": "The smallest version of a product that real customers will use, built to learn quickly before investing in scale."
+  },
+  {
+   "term": "Multi-tenancy",
+   "category": "System design",
+   "meaning": "Many customers (tenants) sharing one deployment and often one database, while each can see only its own data."
+  },
+  {
+   "term": "Webhook",
+   "category": "System design",
+   "meaning": "An HTTP callback: another system calls your endpoint when something happens, such as a payment succeeding, instead of you polling it."
+  },
+  {
+   "term": "Row-level security",
+   "category": "System design",
+   "meaning": "A database feature (for example in Postgres) that filters which rows a session may read or change, used as a safety net so one tenant can never see another tenant's rows."
+  },
+  {
+   "term": "Managed service",
+   "category": "Cloud",
+   "meaning": "A cloud service where the provider runs the servers, patching, backups and failover for you, such as RDS or SQS, so you only configure and use it."
+  },
+  {
+   "term": "Gateway endpoint",
+   "category": "Cloud",
+   "meaning": "A free type of VPC endpoint, added through route tables, that gives private access to S3 or DynamoDB without going through the internet or a NAT gateway."
+  },
+  {
+   "term": "Reasoning model",
+   "category": "AI",
+   "meaning": "An LLM trained to spend extra computation working through intermediate steps before answering; better on multi-step problems, slower and costlier per answer."
+  },
+  {
+   "term": "Open-weight model",
+   "category": "AI",
+   "meaning": "A model whose trained weights are published so anyone can download and run it, though the licence may still limit use and the training data is usually not shared."
+  },
+  {
+   "term": "Primary source",
+   "category": "Interview",
+   "meaning": "The original place a fact comes from, such as a company's own announcement or a regulator's page, as opposed to a summary or a newsletter."
+  }
+ ],
+ "checklist": [
+  "Write the Edit Distance recurrence and base cases from memory, then solve it in 25 minutes (no AI)",
+  "Solve Longest Valid Parentheses with the base-index stack and trace \")()())\" aloud",
+  "Answer all 25 bank Java questions aloud in under 40 seconds each; mark the weakest theme",
+  "Do the 'what does this print?' snippet without running it, then check the answers",
+  "Design the invoicing MVP in 30 minutes, including the webhook flow and the 10x and 100x triggers",
+  "Build your one-page AI briefing from primary sources and rehearse a 45-second answer",
+  "Spring & Cloud: run the 30 AWS questions as a timed drill and redo the ones you missed",
+  "Add one line to your mistake log"
+ ]
+}

@@ -1121,14 +1121,6 @@
    "meaning": "A counter that spreads updates over several internal cells to avoid CAS contention, summing them only when read."
   },
   {
-   "term": "Spurious wakeup",
-   "meaning": "A thread returning from wait() without being notified, which is why the condition must be re-checked in a while loop."
-  },
-  {
-   "term": "Poison pill",
-   "meaning": "A special item put on a work queue to tell a consumer there is no more work and it should exit."
-  },
-  {
    "term": "Consensus",
    "meaning": "A group of machines agreeing on one value or one order of values, and never changing it, even when some fail."
   },

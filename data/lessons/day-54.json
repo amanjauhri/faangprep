@@ -1,0 +1,1349 @@
+{
+ "day": 54,
+ "date": "2027-01-25",
+ "phase": "Interview mode",
+ "headline": "Weak-spot review 1: redo three problems from your mistake log, a thread-safe TTL key-value store, top-K and heavy hitters, a personal AI drill and a lagging Kafka consumer",
+ "intro": "Today turns your mistake log into practice. Coding gives a method to pick and redo three problems cold, a pattern-by-pattern list of everything since Day 1, and a grading scale that decides when you see each one again. Java builds a compiled, tested, thread-safe key-value store with TTL, design counts the top-K items in a billion-event stream, AI builds a drill from the same log, and Spring & Cloud debugs a Kafka consumer that is falling behind.",
+ "connections": [
+  "The TTL store's min-heap of expiry times (Java) and the size-K heap behind top-K (Design) are the same structure as the Heaps row of today's pick list (Coding): pop what is due, or what is smallest, in O(log n).",
+  "A stage-1 counter that cannot keep up (Design) shows up as consumer lag (Spring & Cloud), and a viral item keyed to one partition is the 'one partition growing' shape you diagnose there.",
+  "The root-cause tags you give each redo (Coding) are the input to the personal drill (AI): the assistant clusters them and writes fresh variants of your weakest pattern.",
+  "Versioned entries that stop a stale expiry deleting a new value (Java) work like idempotent upserts keyed by window that stop a replay double counting (Design)."
+ ],
+ "tracks": {
+  "dsa": {
+   "title": "Weak-spot review 1",
+   "minutes": 45,
+   "level": "Interview level",
+   "why": "With interviews a few weeks away, new problems add less than fixing the ones that already beat you. Most failures are not missing knowledge: they are a pattern spotted too late, a known idea coded with a bug, or no testing. Today you redo three problems from your own mistake log, cold and timed, and grade whether each weak spot has actually closed.",
+   "builds_on": "Day 6: the mistake log and the four scoring areas. Day 48: scoring a round 1 to 4 with evidence. Days 1 to 50: every problem in the pick list below. Days 49 to 53: the company-focus sets, which probably added fresh lines to your log.",
+   "next": "Day 55: a mock with a human on two unseen Mediums, where you find out whether today's fixes hold under real pressure. Day 58 is weak-spot review 2, fed by every redo you grade C or D today.",
+   "subtopics": [
+    {
+     "id": "why",
+     "title": "Why redoing beats new problems now",
+     "in_one_line": "Solving from memory under a timer is what the interview tests, and your log shows exactly where that breaks.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Reading a solution again feels like progress but tests nothing. Pulling the idea out of your own head, on a timer, is **retrieval practice**, and it is the same act the interview asks for. Redoing a problem you failed, a few days later, also uses **spaced repetition** (reviewing just before you would forget), which is why it sticks."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Root-cause tag",
+        "What it looks like",
+        "What a redo trains"
+       ],
+       "rows": [
+        [
+         "Recognition",
+         "Saw the sliding window only after a hint",
+         "Reading the signal in the first 2 minutes"
+        ],
+        [
+         "Idea",
+         "Knew it was DP, could not find the state",
+         "Stating the state and recurrence before code"
+        ],
+        [
+         "Implementation",
+         "Off-by-one, null, overflow, wrong bound",
+         "Writing the invariant first"
+        ],
+        [
+         "Testing",
+         "Said 'done'; a dry run would have caught it",
+         "One example and one edge case, every time"
+        ],
+        [
+         "Communication",
+         "Long silence, explained only after coding",
+         "Narrating the plan before typing"
+        ],
+        [
+         "Time",
+         "Right idea, finished at minute 40",
+         "Hitting the 9-minute plan checkpoint"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "Tag every log line with one **root-cause tag** from this table; the tags, not the problem names, say what to practise."
+      }
+     ]
+    },
+    {
+     "id": "pick",
+     "title": "Choosing your three",
+     "in_one_line": "One exact repeat, one sibling from the same pattern, one from your second-weakest pattern.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Tag every log line, then count the tags and the patterns. The pattern with the most lines is your weakest; the tag with the most lines is your habit to fix.",
+        "**Exact repeat:** the problem you failed most recently in your weakest pattern. This checks whether the fix held.",
+        "**Sibling:** a different problem from the same pattern row below that you have never failed. This checks that you learned the pattern, not the answer.",
+        "**Second pattern:** one failed problem from your second-weakest pattern, so one bad area does not hide another.",
+        "Make at least one of the three a Medium, and skip anything you have solved cleanly twice in a row."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "If your log is thin",
+       "text": "Under six lines usually means you logged only full failures. Add near misses: over 30 minutes, a hint, or a bug found only by running. Still nothing? Pick the three problems below you remember least."
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Recognising the code is not solving it",
+       "text": "If you remember the solution, you will type it and learn nothing. Before coding, write the invariant as a comment ('the window never holds a repeat') and say why each loop exists. If you cannot, treat it as unsolved."
+      }
+     ]
+    },
+    {
+     "id": "list",
+     "title": "The pick list: every earlier problem by pattern",
+     "in_one_line": "Find your weak pattern's row and choose the repeat and the sibling from it; day numbers point to the lesson.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Pattern",
+        "Problems (day)",
+        "Signal in the statement"
+       ],
+       "rows": [
+        [
+         "Hashing and counting",
+         "217 (1), 1 and 242 (2), 49 and 347 (3), 128 and 36 (5), 169 (6)",
+         "Seen before? Group by? Count?"
+        ],
+        [
+         "Prefix sums",
+         "238 and 560 (4)",
+         "Subarray sum equals k; product of all but me"
+        ],
+        [
+         "Best so far / Kadane",
+         "121 (6), 53 (37)",
+         "Best single pass, max subarray"
+        ],
+        [
+         "Two pointers",
+         "125, 167 and 15 (7), 11 and 42 (8), 680 (50)",
+         "Sorted input, pairs, ends moving inward"
+        ],
+        [
+         "Sliding window",
+         "3 and 424 (9), 567 and 76 (10)",
+         "Longest or shortest contiguous run with a rule"
+        ],
+        [
+         "Stack",
+         "20, 155 and 150 (11), 1249 (42), 735 (48)",
+         "Matching, nesting, latest item decides"
+        ],
+        [
+         "Monotonic stack",
+         "739 and 853 (12), 84 (43)",
+         "Next greater or smaller, spans"
+        ],
+        [
+         "Binary search",
+         "704 and 74 (13), 33, 153 and 981 (15), 4 (44)",
+         "Sorted or rotated, O(log n) asked"
+        ],
+        [
+         "Binary search on the answer",
+         "875 and 1011 (14)",
+         "Smallest speed or capacity that still works"
+        ],
+        [
+         "Linked lists",
+         "206 and 21 (16), 141, 143 and 19 (17), 2 (18), 23 (44)",
+         "Rewire pointers, fast and slow"
+        ],
+        [
+         "Design a data structure",
+         "146 (18), 380 and 1396 (39), 528 (42)",
+         "Implement a class with O(1) operations"
+        ],
+        [
+         "Tree DFS",
+         "226, 104 and 100 (19), 543, 110 and 572 (20), 105 and 124 (23), 297 (43), 236 (50)",
+         "Answer built from children's answers"
+        ],
+        [
+         "Tree BFS and BST",
+         "102 and 199 (21), 98, 230 and 235 (22)",
+         "Level by level; sorted order of a BST"
+        ],
+        [
+         "Heaps and top-K",
+         "703, 215 and 973 (24), 295 and 621 (25), 692 (47)",
+         "K largest, closest, most frequent; running median"
+        ],
+        [
+         "Tries",
+         "208 and 211 (26), 1268 (49)",
+         "Prefixes, autocomplete, wildcard words"
+        ],
+        [
+         "Intervals",
+         "56, 57 and 435 (27), 452 (46), 1094 (48)",
+         "Overlaps, merges, sort by start or end"
+        ],
+        [
+         "Backtracking",
+         "78 and 46 (28), 39, 79 and 22 (29), 17 (49)",
+         "All subsets, orders or combinations"
+        ],
+        [
+         "Graphs: BFS and DFS",
+         "200 and 695 (30), 994, 133 and 417 (31), 127 and 399 (45)",
+         "Grid islands, spreading, shortest steps"
+        ],
+        [
+         "Topological sort",
+         "207 and 210 (32)",
+         "Prerequisites, order of tasks, cycles"
+        ],
+        [
+         "Union-find and shortest paths",
+         "684, 743 and 1584 (33)",
+         "Connected yet? Cheapest path or tree"
+        ],
+        [
+         "Dynamic programming 1D",
+         "70, 198 and 213 (34), 322, 139 and 5 (35)",
+         "Count ways, best value, choice at each step"
+        ],
+        [
+         "Dynamic programming 2D",
+         "62, 1143 and 300 (36), 416 (37)",
+         "Two strings or a grid; subset sum"
+        ],
+        [
+         "Greedy",
+         "55 (37), 846 and 452 (46)",
+         "A local best choice is provably safe"
+        ],
+        [
+         "Matrix and bits",
+         "48, 54, 136 and 191 (38)",
+         "In-place rotation, spiral, XOR"
+        ],
+        [
+         "Strings and custom sorting",
+         "151, 692 and 937 (47)",
+         "Parse, then sort by several keys"
+        ],
+        [
+         "SQL",
+         "176, 184 and 185 (40)",
+         "Nth highest, top N per group"
+        ],
+        [
+         "Concurrency",
+         "1114 and 1115 (41)",
+         "Make threads run in a fixed order"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "Each problem's full statement, hints and tested solution are in its day's lesson. Open the solution only after your timed attempt."
+      }
+     ]
+    },
+    {
+     "id": "redo",
+     "title": "How to run a cold redo",
+     "in_one_line": "Statement only, plan out loud, code on a timer, test, and only then compare.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "A **cold redo** means solving from the statement alone, with no notes, no earlier code and no AI. Use a plain editor without autocomplete if you can, because many interview pads have none."
+      },
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Read the statement only",
+         "note": "Title and example; cover the rest of the lesson"
+        },
+        {
+         "label": "Two minutes out loud",
+         "note": "Pattern and why, brute force and its Big-O, the better idea and its Big-O"
+        },
+        {
+         "label": "Code on a timer",
+         "note": "Easy 15, Medium 25, Hard 35 minutes, narrating as you go"
+        },
+        {
+         "label": "Test by hand",
+         "note": "Dry-run the example and one edge case before you run anything"
+        },
+        {
+         "label": "Run, then compare",
+         "note": "Check against the lesson's solution: same Big-O? cleaner idea?"
+        },
+        {
+         "label": "Grade and log",
+         "note": "A to D below, plus one line on what changed since last time"
+        }
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Record yourself",
+       "text": "Record audio as on Day 48. Silences and the moment you found the bug are your grading evidence; memory shortens both."
+      }
+     ]
+    },
+    {
+     "id": "grade",
+     "title": "Self-grading: did the weak spot close?",
+     "in_one_line": "Grade each redo A to D on evidence, and let the grade choose when you see the problem next.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Grade",
+        "What happened",
+        "Next step"
+       ],
+       "rows": [
+        [
+         "A",
+         "Optimal in time, no peeking, tested by hand, could explain every line",
+         "Closed. Retire it, but do its sibling on Day 58 if it was a weak pattern"
+        ],
+        [
+         "B",
+         "Correct and tested, but slow, or one bug you caught in the dry run",
+         "Redo once more on Day 58"
+        ],
+        [
+         "C",
+         "Needed a peek, or a bug that only running the code found",
+         "Redo tomorrow, then again on Day 58, plus one sibling"
+        ],
+        [
+         "D",
+         "Could not reach a working solution",
+         "Re-read that day's pattern section, write its template from memory, redo in two days"
+        ]
+       ]
+      },
+      {
+       "type": "code",
+       "lang": "text",
+       "code": "Date       | Problem (day)       | Tag            | What went wrong              | Rule that fixes it                      | Redo grades\n2027-01-25 | 853 Car Fleet (12)  | Recognition    | Sorted by speed, not position | Sort by position; stack of arrival times | C -> B\n2027-01-25 | 76 Min Window (10)  | Implementation | Shrank window before it was valid | Shrink only while 'have == need'      | B"
+      },
+      {
+       "type": "p",
+       "text": "Two A grades on different days closes a weak spot. A drop from B to C means the fix was memory, not understanding: reread the pattern section, not the solution."
+      }
+     ]
+    }
+   ],
+   "problems": [],
+   "interview_qa": [
+    {
+     "q": "Have you seen this problem before?",
+     "a": "If I have, I say so at once: 'Yes, I've practised this one; happy to solve it or take another.' Interviewers value that and often switch or add a harder follow-up. If I do solve it, I still explain why the approach works and test it, because reciting code without reasoning scores badly even when it is right."
+    },
+    {
+     "q": "Walk me through how you test your code before you say it is done.",
+     "a": "I take the given example and one edge case, such as empty input, one element or all duplicates. I trace line by line, saying the variables as they change and checking loop bounds and the return value. If I find a bug, I name it, fix it and re-run the same trace, then give the final time and space."
+    },
+    {
+     "q": "You are stuck halfway through. What do you do?",
+     "a": "I say what works and the exact case that breaks it, then solve a small example by hand, because my own steps often show the missing idea. If I am still stuck after a couple of minutes, I ask a narrow question, such as 'is it fair to sort first?', not a general request for a hint."
+    }
+   ],
+   "takeaways": [
+    "Redo what beat you, cold and timed: that is retrieval practice, the same act the interview tests.",
+    "Tag each mistake by root cause; the tags tell you what to practise, the problem names do not.",
+    "Pick three: an exact repeat, a sibling from the same pattern, and one from your second-weakest pattern.",
+    "Grade A to D on evidence, and let the grade schedule the next redo for tomorrow or Day 58."
+   ],
+   "resources": [
+    {
+     "title": "NeetCode roadmap (problems by pattern)",
+     "url": "https://neetcode.io/roadmap"
+    },
+    {
+     "title": "Tech Interview Handbook: coding interview rubrics",
+     "url": "https://www.techinterviewhandbook.org/coding-interview-rubrics/"
+    },
+    {
+     "title": "Tech Interview Handbook: coding interview techniques",
+     "url": "https://www.techinterviewhandbook.org/coding-interview-techniques/"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Every coding round: Google, Amazon, Microsoft, Meta, bank online tests (UBS, Morgan Stanley, Nomura) and startups. Classic problems and close variants come up often.",
+    "how_it_comes_up": "You get a problem you have seen, or a twist on one: \"now do it in O(1) space\", \"what if the input is a stream?\", \"what if there are duplicates?\". Your weak spots show up as a late pattern match, a bug in a known template, or no testing.",
+    "strong_answer": "Say honestly if you have seen it, name the pattern and why within two minutes, code while narrating, dry-run an example and an edge case unprompted, and handle the twist from the invariant, not from memory.",
+    "pitfalls": "Typing a memorised answer you cannot explain; skipping the dry run because 'I know this one'; pretending a familiar problem is new; only ever doing new problems."
+   }
+  },
+  "java": {
+   "title": "LLD: in-memory key-value store with TTL",
+   "minutes": 15,
+   "level": "Interview level",
+   "why": "'Build a key-value store where keys expire' is a favourite low-level design and machine-coding question at Google, Amazon, Uber, Atlassian-style product companies and bank Java rounds, often phrased as 'a mini Redis' or 'a cache with expiry'. It is small enough to code fully in 45 minutes, and it tests four things at once: data structure choice, an expiry strategy, thread safety and testability with a fake clock.",
+   "builds_on": "Day 15: Time Based Key-Value Store (981), values tagged by time. Day 18: the LRU cache. Day 25: executors. Day 26: locks. Day 27: ConcurrentHashMap and its atomic methods. Day 43: the LLD round framework. Day 44: the thread-safe LRU and the injectable clock. Day 47: lazy expiry of seat holds.",
+   "next": "Day 55: rapid-fire core Java questions, where ConcurrentHashMap, PriorityQueue and executors come up as one-liners; the Design track the same day spreads this store across many machines as a distributed cache.",
+   "subtopics": [
+    {
+     "id": "reqs",
+     "title": "Scope and the API",
+     "in_one_line": "Agree the operations, what 'expired' means and the concurrency before you write a class.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Ask",
+        "Assume (say it out loud)"
+       ],
+       "rows": [
+        [
+         "Operations?",
+         "put(key, value, ttl), put without TTL, get, delete, size"
+        ],
+        [
+         "What does expired mean?",
+         "After expiry a key behaves exactly as if it was never there"
+        ],
+        [
+         "Must memory be freed for keys nobody reads again?",
+         "Yes, within a short delay"
+        ],
+        [
+         "Overwrite?",
+         "The newest write and its TTL replace the old one"
+        ],
+        [
+         "Threads?",
+         "Many readers and writers at once; reads are the majority"
+        ],
+        [
+         "Capacity limit? Persistence?",
+         "Not in v1; offer LRU eviction and a log as extensions"
+        ]
+       ]
+      },
+      {
+       "type": "list",
+       "items": [
+        "**Entities:** an immutable Entry (value, expiresAt, version), the store, a clock and an optional sweeper.",
+        "**Contract:** `get` never returns an expired value, even before the sweeper runs. That rule drives the design."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "expiry",
+     "title": "Three ways to expire keys",
+     "in_one_line": "Check on read, sweep in the background, or keep a heap of expiry times; real stores combine them.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Strategy",
+        "How",
+        "Strength",
+        "Weakness"
+       ],
+       "rows": [
+        [
+         "Lazy expiry",
+         "On every read, if expired, delete and return nothing",
+         "Always correct, no extra threads",
+         "Keys never read again stay in memory forever"
+        ],
+        [
+         "Active sweep by sampling",
+         "A background task checks a random sample of keys with a TTL, many times a second",
+         "Bounded work per run",
+         "Expired keys can linger for a while"
+        ],
+        [
+         "Expiry heap",
+         "A min-heap ordered by expiry time; pop everything that is due",
+         "Frees memory close to on time, O(log n) per write",
+         "An overwritten key leaves a stale heap entry"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "Redis uses lazy expiry plus a sampling sweep (the background part is called **active expiry**). Today's store uses lazy expiry plus a heap. Fix the stale-entry problem with a version per write: the heap stores (expiresAt, key, version), and a due entry deletes the key only if the version still matches. The JDK's **DelayQueue** could replace the hand-made heap."
+      }
+     ]
+    },
+    {
+     "id": "code",
+     "title": "The code (compiled and tested today)",
+     "in_one_line": "A ConcurrentHashMap of immutable entries, lazy expiry in get, and a versioned min-heap swept by a scheduled thread.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "import java.util.*;\nimport java.util.concurrent.*;\nimport java.util.concurrent.atomic.AtomicLong;\nimport java.util.function.LongSupplier;\n\npublic final class TtlStore<K, V> implements AutoCloseable {\n    public static final long NO_EXPIRY = Long.MAX_VALUE;\n\n    // One immutable entry per write. version tells a new write apart from an old one.\n    private record Entry<V>(V value, long expiresAt, long version) {\n        boolean expired(long now) { return expiresAt <= now; }\n    }\n    // A reminder in the heap: \"check key at time t, if it still has this version\".\n    private record Expiry<K>(long expiresAt, K key, long version) {}\n\n    private final ConcurrentHashMap<K, Entry<V>> map = new ConcurrentHashMap<>();\n    private final PriorityQueue<Expiry<K>> heap =\n            new PriorityQueue<>(Comparator.comparingLong(Expiry::expiresAt));\n    private final Object heapLock = new Object();          // guards heap only\n    private final AtomicLong versions = new AtomicLong();\n    private final LongSupplier clock;                      // milliseconds, must not go backwards\n    private final ScheduledExecutorService sweeper;        // null = no background sweep\n\n    /** Production: monotonic clock, sweep every sweepMillis. */\n    public static <K, V> TtlStore<K, V> create(long sweepMillis) {\n        return new TtlStore<>(() -> System.nanoTime() / 1_000_000, sweepMillis);\n    }\n\n    /** Tests: a fake clock and sweepMillis = 0, then purgeExpired() by hand. */\n    public TtlStore(LongSupplier clock, long sweepMillis) {\n        this.clock = clock;\n        if (sweepMillis > 0) {\n            sweeper = Executors.newSingleThreadScheduledExecutor(r -> {\n                Thread t = new Thread(r, \"ttl-sweeper\");\n                t.setDaemon(true);                         // never blocks JVM shutdown\n                return t;\n            });\n            sweeper.scheduleWithFixedDelay(this::purgeExpired, sweepMillis, sweepMillis,\n                    TimeUnit.MILLISECONDS);\n        } else {\n            sweeper = null;\n        }\n    }\n\n    public void put(K key, V value, long ttlMillis) {\n        if (ttlMillis <= 0) throw new IllegalArgumentException(\"ttl must be > 0\");\n        long now = clock.getAsLong();\n        long expiresAt = ttlMillis >= NO_EXPIRY - now ? NO_EXPIRY : now + ttlMillis; // no overflow\n        write(key, value, expiresAt);\n    }\n\n    public void put(K key, V value) { write(key, value, NO_EXPIRY); }\n\n    private void write(K key, V value, long expiresAt) {\n        Objects.requireNonNull(key); Objects.requireNonNull(value);\n        Entry<V> e = new Entry<>(value, expiresAt, versions.incrementAndGet());\n        map.put(key, e);                                   // last writer wins, atomically\n        if (expiresAt != NO_EXPIRY) {\n            synchronized (heapLock) { heap.add(new Expiry<>(expiresAt, key, e.version())); }\n        }\n    }\n\n    /** Lazy expiry: an expired entry is treated as absent and removed on the spot. */\n    public Optional<V> get(K key) {\n        Entry<V> e = map.get(key);\n        if (e == null) return Optional.empty();\n        if (e.expired(clock.getAsLong())) {\n            map.remove(key, e);                            // removes only this exact entry\n            return Optional.empty();\n        }\n        return Optional.of(e.value());\n    }\n\n    /** True if a live value was removed. */\n    public boolean delete(K key) {\n        Entry<V> e = map.remove(key);\n        return e != null && !e.expired(clock.getAsLong());\n    }\n\n    /** Live keys. O(n): for monitoring, not a hot path. */\n    public long size() {\n        long now = clock.getAsLong();\n        return map.values().stream().filter(e -> !e.expired(now)).count();\n    }\n\n    int rawSize() { return map.size(); }                   // for tests: includes not-yet-purged keys\n\n    /** Active expiry: pop due reminders and remove entries that were not overwritten. */\n    public int purgeExpired() {\n        long now = clock.getAsLong();\n        int removed = 0;\n        while (true) {\n            Expiry<K> x;\n            synchronized (heapLock) {\n                x = heap.peek();\n                if (x == null || x.expiresAt() > now) break;\n                heap.poll();\n            }\n            Entry<V> e = map.get(x.key());\n            // Stale reminder if the key was rewritten: versions differ, so skip it.\n            if (e != null && e.version() == x.version() && map.remove(x.key(), e)) removed++;\n        }\n        return removed;\n    }\n\n    @Override public void close() { if (sweeper != null) sweeper.shutdownNow(); }\n}"
+      },
+      {
+       "type": "list",
+       "items": [
+        "`map.remove(key, e)` removes only that exact entry. If another thread wrote a new value in between, the remove fails and the new value survives.",
+        "The heap has its own small lock, so reads never wait for it.",
+        "The clock is a `LongSupplier`, so tests use a fake clock and never sleep. Production uses `System.nanoTime()`, a **monotonic clock**; the wall clock can jump when the server syncs time and expire keys early or late.",
+        "The sweeper is a **ScheduledExecutorService** using `scheduleWithFixedDelay`, so a slow sweep never overlaps the next."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "threads",
+     "title": "Thread safety: the choices and why",
+     "in_one_line": "Atomic map operations plus immutable entries give safe reads without a global lock.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Option",
+        "Verdict"
+       ],
+       "rows": [
+        [
+         "`synchronized` on every method",
+         "Correct, and a fine first answer in a timed round; readers queue"
+        ],
+        [
+         "ReadWriteLock",
+         "Trap: `get` deletes expired keys, so reads need the write lock anyway"
+        ],
+        [
+         "ConcurrentHashMap + immutable entries (today)",
+         "Reads never block; `remove(key, expected)` and versions keep it correct"
+        ],
+        [
+         "Shards (Day 44)",
+         "Needed once LRU order makes every read change shared state"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "The race interviewers look for",
+       "text": "Thread A reads an expired entry and is about to delete it; thread B writes a fresh value for the key. A plain `map.remove(key)` in A deletes B's value. Removing only the exact entry you read, and checking versions in the sweeper, closes it. Name this race before they ask."
+      }
+     ]
+    },
+    {
+     "id": "test",
+     "title": "Testing it, and the follow-ups",
+     "in_one_line": "A fake clock makes expiry tests exact; a threaded test proves no write is lost.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "The harness (21 checks, passing on five runs) uses a fake clock for: reads just before and at expiry, an overwrite whose old heap entry must not delete the new value, a key rewritten after expiry but before the sweep, delete cases, no-TTL keys, TTL overflow, and purging exactly 500 of 1,000 keys. Then eight threads ran 20,000 rounds each with the real clock and sweeper: no lost writes, only long-TTL keys left."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Follow-up",
+        "Answer"
+       ],
+       "rows": [
+        [
+         "Cap the memory",
+         "Add LRU eviction: a LinkedHashMap in access order behind one lock, or shards (Day 44)"
+        ],
+        [
+         "Many machines",
+         "Partition keys with consistent hashing (Day 14) and replicate each shard; that is Day 55's distributed cache"
+        ],
+        [
+         "Compare-and-set",
+         "Return the version from get; `put(key, value, ttl, expectedVersion)` uses `map.compute` to write only if it matches"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If you have set a TTL on cached reference data in a Spring Boot service (for example with @Cacheable on Redis or Caffeine's expireAfterWrite), say: 'I have used TTL caches in production; here is what a library like that does inside.' Only claim the caching you actually configured."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "Design an in-memory key-value store with TTL.",
+     "a": "I'd confirm put with TTL, get, delete and many threads. Each write stores an immutable entry (value, expiry time, version) in a ConcurrentHashMap. get checks expiry itself, so it never returns a stale value, and removes the entry if expired. A background thread pops a min-heap of expiry times to free keys nobody reads, skipping heap entries whose version is old. The clock is injected so tests are exact."
+    },
+    {
+     "q": "Lazy expiry or a background thread: which would you use?",
+     "a": "Both. Lazy expiry gives correctness: a read checks the time itself, so nothing stale is returned. The sweep gives memory back for keys nobody reads again. Redis does the same, with lazy checks plus a sampling sweep. If I could only have one it would be lazy, because correctness matters more than memory."
+    },
+    {
+     "q": "Why not use System.currentTimeMillis() for expiry?",
+     "a": "It is the wall clock and can jump when the machine syncs time, so keys could expire early or live too long. For durations I use System.nanoTime(), which only moves forward, wrapped in an injected clock so tests move time by hand instead of sleeping."
+    },
+    {
+     "q": "How do you make it thread-safe without one big lock?",
+     "a": "Entries are immutable, so readers always see a complete entry. A write is one atomic put on a ConcurrentHashMap. Deletes use remove(key, expectedEntry), so a thread only deletes the exact entry it saw, never a newer write. The heap has its own small lock and the sweeper checks versions. In a timed round I'd start with synchronized methods and offer this as the scalable version."
+    }
+   ],
+   "takeaways": [
+    "Lazy expiry for correctness plus active expiry for memory: say both, and name Redis as doing the same.",
+    "Version each write so stale heap entries and racing threads cannot delete a newer value.",
+    "Immutable entries plus ConcurrentHashMap's remove(key, value) give safe reads without a global lock.",
+    "Inject a monotonic clock: exact tests without sleeping, and no wall-clock jumps in production."
+   ],
+   "resources": [
+    {
+     "title": "Redis docs: EXPIRE and how keys expire",
+     "url": "https://redis.io/docs/latest/commands/expire/"
+    },
+    {
+     "title": "Java 21 API: ScheduledExecutorService",
+     "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ScheduledExecutorService.html"
+    },
+    {
+     "title": "Java 21 API: ConcurrentHashMap",
+     "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ConcurrentHashMap.html"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Google and Amazon LLD rounds, Uber and Indian product companies' machine-coding rounds, Atlassian-style 'build it and test it' rounds, bank Java rounds (Morgan Stanley, UBS, Nomura), startups",
+    "how_it_comes_up": "\"Implement a key-value store where keys expire\", \"Build a mini Redis with SET key value EX seconds\", \"Design a cache with TTL\", then \"what if two threads write the same key?\", \"how do you free memory?\", \"how would you test expiry without sleeping?\"",
+    "strong_answer": "Two minutes of scope, lazy plus active expiry with Redis as the reference, immutable versioned entries in a ConcurrentHashMap, the overwrite race named and closed, an injected monotonic clock, fake-clock tests, then one extension live.",
+    "pitfalls": "Only a background thread, so get returns expired values; a ReadWriteLock when get deletes; Thread.sleep in tests; wall-clock time; a sweeper that deletes a key just rewritten."
+   }
+  },
+  "design": {
+   "title": "Top-K and heavy hitters",
+   "minutes": 25,
+   "level": "Interview level",
+   "why": "'Show the top 10 trending hashtags', 'most viewed videos in the last hour', 'most searched products today' are common design questions at Google, Amazon, Meta and Microsoft, and the same counting problem sits inside fraud alerts and market-data feeds at banks. On one machine it is LeetCode 347; at a billion events a day it becomes a test of exact versus approximate counting, windows and two-stage aggregation.",
+   "builds_on": "Day 3: Top K Frequent Elements (count, then heap). Day 24: the size-K min-heap. Day 31: count-min sketch. Day 33: tumbling windows and stream processing. Day 44: the real-time event pipeline, hot keys and key salting. Day 47: Top K Frequent Words.",
+   "next": "Day 55: a distributed cache, where the hot keys you learned to find today are exactly what overloads a single cache node.",
+   "subtopics": [
+    {
+     "id": "reqs",
+     "title": "The problem, requirements and estimates",
+     "in_one_line": "Pin down K, the windows, how fresh and how exact; the numbers then rule out a single counter.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "A **heavy hitter** is an item that makes up more than a set share of all events, for example more than 0.1% of views. Top-K asks for the K most frequent items. Example: the top 10 most-viewed videos over the last minute, hour and day."
+      },
+      {
+       "type": "list",
+       "items": [
+        "**Functional:** `GET /top?window=1h&k=10`; windows of 1 minute, 1 hour, 1 day; K up to 100. Results at most a minute old.",
+        "**Exactness:** approximate is fine for a trending widget; exact is required for anything billed or reported. Ask which this is."
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Estimate",
+        "Value",
+        "Why it matters"
+       ],
+       "rows": [
+        [
+         "Events per day",
+         "1 billion",
+         "About 12,000 per second, peaks near 60,000"
+        ],
+        [
+         "Distinct items per day",
+         "100 million",
+         "Exact counts: several GB of hash map per window"
+        ],
+        [
+         "Count-min sketch, error at most 10,000 views",
+         "Width 272,000, depth 5: about 5 MB",
+         "Fixed memory whatever the item count"
+        ],
+        [
+         "Results",
+         "100 items per window",
+         "Tiny: precompute and serve from a cache"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "single",
+     "title": "One machine: exact counts and a size-K heap",
+     "in_one_line": "Count every item, keep a min-heap of size K; exact, but memory grows with distinct items.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Count with a HashMap: item to count. O(1) per event.",
+        "For the answer, push each (item, count) into a min-heap of size K; when it grows past K, pop the smallest. O(n log K).",
+        "Return the heap from largest to smallest. This is exactly Day 3's 347 and Day 47's 692."
+       ]
+      },
+      {
+       "type": "compare",
+       "items": [
+        {
+         "title": "Works",
+         "points": [
+          "Up to a few million distinct items",
+          "One process can take the event rate",
+          "A Redis sorted set (ZINCRBY, ZREVRANGE 0 9) is the same idea as a service"
+         ]
+        },
+        {
+         "title": "Breaks",
+         "points": [
+          "100 million items per window in one heap",
+          "60,000 events a second on one node or key",
+          "'Last hour' needs counts that also go down"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "approx",
+     "title": "Heavy hitters in small memory",
+     "in_one_line": "Count-min sketch, Misra-Gries and Space-Saving trade a known, bounded error for fixed memory.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Structure",
+        "Memory",
+        "Error",
+        "Use it for"
+       ],
+       "rows": [
+        [
+         "Count-min sketch + heap (Day 31)",
+         "Fixed grid (~5 MB above)",
+         "Overestimates only",
+         "Any item's count; sketches merge by adding"
+        ],
+        [
+         "Misra-Gries",
+         "k counters",
+         "Undercounts, at most n/k",
+         "Never missing an item above n/k"
+        ],
+        [
+         "Space-Saving",
+         "k counters",
+         "Overestimates, known per item",
+         "Top-K lists; accurate in practice"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "**Misra-Gries** keeps k counters: a tracked item adds one, a new item takes a free counter, and if none is free every counter drops by one. **Space-Saving** instead evicts the smallest counter and gives the newcomer that count plus one, recording the inherited part as error. Redis Stack's TOPK commands offer a ready-made version."
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "import java.util.*;\n\n/** Space-Saving: approximate top-k with exactly k counters. A count may be too high by at most its error. */\nclass SpaceSaving {\n    record Counter(String item, long count, long error) {}\n\n    private final int k;\n    private final Map<String, Counter> byItem = new HashMap<>();\n    private final TreeSet<Counter> byCount = new TreeSet<>(              // smallest count first\n            Comparator.comparingLong(Counter::count).thenComparing(Counter::item));\n\n    SpaceSaving(int k) { this.k = k; }\n\n    void add(String item) {\n        Counter c = byItem.get(item);\n        if (c != null) {                                   // tracked: count it\n            replace(c, new Counter(item, c.count() + 1, c.error()));\n        } else if (byItem.size() < k) {                    // a free counter\n            replace(null, new Counter(item, 1, 0));\n        } else {                                           // full: evict the minimum,\n            Counter min = byCount.first();                 // the newcomer inherits its count\n            byItem.remove(min.item());\n            replace(min, new Counter(item, min.count() + 1, min.count()));\n        }\n    }\n\n    private void replace(Counter old, Counter now) {      // never mutate inside a TreeSet\n        if (old != null) byCount.remove(old);\n        byCount.add(now);\n        byItem.put(now.item(), now);\n    }\n\n    List<Counter> top(int n) {\n        List<Counter> out = new ArrayList<>();\n        for (Iterator<Counter> it = byCount.descendingIterator(); it.hasNext() && out.size() < n; )\n            out.add(it.next());\n        return out;\n    }\n}"
+      }
+     ]
+    },
+    {
+     "id": "hld",
+     "title": "High-level design: two-stage aggregation over windows",
+     "in_one_line": "Partition by item, pre-count per minute, merge per-partition top-K lists, roll minutes into hours, serve precomputed answers.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Services emit view events",
+         "note": "{eventId, itemId, userId, eventTime}"
+        },
+        {
+         "label": "Kafka topic 'views', keyed by itemId",
+         "note": "All events for an item land on one partition; viral items salted (item#0..7)"
+        },
+        {
+         "label": "Stage 1: per-partition counters",
+         "note": "Flink or Kafka Streams, 1-minute tumbling windows on event time, exact counts per item"
+        },
+        {
+         "label": "Stage 2: merge",
+         "note": "Sum salted parts back per item, then each partition's top-K goes to one merger"
+        },
+        {
+         "label": "Global top-K per minute",
+         "note": "Merge lists; roll 60 minutes into an hour and 24 hours into a day"
+        },
+        {
+         "label": "Serving store + API",
+         "note": "Redis or DynamoDB key top:{window}:{region}; the API only reads"
+        },
+        {
+         "label": "Nightly batch recount",
+         "note": "Spark over the event lake gives exact daily numbers and corrects the stream"
+        }
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "The merging trap",
+       "text": "If events are spread randomly, merging each server's top 10 is not the global top 10: an item 11th everywhere can be first overall. It is exact only when all of an item's events are counted in one place, hence keying by itemId. Otherwise send far more than K candidates, or merge sketches."
+      },
+      {
+       "type": "p",
+       "text": "This is **two-stage aggregation**: workers pre-count their share and a small stage merges the partial results, so no node sees every event. For 'last hour', keep 60 minute buckets in a ring and add them up; the oldest drops out as a new one arrives."
+      }
+     ]
+    },
+    {
+     "id": "tradeoffs",
+     "title": "Trade-offs and failure modes",
+     "in_one_line": "Say what you gave up for exactness or freshness, and how a crash, a bot or a viral item is handled.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Choice",
+        "Option A",
+        "Option B"
+       ],
+       "rows": [
+        [
+         "Exactness",
+         "Exact counts per partition: more memory, auditable",
+         "Sketches or Space-Saving: MBs, small known error"
+        ],
+        [
+         "Freshness",
+         "Stream every minute: more moving parts",
+         "Batch hourly: simpler, stale for trending"
+        ],
+        [
+         "Window",
+         "Fine buckets (1 min): precise, more state",
+         "Coarse buckets (1 h for the day): cheap, edges blur"
+        ],
+        [
+         "Partitioning",
+         "By item: exact merge, hot partitions",
+         "Random: even load, approximate merge"
+        ]
+       ]
+      },
+      {
+       "type": "list",
+       "items": [
+        "**Aggregator crash:** restore from checkpoint and replay from committed Kafka offsets; upserts keyed by (window, item) stop double counting.",
+        "**Bots and repeat views:** dedupe on eventId and count one view per user per item per window, or top-K becomes most-botted.",
+        "**Late events:** a watermark waits about 30 seconds; later events correct the next result.",
+        "**Stage 1 falls behind:** consumer lag grows and the list goes stale; alert on lag and result age (today's Spring & Cloud track)."
+       ]
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "Design a service that shows the top 10 trending videos in the last hour.",
+     "a": "I'd confirm windows, K, freshness and whether approximate is fine. Views go to Kafka keyed by video ID, so each video is counted in one place. Stream processors count per video in one-minute windows and emit each partition's top list; a merger builds the global top 10 per minute and sums the last 60 minutes. Results are precomputed into Redis, viral videos get salted keys, and a nightly batch recounts exactly."
+    },
+    {
+     "q": "Why not just ZINCRBY every view into one Redis sorted set?",
+     "a": "Fine at small scale, and I'd say so. At 60,000 views a second it is one hot key on one node, the set grows with every distinct item, and counts only go up, so 'last hour' needs a set per minute plus a merge. I'd use a sorted set only to serve the precomputed top 100."
+    },
+    {
+     "q": "Can you merge each server's top-K list to get the global top-K?",
+     "a": "Only if each item is counted entirely on one server, which is why I partition by item ID. With random spreading, an item just outside every server's top K can win overall. Then I send many more candidates than K, or merge count-min sketches cell by cell and accept a bounded error."
+    },
+    {
+     "q": "When is an approximate count acceptable?",
+     "a": "When a small error changes no decision and nobody is billed on it: trending lists, dashboards, finding hot keys. When money or reporting depends on it, I keep exact counts per partition, or show the streaming number and keep an exact batch recount as the record."
+    }
+   ],
+   "takeaways": [
+    "One machine: HashMap counts plus a size-K min-heap, O(n log K); say it first, then why it breaks.",
+    "Approximate top-K in fixed memory: count-min sketch, Misra-Gries or Space-Saving, each with a known error.",
+    "Partition by item so per-partition top-K lists merge exactly; salt only the viral items.",
+    "Two-stage aggregation over minute buckets gives sliding windows; precompute results, and name replay, bots, late events and lag as failure modes."
+   ],
+   "resources": [
+    {
+     "title": "Wikipedia: Count-min sketch",
+     "url": "https://en.wikipedia.org/wiki/Count%E2%80%93min_sketch"
+    },
+    {
+     "title": "Redis docs: sorted sets",
+     "url": "https://redis.io/docs/latest/develop/data-types/sorted-sets/"
+    },
+    {
+     "title": "System Design Primer",
+     "url": "https://github.com/donnemartin/system-design-primer"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Google, Amazon, Meta and Microsoft design rounds (trending, top searched, most viewed); YouTube-, Twitter- and Spotify-style product companies; bank rounds framed as 'most traded instruments' or 'top suspicious accounts'; data-heavy startups",
+    "how_it_comes_up": "\"Design top K trending hashtags\", \"Most viewed products in the last hour\", \"Find heavy hitters in a stream with limited memory\", then \"what if one item goes viral?\", \"can it be exact?\", \"how do you do a sliding window?\"",
+    "strong_answer": "Clarify K, windows, freshness and exactness; give the single-machine heap answer and its limit in numbers; partition by item with two-stage aggregation over minute buckets; bring in Space-Saving or a count-min sketch with its error; name the merging trap unprompted.",
+    "pitfalls": "Counting in the database per request; merging random per-server lists and calling it exact; forgetting window counts must fall; ignoring viral items and bots; not asking if approximate is allowed."
+   }
+  },
+  "ai": {
+   "title": "A personal drill built from your mistake log",
+   "minutes": 10,
+   "level": "Interview level",
+   "why": "Generic question banks spend most of your time on things you already know. An assistant can turn your own mistake log into a drill aimed only at your weak spots: fresh variants of problems that beat you and quick questions on concepts you fumbled. It is also a ready answer to 'how do you use AI to learn?', which Amazon, Meta and many startups now ask.",
+   "builds_on": "Day 1: AI as a study coach, not a cheat sheet. Day 7: checking AI output. Day 8: AI-generated test cases. Day 43: using AI to grade your mock. Today's Coding track: the root-cause tags this drill is built from.",
+   "next": "Day 55: debriefing a mock with AI, where you turn a recorded mock into new log lines that feed the next drill.",
+   "subtopics": [
+    {
+     "id": "idea",
+     "title": "Why a drill from your own log works",
+     "in_one_line": "The log says what to practise; the AI makes fresh practice so you are not just re-reading answers.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Generic quiz",
+        "Personal drill"
+       ],
+       "rows": [
+        [
+         "Covers everything, mostly what you know",
+         "Covers only your tagged weak spots"
+        ],
+        [
+         "Same well-known problems you may half-remember",
+         "New variants of your failed patterns, so memory cannot carry you"
+        ],
+        [
+         "Grades right or wrong",
+         "Grades against your own rubric: pattern, invariant, edge cases, Big-O"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "The AI does the part it is good at (making many variants quickly). You keep the part that matters (solving, and judging whether its problems and grading are right)."
+      }
+     ]
+    },
+    {
+     "id": "build",
+     "title": "Build the drill in four steps",
+     "in_one_line": "Clean the log, cluster it, ask for variants without solutions, then answer on a timer.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "**Clean:** copy the last two or three weeks of log lines. Keep problem, tag, what went wrong and the rule. Remove anything about your employer, colleagues or internal systems: a mistake log never needs it.",
+        "**Cluster:** ask the assistant to group the lines by root-cause tag and pattern and name your top two weak spots. Check its grouping against your own count from the Coding track.",
+        "**Generate:** ask for three new problems in your weakest pattern, statements and examples only, no hints or solutions, plus eight rapid-fire concept questions from your Java, design and cloud misses.",
+        "**Run:** solve one variant cold on a 20-minute timer and answer the rapid-fire questions out loud, then paste your answers back for grading against the rubric."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Ask for problems, not answers",
+       "text": "Say 'no hints or solutions until I ask'. If the solution is on screen you will read it, and the drill becomes revision again."
+      }
+     ]
+    },
+    {
+     "id": "check",
+     "title": "Check the AI's drill yourself",
+     "in_one_line": "Assistants often get variants and grading subtly wrong; catch these by name.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Likely AI mistake",
+        "How you catch it"
+       ],
+       "rows": [
+        [
+         "The 'variant' needs a different pattern than the one you asked for",
+         "Before solving, say which pattern fits; if it is not the weak one, ask for another"
+        ],
+        [
+         "A problem with no valid answer, or an example whose output is wrong",
+         "Work the example by hand first; if it does not match, the problem is broken, not you"
+        ],
+        [
+         "A made-up LeetCode number or title",
+         "Search the title on LeetCode; trust the statement, not the number"
+        ],
+        [
+         "Generous grading ('great job!') of a solution with a bug",
+         "Ask it for one input that breaks your code; then run that input yourself"
+        ],
+        [
+         "Confident but wrong concept answers",
+         "Check against the JDK, Spring or Kafka docs, as on Day 7"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "Log every drill miss, and every AI mistake you caught, labelled 'AI found' or 'I found' as on Day 48. Today, spend 10 minutes: one variant, the rapid-fire set, one grade checked by you. For Java concept misses, type QUIZ JAVA in the same chat."
+      }
+     ]
+    }
+   ],
+   "prompt": "Act as my interview coach. Below are lines from my coding and Java mistake log (problem, root-cause tag, what went wrong, rule). 1) Group them by root-cause tag and pattern and name my two weakest spots, with the line numbers that show it. 2) Write three NEW problems in my weakest pattern, each with a statement and one worked example only: no hints, no solutions, and no claims that they are real LeetCode problems. 3) Write eight short rapid-fire questions from my Java, system design and Kafka misses. 4) Wait for my answers. Then grade each answer on pattern choice, invariant, edge cases and Big-O, give me one input that breaks my code if there is one, and say which log line I should add. Be strict and keep each reply short. My log: [paste here]",
+   "interview_qa": [
+    {
+     "q": "How do you use AI to learn or upskill?",
+     "a": "I use it to make practice, not to give me answers. For interviews I kept a mistake log, gave the assistant my tagged misses, and had it generate fresh problems in my weakest patterns with no solutions shown. I solved them on a timer and then had it grade me against a fixed rubric. I always checked its examples by hand and asked for an input that breaks my code, because its problems and its grading can both be wrong."
+    },
+    {
+     "q": "How do you know the AI's explanation or grading is correct?",
+     "a": "I treat it as a claim to check. For code, I ask for a failing input and run it myself. For a concept, I check the official docs. For a generated problem, I work the example by hand before trusting it. If it cannot give a concrete counterexample or a source, I do not rely on it."
+    }
+   ],
+   "takeaways": [
+    "Your mistake log is the input; the AI's job is fresh variants and strict grading, not answers.",
+    "Strip employer and colleague details before pasting anything into an assistant.",
+    "Ask for statements only; work each example by hand before you trust the problem.",
+    "Make the grader prove a bug with a breaking input, and log both your misses and the AI's."
+   ],
+   "resources": [
+    {
+     "title": "Claude docs: prompt engineering overview",
+     "url": "https://docs.claude.com/en/docs/build-with-claude/prompt-engineering/overview"
+    },
+    {
+     "title": "Claude docs: reduce hallucinations",
+     "url": "https://docs.claude.com/en/docs/test-and-evaluate/strengthen-guardrails/reduce-hallucinations"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon (GenAI fluency and Learn and Be Curious questions), Meta and Google behavioural rounds, bank rounds asking how you keep skills current, AI-first startups",
+    "how_it_comes_up": "\"How do you use AI tools day to day?\", \"Tell me about something you learned recently and how\", \"How do you check that an AI's output is correct?\"",
+    "strong_answer": "A concrete routine (log, cluster, generate variants, solve cold, strict grading), one example of the AI being wrong and how you caught it, and a clear line on what you never paste into a tool.",
+    "pitfalls": "Describing AI as an answer machine; no verification story; no concrete example; implying you pasted internal or client data into a public tool."
+   }
+  },
+  "cloud": {
+   "title": "Scenario: a Kafka consumer is lagging behind",
+   "minutes": 15,
+   "level": "Interview level",
+   "why": "'Consumer lag keeps growing; what do you do?' is one of the most common production scenarios in bank backend rounds and at Amazon and Microsoft, because almost every event-driven system has had it. It tests whether you can read the lag per partition, tell 'too slow' from 'stuck' from 'rebalancing', and fix it without breaking ordering or overloading the database.",
+   "builds_on": "Day 16: partitions, consumer groups and offsets. Day 17: N+1 and batching in JPA. Day 22: Spring Kafka listeners, retries and dead-letter topics. Day 31: CPU limits and throttling. Day 39: Micrometer and Prometheus. Day 40: a fixed debugging order. Day 41: Amazon MSK. Day 44: lag as a pipeline alert. Days 51 to 53: the earlier scenarios.",
+   "next": "Day 55: rapid-fire Spring Boot questions, where the listener settings from today come up as one-line answers.",
+   "subtopics": [
+    {
+     "id": "read",
+     "title": "Read the lag before you touch anything",
+     "in_one_line": "Lag is per partition; its shape over time tells you which kind of problem you have.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Lag is how far a group is behind on each partition: the **log-end offset** (where the next record will be written) minus the committed offset. Think newest page printed versus your bookmark. Look per partition, because a total hides the pattern."
+      },
+      {
+       "type": "code",
+       "lang": "bash",
+       "code": "$ kafka-consumer-groups.sh --bootstrap-server $BROKERS --describe --group postings-consumer\n\nGROUP              TOPIC     PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG     CONSUMER-ID\npostings-consumer  postings  0          1204551         1204560         9       consumer-1-4f2a\npostings-consumer  postings  1          998201          1310442         312241  consumer-2-9c1d\npostings-consumer  postings  2          1187730         1187741         11      consumer-3-77be"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Shape",
+        "Most likely cause"
+       ],
+       "rows": [
+        [
+         "All partitions growing steadily",
+         "Consumers slower than producers: slow processing, too few consumers, or a traffic peak"
+        ],
+        [
+         "One partition growing (like partition 1 above)",
+         "A hot key, or a stuck record on that partition (poison message or endless retries)"
+        ],
+        [
+         "Lag saw-tooths, consumers keep changing",
+         "A rebalance loop: a consumer exceeds the poll interval, is kicked out, rejoins, repeats"
+        ],
+        [
+         "Flat, not moving, nothing consumed",
+         "Consumers dead or paused, or offsets not being committed"
+        ],
+        [
+         "Jump right after a deploy",
+         "New code is slower, or the new version cannot deserialise new records"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "On MSK, CloudWatch publishes lag per group (for example MaxOffsetLag and EstimatedMaxTimeLag). Alert on time lag ('4 minutes behind'); offsets mean little to the business."
+      }
+     ]
+    },
+    {
+     "id": "triage",
+     "title": "A triage order, step by step",
+     "in_one_line": "Real and growing? Where? Is the group stable? Where does the time per record go?",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "1. Real and growing?",
+         "note": "Rate of change, not the number: a backlog draining after a peak needs no action"
+        },
+        {
+         "label": "2. All partitions or one?",
+         "note": "The describe output above"
+        },
+        {
+         "label": "3. Is the group stable?",
+         "note": "Logs: 'poll timeout has expired', 'rebalancing', members changing in the describe output"
+        },
+        {
+         "label": "4. Where does the time go?",
+         "note": "A Micrometer timer on the listener; DB and HTTP client latency; a thread dump of the consumer threads"
+        },
+        {
+         "label": "5. Errors and retries?",
+         "note": "Repeated stack traces for the same offset; records arriving in the dead-letter topic"
+        },
+        {
+         "label": "6. The pod itself",
+         "note": "CPU throttling, GC pauses, OOMKilled restarts (Days 31 and 40)"
+        }
+       ]
+      },
+      {
+       "type": "p",
+       "text": "**max.poll.interval.ms** is the longest a consumer may go between two `poll()` calls (default 5 minutes). If one batch takes longer, the group assumes the consumer is dead and moves its partitions away: a rebalance, during which those partitions are not consumed."
+      }
+     ]
+    },
+    {
+     "id": "fixes",
+     "title": "Fixes by cause, and their catches",
+     "in_one_line": "Match the fix to the cause; more consumers only help when there are idle partitions to give them.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Cause",
+        "Fix",
+        "Catch"
+       ],
+       "rows": [
+        [
+         "Slow work per record",
+         "Batch DB writes, remove N+1 queries, cache lookups, call downstream in parallel per batch",
+         "Parallel work inside a partition breaks per-key order unless you group by key"
+        ],
+        [
+         "Too few consumers",
+         "Raise listener concurrency or pods, up to the partition count",
+         "Consumers beyond the partition count sit idle"
+        ],
+        [
+         "Too few partitions",
+         "Add partitions so more consumers can work",
+         "Keys move to new partitions, so per-key order is broken during the change"
+        ],
+        [
+         "Rebalance loop",
+         "Lower max-poll-records so each poll finishes quickly; cooperative assignor",
+         "Raising the interval only hides a slow consumer for longer"
+        ],
+        [
+         "Poison message",
+         "Bounded retries, then the dead-letter topic",
+         "Non-blocking retry topics keep flowing but lose order"
+        ],
+        [
+         "Hot key",
+         "A better key, or salting where order per key does not matter",
+         "Salting needs a merge step downstream"
+        ],
+        [
+         "Slow or failing downstream",
+         "Circuit breaker; pause the container and resume later",
+         "Lag grows by design; alert on time lag"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "**Cooperative rebalancing** (the CooperativeStickyAssignor) moves only the partitions that must move, so the rest keep consuming during a rolling deploy. Kafka 4.0's new consumer group protocol takes this further by running assignment on the brokers; check what your cluster version supports."
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If you ran Kafka consumers in the netting engine or watched Kinesis iterator age on the IA pipeline, say: 'I have dealt with consumers falling behind; the first thing I check is per-partition lag and whether the group is rebalancing.' Use a real incident only if you were part of it."
+      }
+     ]
+    },
+    {
+     "id": "config",
+     "title": "The Spring Boot and EKS settings that matter",
+     "in_one_line": "Smaller polls, batch listeners, the cooperative assignor, and autoscaling on lag capped at the partition count.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "yaml",
+       "code": "spring:\n  kafka:\n    consumer:\n      group-id: postings-consumer\n      max-poll-records: 200            # default 500; smaller batches finish well inside the interval\n      properties:\n        max.poll.interval.ms: 300000   # default 5 minutes\n        partition.assignment.strategy: org.apache.kafka.clients.consumer.CooperativeStickyAssignor\n    listener:\n      type: batch                      # the listener receives a List per poll\n      concurrency: 3                   # consumer threads per pod; pods x 3 must not exceed partitions\n  jpa:\n    properties:\n      hibernate.jdbc.batch_size: 100   # without this, saveAll still sends one INSERT per row"
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "@KafkaListener(topics = \"postings\", groupId = \"postings-consumer\")\npublic void onBatch(List<Posting> postings) {\n    repository.saveAll(postings);     // batched round trips, not one per record\n}"
+      },
+      {
+       "type": "code",
+       "lang": "yaml",
+       "code": "apiVersion: keda.sh/v1alpha1\nkind: ScaledObject\nmetadata:\n  name: postings-consumer\nspec:\n  scaleTargetRef:\n    name: postings-consumer          # the Deployment\n  minReplicaCount: 2\n  maxReplicaCount: 8                 # 8 pods x 3 threads = 24 = partition count\n  triggers:\n  - type: kafka\n    metadata:\n      bootstrapServers: b-1.postings-msk.example.amazonaws.com:9098   # auth (MSK IAM or TLS) goes in a TriggerAuthentication, omitted here\n      consumerGroup: postings-consumer\n      topic: postings\n      lagThreshold: \"5000\"           # target lag per replica"
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Scaling can make it worse",
+       "text": "**KEDA** (Kubernetes Event-Driven Autoscaling) scales pods on lag, which helps only when processing is the bottleneck. If the database is slow, more consumers add load and lag grows faster. Also: Hibernate does not batch inserts for IDENTITY-generated IDs."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "Your Kafka consumer lag keeps growing. How do you debug it?",
+     "a": "First I check it is really growing, then describe the group for lag per partition. All partitions growing means consumers are slower than producers, so I time the listener and its database or HTTP calls and check the pods for CPU throttling. One partition growing points to a hot key or a stuck poison record. Changing members and 'poll timeout' logs mean a rebalance loop. I fix that cause, then alert on time lag."
+    },
+    {
+     "q": "Will adding more consumers fix lag?",
+     "a": "Only up to the partition count, since each partition goes to one consumer in the group, and only if processing is the bottleneck: if the database is slow, more consumers add load. Beyond that I add partitions, knowing keys get remapped and per-key order is disturbed during the change."
+    },
+    {
+     "q": "What causes a rebalance storm, and how do you stop it?",
+     "a": "Usually one poll's processing takes longer than max.poll.interval.ms, so the group drops the consumer; it rejoins, gets a big batch, and repeats. I lower max-poll-records or speed up processing, use the cooperative sticky assignor, and check GC pauses and CPU throttling. Raising the interval is a last resort, because it delays spotting a truly stuck consumer."
+    },
+    {
+     "q": "One bad message is blocking a partition. What do you do?",
+     "a": "Bounded retries with back-off in the Spring Kafka error handler, then publish it to a dead-letter topic so the partition moves on. Alert on that topic, fix the cause and replay. If order does not matter, non-blocking retry topics keep the partition flowing. I never skip offsets by hand without saving the record first."
+    }
+   ],
+   "takeaways": [
+    "Read lag per partition and by its shape: all growing, one growing, saw-tooth, or flat.",
+    "Triage order: real and growing, where, group stable, time per record, errors, the pod.",
+    "More consumers help only up to the partition count and only if processing, not the database, is slow.",
+    "Rebalance loops come from slow polls; poison records go to a dead-letter topic; alert on time lag."
+   ],
+   "resources": [
+    {
+     "title": "Spring for Apache Kafka reference",
+     "url": "https://docs.spring.io/spring-kafka/reference/"
+    },
+    {
+     "title": "Apache Kafka docs: consumer configs",
+     "url": "https://kafka.apache.org/documentation/#consumerconfigs"
+    },
+    {
+     "title": "KEDA: Apache Kafka scaler",
+     "url": "https://keda.sh/docs/latest/scalers/apache-kafka/"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Bank backend and platform rounds (UBS, Morgan Stanley, Nomura, JPMorgan-style estates), Amazon and Microsoft teams running event-driven services, fintech and streaming startups",
+    "how_it_comes_up": "\"Consumer lag on the payments topic is climbing; walk me through it\", \"Would you just add consumers?\", \"Your consumers keep rebalancing every few minutes; why?\", \"One message keeps failing; what happens to the rest?\"",
+    "strong_answer": "A fixed order (growing or draining, per partition, group stability, time per record, errors, pod health), a cause for each lag shape, fixes with their catches (partition cap, ordering, database load), and prevention through time-lag alerts and capped autoscaling.",
+    "pitfalls": "Scaling out before checking partitions or the database; raising max.poll.interval.ms to hide slow work; total lag only; skipping a poison record without saving it; forgetting new partitions break key order."
+   }
+  }
+ },
+ "glossary": [
+  {
+   "term": "Retrieval practice",
+   "meaning": "Learning by pulling an answer out of your own memory, such as solving a problem from scratch, instead of re-reading the solution."
+  },
+  {
+   "term": "Root-cause tag",
+   "meaning": "A short label on a mistake-log line saying why you failed: recognition, idea, implementation, testing, communication or time."
+  },
+  {
+   "term": "Active expiry",
+   "meaning": "Removing expired keys with a background task, so memory is freed even for keys nobody reads again. Usually paired with lazy expiry."
+  },
+  {
+   "term": "Monotonic clock",
+   "meaning": "A clock that only moves forward, such as System.nanoTime(). Right for timeouts and TTLs, unlike the wall clock, which can jump when the time is synced."
+  },
+  {
+   "term": "DelayQueue",
+   "meaning": "A java.util.concurrent blocking queue that hands out an element only after its delay has passed; one way to drive expiry."
+  },
+  {
+   "term": "ScheduledExecutorService",
+   "meaning": "An executor that runs tasks after a delay or repeatedly, at a fixed rate or with a fixed delay between runs; used for sweepers and heartbeats."
+  },
+  {
+   "term": "Misra-Gries algorithm",
+   "meaning": "Finds frequent items with k counters: when all are taken, a new item lowers every counter by one. No item seen more than n/k times is missed; counts are underestimates."
+  },
+  {
+   "term": "Space-Saving algorithm",
+   "meaning": "Approximate top-K with k counters: when full, a new item replaces the smallest counter and takes its count plus one, so counts overestimate by a known amount."
+  },
+  {
+   "term": "Two-stage aggregation",
+   "meaning": "Counting in two steps: many workers pre-aggregate their share (for example per partition per minute), then a small stage merges the partial results."
+  },
+  {
+   "term": "max.poll.interval.ms",
+   "meaning": "The longest a Kafka consumer may go between poll() calls before its group treats it as dead and rebalances its partitions. Default 5 minutes."
+  },
+  {
+   "term": "Cooperative rebalancing",
+   "meaning": "A Kafka rebalance style (CooperativeStickyAssignor) that moves only the partitions that must move, so the others keep being consumed."
+  },
+  {
+   "term": "Log-end offset",
+   "meaning": "The offset the next record written to a Kafka partition will get. Lag is the log-end offset minus the group's committed offset."
+  },
+  {
+   "term": "KEDA",
+   "meaning": "Kubernetes Event-Driven Autoscaling: scales a Deployment on outside signals such as Kafka consumer lag or queue length."
+  }
+ ],
+ "checklist": [
+  "Tag every line of your mistake log with a root-cause tag and count the tags",
+  "Pick three (an exact repeat, a sibling, one from your second-weakest pattern) and redo each cold on a timer",
+  "Grade each redo A to D from the recording and put every C or D on Day 58's list",
+  "Code the TTL store from memory: put, lazy get, and purge with the version check",
+  "Design top-K trending in 25 minutes and say why per-server lists merge exactly only when keyed by item",
+  "Run the 10-minute AI drill and check one of its problems or grades yourself",
+  "Say the lagging-consumer triage order out loud in 60 seconds",
+  "Add one line to your mistake log"
+ ]
+}

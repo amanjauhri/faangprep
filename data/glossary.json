@@ -3259,6 +3259,2801 @@
    "term": "CSRF",
    "category": "Spring",
    "meaning": "Cross-Site Request Forgery: tricking a browser into sending an authenticated request."
+  },
+  {
+   "term": "Level-size snapshot",
+   "category": "Coding",
+   "meaning": "Reading queue.size() at the start of each BFS round so you know exactly how many nodes belong to the current level."
+  },
+  {
+   "term": "Read-modify-write",
+   "category": "Java",
+   "meaning": "A three-step update (read a value, change it, write it back), such as count++, that loses updates if two threads interleave."
+  },
+  {
+   "term": "Check-then-act",
+   "category": "Java",
+   "meaning": "Code that checks a condition and then acts on it, such as 'if absent, put'; another thread can change things between the check and the act."
+  },
+  {
+   "term": "Reentrancy",
+   "category": "Java",
+   "meaning": "A thread that already holds a lock can acquire the same lock again without blocking itself; Java's synchronized locks are reentrant."
+  },
+  {
+   "term": "Thread safety",
+   "category": "Java",
+   "meaning": "A class is thread-safe if its rules (invariants) always hold however threads interleave, without extra locking by callers."
+  },
+  {
+   "term": "Modular monolith",
+   "category": "System design",
+   "meaning": "One deployable application split internally into strict modules with clear boundaries; a common step before microservices."
+  },
+  {
+   "term": "Distributed monolith",
+   "category": "System design",
+   "meaning": "Services that share databases or must deploy together, so you pay microservice costs without getting independence."
+  },
+  {
+   "term": "Strangler fig pattern",
+   "category": "System design",
+   "meaning": "Replacing a legacy system piece by piece: route one capability at a time to new code until the old system can be retired."
+  },
+  {
+   "term": "Backend for frontend (BFF)",
+   "category": "System design",
+   "meaning": "A separate gateway or API layer per client type (mobile, web, partners) that shapes responses for that client."
+  },
+  {
+   "term": "Spec-first prompting",
+   "category": "AI",
+   "meaning": "Writing a checkable specification (signature, examples, edge cases, done-when) before asking an AI for code, then verifying against it."
+  },
+  {
+   "term": "Acceptance criteria",
+   "category": "AI",
+   "meaning": "Concrete conditions that must be true for work to count as done, such as tests that pass and a target complexity."
+  },
+  {
+   "term": "Resource server",
+   "category": "Spring",
+   "meaning": "In OAuth2, the API that receives access tokens, validates them and serves protected data."
+  },
+  {
+   "term": "JWKS",
+   "category": "Spring",
+   "meaning": "JSON Web Key Set: a public URL where the authorization server publishes the public keys used to verify its JWT signatures."
+  },
+  {
+   "term": "Claims (JWT)",
+   "category": "Spring",
+   "meaning": "The key-value facts inside a JWT payload, such as iss (issuer), sub (subject), aud (audience), exp (expiry) and scope."
+  },
+  {
+   "term": "Client credentials grant",
+   "category": "Spring",
+   "meaning": "The OAuth2 flow where a service authenticates as itself, with no user, to get an access token for calling another service."
+  },
+  {
+   "term": "Order-statistic tree",
+   "category": "Coding",
+   "meaning": "A BST where each node also stores its subtree size, so the k-th smallest value is found in O(h)."
+  },
+  {
+   "term": "Visibility (Java)",
+   "category": "Java",
+   "meaning": "Whether one thread is guaranteed to see a value written by another thread."
+  },
+  {
+   "term": "Data race",
+   "category": "Java",
+   "meaning": "Two threads access the same field, at least one writes, and no happens-before link orders them, so results are unpredictable."
+  },
+  {
+   "term": "Instruction reordering",
+   "category": "Java",
+   "meaning": "The compiler or CPU running operations in a different order from the source code, allowed as long as one thread cannot tell."
+  },
+  {
+   "term": "Double-checked locking",
+   "category": "Java",
+   "meaning": "A lazy singleton that checks for null without a lock, then locks and checks again; the field must be volatile."
+  },
+  {
+   "term": "Structured logging",
+   "category": "System design",
+   "meaning": "Writing log lines as machine-readable fields (usually JSON) so they can be filtered and searched."
+  },
+  {
+   "term": "Correlation ID",
+   "category": "System design",
+   "meaning": "An ID created at the edge and passed with every call and log line, so all records of one request can be found together."
+  },
+  {
+   "term": "Span (tracing)",
+   "category": "System design",
+   "meaning": "One timed unit of work inside a trace, such as an HTTP call or DB query, with a parent span."
+  },
+  {
+   "term": "Cardinality (metrics)",
+   "category": "System design",
+   "meaning": "The number of unique label combinations of a metric; each is a separate time series, so unbounded labels are dangerous."
+  },
+  {
+   "term": "Error budget",
+   "category": "System design",
+   "meaning": "The amount of failure an SLO allows (for 99.9%, 0.1%); when it is used up, reliability work comes before new releases."
+  },
+  {
+   "term": "Context file (AI coding agents)",
+   "category": "AI",
+   "meaning": "A Markdown file in a repo, such as CLAUDE.md or AGENTS.md, that tells a coding agent the build commands, rules and no-go areas."
+  },
+  {
+   "term": "DefaultErrorHandler",
+   "category": "Spring",
+   "meaning": "Spring Kafka's standard error handler: redelivers a failed record with back-off, then passes it to a recoverer such as a DLT publisher."
+  },
+  {
+   "term": "Poison pill message",
+   "category": "Spring",
+   "meaning": "A message that can never be processed, like malformed JSON, which blocks a consumer unless it is routed aside."
+  },
+  {
+   "term": "Divide and conquer",
+   "category": "Coding",
+   "meaning": "Solve a problem by splitting it into smaller independent parts, solving each, and combining the results."
+  },
+  {
+   "term": "Gain (path sum)",
+   "category": "Coding",
+   "meaning": "In Max Path Sum, the best sum of a path that starts at a node and goes down one side only; it is what a node returns to its parent."
+  },
+  {
+   "term": "Coffman conditions",
+   "category": "Java",
+   "meaning": "The four conditions a deadlock needs at once: mutual exclusion, hold and wait, no preemption and circular wait."
+  },
+  {
+   "term": "Lock ordering",
+   "category": "Java",
+   "meaning": "Always acquiring locks in one fixed global order (e.g. lower account id first), which makes circular waits impossible."
+  },
+  {
+   "term": "tryLock",
+   "category": "Java",
+   "meaning": "A ReentrantLock method that gets the lock only if it is free, or within a timeout, instead of waiting forever."
+  },
+  {
+   "term": "Thread-starvation deadlock",
+   "category": "Java",
+   "meaning": "Tasks in a full thread pool wait for subtasks queued in the same pool, so no thread is free to run them."
+  },
+  {
+   "term": "Durability",
+   "category": "System design",
+   "meaning": "How unlikely stored data is to be lost; S3 is designed for 99.999999999% (eleven nines) per object per year."
+  },
+  {
+   "term": "Multipart upload",
+   "category": "Cloud",
+   "meaning": "Uploading a large object as separately sent parts that can go in parallel, retry on their own and are joined at the end."
+  },
+  {
+   "term": "Content-addressable storage",
+   "category": "System design",
+   "meaning": "Storing data under a key that is the hash of its content, so identical data is stored once and corruption is detectable."
+  },
+  {
+   "term": "Erasure coding",
+   "category": "System design",
+   "meaning": "Splitting data into k pieces plus m parity pieces so any k can rebuild it; cheaper than full copies for the same safety."
+  },
+  {
+   "term": "Automation bias",
+   "category": "AI",
+   "meaning": "The tendency to trust an automated tool's answer over your own reasoning, even when the tool is wrong."
+  },
+  {
+   "term": "@CacheEvict",
+   "category": "Spring",
+   "meaning": "Removes one entry, or all entries, from a Spring cache, typically after the underlying data is updated."
+  },
+  {
+   "term": "Circuit breaker",
+   "category": "Spring",
+   "meaning": "Wraps calls to a dependency and, after too many failures, rejects calls immediately for a while before testing again (CLOSED, OPEN, HALF_OPEN)."
+  },
+  {
+   "term": "Bulkhead",
+   "category": "Spring",
+   "meaning": "Caps how many concurrent calls go to one dependency, so it cannot use up every thread in the service."
+  },
+  {
+   "term": "Min-heap / max-heap",
+   "category": "Coding",
+   "meaning": "A heap whose top is always the smallest (min) or largest (max) item; each parent beats its children."
+  },
+  {
+   "term": "Sift up / sift down",
+   "category": "Coding",
+   "meaning": "Moving an item up or down a heap by swapping with its parent or child until the heap rule holds again; O(log n)."
+  },
+  {
+   "term": "Heapify",
+   "category": "Coding",
+   "meaning": "Turning an unordered array into a heap in one bottom-up pass, which takes O(n)."
+  },
+  {
+   "term": "Quickselect",
+   "category": "Coding",
+   "meaning": "Finding the kth smallest or largest by partitioning like quicksort but keeping only one side; O(n) on average."
+  },
+  {
+   "term": "Base62 encoding",
+   "category": "System design",
+   "meaning": "Writing a number using 62 characters (0–9, a–z, A–Z) to make short, URL-safe codes."
+  },
+  {
+   "term": "301 vs 302 redirect",
+   "category": "System design",
+   "meaning": "301 says a page moved permanently, so browsers cache it; 302 is temporary, so every request comes back to the server."
+  },
+  {
+   "term": "Key generation service (KGS)",
+   "category": "System design",
+   "meaning": "A service that creates unique keys, such as short codes, ahead of time and hands them out in batches."
+  },
+  {
+   "term": "Interview rubric",
+   "category": "Interview",
+   "meaning": "The fixed dimensions an interviewer scores, such as problem solving, verification and communication."
+  },
+  {
+   "term": "Test pyramid",
+   "category": "Spring",
+   "meaning": "A testing strategy with many fast unit tests, fewer slice or integration tests, and very few end-to-end tests."
+  },
+  {
+   "term": "Test slice",
+   "category": "Spring",
+   "meaning": "A Spring Boot test such as @WebMvcTest or @DataJpaTest that loads only one layer of the application."
+  },
+  {
+   "term": "@MockitoBean",
+   "category": "Spring",
+   "meaning": "Puts a Mockito mock into the Spring test context in place of the real bean; replaced @MockBean in Spring Boot 3.4."
+  },
+  {
+   "term": "@ServiceConnection",
+   "category": "Spring",
+   "meaning": "Spring Boot 3.1+ annotation that wires a Testcontainers container's connection details into the app automatically."
+  },
+  {
+   "term": "Max-heap / min-heap",
+   "category": "Coding",
+   "meaning": "A heap whose top is always the largest (max-heap) or the smallest (min-heap) element; Java's PriorityQueue is a min-heap unless given Collections.reverseOrder()."
+  },
+  {
+   "term": "Running median",
+   "category": "Coding",
+   "meaning": "The median of all values seen so far in a stream, updated as each new value arrives; usually kept with two heaps."
+  },
+  {
+   "term": "Cooldown interval",
+   "category": "Coding",
+   "meaning": "A required gap between two runs of the same task, as in Task Scheduler's n."
+  },
+  {
+   "term": "ThreadPoolExecutor",
+   "category": "Java",
+   "meaning": "Java's configurable thread pool class: core and maximum thread counts, a work queue, a thread factory and a rejection policy."
+  },
+  {
+   "term": "Future",
+   "category": "Java",
+   "meaning": "A handle to the result of an asynchronous task; get() waits for the value or throws ExecutionException if the task failed."
+  },
+  {
+   "term": "Rejection policy",
+   "category": "Java",
+   "meaning": "What a thread pool does when both its threads and its queue are full: throw, run in the caller, or drop a task."
+  },
+  {
+   "term": "UUID",
+   "category": "System design",
+   "meaning": "A 128-bit identifier that can be generated without coordination; version 4 is random, version 7 starts with a timestamp so it sorts by time."
+  },
+  {
+   "term": "Clock skew",
+   "category": "System design",
+   "meaning": "Clocks on different machines disagreeing, or one clock jumping, which breaks time-based ordering and can cause duplicate time-based IDs."
+  },
+  {
+   "term": "Semantic cache",
+   "category": "AI",
+   "meaning": "A cache that returns a stored LLM answer when a new question is close in meaning (by embedding similarity) to an earlier one."
+  },
+  {
+   "term": "KV cache",
+   "category": "AI",
+   "meaning": "The key and value vectors a model keeps for tokens it has already processed, so each new token does not reprocess the whole prompt."
+  },
+  {
+   "term": "Kubernetes",
+   "category": "Cloud",
+   "meaning": "An open-source container orchestrator that places, runs, heals and scales containers across many machines from declared desired state."
+  },
+  {
+   "term": "Control plane",
+   "category": "Cloud",
+   "meaning": "The part of a Kubernetes cluster that makes decisions: API server, etcd, scheduler and controller manager."
+  },
+  {
+   "term": "etcd",
+   "category": "Cloud",
+   "meaning": "The consistent, distributed key-value store that holds all Kubernetes cluster state."
+  },
+  {
+   "term": "kubelet",
+   "category": "Cloud",
+   "meaning": "The agent on every Kubernetes node that makes sure the pods assigned to that node are running and reports their status."
+  },
+  {
+   "term": "Reconciliation loop",
+   "category": "Cloud",
+   "meaning": "A controller's endless cycle of observing actual state, comparing it with desired state and acting on the difference."
+  },
+  {
+   "term": "End-of-word marker",
+   "category": "Coding",
+   "meaning": "A flag on a trie node (isEnd) saying a stored word ends exactly there, so a word can be told apart from a prefix."
+  },
+  {
+   "term": "Condition variable",
+   "category": "Java",
+   "meaning": "A wait queue tied to a lock (Condition in Java): threads await() until another thread signals that the state they need may hold."
+  },
+  {
+   "term": "Spurious wakeup",
+   "category": "Java",
+   "meaning": "A waiting thread waking without a signal; the reason await() and wait() sit in a while loop that re-checks the condition."
+  },
+  {
+   "term": "Compensating transaction",
+   "category": "System design",
+   "meaning": "A business action that undoes an earlier saga step, such as a refund for a charge, instead of deleting history."
+  },
+  {
+   "term": "Orchestration vs choreography",
+   "category": "System design",
+   "meaning": "Two ways to run a saga: a central orchestrator directs each step, or services react to each other's events."
+  },
+  {
+   "term": "Change data capture (CDC)",
+   "category": "System design",
+   "meaning": "Streaming committed database changes by reading the transaction log, e.g. Debezium turning outbox rows into Kafka messages."
+  },
+  {
+   "term": "Time to first token (TTFT)",
+   "category": "AI",
+   "meaning": "How long an LLM takes to produce its first output token: mostly prompt processing (prefill) plus queueing."
+  },
+  {
+   "term": "Continuous batching",
+   "category": "AI",
+   "meaning": "LLM serving where new requests join the running GPU batch at every step, raising throughput."
+  },
+  {
+   "term": "Quantisation",
+   "category": "AI",
+   "meaning": "Storing model weights in fewer bits (8 or 4 instead of 16) to save memory and speed up inference, at a small quality cost."
+  },
+  {
+   "term": "Pod",
+   "category": "Cloud",
+   "meaning": "The smallest unit Kubernetes runs: one or more containers sharing an IP address, ports and volumes on one node."
+  },
+  {
+   "term": "ReplicaSet",
+   "category": "Cloud",
+   "meaning": "A Kubernetes controller that keeps a set number of identical pods running by matching a label selector."
+  },
+  {
+   "term": "Deployment (Kubernetes)",
+   "category": "Cloud",
+   "meaning": "A Kubernetes object that manages one ReplicaSet per pod-template version, giving rolling updates and rollback."
+  },
+  {
+   "term": "Label selector",
+   "category": "Cloud",
+   "meaning": "A query over key-value labels (such as app=payments-api) that Kubernetes objects use to find the pods they manage."
+  },
+  {
+   "term": "Sweep line",
+   "category": "Coding",
+   "meaning": "Walking through sorted start and end points in time order, adding 1 at each start and subtracting 1 at each end, to see how many intervals are open at once."
+  },
+  {
+   "term": "Interval scheduling",
+   "category": "Coding",
+   "meaning": "Choosing the largest set of non-overlapping intervals; solved greedily by always keeping the one that ends earliest."
+  },
+  {
+   "term": "Lock striping",
+   "category": "Java",
+   "meaning": "Splitting data into slices, each guarded by its own lock, so threads working on different slices do not wait for each other."
+  },
+  {
+   "term": "Weakly consistent iterator",
+   "category": "Java",
+   "meaning": "An iterator over a concurrent collection that never throws ConcurrentModificationException and may or may not show changes made after it was created."
+  },
+  {
+   "term": "CopyOnWriteArrayList",
+   "category": "Java",
+   "meaning": "A thread-safe list where reads never lock and every write copies the whole array; good for lists read often and changed rarely."
+  },
+  {
+   "term": "Poison pill",
+   "category": "Java",
+   "meaning": "A special item put on a queue to tell a consumer thread there is no more work and it should stop."
+  },
+  {
+   "term": "Event store",
+   "category": "System design",
+   "meaning": "An append-only database of events per entity, used as the source of truth in event sourcing."
+  },
+  {
+   "term": "Projection (read model)",
+   "category": "System design",
+   "meaning": "A view built by applying events, shaped for one kind of query; it can be rebuilt by replaying events."
+  },
+  {
+   "term": "Snapshot (event sourcing)",
+   "category": "System design",
+   "meaning": "Saved state of an entity at a given event version, so rebuilding it only needs the events after that point."
+  },
+  {
+   "term": "LoRA",
+   "category": "AI",
+   "meaning": "Low-rank adaptation: a cheap way to fine-tune by freezing the model and training small extra matrices."
+  },
+  {
+   "term": "ClusterIP",
+   "category": "Cloud",
+   "meaning": "The default Kubernetes Service type: a stable virtual IP and DNS name reachable only inside the cluster."
+  },
+  {
+   "term": "NodePort",
+   "category": "Cloud",
+   "meaning": "A Kubernetes Service type that opens the same port (30000 to 32767) on every node and forwards it to the Service."
+  },
+  {
+   "term": "kube-proxy",
+   "category": "Cloud",
+   "meaning": "The agent on each Kubernetes node that programs network rules sending traffic for a Service's virtual IP to one of its pods."
+  },
+  {
+   "term": "Headless Service",
+   "category": "Cloud",
+   "meaning": "A Kubernetes Service with no virtual IP (clusterIP: None) whose DNS name returns the individual pod IPs."
+  },
+  {
+   "term": "Decision tree (backtracking)",
+   "category": "Coding",
+   "meaning": "The tree of all choice sequences: each edge is a choice, each root-to-node path a partial answer."
+  },
+  {
+   "term": "Power set",
+   "category": "Coding",
+   "meaning": "All subsets of a set, including the empty set; n elements give 2ⁿ subsets."
+  },
+  {
+   "term": "Choose, explore, un-choose",
+   "category": "Coding",
+   "meaning": "The backtracking template: make a choice, recurse, then undo it before trying the next."
+  },
+  {
+   "term": "Defensive copy",
+   "category": "Java",
+   "meaning": "A fresh copy of a mutable object so later changes cannot affect what you stored, e.g. new ArrayList<>(path)."
+  },
+  {
+   "term": "thenApply vs thenCompose",
+   "category": "Java",
+   "meaning": "thenApply transforms a result (like map); thenCompose chains a step that returns a CompletableFuture and flattens it (like flatMap)."
+  },
+  {
+   "term": "ForkJoinPool.commonPool()",
+   "category": "Java",
+   "meaning": "The JVM-wide shared pool (about cores − 1 threads) used by parallel streams and async calls without an executor."
+  },
+  {
+   "term": "CompletionException",
+   "category": "Java",
+   "meaning": "The unchecked wrapper join() throws when a stage failed; the real error is getCause()."
+  },
+  {
+   "term": "Short polling",
+   "category": "System design",
+   "meaning": "The client asks for updates at a fixed interval, whether or not anything changed."
+  },
+  {
+   "term": "Heartbeat",
+   "category": "System design",
+   "meaning": "A small periodic message, such as a WebSocket ping, proving a connection is alive and beating idle timeouts."
+  },
+  {
+   "term": "Sticky session",
+   "category": "System design",
+   "meaning": "A load balancer setting that keeps sending one client to the same server, usually via a cookie."
+  },
+  {
+   "term": "Amazon SageMaker AI",
+   "category": "AI",
+   "meaning": "AWS's service for building, training, fine-tuning and hosting your own ML models."
+  },
+  {
+   "term": "Amazon Q",
+   "category": "AI",
+   "meaning": "AWS's ready-made assistants: Q Developer for coding, Q Business for questions over company data."
+  },
+  {
+   "term": "Bedrock Knowledge Bases",
+   "category": "AI",
+   "meaning": "Managed RAG in Bedrock: chunks, embeds and stores your documents, then retrieves passages for the model."
+  },
+  {
+   "term": "Ingress",
+   "category": "Cloud",
+   "meaning": "A Kubernetes object with L7 rules routing HTTP by host and path to Services; a controller implements it."
+  },
+  {
+   "term": "AWS Load Balancer Controller",
+   "category": "Cloud",
+   "meaning": "An in-cluster controller that creates ALBs for Ingresses and NLBs for Services through AWS APIs."
+  },
+  {
+   "term": "Start index",
+   "category": "Coding",
+   "meaning": "The position a combination search may choose from next; moving it forward stops the same combination being built in two orders."
+  },
+  {
+   "term": "Catalan number",
+   "category": "Coding",
+   "meaning": "The sequence 1, 1, 2, 5, 14, 42 that counts valid bracket strings with n pairs, growing roughly like 4^n."
+  },
+  {
+   "term": "Lock-free",
+   "category": "Java",
+   "meaning": "Code where threads never wait on a lock; each update uses an atomic instruction such as CAS and retries if another thread got there first."
+  },
+  {
+   "term": "ABA problem",
+   "category": "Java",
+   "meaning": "A CAS pitfall where a value changes from A to B and back to A, so a stale thread's swap wrongly succeeds; fixed with a version stamp."
+  },
+  {
+   "term": "LongAdder",
+   "category": "Java",
+   "meaning": "A counter that spreads updates over several internal cells to avoid CAS contention, summing them only when read."
+  },
+  {
+   "term": "Consensus",
+   "category": "System design",
+   "meaning": "A group of machines agreeing on one value or one order of values, and never changing it, even when some fail."
+  },
+  {
+   "term": "Lease",
+   "category": "System design",
+   "meaning": "A grant, such as leadership or a lock, that expires after a set time unless the holder renews it."
+  },
+  {
+   "term": "Fencing token",
+   "category": "System design",
+   "meaning": "A number that increases with every new lock or leader; the resource rejects requests carrying an older token."
+  },
+  {
+   "term": "GenAI fluency",
+   "category": "Interview",
+   "meaning": "Showing in an interview that you use generative AI in real work with clear checks, data boundaries and measurable results."
+  },
+  {
+   "term": "ConfigMap",
+   "category": "Cloud",
+   "meaning": "A Kubernetes object holding non-sensitive key-value settings, given to pods as environment variables or files."
+  },
+  {
+   "term": "Kubernetes Secret",
+   "category": "Cloud",
+   "meaning": "A Kubernetes object for sensitive values such as passwords; only base64-encoded, so it needs RBAC and encryption at rest."
+  },
+  {
+   "term": "Config tree",
+   "category": "Spring",
+   "meaning": "A folder where each file name is a property name and its content the value; Spring Boot reads it with spring.config.import=configtree:."
+  },
+  {
+   "term": "External Secrets Operator",
+   "category": "Cloud",
+   "meaning": "A Kubernetes add-on that copies secrets from a manager such as AWS Secrets Manager into Kubernetes Secrets and keeps them in sync."
+  },
+  {
+   "term": "Connected component",
+   "category": "Coding",
+   "meaning": "A group of nodes that can all reach each other, such as one island in a grid."
+  },
+  {
+   "term": "Flood fill",
+   "category": "Coding",
+   "meaning": "Spreading from one cell to every connected cell of the same kind and marking them, like a paint bucket tool."
+  },
+  {
+   "term": "Directed / undirected graph",
+   "category": "Coding",
+   "meaning": "Directed edges go one way (A → B); undirected edges work both ways."
+  },
+  {
+   "term": "Carrier thread",
+   "category": "Java",
+   "meaning": "A platform thread that runs virtual threads; a virtual thread is mounted on it only while running."
+  },
+  {
+   "term": "Pinning (virtual threads)",
+   "category": "Java",
+   "meaning": "When a blocked virtual thread cannot unmount, so it holds its carrier thread; in Java 21–23, mainly blocking inside synchronized."
+  },
+  {
+   "term": "Lua script (Redis)",
+   "category": "System design",
+   "meaning": "A small program Redis runs atomically, with no other command in between, used for read-check-write logic like a token bucket."
+  },
+  {
+   "term": "Hash tag (Redis Cluster)",
+   "category": "System design",
+   "meaning": "The part of a key inside { } that alone decides its shard, so related keys land together."
+  },
+  {
+   "term": "Shadow mode",
+   "category": "System design",
+   "meaning": "Running a new rule or system that only logs what it would do, so you can check it before it takes effect."
+  },
+  {
+   "term": "Startup probe",
+   "category": "Cloud",
+   "meaning": "A Kubernetes check that holds off liveness and readiness probes until a slow app has finished starting."
+  },
+  {
+   "term": "Graceful shutdown",
+   "category": "Spring",
+   "meaning": "Stopping new work, finishing in-flight requests and closing resources cleanly before the process exits."
+  },
+  {
+   "term": "Health group (Actuator)",
+   "category": "Spring",
+   "meaning": "A named set of Spring Boot health indicators exposed at its own endpoint, such as /actuator/health/readiness."
+  },
+  {
+   "term": "Scoring rubric",
+   "category": "Interview",
+   "meaning": "The fixed list of areas, such as plan, verification and communication, that an interviewer grades you on."
+  },
+  {
+   "term": "Super source",
+   "category": "Coding",
+   "meaning": "An imaginary node joined to every real starting point; multi-source BFS behaves as if BFS started from it."
+  },
+  {
+   "term": "Deep copy",
+   "category": "Coding",
+   "meaning": "A copy that also copies every object it points to, so it shares nothing with the original; a shallow copy reuses the inner objects."
+  },
+  {
+   "term": "Cohesion",
+   "category": "LLD & patterns",
+   "meaning": "How closely the parts of one class belong together; high cohesion means one clear job."
+  },
+  {
+   "term": "Coupling",
+   "category": "LLD & patterns",
+   "meaning": "How much one class depends on the details of another; low coupling means changes stay local."
+  },
+  {
+   "term": "God class",
+   "category": "LLD & patterns",
+   "meaning": "A huge class that does many unrelated jobs and that almost every change touches; a sign of broken single responsibility."
+  },
+  {
+   "term": "False positive rate",
+   "category": "System design",
+   "meaning": "How often a check wrongly says yes; for a Bloom filter it is chosen up front and sets the memory needed."
+  },
+  {
+   "term": "Counting Bloom filter",
+   "category": "System design",
+   "meaning": "A Bloom filter with small counters instead of bits, so items can be removed, at about four times the memory."
+  },
+  {
+   "term": "Count-min sketch",
+   "category": "System design",
+   "meaning": "A fixed grid of counters that estimates how often each item appeared; it can overestimate but never underestimates."
+  },
+  {
+   "term": "HyperLogLog",
+   "category": "System design",
+   "meaning": "A tiny structure that estimates how many distinct items it has seen; in Redis about 12 KB per counter with under 1% error."
+  },
+  {
+   "term": "Model risk management",
+   "category": "AI",
+   "meaning": "A bank's process for listing, independently validating and monitoring every model, including AI and LLM features."
+  },
+  {
+   "term": "Explainability",
+   "category": "AI",
+   "meaning": "Being able to say why a model produced a given output, such as the main reasons a loan was declined."
+  },
+  {
+   "term": "Disparate impact",
+   "category": "AI",
+   "meaning": "When a neutral-looking rule or model harms one group of people much more than others."
+  },
+  {
+   "term": "Requests and limits",
+   "category": "Cloud",
+   "meaning": "Kubernetes settings per container: a request is the CPU or memory reserved for scheduling; a limit is the most it may use."
+  },
+  {
+   "term": "QoS class",
+   "category": "Cloud",
+   "meaning": "Guaranteed, Burstable or BestEffort, set by a pod's requests and limits; decides which pods are evicted first."
+  },
+  {
+   "term": "CPU throttling",
+   "category": "Cloud",
+   "meaning": "The kernel pausing a container that has used up its CPU limit for the current time period, which slows it down."
+  },
+  {
+   "term": "Three-colour DFS",
+   "category": "Coding",
+   "meaning": "DFS that marks nodes white (unseen), grey (on the current path) or black (finished), so it can tell a real cycle from a node reached twice."
+  },
+  {
+   "term": "Back edge",
+   "category": "Coding",
+   "meaning": "In DFS, an edge from the current node to a node still on the current path (grey). In a directed graph it means a cycle."
+  },
+  {
+   "term": "Preconditions and postconditions",
+   "category": "LLD & patterns",
+   "meaning": "What a method requires before it runs and what it promises after. A subclass may not demand more or promise less (Liskov)."
+  },
+  {
+   "term": "Role interface",
+   "category": "LLD & patterns",
+   "meaning": "A small interface named after what one kind of caller needs, such as ReportReader, instead of one large interface that serves everyone."
+  },
+  {
+   "term": "Postings list",
+   "category": "System design",
+   "meaning": "In an inverted index, the sorted list of document ids (often with positions and counts) that contain a given term."
+  },
+  {
+   "term": "Analyzer (search)",
+   "category": "System design",
+   "meaning": "The pipeline that turns text into index terms: split into words, lowercase, drop stop words, reduce words to their stem. The same analyzer must run on queries."
+  },
+  {
+   "term": "BM25",
+   "category": "System design",
+   "meaning": "The standard relevance score in Lucene, Elasticsearch and OpenSearch: rewards words frequent in a document but rare overall, adjusted for length."
+  },
+  {
+   "term": "Scatter-gather",
+   "category": "System design",
+   "meaning": "Sending one query to every shard in parallel, then merging each shard's top results into one answer. Latency depends on the slowest shard."
+  },
+  {
+   "term": "Package hallucination",
+   "category": "AI",
+   "meaning": "An AI assistant naming a library that does not exist; attackers may publish malware under such names (slopsquatting)."
+  },
+  {
+   "term": "Mutation testing",
+   "category": "AI",
+   "meaning": "Automatically introducing small bugs into code and checking that the tests fail. Surviving changes show weak tests; PIT is the common Java tool."
+  },
+  {
+   "term": "Horizontal Pod Autoscaler (HPA)",
+   "category": "Cloud",
+   "meaning": "The Kubernetes controller that changes a Deployment's number of pods to keep a metric, such as CPU as a percentage of the request, near a target."
+  },
+  {
+   "term": "Cluster Autoscaler",
+   "category": "Cloud",
+   "meaning": "A Kubernetes add-on that grows node groups (AWS Auto Scaling groups) when pods cannot be scheduled and removes underused nodes."
+  },
+  {
+   "term": "Karpenter",
+   "category": "Cloud",
+   "meaning": "An open-source node autoscaler, started by AWS, that launches right-sized EC2 instances for pending pods and consolidates underused nodes."
+  },
+  {
+   "term": "Stabilisation window",
+   "category": "Cloud",
+   "meaning": "How far back the HPA looks before changing replicas; for scale-down it uses the highest recent recommendation (5 minutes by default)."
+  },
+  {
+   "term": "Union by rank",
+   "category": "Coding",
+   "meaning": "A union-find rule: attach the shorter tree under the taller one, so trees stay shallow and find stays fast."
+  },
+  {
+   "term": "Kruskal's algorithm",
+   "category": "Coding",
+   "meaning": "Builds a minimum spanning tree by sorting edges by weight and adding each one unless union-find shows it would make a cycle."
+  },
+  {
+   "term": "Prim's algorithm",
+   "category": "Coding",
+   "meaning": "Builds a minimum spanning tree by growing one tree, always adding the cheapest edge that leaves it."
+  },
+  {
+   "term": "Edge relaxation",
+   "category": "Coding",
+   "meaning": "In shortest paths: if going through u makes v cheaper (dist[u] + w < dist[v]), update dist[v]."
+  },
+  {
+   "term": "Initialization-on-demand holder",
+   "category": "LLD & patterns",
+   "meaning": "A lazy, thread-safe Singleton: the instance lives in a private static nested class that the JVM initialises only on first use."
+  },
+  {
+   "term": "Static factory method",
+   "category": "LLD & patterns",
+   "meaning": "A named static method that returns an instance instead of a public constructor, such as List.of or LocalDate.of."
+  },
+  {
+   "term": "Telescoping constructor",
+   "category": "LLD & patterns",
+   "meaning": "A class with many constructors that each add one more parameter; hard to read and easy to misuse. A Builder replaces it."
+  },
+  {
+   "term": "Event time vs processing time",
+   "category": "System design",
+   "meaning": "Event time is when something happened; processing time is when the system handles it. Late events make them differ."
+  },
+  {
+   "term": "Watermark (streaming)",
+   "category": "System design",
+   "meaning": "A stream processor's estimate that no events older than time T are still coming, used to decide when a window's result is final."
+  },
+  {
+   "term": "Tumbling window",
+   "category": "System design",
+   "meaning": "A fixed-size, non-overlapping time window in stream processing, such as each separate minute."
+  },
+  {
+   "term": "Lambda vs Kappa architecture",
+   "category": "System design",
+   "meaning": "Lambda runs a batch path and a fast stream path side by side; Kappa uses one stream path and reprocesses by replaying the log."
+  },
+  {
+   "term": "Text-to-SQL",
+   "category": "AI",
+   "meaning": "Using an LLM to turn a plain-English question into a SQL query that is then run against a database."
+  },
+  {
+   "term": "Schema linking",
+   "category": "AI",
+   "meaning": "In text-to-SQL, finding which tables, columns and business definitions a question refers to before the model writes SQL."
+  },
+  {
+   "term": "Blue-green deployment",
+   "category": "Cloud",
+   "meaning": "Running the old (blue) and new (green) versions side by side at full size and switching all traffic at once, with instant switch-back."
+  },
+  {
+   "term": "Canary release",
+   "category": "Cloud",
+   "meaning": "Sending a small share of real traffic to a new version and comparing its metrics with the old one before rolling out further."
+  },
+  {
+   "term": "Overlapping subproblems",
+   "category": "Coding",
+   "meaning": "When solving a problem asks the same smaller question many times, so storing each answer once saves repeated work. One of the two signs that dynamic programming fits."
+  },
+  {
+   "term": "Optimal substructure",
+   "category": "Coding",
+   "meaning": "The best answer to a problem can be built from the best answers to its smaller parts. The second sign that dynamic programming fits."
+  },
+  {
+   "term": "Recurrence relation",
+   "category": "Coding",
+   "meaning": "A formula that gives one answer from answers to smaller inputs, e.g. ways(i) = ways(i−1) + ways(i−2), plus the base cases where it starts."
+  },
+  {
+   "term": "Rolling variables",
+   "category": "Coding",
+   "meaning": "Keeping only the last one or two values of a DP table in plain variables instead of the whole array, cutting space from O(n) to O(1)."
+  },
+  {
+   "term": "Template Method pattern",
+   "category": "LLD & patterns",
+   "meaning": "A base class has a final method that fixes the order of steps; subclasses fill in only the steps that differ."
+  },
+  {
+   "term": "Hook method",
+   "category": "LLD & patterns",
+   "meaning": "A method in a base class with a harmless default (often empty or false) that subclasses may override to adjust a fixed algorithm."
+  },
+  {
+   "term": "Spring application event",
+   "category": "Spring",
+   "meaning": "An object published with ApplicationEventPublisher and received by @EventListener methods: Spring's built-in Observer pattern, synchronous by default."
+  },
+  {
+   "term": "Password salt",
+   "category": "System design",
+   "meaning": "A random value stored with each password hash so identical passwords hash differently and precomputed lookup tables are useless."
+  },
+  {
+   "term": "RBAC (role-based access control)",
+   "category": "System design",
+   "meaning": "Authorisation where users are given roles and roles carry permissions, e.g. only the CONTROLLER role may approve adjustments."
+  },
+  {
+   "term": "Envelope encryption",
+   "category": "System design",
+   "meaning": "Data is encrypted with a data key, and the data key is encrypted with a root key held in a key service such as AWS KMS; only the encrypted data key is stored."
+  },
+  {
+   "term": "OpenID Connect (OIDC)",
+   "category": "System design",
+   "meaning": "A login layer on top of OAuth2 that adds an ID token saying who the user is; the standard behind most single sign-on."
+  },
+  {
+   "term": "Mutual TLS (mTLS)",
+   "category": "System design",
+   "meaning": "TLS where both client and server present certificates, so each side proves its identity; common for service-to-service calls in banks."
+  },
+  {
+   "term": "StatefulSet",
+   "category": "Cloud",
+   "meaning": "A Kubernetes workload that gives each pod a stable ordinal name, stable DNS and its own persistent disk, used for databases and brokers."
+  },
+  {
+   "term": "PersistentVolumeClaim (PVC)",
+   "category": "Cloud",
+   "meaning": "A pod's request for storage (size, access mode, class); Kubernetes binds it to a PersistentVolume, such as an EBS volume, that outlives the pod."
+  },
+  {
+   "term": "Story bank",
+   "category": "Interview",
+   "meaning": "A short written set of true, rehearsed stories and answers (with real numbers) that you reuse and tailor across interviews."
+  },
+  {
+   "term": "Unreachable state (DP)",
+   "category": "Coding",
+   "meaning": "A DP entry that no choices can produce, stored as a safe 'infinity' such as amount + 1 and mapped to −1 or false at the end."
+  },
+  {
+   "term": "Unbounded knapsack",
+   "category": "Coding",
+   "meaning": "A knapsack-style DP where each item can be used any number of times, as in Coin Change."
+  },
+  {
+   "term": "Expand around centre",
+   "category": "Coding",
+   "meaning": "Finding palindromes by growing two pointers outwards from each of the 2n − 1 possible middles."
+  },
+  {
+   "term": "Manacher's algorithm",
+   "category": "Coding",
+   "meaning": "An O(n) method for the longest palindromic substring that reuses mirrored information; usually named, not coded."
+  },
+  {
+   "term": "Chain of Responsibility",
+   "category": "LLD & patterns",
+   "meaning": "Handlers share one interface and are lined up; each handles, rejects or passes the request to the next."
+  },
+  {
+   "term": "Structural pattern",
+   "category": "LLD & patterns",
+   "meaning": "A design pattern about how classes and objects are combined, such as Adapter, Decorator, Proxy and Facade."
+  },
+  {
+   "term": "Active-active / active-passive",
+   "category": "System design",
+   "meaning": "Active-active serves traffic from every region at once; active-passive serves from one while another stands by to take over."
+  },
+  {
+   "term": "Pilot light / warm standby",
+   "category": "System design",
+   "meaning": "DR strategies: pilot light keeps data replicated with compute mostly off; warm standby runs a small, working copy ready to scale up."
+  },
+  {
+   "term": "Cross-region replication",
+   "category": "System design",
+   "meaning": "Copying data continuously to another geographic region, usually asynchronously, so it survives a region outage."
+  },
+  {
+   "term": "DR drill (game day)",
+   "category": "System design",
+   "meaning": "A planned exercise that fails a system over on purpose to prove the recovery plan works and to measure RPO and RTO."
+  },
+  {
+   "term": "Deterministic core",
+   "category": "AI",
+   "meaning": "The parts of a financial system that must give the same, auditable answer every time (ledger, balances, payments); GenAI sits around it, not in it."
+  },
+  {
+   "term": "Intelligent document processing (IDP)",
+   "category": "AI",
+   "meaning": "Using AI to pull structured fields from documents such as IDs, invoices and statements, with low-confidence cases sent to a person."
+  },
+  {
+   "term": "Job (Kubernetes)",
+   "category": "Cloud",
+   "meaning": "An object that runs pods until a set number finish successfully, retrying failures, then stops."
+  },
+  {
+   "term": "CronJob",
+   "category": "Cloud",
+   "meaning": "A Kubernetes object that creates a new Job on a cron schedule, such as every weekday at 23:30."
+  },
+  {
+   "term": "concurrencyPolicy",
+   "category": "Cloud",
+   "meaning": "CronJob setting for overlapping runs: Allow (default), Forbid (skip the new run) or Replace (kill the old one)."
+  },
+  {
+   "term": "Grid DP",
+   "category": "Coding",
+   "meaning": "Dynamic programming where the state is a grid cell and each cell's answer comes from neighbouring cells already filled, such as above and left."
+  },
+  {
+   "term": "Longest common subsequence (LCS)",
+   "category": "Coding",
+   "meaning": "The longest sequence of characters that appears in the same order in two strings, gaps allowed; solved with a 2D prefix table."
+  },
+  {
+   "term": "Longest increasing subsequence (LIS)",
+   "category": "Coding",
+   "meaning": "The longest strictly increasing run you can pick from an array, keeping order but skipping elements; O(n²) DP or O(n log n) with a tails array."
+  },
+  {
+   "term": "Rolling array",
+   "category": "Coding",
+   "meaning": "Keeping only the last row (or two) of a DP table because each row reads just the one before, cutting space from O(m·n) to O(n)."
+  },
+  {
+   "term": "Wither method",
+   "category": "Java",
+   "meaning": "A method such as withAmount() on an immutable object that returns a new copy with one field changed, instead of a setter."
+  },
+  {
+   "term": "Unmodifiable view",
+   "category": "Java",
+   "meaning": "A read-only wrapper such as Collections.unmodifiableList: you cannot change it through the wrapper, but changes to the underlying collection still show."
+  },
+  {
+   "term": "Safe publication",
+   "category": "Java",
+   "meaning": "Making an object visible to other threads so they see its fully constructed state; final fields set in a constructor are safely published if this does not escape."
+  },
+  {
+   "term": "Payment service provider (PSP)",
+   "category": "System design",
+   "meaning": "A company that connects merchants to card networks and banks to take payments, such as Stripe, Adyen or Razorpay."
+  },
+  {
+   "term": "Minor units",
+   "category": "System design",
+   "meaning": "Storing money as a whole number of the smallest unit (paise, cents), e.g. Rs 1,000.00 as 100000, so there are no floating-point errors."
+  },
+  {
+   "term": "Suspense account",
+   "category": "System design",
+   "meaning": "A temporary ledger account that holds money not yet explained or matched, so the books still balance while it is investigated."
+  },
+  {
+   "term": "Netting",
+   "category": "System design",
+   "meaning": "Offsetting amounts parties owe each other so only the net difference is paid: A owes B 100, B owes A 70, so A pays 30."
+  },
+  {
+   "term": "Helm chart",
+   "category": "Cloud",
+   "meaning": "A package of Kubernetes YAML templates plus default values that Helm renders and installs."
+  },
+  {
+   "term": "Helm release",
+   "category": "Cloud",
+   "meaning": "One installed instance of a chart in a cluster, with numbered revisions that Helm can roll back to."
+  },
+  {
+   "term": "Kustomize overlay",
+   "category": "Cloud",
+   "meaning": "A folder that reuses a base set of plain Kubernetes YAML and applies environment-specific patches, images and replica counts on top."
+  },
+  {
+   "term": "Subset sum",
+   "category": "Coding",
+   "meaning": "Deciding whether some of the numbers in a list add up to a target; solved with 0/1 knapsack DP when the numbers are small."
+  },
+  {
+   "term": "Exchange argument",
+   "category": "Coding",
+   "meaning": "A way to prove a greedy choice is safe: swap it into any optimal answer and show the answer gets no worse."
+  },
+  {
+   "term": "BigDecimal",
+   "category": "Java",
+   "meaning": "Java's exact decimal number: an integer of digits plus a scale. Used for money because it avoids binary rounding errors."
+  },
+  {
+   "term": "Scale (BigDecimal)",
+   "category": "Java",
+   "meaning": "The number of digits after the decimal point; 19.99 has scale 2. equals compares it, compareTo does not."
+  },
+  {
+   "term": "Banker's rounding (HALF_EVEN)",
+   "category": "Java",
+   "meaning": "Rounding an exact half to the nearest even digit, so 2.345 becomes 2.34 and 2.355 becomes 2.36; errors cancel over many roundings."
+  },
+  {
+   "term": "Instant",
+   "category": "Java",
+   "meaning": "A java.time type for one point on the timeline in UTC, independent of time zones; the right type for storing when something happened."
+  },
+  {
+   "term": "DST gap and overlap",
+   "category": "Java",
+   "meaning": "When clocks jump forward, some local times never happen (gap); when they go back, some happen twice (overlap)."
+  },
+  {
+   "term": "Redlock",
+   "category": "System design",
+   "meaning": "A Redis locking algorithm that takes the lock on a majority of independent Redis nodes; debated because it relies on timing and has no fencing token."
+  },
+  {
+   "term": "Ephemeral sequential znode",
+   "category": "System design",
+   "meaning": "A ZooKeeper node numbered in creation order that disappears when its client's session ends; the building block of ZooKeeper locks."
+  },
+  {
+   "term": "Advisory lock",
+   "category": "System design",
+   "meaning": "A database lock on an application-chosen number rather than a row, such as Postgres pg_try_advisory_xact_lock; the database only enforces it among callers that ask."
+  },
+  {
+   "term": "Model cascade",
+   "category": "AI",
+   "meaning": "Sending a request to a small model first and escalating to a larger one only if a check on the answer fails."
+  },
+  {
+   "term": "Hedged request",
+   "category": "AI",
+   "meaning": "Sending a second copy of a slow request to another server or model and using whichever answers first; cuts tail latency at extra cost."
+  },
+  {
+   "term": "Managed node group",
+   "category": "Cloud",
+   "meaning": "EC2 worker nodes that EKS creates, updates and drains for you through an Auto Scaling group."
+  },
+  {
+   "term": "AWS Fargate (EKS)",
+   "category": "Cloud",
+   "meaning": "Running each Kubernetes pod in its own AWS-managed micro-VM, with no nodes to manage; pods are matched by a Fargate profile."
+  },
+  {
+   "term": "Amazon VPC CNI",
+   "category": "Cloud",
+   "meaning": "The EKS networking plugin that gives every pod a real IP address from the VPC subnet."
+  },
+  {
+   "term": "XOR",
+   "category": "Coding",
+   "meaning": "Exclusive OR: a bit is 1 when the two inputs differ. a ^ a = 0 and a ^ 0 = a, so pairs cancel."
+  },
+  {
+   "term": "Matrix transpose",
+   "category": "Coding",
+   "meaning": "Flipping a square matrix over its main diagonal so cell (i, j) swaps with (j, i)."
+  },
+  {
+   "term": "Two's complement",
+   "category": "Coding",
+   "meaning": "How Java stores negative integers: flip every bit and add 1, so the top bit means negative and −1 is all 1s."
+  },
+  {
+   "term": "Brian Kernighan's trick",
+   "category": "Coding",
+   "meaning": "n & (n − 1) clears the lowest set bit, so counting how often you can do it counts the 1-bits."
+  },
+  {
+   "term": "Reflection",
+   "category": "Java",
+   "meaning": "The Java API that lets running code inspect and use classes, methods, fields and annotations it did not know at compile time."
+  },
+  {
+   "term": "Annotation (Java)",
+   "category": "Java",
+   "meaning": "A label with optional data, like @Transactional, attached to code; it does nothing until a compiler, processor or framework reads it."
+  },
+  {
+   "term": "RetentionPolicy",
+   "category": "Java",
+   "meaning": "Says how long an annotation is kept: SOURCE (compile only), CLASS (in the class file) or RUNTIME (visible to reflection)."
+  },
+  {
+   "term": "JDK dynamic proxy",
+   "category": "Java",
+   "meaning": "An object created at runtime by java.lang.reflect.Proxy that implements interfaces and forwards every call to a handler."
+  },
+  {
+   "term": "Annotation processor",
+   "category": "Java",
+   "meaning": "A plug-in that runs inside javac and generates code or errors from annotations at compile time, such as MapStruct or Lombok."
+  },
+  {
+   "term": "Haversine distance",
+   "category": "System design",
+   "meaning": "The formula for the straight-over-the-surface distance between two latitude/longitude points on a sphere."
+  },
+  {
+   "term": "Two-tower model",
+   "category": "AI",
+   "meaning": "A recommender with one network that turns users into vectors and one that turns items into vectors, scored by their dot product."
+  },
+  {
+   "term": "Collaborative filtering",
+   "category": "AI",
+   "meaning": "Recommending from behaviour alone: people who liked what you liked also liked this."
+  },
+  {
+   "term": "Cold start",
+   "category": "AI",
+   "meaning": "The problem of recommending for a new user or a new item that has no history yet."
+  },
+  {
+   "term": "IRSA",
+   "category": "Cloud",
+   "meaning": "IAM Roles for Service Accounts: an EKS pod gets a role's temporary credentials by swapping its service account token through the cluster's OIDC provider."
+  },
+  {
+   "term": "EKS Pod Identity",
+   "category": "Cloud",
+   "meaning": "A newer EKS way to give pods IAM roles: an agent on each node serves credentials based on an association between a role and a service account."
+  },
+  {
+   "term": "Swap-and-pop",
+   "category": "Coding",
+   "meaning": "Removing an item from an array in O(1) by copying the last item into its slot and deleting the last slot; the order of items is not kept."
+  },
+  {
+   "term": "Tiered compilation",
+   "category": "Java",
+   "meaning": "HotSpot's scheme where code moves from the interpreter to quick C1 compilation with profiling, then to optimised C2 code, as it gets hotter."
+  },
+  {
+   "term": "Method inlining",
+   "category": "Java",
+   "meaning": "A JIT optimisation that copies a small method's body into its caller, removing the call and opening the way to further optimisations."
+  },
+  {
+   "term": "Deoptimisation",
+   "category": "Java",
+   "meaning": "When the JVM throws away compiled code because an assumption it was built on stopped being true, and runs that code in the interpreter until it is recompiled."
+  },
+  {
+   "term": "Class Data Sharing (CDS)",
+   "category": "Java",
+   "meaning": "A JVM feature that saves pre-processed class metadata in an archive file and maps it at startup, so classes load faster."
+  },
+  {
+   "term": "Star schema",
+   "category": "System design",
+   "meaning": "An analytics data model with one central fact table of events and measures, joined to dimension tables that describe them (date, desk, product)."
+  },
+  {
+   "term": "Schema-on-read",
+   "category": "System design",
+   "meaning": "Storing data raw and applying a structure only when it is queried, as data lakes do; the opposite of a warehouse's schema-on-write."
+  },
+  {
+   "term": "Columnar storage",
+   "category": "System design",
+   "meaning": "Storing each column's values together instead of each row, so analytical queries read only the columns they need and data compresses well; Parquet is a columnar file format."
+  },
+  {
+   "term": "Open table format",
+   "category": "System design",
+   "meaning": "A metadata layer such as Apache Iceberg or Delta Lake that turns Parquet files in object storage into a table with ACID commits, schema evolution and time travel."
+  },
+  {
+   "term": "Orchestrator-workers pattern",
+   "category": "AI",
+   "meaning": "An AI workflow where one model plans and splits a task, worker models or tools do the parts, and the orchestrator combines the results."
+  },
+  {
+   "term": "Durable execution",
+   "category": "AI",
+   "meaning": "Running a multi-step workflow so its state is saved after each step and it resumes where it stopped after a crash, as AWS Step Functions and Temporal do."
+  },
+  {
+   "term": "DaemonSet",
+   "category": "Cloud",
+   "meaning": "A Kubernetes object that runs one copy of a pod on every node, used for node agents such as log shippers and metrics collectors."
+  },
+  {
+   "term": "Fluent Bit",
+   "category": "Cloud",
+   "meaning": "A lightweight log processor, usually run as a DaemonSet, that reads container logs on each node, adds Kubernetes metadata and ships them to stores such as CloudWatch Logs."
+  },
+  {
+   "term": "PodMonitor",
+   "category": "Cloud",
+   "meaning": "A Prometheus Operator resource that tells Prometheus which pods to scrape and on which port and path; a ServiceMonitor does the same through a Service."
+  },
+  {
+   "term": "Histogram (metrics)",
+   "category": "Cloud",
+   "meaning": "A metric that counts observations per value bucket, such as latency ranges; buckets from many pods can be added up, so p99 can be computed across replicas."
+  },
+  {
+   "term": "DENSE_RANK()",
+   "category": "Coding",
+   "meaning": "A SQL window function that numbers rows by a sort order, giving ties the same number with no gaps: 1, 2, 2, 3."
+  },
+  {
+   "term": "Correlated subquery",
+   "category": "Coding",
+   "meaning": "A subquery that uses a column from the outer query, so it is re-evaluated for each outer row."
+  },
+  {
+   "term": "HAVING (SQL)",
+   "category": "Coding",
+   "meaning": "A filter applied to groups after GROUP BY, so it can test aggregates such as COUNT(*) >= 3."
+  },
+  {
+   "term": "Common table expression (CTE)",
+   "category": "Coding",
+   "meaning": "A named temporary result defined with WITH name AS (...) at the start of a query and used like a table."
+  },
+  {
+   "term": "Java Flight Recorder (JFR)",
+   "category": "Java",
+   "meaning": "An event recorder built into the JVM that captures GC, locks, I/O and CPU samples at low overhead, safe for production."
+  },
+  {
+   "term": "Flame graph",
+   "category": "Java",
+   "meaning": "A chart of profiler samples where each box is a method, boxes above are its callees, and width shows the share of time."
+  },
+  {
+   "term": "JMH (Java Microbenchmark Harness)",
+   "category": "Java",
+   "meaning": "The OpenJDK tool for timing small pieces of Java correctly, handling warm-up, forks and dead-code elimination."
+  },
+  {
+   "term": "Dead-code elimination",
+   "category": "Java",
+   "meaning": "A JIT optimisation that removes work whose result is never used, which makes naive benchmarks time nothing."
+  },
+  {
+   "term": "Device token",
+   "category": "System design",
+   "meaning": "The address Apple or Google issues for one app on one device, needed to send it a push notification."
+  },
+  {
+   "term": "Exponential backoff with jitter",
+   "category": "System design",
+   "meaning": "Retrying after waits that double each time, with a random spread, so many clients do not retry at the same moment."
+  },
+  {
+   "term": "Stream enrichment",
+   "category": "AI",
+   "meaning": "Adding fields to events as they flow through a pipeline, for example a category label from an LLM."
+  },
+  {
+   "term": "CrashLoopBackOff",
+   "category": "Cloud",
+   "meaning": "A pod state where a container keeps exiting and Kubernetes waits longer before each restart, up to 5 minutes."
+  },
+  {
+   "term": "ImagePullBackOff",
+   "category": "Cloud",
+   "meaning": "A pod state where the container image cannot be pulled and Kubernetes retries with growing delays."
+  },
+  {
+   "term": "Exit code 137",
+   "category": "Cloud",
+   "meaning": "The container was killed with SIGKILL (128 + 9), most often for exceeding its memory limit (OOMKilled)."
+  },
+  {
+   "term": "Ephemeral container",
+   "category": "Cloud",
+   "meaning": "A temporary debugging container added to a running pod with kubectl debug, without restarting it."
+  },
+  {
+   "term": "Semaphore",
+   "category": "Coding",
+   "meaning": "A counter of permits: acquire() takes one or waits if none are left, release() gives one back. With 0 or 1 permits it works as a turn token between threads."
+  },
+  {
+   "term": "CountDownLatch",
+   "category": "Coding",
+   "meaning": "A one-shot gate: threads calling await() block until countDown() has been called a set number of times; it cannot be reset."
+  },
+  {
+   "term": "Busy waiting",
+   "category": "Coding",
+   "meaning": "Looping on a condition (while (!ready) {}) instead of blocking, which keeps a CPU core at 100% while doing no work."
+  },
+  {
+   "term": "Lost signal",
+   "category": "Coding",
+   "meaning": "A notify sent before the other thread starts waiting, so nobody receives it and the waiter may block forever; avoided by checking a state variable."
+  },
+  {
+   "term": "ByteBuffer",
+   "category": "Java",
+   "meaning": "NIO's fixed-size block of bytes with a position, limit and capacity; channels fill it and your code reads it after flip()."
+  },
+  {
+   "term": "Zero-copy",
+   "category": "Java",
+   "meaning": "Moving bytes from a file to a socket inside the operating system without copying them through the application, e.g. FileChannel.transferTo."
+  },
+  {
+   "term": "Memory-mapped file",
+   "category": "Java",
+   "meaning": "A file mapped into memory with FileChannel.map, so reading it is like reading an array; the OS loads pages on demand, off the Java heap."
+  },
+  {
+   "term": "Selector (NIO)",
+   "category": "Java",
+   "meaning": "An NIO object that lets one thread watch many non-blocking channels and handle only those ready to read or write; the basis of Netty."
+  },
+  {
+   "term": "Hybrid fan-out",
+   "category": "System design",
+   "meaning": "A feed design that pushes posts of normal accounts into followers' timelines but pulls posts of very popular accounts at read time and merges them."
+  },
+  {
+   "term": "Celebrity problem",
+   "category": "System design",
+   "meaning": "An account with millions of followers makes fan-out on write cost millions of writes per post and creates hot shards."
+  },
+  {
+   "term": "Sycophancy (AI)",
+   "category": "AI",
+   "meaning": "A model's tendency to agree with the user or change its answer when pushed, even without new evidence."
+  },
+  {
+   "term": "Architecture decision record (ADR)",
+   "category": "Interview",
+   "meaning": "A short note of one design decision: context, options considered, the decision and its consequences."
+  },
+  {
+   "term": "Visibility timeout",
+   "category": "Cloud",
+   "meaning": "How long SQS hides a received message; if it is not deleted in that time, it becomes visible again for another consumer."
+  },
+  {
+   "term": "Amazon EventBridge",
+   "category": "Cloud",
+   "meaning": "AWS's serverless event bus that routes events to targets using rules that match on the event's content."
+  },
+  {
+   "term": "SNS to SQS fan-out",
+   "category": "Cloud",
+   "meaning": "Publishing a message once to an SNS topic that delivers a copy to several SQS queues, one per consuming service."
+  },
+  {
+   "term": "serialVersionUID",
+   "category": "Java",
+   "meaning": "A version number written into a Java-serialized stream; if it does not match the class when reading, the JVM throws InvalidClassException."
+  },
+  {
+   "term": "transient",
+   "category": "Java",
+   "meaning": "A field modifier that tells Java serialization to skip the field; after reading it holds its default value (null, 0 or false)."
+  },
+  {
+   "term": "Gadget chain",
+   "category": "Java",
+   "meaning": "A sequence of ordinary library classes that, when an attacker's data is deserialized, call each other until something dangerous runs, such as a system command."
+  },
+  {
+   "term": "Tolerant reader",
+   "category": "System design",
+   "meaning": "An API evolution rule: consumers ignore fields they do not understand, so producers can add fields without breaking them."
+  },
+  {
+   "term": "Alias method",
+   "category": "Coding",
+   "meaning": "A way to sample from weighted options in O(1) per pick after O(n) set-up, by splitting the weights into n buckets of at most two options each."
+  },
+  {
+   "term": "Fenwick tree",
+   "category": "Coding",
+   "meaning": "Also called a binary indexed tree: an array where each cell stores a range sum, so prefix sums and single updates both take O(log n)."
+  },
+  {
+   "term": "Pre-filtering (vector search)",
+   "category": "System design",
+   "meaning": "Applying a metadata condition, such as the user's access groups, inside the nearest-neighbour search rather than removing results afterwards."
+  },
+  {
+   "term": "Index alias",
+   "category": "System design",
+   "meaning": "A stable name the application queries that can be re-pointed from one index to another in one step, used to swap in a rebuilt index with no downtime."
+  },
+  {
+   "term": "MRR (mean reciprocal rank)",
+   "category": "AI",
+   "meaning": "A retrieval metric: for each question score 1 divided by the rank of the first correct result (1st = 1, 2nd = 0.5), then average."
+  },
+  {
+   "term": "Lost in the middle",
+   "category": "AI",
+   "meaning": "The tendency of LLMs to use information at the start and end of a long context more reliably than information in the middle."
+  },
+  {
+   "term": "SnapStart",
+   "category": "Cloud",
+   "meaning": "A Lambda feature that snapshots an initialised execution environment when a version is published and restores from it, cutting Java cold starts."
+  },
+  {
+   "term": "Provisioned concurrency",
+   "category": "Cloud",
+   "meaning": "Lambda environments kept initialised and ready ahead of traffic, removing cold starts for that many concurrent requests at a constant cost."
+  },
+  {
+   "term": "RDS Proxy",
+   "category": "Cloud",
+   "meaning": "A managed AWS connection pooler between applications (often Lambda) and an RDS or Aurora database, so bursts do not exhaust database connections."
+  },
+  {
+   "term": "Next smaller element",
+   "category": "Coding",
+   "meaning": "For each item in an array, the nearest later item that is smaller; a monotonic stack finds all of them in one pass. 'Previous smaller' is the same looking left."
+  },
+  {
+   "term": "Null marker",
+   "category": "Coding",
+   "meaning": "A token such as # written in place of a missing child when serialising a tree, so the shape can be rebuilt without ambiguity."
+  },
+  {
+   "term": "Noun-verb analysis",
+   "category": "LLD & patterns",
+   "meaning": "Reading the requirements and turning nouns into candidate classes and verbs into candidate methods, then trimming."
+  },
+  {
+   "term": "Multiplicity",
+   "category": "LLD & patterns",
+   "meaning": "How many objects of one class relate to another, written like 1, 0..1 or 1..* in a class diagram."
+  },
+  {
+   "term": "State pattern",
+   "category": "LLD & patterns",
+   "meaning": "A design where an object's behaviour depends on its current state, and each state controls which transitions are allowed."
+  },
+  {
+   "term": "Pessimistic locking",
+   "category": "LLD & patterns",
+   "meaning": "Locking a row or object before changing it so no one else can change it at the same time, for example SELECT ... FOR UPDATE."
+  },
+  {
+   "term": "FOR UPDATE SKIP LOCKED",
+   "category": "System design",
+   "meaning": "A SQL locking clause that locks the selected rows but silently skips rows another transaction has locked, so many workers can claim different rows from one table."
+  },
+  {
+   "term": "Misfire policy",
+   "category": "System design",
+   "meaning": "A scheduler's rule for runs missed during an outage: run once now, run every missed slot (backfill), or skip to the next slot."
+  },
+  {
+   "term": "Timing wheel",
+   "category": "System design",
+   "meaning": "A circular array of time buckets; a task due in N ticks goes N buckets ahead, and each tick fires one bucket. Cheap for many timers."
+  },
+  {
+   "term": "Verbosity bias",
+   "category": "AI",
+   "meaning": "The tendency of an LLM grader to give higher scores to longer answers, even when the extra length adds nothing."
+  },
+  {
+   "term": "AWS Secrets Manager",
+   "category": "Cloud",
+   "meaning": "An AWS service that stores secrets such as database passwords, encrypts them with KMS and can rotate them automatically."
+  },
+  {
+   "term": "SSM Parameter Store",
+   "category": "Cloud",
+   "meaning": "Part of AWS Systems Manager that stores configuration values by path; SecureString parameters are encrypted with KMS. The standard tier is free."
+  },
+  {
+   "term": "AWS KMS",
+   "category": "Cloud",
+   "meaning": "Key Management Service: creates and holds encryption keys that never leave it in plain form, and encrypts, decrypts or generates data keys on request."
+  },
+  {
+   "term": "KMS key policy",
+   "category": "Cloud",
+   "meaning": "The resource policy attached to every KMS key that decides who can use and manage it; IAM permissions work only if it allows them."
+  },
+  {
+   "term": "Spring Cloud AWS",
+   "category": "Spring",
+   "meaning": "A library that integrates Spring Boot with AWS services, for example loading Secrets Manager and Parameter Store values through spring.config.import."
+  },
+  {
+   "term": "K-way merge",
+   "category": "Coding",
+   "meaning": "Merging k sorted sequences into one by repeatedly taking the smallest current head, usually kept in a min-heap of size k: O(N log k)."
+  },
+  {
+   "term": "Median partition",
+   "category": "Coding",
+   "meaning": "Cutting two sorted arrays into a left and right half of equal size so every left value is at most every right value; the median sits at the cut."
+  },
+  {
+   "term": "Injectable clock",
+   "category": "LLD & patterns",
+   "meaning": "Passing the time source into a class (for example a LongSupplier) instead of reading the system clock inside it, so tests can set time exactly."
+  },
+  {
+   "term": "Start gate",
+   "category": "Java",
+   "meaning": "A CountDownLatch of 1 that holds test threads until all are ready, then releases them together so they really collide."
+  },
+  {
+   "term": "W-TinyLFU",
+   "category": "Java",
+   "meaning": "The eviction policy in the Caffeine cache: it keeps entries used often as well as recently, tracked with a compact frequency sketch, and usually beats plain LRU on hit rate."
+  },
+  {
+   "term": "Schema registry",
+   "category": "System design",
+   "meaning": "A service that stores versioned schemas for each event type and rejects changes that would break existing consumers."
+  },
+  {
+   "term": "Consumer lag",
+   "category": "System design",
+   "meaning": "How far a consumer is behind the newest record in a partition (Kafka offsets); Kinesis shows the same idea as iterator age. Rising lag means the pipeline is falling behind."
+  },
+  {
+   "term": "Idempotent producer",
+   "category": "System design",
+   "meaning": "A Kafka producer setting that tags records with a producer ID and sequence number so the broker drops duplicates caused by retries."
+  },
+  {
+   "term": "Key salting",
+   "category": "System design",
+   "meaning": "Adding a small random suffix to a hot key (merchant#0 to merchant#15) to spread its load over partitions, then combining the partial results in a second step."
+  },
+  {
+   "term": "Characterisation test",
+   "category": "Coding",
+   "meaning": "A test that records what existing code does today, right or wrong, so you can change it safely and notice any difference."
+  },
+  {
+   "term": "Repo map",
+   "category": "AI",
+   "meaning": "A short guide to a codebase (modules, entry points, where state lives, external systems) with a file path for every claim, often drafted by an AI and then verified."
+  },
+  {
+   "term": "GitHub Actions",
+   "category": "Cloud",
+   "meaning": "GitHub's built-in CI/CD service: YAML workflows in .github/workflows run jobs on events such as a push or pull request."
+  },
+  {
+   "term": "Immutable image tag",
+   "category": "Cloud",
+   "meaning": "A registry setting (for example in ECR) that stops a tag from being pushed again, so one tag always means the same image."
+  },
+  {
+   "term": "GitOps",
+   "category": "Cloud",
+   "meaning": "Running deployments from Git: the desired cluster state lives in a repository and an agent in the cluster keeps reality matching it, so deploys and rollbacks are commits."
+  },
+  {
+   "term": "Argo CD",
+   "category": "Cloud",
+   "meaning": "A GitOps tool that runs inside Kubernetes, watches a Git repository and syncs the cluster to it, reverting manual drift when self-heal is on."
+  },
+  {
+   "term": "Implicit graph",
+   "category": "Coding",
+   "meaning": "A graph that is never given as an edge list; you find each node's neighbours by applying the problem's rule, such as changing one letter."
+  },
+  {
+   "term": "Bidirectional BFS",
+   "category": "Coding",
+   "meaning": "Running BFS from the start and the goal at the same time and stopping when the two frontiers meet; it explores far fewer nodes than one-sided BFS."
+  },
+  {
+   "term": "Weighted union-find",
+   "category": "Coding",
+   "meaning": "Union-find where each node also stores a number relating it to its parent, such as the ratio node / parent, kept correct during path compression."
+  },
+  {
+   "term": "Largest remainder method",
+   "category": "LLD & patterns",
+   "meaning": "A way to split an amount into parts that add up exactly: floor every part in the smallest unit, then give leftover units to the parts with the biggest fractional remainders."
+  },
+  {
+   "term": "Debt simplification",
+   "category": "LLD & patterns",
+   "meaning": "Replacing many 'who owes whom' debts with fewer transfers based on each person's net balance; the greedy version needs at most n - 1 transfers."
+  },
+  {
+   "term": "Per-conversation sequence number",
+   "category": "System design",
+   "meaning": "A counter the server assigns to each message within one chat, giving a reliable order and letting clients spot missing messages."
+  },
+  {
+   "term": "Reconnect storm",
+   "category": "System design",
+   "meaning": "Huge numbers of clients reconnecting at the same moment after a server or zone failure, which can knock over the servers that are left; prevented with random backoff (jitter) and connection admission limits."
+  },
+  {
+   "term": "End-to-end encryption (E2EE)",
+   "category": "System design",
+   "meaning": "Encryption where only the sender's and recipients' devices hold the keys, so the server stores and forwards ciphertext it cannot read."
+  },
+  {
+   "term": "Vertical slice",
+   "category": "AI",
+   "meaning": "A thin piece of a feature that goes through every layer (API, logic, storage, tests) so it can be built and verified end to end."
+  },
+  {
+   "term": "Infrastructure as code (IaC)",
+   "category": "Cloud",
+   "meaning": "Defining cloud resources such as networks, queues and permissions in version-controlled files that a tool applies, instead of clicking in a console."
+  },
+  {
+   "term": "Terraform state",
+   "category": "Cloud",
+   "meaning": "Terraform's record of which real cloud resource each block of code manages; kept remotely, encrypted and locked in a team."
+  },
+  {
+   "term": "Configuration drift",
+   "category": "Cloud",
+   "meaning": "A difference between what the infrastructure code says and what actually exists, usually caused by manual changes."
+  },
+  {
+   "term": "CloudFormation change set",
+   "category": "Cloud",
+   "meaning": "A preview of the creates, updates and deletes CloudFormation will make to a stack, which you review before executing."
+  },
+  {
+   "term": "Stays ahead",
+   "category": "Coding",
+   "meaning": "A way to prove a greedy algorithm correct: show that after every step the greedy partial answer is at least as good as any other plan's."
+  },
+  {
+   "term": "Interval stabbing",
+   "category": "Coding",
+   "meaning": "Choosing the fewest points so that every interval contains at least one; solved by sorting by end and placing a point at each uncovered end."
+  },
+  {
+   "term": "Integer overflow",
+   "category": "Coding",
+   "meaning": "When an int calculation passes the largest or smallest int value and silently wraps round to a wrong value, often with the wrong sign."
+  },
+  {
+   "term": "Hall call",
+   "category": "LLD & patterns",
+   "meaning": "The UP or DOWN button on a floor's landing; the system must choose which elevator answers it. A car call is a floor button pressed inside the car."
+  },
+  {
+   "term": "LOOK algorithm",
+   "category": "LLD & patterns",
+   "meaning": "A scheduling rule for elevators and disks: keep moving in the current direction while stops lie ahead, then reverse."
+  },
+  {
+   "term": "Admission control",
+   "category": "System design",
+   "meaning": "Starting a request only when the server has room for it (for an LLM, GPU memory for its tokens) and queuing or rejecting it otherwise."
+  },
+  {
+   "term": "Load shedding",
+   "category": "System design",
+   "meaning": "Deliberately degrading or dropping lower-priority work during overload so that the rest is still served."
+  },
+  {
+   "term": "Context compaction",
+   "category": "AI",
+   "meaning": "Folding older turns of a conversation into a short summary so that a long chat fits the model's context window and token budget."
+  },
+  {
+   "term": "Three lines of defence",
+   "category": "AI",
+   "meaning": "A bank risk model: the team that builds or uses something owns its risk, an independent risk and compliance function challenges it, and internal audit checks both."
+  },
+  {
+   "term": "Shadow AI",
+   "category": "AI",
+   "meaning": "Staff using AI tools the company has not approved, often by pasting work data into public chatbots."
+  },
+  {
+   "term": "Model version pinning",
+   "category": "AI",
+   "meaning": "Calling an exact model version instead of a moving alias, so behaviour changes only when you choose to switch and have re-tested."
+  },
+  {
+   "term": "Defence in depth",
+   "category": "Cloud",
+   "meaning": "Stacking several independent security controls so that one mistake does not become a breach."
+  },
+  {
+   "term": "NetworkPolicy",
+   "category": "Cloud",
+   "meaning": "A Kubernetes rule that selects pods by label and allows only the listed incoming and outgoing traffic; everything else to or from those pods is dropped."
+  },
+  {
+   "term": "Pod Security Admission",
+   "category": "Cloud",
+   "meaning": "The built-in Kubernetes check that enforces the Pod Security Standards (privileged, baseline, restricted) per namespace through labels."
+  },
+  {
+   "term": "Stable sort",
+   "category": "Coding",
+   "meaning": "A sort that keeps items that compare as equal in their original order. Java's Arrays.sort on objects and List.sort are stable."
+  },
+  {
+   "term": "Tokenising",
+   "category": "Coding",
+   "meaning": "Cutting a string into meaningful pieces (tokens), such as the words of a sentence or the identifier and body of a log line."
+  },
+  {
+   "term": "Seat hold",
+   "category": "LLD & patterns",
+   "meaning": "A temporary, time-limited claim on seats while the user pays; it becomes a booking on success or is released on failure or expiry."
+  },
+  {
+   "term": "Lazy expiry",
+   "category": "LLD & patterns",
+   "meaning": "Treating an expired item as gone the next time anyone reads it, instead of relying on a background job to remove it on time."
+  },
+  {
+   "term": "Double booking",
+   "category": "LLD & patterns",
+   "meaning": "Two confirmed bookings for the same seat in the same show; the one invariant a booking system must never break, however many users race."
+  },
+  {
+   "term": "Conditional update",
+   "category": "System design",
+   "meaning": "A database write that only applies if a condition still holds (WHERE state = 'AVAILABLE'), so two racing writers cannot both succeed."
+  },
+  {
+   "term": "Project deep dive",
+   "category": "Interview",
+   "meaning": "An interview round where you present a system you built and are questioned on your decisions, trade-offs and personal part in it."
+  },
+  {
+   "term": "Entitlements",
+   "category": "AI",
+   "meaning": "The rules for which data each user may see, such as only their own desk's numbers; in an AI feature they are enforced in code, never by the prompt."
+  },
+  {
+   "term": "Semantic layer",
+   "category": "AI",
+   "meaning": "A curated set of named business measures and dimensions that tools, or a model writing queries, must use instead of raw tables."
+  },
+  {
+   "term": "Variance commentary",
+   "category": "AI",
+   "meaning": "The written explanation of why a financial number changed between periods; a common target for LLM drafting, with numbers inserted by code."
+  },
+  {
+   "term": "Static stability",
+   "category": "Cloud",
+   "meaning": "A system's ability to keep working through a failure without making changes, such as launching capacity, at that moment."
+  },
+  {
+   "term": "Topology spread constraints",
+   "category": "Cloud",
+   "meaning": "Kubernetes pod settings that spread replicas evenly across zones or nodes, so one failure cannot take them all."
+  },
+  {
+   "term": "Point-in-time restore",
+   "category": "Cloud",
+   "meaning": "Restoring a database to its state at any chosen second within the backup retention window, into a new instance or cluster."
+  },
+  {
+   "term": "Route 53 failover routing",
+   "category": "Cloud",
+   "meaning": "A DNS routing policy that answers with the primary endpoint while its health check passes, and a secondary endpoint when it fails."
+  },
+  {
+   "term": "Interview loop",
+   "category": "Interview",
+   "meaning": "The full set of interviews in one onsite or virtual onsite, usually 4 to 5 rounds of about 45 minutes, each scored by a different interviewer."
+  },
+  {
+   "term": "Debrief",
+   "category": "Interview",
+   "meaning": "The meeting after a loop where interviewers share their written evidence and votes and agree a hire or no-hire, sometimes before a hiring committee."
+  },
+  {
+   "term": "Difference array",
+   "category": "Coding",
+   "meaning": "An array where you write +x where a range starts and -x where it ends; a running sum then gives the value at every point in one pass."
+  },
+  {
+   "term": "Price-time priority",
+   "category": "LLD & patterns",
+   "meaning": "The matching rule of most exchanges: the better price trades first, and at the same price the earlier order trades first."
+  },
+  {
+   "term": "Bid and ask",
+   "category": "LLD & patterns",
+   "meaning": "A bid is an open order to buy at a price; an ask (or offer) is an open order to sell. The best bid is the highest, the best ask the lowest."
+  },
+  {
+   "term": "Limit order vs market order",
+   "category": "LLD & patterns",
+   "meaning": "A limit order trades only at its price or better and rests if not filled; a market order trades at whatever price is available and never rests."
+  },
+  {
+   "term": "Partial fill",
+   "category": "LLD & patterns",
+   "meaning": "When only part of an order's quantity trades; the rest stays open (limit order) or is dropped (market order)."
+  },
+  {
+   "term": "Maker and taker",
+   "category": "LLD & patterns",
+   "meaning": "The maker is the resting order already in the book; the taker is the incoming order that trades against it. The trade happens at the maker's price."
+  },
+  {
+   "term": "Single-writer principle",
+   "category": "LLD & patterns",
+   "meaning": "Let exactly one thread change a piece of state and send it work through a queue, so there are no locks and updates happen in arrival order."
+  },
+  {
+   "term": "Intrusive linked list",
+   "category": "Coding",
+   "meaning": "A linked list where each element stores its own prev and next pointers, so an element found through a map can be unlinked in O(1)."
+  },
+  {
+   "term": "Tick conflation",
+   "category": "System design",
+   "meaning": "Keeping only the latest price per instrument for each short interval instead of every trade, which cuts market-data load by a large factor."
+  },
+  {
+   "term": "PodDisruptionBudget",
+   "category": "Cloud",
+   "meaning": "A Kubernetes object that limits how many pods of an app voluntary actions such as node drains may take down at once, for example keep at least 2 available."
+  },
+  {
+   "term": "Topology spread constraint",
+   "category": "Cloud",
+   "meaning": "A pod setting that asks the scheduler to spread replicas evenly across zones or nodes, so one zone failing does not take them all."
+  },
+  {
+   "term": "preStop hook",
+   "category": "Cloud",
+   "meaning": "A step Kubernetes runs in a container before sending it SIGTERM, often a short sleep so the load balancer stops sending traffic first."
+  },
+  {
+   "term": "Lexicographic order",
+   "category": "Coding",
+   "meaning": "Dictionary order for strings: compare character by character, and a word that is a prefix of another comes first."
+  },
+  {
+   "term": "Cartesian product",
+   "category": "Coding",
+   "meaning": "Every way of picking one item from each of several sets; Letter Combinations is the product of each digit's letters."
+  },
+  {
+   "term": "Smallest-fit allocation",
+   "category": "LLD & patterns",
+   "meaning": "Choosing the smallest free slot that can hold an item, so larger slots stay free for larger items."
+  },
+  {
+   "term": "Clock injection",
+   "category": "Java",
+   "meaning": "Passing a java.time.Clock into a class instead of calling Instant.now(), so tests can fix or move time."
+  },
+  {
+   "term": "Operational transformation (OT)",
+   "category": "System design",
+   "meaning": "A way to merge concurrent edits by rewriting each operation against the ones applied before it, e.g. shifting a delete after an insert."
+  },
+  {
+   "term": "CRDT",
+   "category": "System design",
+   "meaning": "Conflict-free replicated data type: data designed so copies merged in any order end up identical, useful offline and peer to peer."
+  },
+  {
+   "term": "Operation log",
+   "category": "System design",
+   "meaning": "An append-only, ordered record of every change to a document, replayed from a snapshot to rebuild any version."
+  },
+  {
+   "term": "Revision number",
+   "category": "System design",
+   "meaning": "An increasing number the server gives each accepted change, so clients can say which version an edit was based on."
+  },
+  {
+   "term": "Presence",
+   "category": "System design",
+   "meaning": "Short-lived information about who is in a document and where their cursor is; shown live but never stored."
+  },
+  {
+   "term": "Hypothesis-driven debugging",
+   "category": "AI",
+   "meaning": "Stating a guess about a bug, predicting what a test will show, running it, and only then fixing the code."
+  },
+  {
+   "term": "Savings Plan",
+   "category": "Cloud",
+   "meaning": "An AWS commitment to spend a fixed amount per hour for 1 or 3 years in exchange for lower rates on that usage."
+  },
+  {
+   "term": "Reserved Instance",
+   "category": "Cloud",
+   "meaning": "An older AWS commitment that reserves a specific instance type for 1 or 3 years at a discount; still used for services like RDS."
+  },
+  {
+   "term": "Right-sizing",
+   "category": "Cloud",
+   "meaning": "Matching instance sizes or pod requests to measured usage, so you stop paying for idle capacity."
+  },
+  {
+   "term": "Cost allocation tag",
+   "category": "Cloud",
+   "meaning": "A key-value label on AWS resources, activated in Billing, that lets you group cost by team, service or environment."
+  },
+  {
+   "term": "Finite state machine",
+   "category": "LLD & patterns",
+   "meaning": "A model where something is always in exactly one of a fixed set of states, and actions move it from one state to another."
+  },
+  {
+   "term": "Change-making problem",
+   "category": "Coding",
+   "meaning": "Choosing coins that add up to an amount. Largest-coin-first works for normal coin sets with plenty of coins, but can fail when coin counts are limited."
+  },
+  {
+   "term": "Optimistic UI",
+   "category": "System design",
+   "meaning": "Showing the result of a user's action straight away, before the server confirms it, and correcting it only if the server later says it failed."
+  },
+  {
+   "term": "Last-Event-ID",
+   "category": "System design",
+   "meaning": "An HTTP header a browser sends when it reconnects to a server-sent events stream, carrying the id of the last event it got, so the server can resume from there."
+  },
+  {
+   "term": "Tombstone event",
+   "category": "System design",
+   "meaning": "A message that says 'this item was deleted', sent through the same channel as normal updates so every client and copy removes it."
+  },
+  {
+   "term": "Product architecture interview",
+   "category": "Interview",
+   "meaning": "A design round, reported at Meta, focused on a product feature's APIs, client-server data flow and data model rather than back-end scale alone."
+  },
+  {
+   "term": "Planted bug",
+   "category": "Interview",
+   "meaning": "A defect an interviewer leaves in starter code on purpose, to see whether you find it by reading and testing rather than guessing."
+  },
+  {
+   "term": "Eureka",
+   "category": "Spring",
+   "meaning": "A service registry from Netflix, used through Spring Cloud: instances register and send heartbeats, and clients fetch the list of live instances."
+  },
+  {
+   "term": "Client-side discovery",
+   "category": "System design",
+   "meaning": "The caller looks up all instances of a service in a registry and picks one itself, instead of calling one stable address that balances for it."
+  },
+  {
+   "term": "Spring Cloud Config Server",
+   "category": "Spring",
+   "meaning": "A small Spring Boot service that serves configuration to other apps from a Git repository, per application and profile."
+  },
+  {
+   "term": "Spring Cloud Gateway",
+   "category": "Spring",
+   "meaning": "A Spring Boot API gateway that routes requests to services and runs Java filters on them, such as auth checks, rate limits and header rewrites."
+  },
+  {
+   "term": "Gateway API (Kubernetes)",
+   "category": "Cloud",
+   "meaning": "The successor to Ingress: a platform team defines a Gateway (the load balancer) and app teams attach routes such as HTTPRoute, including weighted canary splits."
+  },
+  {
+   "term": "Service mesh",
+   "category": "Cloud",
+   "meaning": "A layer of proxies beside or in front of every service that handles retries, timeouts, mutual TLS and traffic splits outside the application code, e.g. Istio or Linkerd."
+  },
+  {
+   "term": "Last occurrence map",
+   "category": "Coding",
+   "meaning": "An array or map from each character to the last index where it appears, built in one pass so a later scan can ask 'does this letter appear again?' in O(1)."
+  },
+  {
+   "term": "Node interleaving",
+   "category": "Coding",
+   "meaning": "Placing each copied node directly after its original in a linked list (A → A' → B → B'), so the copy of any node is found at node.next without a hash map."
+  },
+  {
+   "term": "Channel registry",
+   "category": "LLD & patterns",
+   "meaning": "A lookup from a channel id (email, sms, whatsapp) to the object that sends on it, so new channels are registered rather than added to a switch."
+  },
+  {
+   "term": "Fallback chain",
+   "category": "LLD & patterns",
+   "meaning": "An ordered list of options tried one after another until one succeeds, such as SMS, then email, for a login code."
+  },
+  {
+   "term": "ServiceLoader",
+   "category": "Java",
+   "meaning": "The JDK class that finds implementations of an interface listed in META-INF/services files on the classpath, so plug-ins can be added as separate jars."
+  },
+  {
+   "term": "Inventory reservation",
+   "category": "System design",
+   "meaning": "A temporary hold on stock for one order, made with an atomic conditional update and released if checkout fails or the hold expires."
+  },
+  {
+   "term": "Authorization hold",
+   "category": "System design",
+   "meaning": "Money reserved on a customer's card by the payment provider without being moved; it is captured later, for example at shipment, or voided."
+  },
+  {
+   "term": "Virtual waiting room",
+   "category": "System design",
+   "meaning": "A queue page in front of a busy flow, such as a flash sale, that lets users in at a rate the back end can handle."
+  },
+  {
+   "term": "Cascading failure",
+   "category": "System design",
+   "meaning": "A failure that spreads: one part slows or fails, the others take its load or retry harder, and they fail too."
+  },
+  {
+   "term": "Deep health check",
+   "category": "Cloud",
+   "meaning": "A health endpoint that also tests dependencies such as the database; useful for dashboards, dangerous as a liveness probe because a restart cannot fix a dependency."
+  },
+  {
+   "term": "Termination message",
+   "category": "Cloud",
+   "meaning": "A short message Kubernetes keeps when a container exits, shown in kubectl describe; with terminationMessagePolicy FallbackToLogsOnError it holds the last log lines."
+  },
+  {
+   "term": "Knowledge cutoff",
+   "category": "AI",
+   "meaning": "The date a model's training data ends; it does not know later events unless they are given in the prompt or retrieved."
+  },
+  {
+   "term": "Sampling",
+   "category": "AI",
+   "meaning": "How a model picks each next token: it draws from the likely candidates rather than always taking the top one, which is why answers vary; temperature sets how adventurous the draw is."
+  },
+  {
+   "term": "Two-way door",
+   "category": "Interview",
+   "meaning": "A decision that is easy to reverse and so can be made quickly; a one-way door is hard to undo and deserves more care. The phrase is widely associated with Amazon."
+  },
+  {
+   "term": "Correction of Error (COE)",
+   "category": "Interview",
+   "meaning": "The name widely reported for Amazon's post-incident write-up: what happened, the impact, the root cause found by asking 'why' repeatedly, and actions to stop it recurring."
+  },
+  {
+   "term": "Clamping",
+   "category": "Coding",
+   "meaning": "Replacing a value that is out of range with the nearest allowed limit, for example returning Integer.MAX_VALUE instead of overflowing."
+  },
+  {
+   "term": "Marker cells",
+   "category": "Coding",
+   "meaning": "Cells of the input (such as row 0 and column 0 of a matrix) reused to store notes, so an algorithm needs no extra memory."
+  },
+  {
+   "term": "As-appropriate interview",
+   "category": "Interview",
+   "meaning": "A name often used for the last interview in some Microsoft loops, usually with a senior leader; practice varies by team."
+  },
+  {
+   "term": "Growth mindset",
+   "category": "Interview",
+   "meaning": "The belief that skills grow through effort and learning from mistakes; central to Microsoft's stated culture and its behavioural questions."
+  },
+  {
+   "term": "Hold queue",
+   "category": "LLD & patterns",
+   "meaning": "A first-come, first-served list of members waiting for a title; a returned copy goes to the person at the front before the shelf."
+  },
+  {
+   "term": "Facade pattern",
+   "category": "LLD & patterns",
+   "meaning": "One simple class that is the single entry point to a group of classes, hiding how they work together."
+  },
+  {
+   "term": "Delta sync",
+   "category": "System design",
+   "meaning": "Syncing a file by sending only the parts that changed rather than the whole file."
+  },
+  {
+   "term": "Content-defined chunking",
+   "category": "System design",
+   "meaning": "Cutting a file into blocks at points chosen by its content (a rolling hash), so an insert changes only nearby blocks."
+  },
+  {
+   "term": "Conflicted copy",
+   "category": "System design",
+   "meaning": "A second file saved next to the original when two edits clash, so neither person's work is lost."
+  },
+  {
+   "term": "Agent mode",
+   "category": "AI",
+   "meaning": "A mode of an AI coding assistant in which it edits several files, runs commands such as builds and tests, and repeats until the task is done."
+  },
+  {
+   "term": "Custom instructions file",
+   "category": "AI",
+   "meaning": "A file in a repository, such as .github/copilot-instructions.md, whose rules are sent to the assistant with every request."
+  },
+  {
+   "term": "Golden signals",
+   "category": "Cloud",
+   "meaning": "Four metrics to watch for any service: latency, traffic, errors and saturation (how full a resource is)."
+  },
+  {
+   "term": "Connection pool exhaustion",
+   "category": "Cloud",
+   "meaning": "When every connection in a pool is in use, so new requests wait for one and latency jumps."
+  },
+  {
+   "term": "Change correlation",
+   "category": "Cloud",
+   "meaning": "Lining up when a problem started with what changed at that moment (a deploy, config, traffic) to find the likely cause."
+  },
+  {
+   "term": "Pigeonhole principle",
+   "category": "Coding",
+   "meaning": "If there are more items than boxes, some box holds at least two. In code: a sequence that can only take a limited set of values must eventually repeat one."
+  },
+  {
+   "term": "Hidden test cases",
+   "category": "Interview",
+   "meaning": "Tests an online judge runs after you submit, which you cannot see. They usually include edge cases and very large inputs, and your score is often the share you pass."
+  },
+  {
+   "term": "Offer timeout",
+   "category": "LLD & patterns",
+   "meaning": "A deadline to accept an offer, such as a driver accepting a ride. When it passes, the offer is withdrawn and the next candidate is tried."
+  },
+  {
+   "term": "Sequencer",
+   "category": "System design",
+   "meaning": "The component that gives every incoming message one gap-free sequence number and records it before anything acts on it, so every consumer sees the same order."
+  },
+  {
+   "term": "Pre-trade risk check",
+   "category": "System design",
+   "meaning": "Checks on an order before it reaches the market, such as size, price band and account limits, that block mistakes like a fat-finger order (a typo in price or quantity)."
+  },
+  {
+   "term": "Kill switch",
+   "category": "System design",
+   "meaning": "A control that instantly blocks new orders, and usually cancels open ones, for a client, a desk or a whole venue when something goes wrong."
+  },
+  {
+   "term": "Trade booking",
+   "category": "System design",
+   "meaning": "Recording an executed trade in a bank's books and records: which book owns it, the counterparty, trade and settlement dates, and the resulting positions and cash."
+  },
+  {
+   "term": "Straight-through processing (STP)",
+   "category": "System design",
+   "meaning": "A trade flowing from execution to settlement with no manual touch. Banks track the share of trades that do."
+  },
+  {
+   "term": "Drop copy",
+   "category": "System design",
+   "meaning": "A separate real-time copy of every execution sent to another system, such as risk, compliance or a client's back office, so it can check and reconcile independently."
+  },
+  {
+   "term": "Settlement (T+1)",
+   "category": "System design",
+   "meaning": "The actual exchange of securities for cash after a trade. T+1 means it happens one business day after the trade date."
+  },
+  {
+   "term": "Connection timed out vs refused",
+   "category": "Cloud",
+   "meaning": "Timed out: no reply came back because something silently dropped the packets, usually a firewall or route. Refused: the host replied that nothing is listening on that port, so the network path works."
+  },
+  {
+   "term": "HikariCP",
+   "category": "Spring",
+   "meaning": "Spring Boot's default database connection pool. It keeps a set of open connections and lends them to requests; if all are busy, requests wait and then time out."
+  },
+  {
+   "term": "VPC Flow Logs",
+   "category": "Cloud",
+   "meaning": "AWS logs of network traffic to and from network interfaces in a VPC, each line marked ACCEPT or REJECT. Useful to prove a security group or NACL is dropping traffic."
+  },
+  {
+   "term": "Retrieval practice",
+   "category": "Interview",
+   "meaning": "Learning by pulling an answer out of your own memory, such as solving a problem from scratch, instead of re-reading the solution."
+  },
+  {
+   "term": "Root-cause tag",
+   "category": "Interview",
+   "meaning": "A short label on a mistake-log line saying why you failed: recognition, idea, implementation, testing, communication or time."
+  },
+  {
+   "term": "Active expiry",
+   "category": "LLD & patterns",
+   "meaning": "Removing expired keys with a background task, so memory is freed even for keys nobody reads again. Usually paired with lazy expiry."
+  },
+  {
+   "term": "Monotonic clock",
+   "category": "Java",
+   "meaning": "A clock that only moves forward, such as System.nanoTime(). Right for timeouts and TTLs, unlike the wall clock, which can jump when the time is synced."
+  },
+  {
+   "term": "DelayQueue",
+   "category": "Java",
+   "meaning": "A java.util.concurrent blocking queue that hands out an element only after its delay has passed; one way to drive expiry."
+  },
+  {
+   "term": "ScheduledExecutorService",
+   "category": "Java",
+   "meaning": "An executor that runs tasks after a delay or repeatedly, at a fixed rate or with a fixed delay between runs; used for sweepers and heartbeats."
+  },
+  {
+   "term": "Misra-Gries algorithm",
+   "category": "System design",
+   "meaning": "Finds frequent items with k counters: when all are taken, a new item lowers every counter by one. No item seen more than n/k times is missed; counts are underestimates."
+  },
+  {
+   "term": "Space-Saving algorithm",
+   "category": "System design",
+   "meaning": "Approximate top-K with k counters: when full, a new item replaces the smallest counter and takes its count plus one, so counts overestimate by a known amount."
+  },
+  {
+   "term": "Two-stage aggregation",
+   "category": "System design",
+   "meaning": "Counting in two steps: many workers pre-aggregate their share (for example per partition per minute), then a small stage merges the partial results."
+  },
+  {
+   "term": "max.poll.interval.ms",
+   "category": "Cloud",
+   "meaning": "The longest a Kafka consumer may go between poll() calls before its group treats it as dead and rebalances its partitions. Default 5 minutes."
+  },
+  {
+   "term": "Cooperative rebalancing",
+   "category": "Cloud",
+   "meaning": "A Kafka rebalance style (CooperativeStickyAssignor) that moves only the partitions that must move, so the others keep being consumed."
+  },
+  {
+   "term": "Log-end offset",
+   "category": "Cloud",
+   "meaning": "The offset the next record written to a Kafka partition will get. Lag is the log-end offset minus the group's committed offset."
+  },
+  {
+   "term": "KEDA",
+   "category": "Cloud",
+   "meaning": "Kubernetes Event-Driven Autoscaling: scales a Deployment on outside signals such as Kafka consumer lag or queue length."
+  },
+  {
+   "term": "Cycle entrance",
+   "category": "Coding",
+   "meaning": "The first node of a cycle reached when you walk from the start; two arrows point into it. Floyd's second phase finds it, and in Find the Duplicate Number it is the repeated value."
+  },
+  {
+   "term": "Functional graph",
+   "category": "Coding",
+   "meaning": "A graph where every node has exactly one outgoing arrow, such as index i pointing to nums[i]. Following arrows from any start must eventually loop."
+  },
+  {
+   "term": "Hint ladder",
+   "category": "Interview",
+   "meaning": "The interviewer's hints for a problem written in order from vague to specific, given one rung at a time only when the candidate is stuck."
+  },
+  {
+   "term": "String interning",
+   "category": "Java",
+   "meaning": "Keeping one shared copy of each distinct string in the string pool. intern() returns that pooled copy, so equal strings become the same object."
+  },
+  {
+   "term": "Hash slot",
+   "category": "System design",
+   "meaning": "One of a fixed number of buckets (16,384 in Redis Cluster) that keys hash into. Nodes own ranges of slots, so resharding moves whole slots instead of single keys."
+  },
+  {
+   "term": "Smart client",
+   "category": "System design",
+   "meaning": "A client library that knows the cluster's layout and sends each request straight to the right node, avoiding a separate proxy hop."
+  },
+  {
+   "term": "Gossip protocol",
+   "category": "System design",
+   "meaning": "Nodes regularly swap what they know about each other with a few random peers, so news such as 'node 7 is unreachable' spreads through the cluster without a central server."
+  },
+  {
+   "term": "Near cache",
+   "category": "System design",
+   "meaning": "A small in-process cache inside each application instance, in front of the shared cache, with a short TTL. Absorbs reads of hot keys at the cost of a few seconds of staleness."
+  },
+  {
+   "term": "Request coalescing",
+   "category": "System design",
+   "meaning": "When many requests miss the same key at once, only one goes to the database and the rest wait for and share its result. Stops a stampede."
+  },
+  {
+   "term": "Cache penetration",
+   "category": "System design",
+   "meaning": "Repeated requests for keys that do not exist, which always miss the cache and hit the database. Defended by caching 'not found' briefly or with a Bloom filter."
+  },
+  {
+   "term": "Slab allocator",
+   "category": "System design",
+   "meaning": "Memory management that pre-divides memory into chunks of fixed size classes and stores each item in the closest size, reducing fragmentation (used by Memcached)."
+  },
+  {
+   "term": "Condition evaluation report",
+   "category": "Spring",
+   "meaning": "Spring Boot's report, printed with --debug, listing each auto-configuration and which conditions matched or failed. The first thing to read when a bean is unexpectedly missing or present."
+  },
+  {
+   "term": "Relaxed binding",
+   "category": "Spring",
+   "meaning": "Spring Boot's rule that lets one property be written in several forms, so the environment variable SPRING_DATASOURCE_URL sets spring.datasource.url."
+  },
+  {
+   "term": "Speaker diarisation",
+   "category": "AI",
+   "meaning": "Labelling a transcript with who spoke when, for example Interviewer and Candidate. Automatic diarisation can mislabel speakers, so check key moments."
+  },
+  {
+   "term": "Edit distance (Levenshtein distance)",
+   "category": "Coding",
+   "meaning": "The fewest single-character inserts, deletes and replaces needed to turn one string into another."
+  },
+  {
+   "term": "Base index (stack)",
+   "category": "Coding",
+   "meaning": "In Longest Valid Parentheses, the index kept at the bottom of the stack that marks the position just before the current valid run; it starts at -1."
+  },
+  {
+   "term": "Covariant return type",
+   "category": "Java",
+   "meaning": "When an overriding method returns a subtype of the type the parent method returns, for example a parent returning Animal and the override returning Dog."
+  },
+  {
+   "term": "Fail-safe iterator",
+   "category": "Java",
+   "meaning": "An iterator over a concurrent collection that works on a snapshot or a weakly consistent view, so it never throws ConcurrentModificationException."
+  },
+  {
+   "term": "Minimum viable product (MVP)",
+   "category": "System design",
+   "meaning": "The smallest version of a product that real customers will use, built to learn quickly before investing in scale."
+  },
+  {
+   "term": "Multi-tenancy",
+   "category": "System design",
+   "meaning": "Many customers (tenants) sharing one deployment and often one database, while each can see only its own data."
+  },
+  {
+   "term": "Webhook",
+   "category": "System design",
+   "meaning": "An HTTP callback: another system calls your endpoint when something happens, such as a payment succeeding, instead of you polling it."
+  },
+  {
+   "term": "Row-level security",
+   "category": "System design",
+   "meaning": "A database feature (for example in Postgres) that filters which rows a session may read or change, used as a safety net so one tenant can never see another tenant's rows."
+  },
+  {
+   "term": "Managed service",
+   "category": "Cloud",
+   "meaning": "A cloud service where the provider runs the servers, patching, backups and failover for you, such as RDS or SQS, so you only configure and use it."
+  },
+  {
+   "term": "Gateway endpoint",
+   "category": "Cloud",
+   "meaning": "A free type of VPC endpoint, added through route tables, that gives private access to S3 or DynamoDB without going through the internet or a NAT gateway."
+  },
+  {
+   "term": "Reasoning model",
+   "category": "AI",
+   "meaning": "An LLM trained to spend extra computation working through intermediate steps before answering; better on multi-step problems, slower and costlier per answer."
+  },
+  {
+   "term": "Open-weight model",
+   "category": "AI",
+   "meaning": "A model whose trained weights are published so anyone can download and run it, though the licence may still limit use and the training data is usually not shared."
+  },
+  {
+   "term": "Primary source",
+   "category": "Interview",
+   "meaning": "The original place a fact comes from, such as a company's own announcement or a regulator's page, as opposed to a summary or a newsletter."
+  },
+  {
+   "term": "Multi-part problem",
+   "category": "Interview",
+   "meaning": "An interview problem given in stages, each revealed after the last is solved: a basic version, then a new constraint, then scale or concurrency. It tests whether your design survives change."
+  },
+  {
+   "term": "Ring buffer",
+   "category": "Coding",
+   "meaning": "A fixed-size array used as a circle: the slot is the position modulo the size, so new data overwrites the oldest slot without allocating memory."
+  },
+  {
+   "term": "Time bucket",
+   "category": "Coding",
+   "meaning": "One counter for all events in a fixed time slice, such as one second. Storing counts per bucket instead of each event bounds memory at the cost of precision."
+  },
+  {
+   "term": "Mutable map key",
+   "category": "Java",
+   "meaning": "A key object whose fields change after it was put in a hash-based map or set. Its hash changes, so the entry sits in the wrong bucket and can no longer be found."
+  },
+  {
+   "term": "Revisit trigger",
+   "category": "System design",
+   "meaning": "The condition under which you would change a design decision, stated up front, such as 'if writes pass 10,000 a second, shard by account'."
+  },
+  {
+   "term": "One-way door decision",
+   "category": "System design",
+   "meaning": "A choice that is hard or costly to reverse, such as a shard key or a public event format, which deserves more care than an easily reversed (two-way door) choice."
+  },
+  {
+   "term": "Take-home task",
+   "category": "Interview",
+   "meaning": "A coding assignment done on your own time within a suggested time box, then reviewed with you in a follow-up call where you explain and change it live."
+  },
+  {
+   "term": "Taint and toleration",
+   "category": "Cloud",
+   "meaning": "A taint on a Kubernetes node repels pods; only pods with a matching toleration may be scheduled there. Used to reserve nodes for certain workloads."
+  },
+  {
+   "term": "Node affinity",
+   "category": "Cloud",
+   "meaning": "A pod rule that attracts it to nodes with certain labels, either as a hard requirement or a preference."
+  },
+  {
+   "term": "Native sidecar container",
+   "category": "Cloud",
+   "meaning": "An init container with restartPolicy: Always (on by default since Kubernetes 1.29): it starts before the app containers, runs beside them and stops after them."
+  },
+  {
+   "term": "Kubernetes operator",
+   "category": "Cloud",
+   "meaning": "A controller that manages a custom resource type (added through a CRD) and runs the reconcile loop for it, encoding the steps a human operator would take."
+  },
+  {
+   "term": "Cordon and drain",
+   "category": "Cloud",
+   "meaning": "Taking a node out of service: cordon marks it unschedulable, drain evicts its pods while respecting PodDisruptionBudgets so they restart elsewhere."
+  },
+  {
+   "term": "Lazy deletion",
+   "category": "Coding",
+   "meaning": "Leaving an out-of-date entry in a heap and ignoring it when it is popped, instead of removing or updating it in place. Dijkstra in Java uses it because PriorityQueue cannot lower a key cheaply."
+  },
+  {
+   "term": "Mutable key",
+   "category": "Java",
+   "meaning": "An object used as a HashMap or HashSet key whose fields, and so its hashCode, change after insertion. The entry becomes unreachable because lookups go to a different bucket."
+  },
+  {
+   "term": "Authorisation hold",
+   "category": "System design",
+   "meaning": "A reservation of money on a customer's card, placed by the issuer when a payment is authorised. No money moves until the merchant captures it; an uncaptured hold is voided or expires."
+  },
+  {
+   "term": "Pending balance",
+   "category": "System design",
+   "meaning": "Money a merchant has earned from captured payments that is not yet settled or is still held in a risk reserve. It is shown to the merchant but cannot be paid out yet."
+  },
+  {
+   "term": "Available balance",
+   "category": "System design",
+   "meaning": "Money that is settled and past any reserve, so the payout job may pay it. It can go negative if a refund arrives after a payout."
+  },
+  {
+   "term": "Hot account",
+   "category": "System design",
+   "meaning": "A ledger account touched by almost every transaction, such as fee revenue, whose single balance row becomes a locking bottleneck. Usually fixed by splitting it into sub-accounts summed on read."
+  },
+  {
+   "term": "Clearing account",
+   "category": "System design",
+   "meaning": "An intermediate ledger account that money passes through, for example between two ledger shards. Each side balances on its own, and the clearing account nets to zero once both legs are booked."
+  },
+  {
+   "term": "Package by feature",
+   "category": "Spring",
+   "meaning": "Organising code into one package per business capability (account, transfer), each holding its own controller, service, repository and DTOs."
+  },
+  {
+   "term": "Package by layer",
+   "category": "Spring",
+   "meaning": "Organising code into one package per technical layer (controller, service, repository), so a single feature is spread across several folders."
+  },
+  {
+   "term": "Component scanning",
+   "category": "Spring",
+   "meaning": "Spring Boot's search for classes marked @Component, @Service, @RestController and similar, starting from the package of the @SpringBootApplication class and walking down into its sub-packages."
+  },
+  {
+   "term": "Ports and adapters",
+   "category": "LLD & patterns",
+   "meaning": "Also called hexagonal architecture: business logic sits in the middle and reaches databases, APIs and frameworks only through interfaces (ports), with real implementations (adapters) plugged in at the edges."
+  },
+  {
+   "term": "Flyway",
+   "category": "Spring",
+   "meaning": "A database migration tool: versioned SQL files (V1__init.sql, V2__...) run in order at startup, and a history table records which have already been applied."
+  },
+  {
+   "term": "Maven Wrapper",
+   "category": "Spring",
+   "meaning": "The mvnw script and .mvn folder committed with a project, which download and run the exact Maven version it needs, so anyone can build it without installing Maven."
+  },
+  {
+   "term": "Machine-coding round",
+   "category": "Interview",
+   "meaning": "An interview, common at Indian product companies and some banks, where you get 45 to 90 minutes to design classes for a small system and write code that actually runs."
+  },
+  {
+   "term": "Half-open interval",
+   "category": "Coding",
+   "meaning": "A range written [start, end) that includes its start but not its end, so back-to-back ranges such as 10:00 to 11:00 and 11:00 to 12:00 do not overlap."
+  },
+  {
+   "term": "Best-fit allocation",
+   "category": "LLD & patterns",
+   "meaning": "Choosing the smallest resource that is still big enough, such as the smallest room that seats everyone, so larger resources stay free for larger requests."
+  },
+  {
+   "term": "Run-length stack",
+   "category": "Coding",
+   "meaning": "A stack whose entries store an item together with how many times it repeats in a row, so a whole run can be counted or removed without rescanning."
+  },
+  {
+   "term": "URL frontier",
+   "category": "System design",
+   "meaning": "A web crawler's to-do list of URLs waiting to be fetched, usually ordered by priority and split into one queue per host so no site is fetched too often."
+  },
+  {
+   "term": "Politeness (crawler)",
+   "category": "System design",
+   "meaning": "The crawler rule of not overloading any website: obey robots.txt and leave a delay of a few seconds between requests to the same host."
+  },
+  {
+   "term": "robots.txt",
+   "category": "System design",
+   "meaning": "A text file at the root of a website (example.com/robots.txt) that tells crawlers which paths they may fetch and sometimes how slowly; standardised as RFC 9309."
+  },
+  {
+   "term": "URL normalisation",
+   "category": "System design",
+   "meaning": "Rewriting the different spellings of one address into a single canonical form (lower-case host, no #fragment or default port, tracking parameters removed) before checking whether it was seen."
+  },
+  {
+   "term": "SimHash",
+   "category": "System design",
+   "meaning": "A short fingerprint, often 64 bits, built so that similar documents get fingerprints differing in only a few bits; used to detect near-duplicate pages."
+  },
+  {
+   "term": "Crawler trap",
+   "category": "System design",
+   "meaning": "A site that generates endless distinct URLs, such as a calendar with an infinite 'next month' link or session IDs in every link, which can keep a crawler busy forever."
+  },
+  {
+   "term": "Nearest-rank percentile",
+   "category": "Coding",
+   "meaning": "A simple exact percentile: sort the n values and take the one at 1-based position ceil(p × n); the p95 of 1 to 100 is 95."
+  },
+  {
+   "term": "Walking skeleton",
+   "category": "Interview",
+   "meaning": "The thinnest version of a system that builds, deploys and handles one real request end to end, built first so that every later step adds to something that already works."
+  },
+  {
+   "term": "Exclusion constraint",
+   "category": "System design",
+   "meaning": "A database rule, available in PostgreSQL, that rejects any new row overlapping an existing one on the columns you name, such as the same room with an overlapping time range."
+  },
+  {
+   "term": "kind (Kubernetes in Docker)",
+   "category": "Cloud",
+   "meaning": "A tool that runs a complete Kubernetes cluster inside Docker containers on your laptop, used for local testing; images are copied in with kind load docker-image."
+  },
+  {
+   "term": "Pattern recognition",
+   "category": "Coding",
+   "meaning": "Matching a new problem to a technique you know by spotting its clues."
+  },
+  {
+   "term": "Signal word",
+   "category": "Coding",
+   "meaning": "A phrase in a problem that points to a pattern, e.g. 'sorted' suggests binary search or two pointers."
+  },
+  {
+   "term": "Loop invariant",
+   "category": "Coding",
+   "meaning": "A fact true on every pass of a loop, e.g. 'the window has no repeats'. Stating it proves the loop correct."
+  },
+  {
+   "term": "Time box",
+   "category": "Interview",
+   "meaning": "A fixed time slot for one step, such as 5 minutes for requirements, that you do not overrun."
+  },
+  {
+   "term": "Spaced repetition",
+   "category": "Interview",
+   "meaning": "Reviewing at growing gaps (tomorrow, in 3 days, in a week) so it sticks."
+  },
+  {
+   "term": "Order of magnitude",
+   "category": "System design",
+   "meaning": "The nearest power of ten: 3,000 and 8,000 are both thousands. Estimates need only this accuracy."
+  },
+  {
+   "term": "Little's law",
+   "category": "System design",
+   "meaning": "Items in a system = arrival rate x time each spends inside; 2,000/s at 0.2 s is about 400 in flight."
+  },
+  {
+   "term": "Headroom",
+   "category": "System design",
+   "meaning": "Spare capacity above expected peak, so a spike or a lost server does not overload you."
+  },
+  {
+   "term": "Four golden signals",
+   "category": "System design",
+   "meaning": "Latency, traffic, errors and saturation (how full a resource is): what to monitor for any service."
+  },
+  {
+   "term": "Blast radius",
+   "category": "System design",
+   "meaning": "How much breaks when one part fails; timeouts and bulkheads keep it small."
+  },
+  {
+   "term": "Elevator pitch",
+   "category": "Interview",
+   "meaning": "A short, rehearsed 30 to 60 second answer that makes your main point."
+  },
+  {
+   "term": "Proof point",
+   "category": "Interview",
+   "meaning": "A specific, checkable fact that backs a claim, such as a task you did."
+  },
+  {
+   "term": "kubectl",
+   "category": "Cloud",
+   "meaning": "The command-line tool for a Kubernetes cluster: pods, logs, events, rollbacks."
+  },
+  {
+   "term": "MTTR (mean time to recovery)",
+   "category": "Cloud",
+   "meaning": "Average time from an incident starting to service restored; rolling back first often cuts it."
   }
  ]
 }

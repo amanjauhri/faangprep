@@ -1562,10 +1562,6 @@
   {
    "term": "preStop hook",
    "meaning": "A step Kubernetes runs in a container before sending it SIGTERM, often a short sleep so the load balancer stops sending traffic first."
-  },
-  {
-   "term": "Immutable image tag",
-   "meaning": "A container image tag, such as the git commit SHA, that always points to the same image and is never overwritten, unlike latest."
   }
  ],
  "checklist": [

@@ -1093,10 +1093,6 @@
    "meaning": "A flag on a trie node (isEnd) saying a stored word ends exactly there, so a word can be told apart from a prefix."
   },
   {
-   "term": "tryLock",
-   "meaning": "A Lock method that takes the lock only if it is free, or frees up within a timeout, and otherwise returns false instead of waiting."
-  },
-  {
    "term": "Condition variable",
    "meaning": "A wait queue tied to a lock (Condition in Java): threads await() until another thread signals that the state they need may hold."
   },
@@ -1119,10 +1115,6 @@
   {
    "term": "Time to first token (TTFT)",
    "meaning": "How long an LLM takes to produce its first output token: mostly prompt processing (prefill) plus queueing."
-  },
-  {
-   "term": "KV cache",
-   "meaning": "Memory where an LLM keeps attention data for tokens already processed so each new token is cheap; grows with context length."
   },
   {
    "term": "Continuous batching",
