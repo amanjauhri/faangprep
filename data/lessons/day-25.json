@@ -1,0 +1,1142 @@
+{
+ "day": 25,
+ "date": "2026-12-22",
+ "phase": "Going deeper",
+ "headline": "Two heaps and scheduling, thread pools, unique IDs, LLM caching and the start of Kubernetes",
+ "intro": "The 'Going deeper' phase starts. Coding finishes heaps with the running median and Task Scheduler, Java moves from raw threads to thread pools, and design tackles unique ID generation. AI covers caching LLM calls, and Spring & Cloud switches to Kubernetes: why it exists and how a cluster is built.",
+ "connections": [
+  "Two heaps keep the median correct by fixing an invariant after every insert (Coding); Kubernetes controllers do the same at cluster scale, observing, comparing with desired state and correcting (Spring & Cloud).",
+  "Task Scheduler's ready heap and cooling queue (Coding) are a miniature of a ThreadPoolExecutor's workers and work queue (Java) and of kube-scheduler placing pods on nodes (Spring & Cloud).",
+  "Snowflake's nextId() updates shared state from many threads, so it is synchronized like Day 21's counter (Java), and each pod needs a unique machine ID, which a StatefulSet ordinal or an etcd lease can provide (Design).",
+  "Caching LLM calls (AI) and bounding a pool's queue with CallerRunsPolicy (Java) both protect a slow, expensive resource: one avoids repeat work, the other pushes back on callers."
+ ],
+ "tracks": {
+  "dsa": {
+   "title": "Heaps 2",
+   "minutes": 45,
+   "level": "Intermediate",
+   "why": "Find Median from Data Stream is a top Hard at Google, Amazon, Meta and Microsoft, and banks like it because a running median is a real metric. Task Scheduler is a frequent Amazon and Meta Medium. Both test keeping a heap invariant while data keeps arriving.",
+   "builds_on": "Day 24: heaps, PriorityQueue, top-K. Day 11: Collections.reverseOrder(). Day 3: counting with int[26].",
+   "next": "Day 26 moves to tries. Heaps return with Dijkstra's shortest path on graph days.",
+   "subtopics": [
+    {
+     "id": "twoheaps",
+     "title": "Two heaps for a running median",
+     "in_one_line": "Split the numbers into a smaller half (max-heap) and a larger half (min-heap); the median sits at the tops.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "The **median** is the middle value of sorted data. Sorting after every new number costs O(n log n) each time. But you never need the whole order: only the one or two values in the middle."
+      },
+      {
+       "type": "p",
+       "text": "So keep two heaps. A **max-heap** `low` holds the smaller half and shows its largest value on top. A **min-heap** `high` holds the larger half and shows its smallest value on top. The two tops are the two middle values."
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Analogy",
+       "text": "A see-saw with a pivot in the middle: each heap is one side, and the tops are the two people closest to the pivot. Invariants: everything in low <= everything in high, and low has the same size as high or one more."
+      }
+     ]
+    },
+    {
+     "id": "invariants",
+     "title": "Keeping the two invariants",
+     "in_one_line": "After every insert, fix order first, then size; each step is O(log n).",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Push the new number into `low` (the max-heap).",
+        "Pop the top of `low` and push it into `high`. This guarantees every value in low is <= every value in high, even if the new number was large.",
+        "If `high` now has more elements than `low`, pop the top of `high` back into `low`. Now low has the same size as high, or one more."
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Stream so far",
+        "low (max-heap)",
+        "high (min-heap)",
+        "Median"
+       ],
+       "rows": [
+        [
+         "1",
+         "[1]",
+         "[]",
+         "1"
+        ],
+        [
+         "1, 2",
+         "[1]",
+         "[2]",
+         "1.5"
+        ],
+        [
+         "1, 2, 3",
+         "[2, 1]",
+         "[3]",
+         "2"
+        ],
+        [
+         "1, 2, 3, 0",
+         "[1, 0]",
+         "[2, 3]",
+         "1.5"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Two bugs interviewers watch for",
+       "text": "`(low.peek() + high.peek()) / 2` is integer division and can overflow: cast to long, divide by 2.0. For the max-heap use `Collections.reverseOrder()`, not `(a, b) -> b - a`, which overflows."
+      }
+     ]
+    },
+    {
+     "id": "schedule",
+     "title": "Scheduling with a heap",
+     "in_one_line": "Greedy: in each time slot, run the job with the most work left that is allowed to run.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Many scheduling problems share one shape: jobs compete for slots, some must wait (a cooldown), and you want to finish early. A max-heap keyed by remaining work answers 'which job next?' in O(log k)."
+      },
+      {
+       "type": "p",
+       "text": "Loop: poll the ready heap, do one unit, park the job in a cooling queue until time + n, then return it to the heap. Why most work first? The task with the most copies forces the idle time; starting it early lets other tasks fill the gaps."
+      },
+      {
+       "type": "p",
+       "text": "For Task Scheduler the length also has a formula. With `maxF` the top frequency and `maxCount` the tasks tied at it, the top task needs `maxF - 1` frames of `n + 1` slots plus a last row: AAABBB, n=2 gives 2*3+2 = 8. If many different tasks overflow the frame, the answer is just the task count."
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "public int leastIntervalFormula(char[] tasks, int n) {\n    int[] freq = new int[26];\n    int maxF = 0;\n    for (char t : tasks) maxF = Math.max(maxF, ++freq[t - 'A']);\n    int maxCount = 0;                              // tasks that share the top frequency\n    for (int f : freq) if (f == maxF) maxCount++;\n    int frame = (maxF - 1) * (n + 1) + maxCount;   // slots forced by the most frequent task(s)\n    return Math.max(tasks.length, frame);          // enough variety means no idle slots\n}"
+      }
+     ]
+    }
+   ],
+   "problems": [
+    {
+     "num": 295,
+     "title": "Find Median from Data Stream",
+     "url": "https://leetcode.com/problems/find-median-from-data-stream/",
+     "difficulty": "Hard",
+     "statement": "Implement MedianFinder: addNum(int num) adds a number from the stream, and findMedian() returns the median of all numbers so far. For an even count, the median is the mean of the two middle values.",
+     "example": "addNum(1), addNum(2), findMedian() → 1.5, addNum(3), findMedian() → 2.0.",
+     "how_to_think": [
+      "Understand: adds and median queries interleave. Ask: are values bounded?",
+      "Brute force: sort on each findMedian, O(n log n) per query; sorted-list insert is O(n) per add.",
+      "Improve: you only need the middle. Two heaps give O(log n) add and O(1) median."
+     ],
+     "hints": [
+      "What if the smaller half kept its largest value easy to reach, and the larger half its smallest?",
+      "Keep sizes equal, or let one chosen heap hold exactly one extra.",
+      "Route every new number through one heap and across to the other, so order is never broken."
+     ],
+     "solution": {
+      "approach": [
+       "low = max-heap (smaller half), high = min-heap (larger half).",
+       "addNum: push into low; move low's top to high; if high is bigger, move high's top back to low.",
+       "findMedian: if low is bigger, return low.peek(); else return the average of both tops as a double.",
+       "Tested: the example, a single value, duplicates and negatives, two Integer.MAX_VALUE values, and a descending stream."
+      ],
+      "code": "class MedianFinder {\n    private final PriorityQueue<Integer> low =\n            new PriorityQueue<>(Collections.reverseOrder()); // max-heap: smaller half\n    private final PriorityQueue<Integer> high =\n            new PriorityQueue<>();                           // min-heap: larger half\n\n    public MedianFinder() { }\n\n    public void addNum(int num) {\n        low.offer(num);                 // 1. always enter through the smaller half\n        high.offer(low.poll());         // 2. push the biggest of the small half up (keeps order)\n        if (high.size() > low.size()) { // 3. rebalance: low may hold one extra, high never\n            low.offer(high.poll());\n        }\n    }\n\n    public double findMedian() {\n        if (low.size() > high.size()) return low.peek();    // odd count: top of low\n        return (low.peek() + (long) high.peek()) / 2.0;     // even: average; long avoids overflow\n    }\n}",
+      "time": "O(log n) per addNum, O(1) per findMedian",
+      "space": "O(n)"
+     },
+     "alternatives": [
+      {
+       "name": "Sort on every query",
+       "time": "O(n log n) per query",
+       "space": "O(n)",
+       "note": "Fine only if queries are rare"
+      },
+      {
+       "name": "Two heaps",
+       "time": "O(log n) add, O(1) median",
+       "space": "O(n)",
+       "note": "Expected answer"
+      },
+      {
+       "name": "Counting array (values in 0..100)",
+       "time": "O(1) add, O(100) median",
+       "space": "O(101)",
+       "note": "Classic follow-up"
+      }
+     ],
+     "followups": [
+      {
+       "q": "If all numbers are in 0..100, how would you optimise?",
+       "a": "Keep a count array of 101 buckets and a total. To find the median, walk the buckets until the running count passes total / 2. Add is O(1) and median is O(101), which is constant."
+      },
+      {
+       "q": "What about a median over a sliding window (LeetCode 480)?",
+       "a": "You must also remove values that leave the window. Use two TreeMaps (or heaps with lazy deletion: remember values to delete and drop them when they reach the top). Each step is O(log k)."
+      }
+     ]
+    },
+    {
+     "num": 621,
+     "title": "Task Scheduler",
+     "url": "https://leetcode.com/problems/task-scheduler/",
+     "difficulty": "Medium",
+     "statement": "Given CPU tasks labelled 'A' to 'Z' and a cooldown n, each task takes one time unit and two copies of the same task must be at least n units apart. In each unit the CPU runs one task or stays idle. Return the minimum number of units to finish all tasks; order is free.",
+     "example": "tasks = [A,A,A,B,B,B], n = 2 → 8 (A B idle A B idle A B). tasks = [A,C,A,B,D,B], n = 1 → 6. tasks = [A,A,A,B,B,B], n = 3 → 10.",
+     "how_to_think": [
+      "Understand: only counts matter; idle slots are the only waste. Trying all orders is factorial.",
+      "Greedy with a heap: in each slot run the available task with the most copies left; park it for n units.",
+      "Then notice the answer depends only on the top frequency and how many tasks share it: an O(n) formula."
+     ],
+     "hints": [
+      "Count each letter; labels no longer matter.",
+      "Which task is most likely to force idle time? Schedule it as early as possible.",
+      "Draw the most frequent task as columns A _ _ A _ _ A and fill the gaps."
+     ],
+     "solution": {
+      "approach": [
+       "Count frequencies; push non-zero counts into a max-heap.",
+       "Each time unit: poll the biggest count, run one copy, park {left, time + n} in a FIFO cooling queue.",
+       "When the front of the queue is ready, push it back into the heap.",
+       "Stop when both are empty. Tested on the examples, n = 0 and one task; cross-checked with the formula on 2,000 random inputs."
+      ],
+      "code": "public int leastInterval(char[] tasks, int n) {\n    int[] freq = new int[26];\n    for (char t : tasks) freq[t - 'A']++;\n\n    // max-heap of remaining counts: always run the task with the most copies left\n    PriorityQueue<Integer> ready = new PriorityQueue<>(Collections.reverseOrder());\n    for (int f : freq) if (f > 0) ready.offer(f);\n\n    Deque<int[]> cooling = new ArrayDeque<>();   // {copies left, time it can run again}\n    int time = 0;\n    while (!ready.isEmpty() || !cooling.isEmpty()) {\n        time++;\n        if (!ready.isEmpty()) {\n            int left = ready.poll() - 1;          // run one copy in this slot\n            if (left > 0) cooling.offer(new int[]{left, time + n});\n        }                                         // else this slot is idle\n        if (!cooling.isEmpty() && cooling.peek()[1] == time) {\n            ready.offer(cooling.poll()[0]);       // cooldown over: back into the heap\n        }\n    }\n    return time;\n}",
+      "time": "O(T log 26) = O(T), where T is the answer (total time units)",
+      "space": "O(26) = O(1)"
+     },
+     "alternatives": [
+      {
+       "name": "Heap + cooldown queue simulation",
+       "time": "O(T)",
+       "space": "O(1)",
+       "note": "Generalises to real schedulers"
+      },
+      {
+       "name": "Counting formula max(len, (maxF-1)(n+1)+maxCount)",
+       "time": "O(len)",
+       "space": "O(1)",
+       "note": "Optimal; explain the frame picture"
+      }
+     ],
+     "followups": [
+      {
+       "q": "Why does the formula need max(tasks.length, frame)?",
+       "a": "When there are many different tasks, they fill every gap and overflow the frame. Then no slot is idle and the answer is simply the number of tasks."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "How do you find the median of a stream of numbers efficiently?",
+     "a": "Two heaps: a max-heap for the smaller half and a min-heap for the larger half, sizes equal or the max-heap one bigger. Each add goes through one heap into the other and rebalances, O(log n). The median is the bigger heap's top or the average of both tops, O(1)."
+    },
+    {
+     "q": "Walk me through Task Scheduler.",
+     "a": "Only counts matter. Greedily run the task with the most copies left from a max-heap and park it in a queue until its cooldown ends. The length also has a formula: (maxF - 1)(n + 1) plus the number of tasks tied at maxF, or the task count if larger."
+    },
+    {
+     "q": "Why a max-heap for the lower half?",
+     "a": "The median needs the largest of the small values and the smallest of the large values; a max-heap and a min-heap expose exactly those in O(1)."
+    }
+   ],
+   "takeaways": [
+    "Running median = max-heap (lower half) + min-heap (upper half).",
+    "Insert through one heap into the other, then rebalance sizes.",
+    "Average with long and 2.0; use Collections.reverseOrder(), not b - a.",
+    "Cooldown scheduling = max-heap of remaining work + FIFO cooling queue."
+   ],
+   "resources": [
+    {
+     "title": "LeetCode: Find Median from Data Stream",
+     "url": "https://leetcode.com/problems/find-median-from-data-stream/"
+    },
+    {
+     "title": "LeetCode: Task Scheduler",
+     "url": "https://leetcode.com/problems/task-scheduler/"
+    },
+    {
+     "title": "NeetCode roadmap: Heap / Priority Queue",
+     "url": "https://neetcode.io/roadmap"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Google, Amazon, Meta, Microsoft (295); Amazon and Meta (621); banks for streaming-metric variants",
+    "how_it_comes_up": "\"Return the median of everything seen so far\", \"Schedule these jobs with a cooldown; how long will it take?\"",
+    "strong_answer": "Brute force first, then state the two invariants before coding. For 621, the heap simulation, then the formula from the frame picture; test n = 0.",
+    "pitfalls": "Integer division or overflow when averaging; comparator b - a; size invariant drifting; forgetting max(len, frame)."
+   }
+  },
+  "java": {
+   "title": "ExecutorService and thread pools",
+   "minutes": 15,
+   "level": "Intermediate",
+   "why": "Production code submits tasks to pools rather than calling new Thread(). Banks (Morgan Stanley, UBS, Nomura, Goldman Sachs) ask how ThreadPoolExecutor queues, grows and rejects; Amazon and Microsoft senior rounds ask how to size and shut down a pool.",
+   "builds_on": "Day 20: Thread, Runnable vs Callable, interrupts. Day 21: synchronized. Day 23: deadlock and starvation.",
+   "next": "Day 26: ReentrantLock, ReadWriteLock, Condition. Then BlockingQueue (Day 27), CompletableFuture (Day 28), virtual threads (Day 30).",
+   "subtopics": [
+    {
+     "id": "why",
+     "title": "Why pools instead of new Thread()",
+     "in_one_line": "Separate what to run (tasks) from who runs them (a fixed set of reusable workers).",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "A platform thread is an operating-system thread: slow to create, with its own reserved stack (often around 1 MB). One thread per request lets a spike create thousands of threads, waste CPU on switching and run out of memory."
+      },
+      {
+       "type": "p",
+       "text": "A **thread pool** keeps a set of worker threads alive and feeds them tasks from a queue. Analogy: a bank branch with four counters and a token queue, instead of hiring a new clerk for every customer who walks in."
+      },
+      {
+       "type": "p",
+       "text": "The types: `Executor` (just execute), `ExecutorService` (submit, invokeAll, shutdown), and `ThreadPoolExecutor`, the configurable pool behind most factory methods."
+      }
+     ]
+    },
+    {
+     "id": "inside",
+     "title": "How ThreadPoolExecutor decides",
+     "in_one_line": "Core threads first, then the queue, then extra threads up to max, then reject.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Task submitted",
+         "note": ""
+        },
+        {
+         "label": "Threads < core?",
+         "note": "yes: start a new worker for it"
+        },
+        {
+         "label": "Queue has room?",
+         "note": "yes: queue it"
+        },
+        {
+         "label": "Threads < max?",
+         "note": "yes: start an extra worker"
+        },
+        {
+         "label": "Reject",
+         "note": "the RejectedExecutionHandler decides"
+        }
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "The surprise interviewers love",
+       "text": "The pool grows beyond core only when the queue is FULL. With an unbounded LinkedBlockingQueue the queue is never full, so maximumPoolSize is ignored and the queue grows until OutOfMemoryError."
+      },
+      {
+       "type": "p",
+       "text": "Rejection policies: **AbortPolicy** (default) throws RejectedExecutionException; **CallerRunsPolicy** makes the submitting thread run the task, which slows producers (back-pressure); the Discard policies silently drop work."
+      }
+     ]
+    },
+    {
+     "id": "factories",
+     "title": "The Executors factory methods and their traps",
+     "in_one_line": "Convenient, but two of them hide unbounded growth.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Factory",
+        "Under the hood",
+        "Risk"
+       ],
+       "rows": [
+        [
+         "newFixedThreadPool(n)",
+         "core = max = n, unbounded LinkedBlockingQueue",
+         "Queue grows without limit under load"
+        ],
+        [
+         "newCachedThreadPool()",
+         "core 0, max Integer.MAX_VALUE, SynchronousQueue, 60s idle",
+         "Thread count explodes under load"
+        ],
+        [
+         "newVirtualThreadPerTaskExecutor() (Java 21)",
+         "A new virtual thread per task, no pooling",
+         "Not for CPU-heavy work; limit downstream calls another way"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "For services, build a ThreadPoolExecutor yourself: bounded queue, named threads, explicit rejection policy, and a clean shutdown."
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "ThreadPoolExecutor pool = new ThreadPoolExecutor(\n        4,                                          // corePoolSize\n        8,                                          // maximumPoolSize\n        60, TimeUnit.SECONDS,                       // idle time before extra threads die\n        new ArrayBlockingQueue<>(100),              // BOUNDED work queue\n        r -> new Thread(r, \"stmt-worker\"),          // ThreadFactory: name your threads\n        new ThreadPoolExecutor.CallerRunsPolicy()); // queue full? caller runs it (back-pressure)\n\nList<Future<Statement>> futures = new ArrayList<>();\ntry {\n    for (String acc : accounts) {\n        futures.add(pool.submit(() -> build(acc)));  // Callable: returns a value\n    }\n    for (Future<Statement> f : futures) {\n        try {\n            System.out.println(f.get(2, TimeUnit.SECONDS)); // never wait forever\n        } catch (ExecutionException e) {\n            log(\"task failed: \" + e.getCause());           // the task's own exception\n        }\n    }\n} finally {\n    pool.shutdown();                                        // no new tasks; finish queued ones\n    if (!pool.awaitTermination(30, TimeUnit.SECONDS)) {\n        pool.shutdownNow();                                 // interrupt what is still running\n    }\n}"
+      }
+     ]
+    },
+    {
+     "id": "pitfalls",
+     "title": "Futures, exceptions and shutdown",
+     "in_one_line": "submit() hides exceptions until get(); a pool you never shut down keeps the JVM alive.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "ExecutorService single = Executors.newSingleThreadExecutor();\n\nsingle.execute(() -> { throw new IllegalStateException(\"A\"); });\n// execute: uncaught handler prints the stack trace; worker is replaced\n\nFuture<?> f = single.submit(() -> { throw new IllegalStateException(\"B\"); });\n// submit: NOTHING is printed. The exception sits inside the Future...\ntry { f.get(); } catch (ExecutionException e) { log(e.getCause()); }  // ...until you call get()"
+      },
+      {
+       "type": "list",
+       "items": [
+        "**Shutdown:** shutdown() stops new tasks and finishes queued ones; shutdownNow() interrupts running tasks and returns unstarted ones; close() (Java 19+) is shutdown plus wait.",
+        "**Sizing:** CPU-bound: about the core count (availableProcessors() respects container CPU limits). I/O-bound: cores x (1 + wait / compute).",
+        "**ThreadLocal leaks:** reused threads carry a ThreadLocal (or logging MDC) into the next task. Clear it in finally.",
+        "**Pool-starvation deadlock:** tasks waiting on other tasks in the same small pool can block forever."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If your Spring Boot services used @Async or a ThreadPoolTaskExecutor to fan out calls, say: 'Bounded queue plus CallerRunsPolicy, so a slow dependency slows callers instead of exhausting memory.' In Spring Boot 3, set spring.task.execution.pool.queue-capacity; the default is unbounded."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "How does ThreadPoolExecutor handle a new task?",
+     "a": "Below corePoolSize it starts a new thread. Otherwise it queues the task. If the queue is full and threads are below maximumPoolSize, it adds a thread. Otherwise the rejection handler runs, by default throwing RejectedExecutionException. So with an unbounded queue, max is never reached."
+    },
+    {
+     "q": "Why is Executors.newFixedThreadPool risky in production?",
+     "a": "Its LinkedBlockingQueue is unbounded, so if tasks arrive faster than they finish the queue grows until OutOfMemoryError while latency climbs. I build a ThreadPoolExecutor with a bounded queue, named threads and CallerRunsPolicy."
+    },
+    {
+     "q": "execute() vs submit()?",
+     "a": "execute takes a Runnable; an exception reaches the uncaught handler and is printed. submit returns a Future and stores any exception, which only appears as ExecutionException on get(). Never calling get() means failures vanish."
+    },
+    {
+     "q": "How do you shut down an ExecutorService correctly?",
+     "a": "shutdown() to stop new tasks, awaitTermination with a timeout, then shutdownNow() to interrupt stragglers, with tasks that honour interrupts. Since Java 19, try-with-resources does shutdown and wait."
+    }
+   ],
+   "takeaways": [
+    "Order: core threads, then queue, then up to max, then reject.",
+    "Unbounded queue: max is ignored and memory is at risk. Bound it.",
+    "submit() hides exceptions in the Future; always check them.",
+    "shutdown, awaitTermination, shutdownNow; CPU-bound pools near core count."
+   ],
+   "resources": [
+    {
+     "title": "Oracle Java 21 docs: ThreadPoolExecutor",
+     "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ThreadPoolExecutor.html"
+    },
+    {
+     "title": "Oracle Java 21 docs: ExecutorService",
+     "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ExecutorService.html"
+    },
+    {
+     "title": "Baeldung: A guide to the Java ExecutorService",
+     "url": "https://www.baeldung.com/java-executor-service-tutorial"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Core-Java rounds at Morgan Stanley, UBS, Nomura, Goldman Sachs; Amazon and Microsoft senior Java; Spring Boot startups",
+    "how_it_comes_up": "\"What happens when you submit a task?\", \"Why not newFixedThreadPool?\", \"The heap dump is full of queued Runnables. Why?\"",
+    "strong_answer": "Walk core, queue, max, reject; name the unbounded-queue trap; show a bounded pool with CallerRunsPolicy; finish with shutdown and sizing.",
+    "pitfalls": "Thinking max threads come before the queue fills; ignoring submit() exceptions; never shutting down; one pool for CPU and blocking I/O."
+   }
+  },
+  "design": {
+   "title": "Unique ID generation",
+   "minutes": 15,
+   "level": "Intermediate",
+   "why": "'Design a unique ID generator' is a classic standalone question (Amazon, Google, Microsoft, Uber) and a deep dive in URL shortener, payment and chat designs. Banks need trade and ledger IDs that never collide and often sort by time.",
+   "builds_on": "Day 24: the URL shortener's unique counter. Day 13: sharding. Day 11: B-tree indexes and insert order.",
+   "next": "Day 26: two-phase commit, sagas and the outbox, where unique IDs label every step so retries can be de-duplicated.",
+   "subtopics": [
+    {
+     "id": "reqs",
+     "title": "Start with requirements",
+     "in_one_line": "Unique is the minimum; ask about ordering, size, rate and who can see the ID.",
+     "blocks": [
+      {
+       "type": "list",
+       "items": [
+        "**Sortable by time?** Rules out random UUIDs; points to Snowflake or UUIDv7.",
+        "**64-bit or 128-bit?** 64-bit fits a BIGINT and is cheaper to index.",
+        "**Peak IDs per second?** Decides whether one central counter can keep up.",
+        "**Guessable?** Sequential public IDs leak volumes and invite enumeration.",
+        "**Many regions?** Cross-region coordination is slow; prefer none."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Opening line",
+       "text": "'Before choosing: must IDs sort by time, is 64 bits a hard limit, and what is the peak rate?' Interviewers score this."
+      }
+     ]
+    },
+    {
+     "id": "options",
+     "title": "The main options",
+     "in_one_line": "Trade coordination against size, ordering and failure modes.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Option",
+        "How",
+        "Good",
+        "Bad"
+       ],
+       "rows": [
+        [
+         "DB auto-increment",
+         "One database hands out 1, 2, 3...",
+         "Simple, compact, ordered",
+         "Single point of failure and a write bottleneck; breaks with sharding"
+        ],
+        [
+         "Ticket server / segments",
+         "A tiny central DB just for IDs (two servers: odd and even), or each app reserves blocks of 1,000",
+         "Simple, 64-bit, few calls with blocks",
+         "Still a central dependency; gaps after restarts"
+        ],
+        [
+         "UUID v4",
+         "128 random bits generated locally",
+         "No coordination at all",
+         "Unsortable, 128-bit; random inserts fragment B-tree indexes"
+        ],
+        [
+         "Snowflake-style / UUID v7",
+         "Timestamp first, then machine and sequence (or random) bits",
+         "Local, time-ordered, fast",
+         "Depends on clocks; needs unique machine IDs (Snowflake)"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "A **UUID** (universally unique identifier) is a 128-bit value written as 36 characters. Version 4 is random. Version 7 (standardised in RFC 9562, 2024) puts a millisecond timestamp first, so new IDs sort after old ones while staying coordination-free."
+      }
+     ]
+    },
+    {
+     "id": "snowflake",
+     "title": "Snowflake in detail",
+     "in_one_line": "64 bits = sign + 41-bit timestamp + 10-bit machine + 12-bit sequence.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Bits",
+        "Field",
+        "Capacity"
+       ],
+       "rows": [
+        [
+         "1",
+         "Sign (always 0)",
+         "Keeps the ID a positive long"
+        ],
+        [
+         "41",
+         "Milliseconds since a custom epoch",
+         "About 69 years"
+        ],
+        [
+         "10",
+         "Machine (worker) ID",
+         "1,024 generators"
+        ],
+        [
+         "12",
+         "Sequence within the same millisecond",
+         "4,096 IDs per ms per machine"
+        ]
+       ]
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "class Snowflake {\n    private static final long EPOCH = 1704067200000L;   // custom epoch: 2024-01-01 UTC\n    private static final int MACHINE_BITS = 10, SEQ_BITS = 12;\n    private static final long MAX_SEQ = (1L << SEQ_BITS) - 1;  // 4095\n\n    private final long machineId;                        // 0..1023, unique per instance\n    private long lastMs = -1, seq = 0;\n\n    Snowflake(long machineId) {\n        if (machineId < 0 || machineId >= (1L << MACHINE_BITS)) throw new IllegalArgumentException();\n        this.machineId = machineId;\n    }\n\n    synchronized long nextId() {\n        long now = System.currentTimeMillis();\n        if (now < lastMs) throw new IllegalStateException(\"clock moved backwards\");\n        if (now == lastMs) {\n            seq = (seq + 1) & MAX_SEQ;\n            if (seq == 0) {                               // 4096 IDs used this ms: wait\n                while ((now = System.currentTimeMillis()) <= lastMs) { }\n            }\n        } else {\n            seq = 0;\n        }\n        lastMs = now;\n        return ((now - EPOCH) << (MACHINE_BITS + SEQ_BITS)) | (machineId << SEQ_BITS) | seq;\n    }\n}"
+      },
+      {
+       "type": "p",
+       "text": "Twitter published this scheme in 2010 and many companies use variants. The timestamp sits in the high bits, so sorting by ID sorts by time and new rows land at the end of a B-tree index."
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If you have generated trade, posting or batch IDs, this is the vocabulary for it. A useful honest line: 'For postings I'd want IDs that are unique without a central call and sortable by time for reconciliation, so a Snowflake-style 64-bit ID, with the machine ID assigned at startup.'"
+      }
+     ]
+    },
+    {
+     "id": "failures",
+     "title": "Failure modes and deep dives",
+     "in_one_line": "Clocks move, machine IDs clash, and sequence space runs out.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Problem",
+        "What happens",
+        "Mitigation"
+       ],
+       "rows": [
+        [
+         "Clock skew / clock moves backwards",
+         "NTP correction makes now < lastMs: duplicate IDs possible",
+         "Refuse or wait until the clock catches up; alert; keep lastMs in memory"
+        ],
+        [
+         "Two instances share a machine ID",
+         "Both generate identical IDs in the same ms",
+         "Lease IDs from ZooKeeper or etcd, or derive from a stable pod ordinal"
+        ],
+        [
+         "4,096 IDs used in one ms",
+         "Sequence overflows",
+         "Wait for the next millisecond (as in the code)"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "**Clock skew** means two machines' clocks disagree, or one clock jumps. Snowflake IDs from different machines are therefore only roughly ordered (k-sorted): within a few milliseconds, order is not guaranteed. If strict global order matters, you need a single sequencer, which costs throughput."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "Design a unique ID generator for a distributed system.",
+     "a": "First clarify ordering, size and rate. For 64-bit, time-sortable IDs I'd use a Snowflake layout: 41 bits of milliseconds, 10 bits of machine ID, 12 bits of sequence, about 4,096 IDs per millisecond per node with no network call. Machine IDs come from an etcd or ZooKeeper lease, and the generator refuses to issue IDs if the clock goes backwards."
+    },
+    {
+     "q": "Why not just use UUIDs?",
+     "a": "UUIDv4 needs no coordination but is 128 bits, random and unsortable, so inserts scatter across a B-tree index. UUIDv7 fixes ordering if 128 bits is fine; Snowflake if I need 64 bits."
+    },
+    {
+     "q": "What if a server's clock goes backwards?",
+     "a": "It could reuse timestamps and duplicate IDs. Remember the last timestamp; if now is lower, wait until the clock catches up or reject and alert. NTP that adjusts gradually makes jumps rarer."
+    },
+    {
+     "q": "How do you assign machine IDs to pods that come and go?",
+     "a": "Lease one from etcd or ZooKeeper at startup and renew it, or use a StatefulSet ordinal. Hashing hostnames can collide."
+    }
+   ],
+   "takeaways": [
+    "Clarify: sortable? 64-bit? peak rate? public?",
+    "UUIDv4: no coordination, unsortable; UUIDv7: time-ordered.",
+    "Snowflake: 41-bit ms + 10-bit machine + 12-bit sequence.",
+    "Handle clocks going backwards and unique machine IDs."
+   ],
+   "resources": [
+    {
+     "title": "System Design Primer",
+     "url": "https://github.com/donnemartin/system-design-primer"
+    },
+    {
+     "title": "RFC 9562: UUIDs, including version 7",
+     "url": "https://www.rfc-editor.org/rfc/rfc9562"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon, Google, Microsoft, Uber standalone; inside most full designs; banks for trade and ledger IDs",
+    "how_it_comes_up": "\"Generate 10,000 unique IDs per second across many servers\", \"Our UUID primary keys make inserts slow. Why?\"",
+    "strong_answer": "Clarify, compare options in a table, pick with reasons, draw the bit layout, then cover clock skew, machine IDs and sequence overflow.",
+    "pitfalls": "Jumping to UUID without asking; ignoring clock skew; hashing hostnames; claiming strict global order."
+   }
+  },
+  "ai": {
+   "title": "Caching in LLM apps",
+   "minutes": 10,
+   "level": "Intermediate",
+   "why": "LLM calls take seconds and are billed per token, so caching is the first cost and latency lever. Amazon, Google, Microsoft and AI startups ask how to make an LLM feature cheaper and faster; banks add 'without leaking one client's answer to another'.",
+   "builds_on": "Days 7-8: caching and invalidation. Day 3: tokens. Days 10-11: embeddings and similarity search.",
+   "next": "Day 26: LLM serving (latency, tokens per second, cost), where the KV cache explains why long prompts are slow.",
+   "subtopics": [
+    {
+     "id": "layers",
+     "title": "Four places to cache",
+     "in_one_line": "Cache whole answers, near-duplicate answers, the processed prompt prefix, or intermediate steps.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Layer",
+        "What is stored",
+        "Hit when"
+       ],
+       "rows": [
+        [
+         "Exact-match response cache",
+         "Final answer, keyed by a hash of model + prompt + settings",
+         "The same normalised request repeats"
+        ],
+        [
+         "Semantic cache",
+         "Answer plus the question's embedding",
+         "A new question is very close in meaning"
+        ],
+        [
+         "Provider prompt caching",
+         "The model's processed state for a prompt prefix",
+         "The prompt starts with identical bytes"
+        ],
+        [
+         "Step caches",
+         "Embeddings, retrieval or tool results",
+         "The same document or query recurs"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Analogy",
+       "text": "Exact cache: a photocopy of a past answer. Semantic cache: a librarian saying 'someone asked nearly this yesterday'. Prompt caching: the model keeps its notes on a briefing it already read, so only the new question needs reading."
+      }
+     ]
+    },
+    {
+     "id": "prompt",
+     "title": "Provider prompt caching and the KV cache",
+     "in_one_line": "Put stable content first so the provider can reuse work it has already done.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Inside the model, every token processed produces internal key and value vectors. The **KV cache** keeps them so that generating the next token does not reprocess everything before it. Provider **prompt caching** extends this across requests: if a new prompt starts with exactly the same prefix, the stored state is reused."
+      },
+      {
+       "type": "list",
+       "items": [
+        "Cached input is billed at a small fraction of the normal input price (on current Claude models roughly 5-10%), and time to first token drops for long prompts.",
+        "It is a **prefix match**: any change early in the prompt (a timestamp, a reordered tool list) invalidates everything after it.",
+        "Order the prompt: stable system prompt and tool definitions, then reference documents, then the conversation, then the new question.",
+        "Caches expire after minutes of idle time and short prefixes are not cached; check the response's usage fields to confirm hits."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Common silent miss",
+       "text": "Putting 'Today is 2026-12-22 10:41:07' at the top of the system prompt changes the prefix on every call, so nothing is ever reused. Move volatile values to the end."
+      }
+     ]
+    },
+    {
+     "id": "semantic",
+     "title": "Response caches and their risks",
+     "in_one_line": "Everything that can change the answer must be in the key, or you leak or serve stale data.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "// Exact-match response cache key: everything that can change the answer goes in\nstatic String cacheKey(String model, String promptVersion, String tenant,\n                       String entitlements, String question) throws Exception {\n    String normalised = question.trim().toLowerCase().replaceAll(\"\\\\s+\", \" \");\n    String raw = String.join(\"|\", model, promptVersion, tenant, entitlements, normalised);\n    byte[] hash = MessageDigest.getInstance(\"SHA-256\").digest(raw.getBytes(StandardCharsets.UTF_8));\n    return \"llm:\" + HexFormat.of().formatHex(hash);\n}"
+      },
+      {
+       "type": "list",
+       "items": [
+        "**Cross-user leakage:** an answer built from one client's documents is served to another. Key by tenant and entitlements.",
+        "**Semantic false hit:** 'How do I block my card?' matches 'How do I unblock my card?'. Use a high threshold, scope by intent, test near-miss pairs.",
+        "**Staleness:** the policy changed but the old answer is served. Use a TTL and invalidate when the source or prompt version changes."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If you built Redis caching in Spring services, the same rule applies: the key carries everything that changes the result, including who is asking. In a bank, say you would key LLM caches by entitlement group and log hit rates for audit."
+      }
+     ]
+    },
+    {
+     "id": "exercise",
+     "title": "Today's exercise",
+     "in_one_line": "Design a cache for a policy Q&A bot, then check the AI's design yourself.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Ask your AI assistant to design caching for an HR-policy chatbot used by 20,000 staff with different entitlements.",
+        "Check it yourself: does the key include prompt version and entitlements? Is there a TTL and an invalidation trigger?",
+        "Write five near-miss pairs (block vs unblock card). Which should share an answer? Would its threshold get them right?",
+        "Ask it to order a sample prompt for prompt caching; confirm nothing volatile comes first.",
+        "Paste the prompt below into your Interview Coach chat. You can also type QUIZ JAVA to be quizzed on thread pools."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "What good looks like",
+       "text": "A strong design names all four layers, puts tenant and entitlements in every key, and admits where a semantic cache should not be used at all."
+      }
+     ]
+    }
+   ],
+   "prompt": "Act as an interviewer for an AI engineering role at a bank. Ask me: 'Our LLM support assistant costs too much and is slow. How would you use caching?' Let me answer, then probe one at a time: 1) what goes in the cache key, 2) how a semantic cache can return a wrong answer, 3) how to structure the prompt for provider prompt caching, 4) how to stop one client's data leaking to another. After my four answers, grade each weak / ok / strong with one improvement. Keep replies short.",
+   "interview_qa": [
+    {
+     "q": "How would you reduce the cost and latency of an LLM feature with caching?",
+     "a": "Layer it. Order prompts so the stable system prompt, tools and documents come first for provider prompt caching. Add an exact-match response cache keyed by model, prompt version, tenant and normalised question, with a TTL. Cache embeddings and retrieval. Use a semantic cache only where near-duplicates truly share answers, with a strict threshold and evals."
+    },
+    {
+     "q": "What is the danger of a semantic cache?",
+     "a": "Questions close in meaning can need different answers, like blocking versus unblocking a card, so it can return a wrong answer; it can also leak across users if the key ignores permissions. Use a high threshold, scope by tenant and intent, and measure false hits."
+    },
+    {
+     "q": "What is the KV cache?",
+     "a": "The stored key and value vectors for tokens already processed, so each new token does not reprocess the sequence. It speeds generation but uses memory that grows with context; prompt caching reuses such state across requests sharing a prefix."
+    }
+   ],
+   "takeaways": [
+    "Layers: exact response, semantic, provider prompt (prefix), step caches.",
+    "Prompt caching is a prefix match: stable first, volatile last.",
+    "Keys include model, prompt version, tenant and entitlements.",
+    "Remember: in your Interview Coach chat you can type QUIZ JAVA to be quizzed on today's Java topic."
+   ],
+   "resources": [
+    {
+     "title": "Claude docs: Prompt caching",
+     "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching"
+    },
+    {
+     "title": "OpenAI docs: Prompt caching",
+     "url": "https://platform.openai.com/docs/guides/prompt-caching"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon, Google, Microsoft GenAI roles; AI startups; banks building internal assistants",
+    "how_it_comes_up": "\"Our LLM bill doubled; what would you do?\", \"Could caching leak data between clients?\"",
+    "strong_answer": "Name the layers, start with prompt ordering for prompt caching, define a complete key, explain semantic false hits and how to measure them.",
+    "pitfalls": "Loose semantic thresholds; keys without tenant or permissions; timestamps at the top of the prompt; no hit-rate metrics."
+   }
+  },
+  "cloud": {
+   "title": "Kubernetes: why it exists and cluster architecture",
+   "minutes": 15,
+   "level": "Intermediate",
+   "why": "Spring Boot services at banks and big tech increasingly run on Kubernetes, often Amazon EKS. 'What happens when you run kubectl apply?' separates people who understand the system from those who copy YAML. Today starts a 16-day Kubernetes and EKS block.",
+   "builds_on": "Days 8-9: containers and a Dockerised Spring Boot app. Day 3: EC2 and Auto Scaling groups.",
+   "next": "Day 26: Pods, ReplicaSets and Deployments, the objects that run your Spring Boot container with replicas and rolling updates.",
+   "subtopics": [
+    {
+     "id": "why",
+     "title": "Why Kubernetes exists",
+     "in_one_line": "Docker runs one container on one machine; Kubernetes runs many containers across many machines and keeps them healthy.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "After Day 9 you can `docker run` your Spring Boot image. Now picture 40 services, 3 copies each, on 20 machines. Who picks the machine for each copy, restarts a crash at 3 a.m., replaces copies when a machine dies, or rolls out 1.4.3 without downtime?"
+      },
+      {
+       "type": "p",
+       "text": "**Kubernetes** (often K8s) is a container orchestrator: you declare the state you want, and it keeps working to make reality match. It came out of Google's experience with its internal Borg system and is now a CNCF open-source project."
+      },
+      {
+       "type": "list",
+       "items": [
+        "**Placement:** the scheduler picks a node with free CPU and memory.",
+        "**Crashes:** the kubelet restarts the container.",
+        "**Machine failure:** controllers recreate pods on healthy nodes.",
+        "**Releases and discovery:** rolling updates (Day 33), service names and DNS (Day 27)."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "desired",
+     "title": "Desired state and reconciliation",
+     "in_one_line": "You write what you want; controllers loop forever: observe, compare, act.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "You do not say 'start three containers'; you declare 'there should be three'. A **controller** is a loop that compares desired with actual state and acts on the difference: reconciliation."
+      },
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Observe",
+         "note": "how many pods are actually running? 2"
+        },
+        {
+         "label": "Compare",
+         "note": "desired is 3"
+        },
+        {
+         "label": "Act",
+         "note": "create 1 pod"
+        },
+        {
+         "label": "Repeat",
+         "note": "forever, also after crashes and node failures"
+        }
+       ]
+      },
+      {
+       "type": "code",
+       "lang": "yaml",
+       "code": "# desired-state.yaml: \"3 copies of this container, always\" (details on Day 26)\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: ia-web\nspec:\n  replicas: 3                        # the desired state\n  selector:\n    matchLabels: { app: ia-web }\n  template:\n    metadata:\n      labels: { app: ia-web }\n    spec:\n      containers:\n        - name: app\n          image: 123456789012.dkr.ecr.eu-west-1.amazonaws.com/ia-web:1.4.2\n          ports:\n            - containerPort: 8080"
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Analogy",
+       "text": "A thermostat. You set 22 degrees once. It keeps measuring and switches heating on or off. You never say 'heat for 10 minutes'. Declarative (what) beats imperative (how) because the system can correct itself after any surprise."
+      }
+     ]
+    },
+    {
+     "id": "arch",
+     "title": "The control plane and the worker nodes",
+     "in_one_line": "The control plane decides; the nodes run the containers.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Component",
+        "Job"
+       ],
+       "rows": [
+        [
+         "kube-apiserver (control plane)",
+         "The front door REST API: authenticates, authorises, validates, stores. Everything talks to it."
+        ],
+        [
+         "etcd (control plane)",
+         "Consistent key-value store of all cluster state; only the API server uses it"
+        ],
+        [
+         "kube-scheduler (control plane)",
+         "Picks a node for each new pod from requested CPU and memory, affinity, taints"
+        ],
+        [
+         "kube-controller-manager (control plane)",
+         "Runs built-in controllers: Deployment, ReplicaSet, Node, Job..."
+        ],
+        [
+         "kubelet (every node)",
+         "Makes its node's pods run, runs health probes, reports status"
+        ],
+        [
+         "Container runtime (every node)",
+         "containerd or CRI-O pulls images and runs containers"
+        ],
+        [
+         "kube-proxy (every node)",
+         "Routes Service IPs to the right pods (some network plugins replace it)"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "Add-ons: **CoreDNS** for service names and a **CNI** network plugin that gives each pod an IP. On EKS, the Amazon VPC CNI gives pods real VPC IPs (Day 5's subnets matter again)."
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If the netting engine's services ran on Kubernetes with a platform team owning the cluster, say so honestly: 'The platform team ran the control plane; my team owned our Deployments, config and probes.' Then show you know what sits underneath."
+      }
+     ]
+    },
+    {
+     "id": "apply",
+     "title": "What happens when you run kubectl apply",
+     "in_one_line": "Every component watches the API server and does one small job; nobody calls anybody else directly.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "kubectl apply",
+         "note": "YAML to the API server"
+        },
+        {
+         "label": "kube-apiserver",
+         "note": "authn, RBAC, admission; saves to etcd"
+        },
+        {
+         "label": "Deployment controller",
+         "note": "creates a ReplicaSet"
+        },
+        {
+         "label": "ReplicaSet controller",
+         "note": "0 of 3 pods: creates 3 Pods with no node"
+        },
+        {
+         "label": "kube-scheduler",
+         "note": "binds each pod to a node"
+        },
+        {
+         "label": "kubelet",
+         "note": "has containerd pull the image and start it"
+        },
+        {
+         "label": "Status",
+         "note": "Running, reported via the API server"
+        }
+       ]
+      },
+      {
+       "type": "code",
+       "lang": "bash",
+       "code": "kubectl get nodes -o wide                # worker machines and their status\nkubectl get pods -n kube-system          # system add-ons: CoreDNS, kube-proxy, CNI\nkubectl apply -f desired-state.yaml      # send desired state to the API server\nkubectl delete pod <one-of-the-pods>     # kill one...\nkubectl get pods -w                      # ...watch a replacement appear (try it on kind or minikube)\nkubectl get events --sort-by=.lastTimestamp  # what the controllers did, in order"
+      }
+     ]
+    },
+    {
+     "id": "failure",
+     "title": "Failure modes and managed control planes",
+     "in_one_line": "Running pods survive a control-plane outage; healing and changes stop until it returns.",
+     "blocks": [
+      {
+       "type": "list",
+       "items": [
+        "**API server down:** kubectl fails and nothing new is scheduled or healed, but running pods keep running because kubelets keep their containers alive.",
+        "**etcd loses quorum:** no state can be written, so the API server is effectively down. Run 3 or 5 members to survive 1 or 2 failures (Day 29).",
+        "**A worker node dies:** it is marked NotReady; after a timeout (about 5 minutes by default) its pods are recreated elsewhere. Run at least 2 replicas across AZs."
+       ]
+      },
+      {
+       "type": "p",
+       "text": "With **Amazon EKS**, AWS runs and patches the control plane (API servers and etcd) across multiple availability zones; you run the worker nodes, through managed node groups, Fargate or tools like Karpenter. Day 37 covers EKS itself."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "What happens when you run kubectl apply on a Deployment?",
+     "a": "The API server authenticates, authorises and validates it and stores it in etcd. The Deployment controller creates a ReplicaSet, which creates Pod objects; the scheduler binds each pod to a node; that node's kubelet has containerd pull the image and start it, and reports status back. Every component works by watching the API server."
+    },
+    {
+     "q": "What are the main components of a Kubernetes cluster?",
+     "a": "Control plane: API server (single entry point), etcd (state), scheduler (placement), controller manager (reconciliation loops). Each node: kubelet, a container runtime like containerd, and usually kube-proxy."
+    },
+    {
+     "q": "Why is Kubernetes declarative?",
+     "a": "You state the desired state and controllers keep reconciling towards it, so crashes, node failures and accidental deletions self-heal, and config lives in Git for review."
+    },
+    {
+     "q": "What if the control plane goes down?",
+     "a": "Running pods keep running, but nothing changes: no scheduling, scaling, healing or deploys, and kubectl fails. That is why EKS runs it across availability zones."
+    }
+   ],
+   "takeaways": [
+    "Declare desired state; controllers observe, compare, act.",
+    "Control plane: API server, etcd, scheduler, controller manager.",
+    "Nodes: kubelet, container runtime, kube-proxy.",
+    "Control plane down: pods survive, nothing heals or changes."
+   ],
+   "resources": [
+    {
+     "title": "Kubernetes docs: Cluster components",
+     "url": "https://kubernetes.io/docs/concepts/overview/components/"
+    },
+    {
+     "title": "Kubernetes docs: Controllers",
+     "url": "https://kubernetes.io/docs/concepts/architecture/controller/"
+    },
+    {
+     "title": "Amazon EKS user guide: What is Amazon EKS?",
+     "url": "https://docs.aws.amazon.com/eks/latest/userguide/what-is-eks.html"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon and Microsoft backend rounds; banks (Morgan Stanley, UBS, Nomura) moving Java to Kubernetes and EKS; startups",
+    "how_it_comes_up": "\"How is your service deployed?\", \"What happens on kubectl apply?\", \"What is etcd for?\"",
+    "strong_answer": "The problem it solves, desired state and reconciliation, each component's one job, the kubectl apply flow, then a failure case.",
+    "pitfalls": "Saying the scheduler starts containers; components calling each other directly; confusing Docker with Kubernetes."
+   }
+  }
+ },
+ "glossary": [
+  {
+   "term": "Max-heap / min-heap",
+   "meaning": "A heap whose top is always the largest (max-heap) or the smallest (min-heap) element; Java's PriorityQueue is a min-heap unless given Collections.reverseOrder()."
+  },
+  {
+   "term": "Running median",
+   "meaning": "The median of all values seen so far in a stream, updated as each new value arrives; usually kept with two heaps."
+  },
+  {
+   "term": "Cooldown interval",
+   "meaning": "A required gap between two runs of the same task, as in Task Scheduler's n."
+  },
+  {
+   "term": "ThreadPoolExecutor",
+   "meaning": "Java's configurable thread pool class: core and maximum thread counts, a work queue, a thread factory and a rejection policy."
+  },
+  {
+   "term": "Future",
+   "meaning": "A handle to the result of an asynchronous task; get() waits for the value or throws ExecutionException if the task failed."
+  },
+  {
+   "term": "Rejection policy",
+   "meaning": "What a thread pool does when both its threads and its queue are full: throw, run in the caller, or drop a task."
+  },
+  {
+   "term": "UUID",
+   "meaning": "A 128-bit identifier that can be generated without coordination; version 4 is random, version 7 starts with a timestamp so it sorts by time."
+  },
+  {
+   "term": "Clock skew",
+   "meaning": "Clocks on different machines disagreeing, or one clock jumping, which breaks time-based ordering and can cause duplicate time-based IDs."
+  },
+  {
+   "term": "Semantic cache",
+   "meaning": "A cache that returns a stored LLM answer when a new question is close in meaning (by embedding similarity) to an earlier one."
+  },
+  {
+   "term": "KV cache",
+   "meaning": "The key and value vectors a model keeps for tokens it has already processed, so each new token does not reprocess the whole prompt."
+  },
+  {
+   "term": "Kubernetes",
+   "meaning": "An open-source container orchestrator that places, runs, heals and scales containers across many machines from declared desired state."
+  },
+  {
+   "term": "Control plane",
+   "meaning": "The part of a Kubernetes cluster that makes decisions: API server, etcd, scheduler and controller manager."
+  },
+  {
+   "term": "etcd",
+   "meaning": "The consistent, distributed key-value store that holds all Kubernetes cluster state."
+  },
+  {
+   "term": "kubelet",
+   "meaning": "The agent on every Kubernetes node that makes sure the pods assigned to that node are running and reports their status."
+  },
+  {
+   "term": "Reconciliation loop",
+   "meaning": "A controller's endless cycle of observing actual state, comparing it with desired state and acting on the difference."
+  }
+ ],
+ "checklist": [
+  "Explain the two-heap invariants (order and size) out loud",
+  "Solve Find Median from Data Stream (25 minutes, no AI), then Task Scheduler both ways",
+  "Recite ThreadPoolExecutor's core, queue, max, reject order and the unbounded-queue trap",
+  "Write a bounded ThreadPoolExecutor with shutdown from memory",
+  "Draw the Snowflake bit layout and name two failure modes",
+  "Do the LLM caching exercise and check the AI's cache key yourself",
+  "Spring & Cloud: draw the control plane and node components and walk the kubectl apply flow",
+  "Add one line to your mistake log"
+ ]
+}

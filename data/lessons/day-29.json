@@ -1,0 +1,1174 @@
+{
+ "day": 29,
+ "date": "2026-12-26",
+ "phase": "Going deeper",
+ "headline": "Pruned backtracking, atomics and producer-consumer, consensus, GenAI fluency stories and Kubernetes config",
+ "intro": "Today makes backtracking fast with pruning across sums, grids and brackets. Java adds CAS-based atomics and producer-consumer, design explains how machines agree on a leader, AI prepares Amazon's GenAI questions, and Spring & Cloud gets config and secrets into a pod safely.",
+ "connections": [
+  "A fencing token (Design) is compare-and-swap at system scale: the storage accepts a write only if the token is not older than the last one it saw, just as compareAndSet succeeds only if the value is unchanged (Java).",
+  "Producer-consumer with a bounded BlockingQueue (Java) is Kafka in miniature, and Kafka's own controllers use Raft-based leader election to decide who manages partitions (Design).",
+  "Word Search marks a cell and restores it on the way back (Coding); a good GenAI story shows the same discipline: say what the assistant changed and how you checked it before accepting (AI).",
+  "Kubernetes keeps every ConfigMap and Secret in etcd (Spring & Cloud), which stays consistent across control-plane nodes by running Raft (Design)."
+ ],
+ "tracks": {
+  "dsa": {
+   "title": "Backtracking 2",
+   "minutes": 45,
+   "level": "Intermediate",
+   "why": "Combination Sum, Word Search and Generate Parentheses are among the most repeated backtracking questions at Amazon, Meta, Microsoft and Google, and Word Search appears in bank online assessments. Day 28 gave you the template; today makes it fast enough by cutting dead branches (pruning) and applies it to numbers, grids and strings.",
+   "builds_on": "Day 28: choose, explore, un-choose with Subsets and Permutations. Days 19-20: recursion on trees (backtracking is a DFS over a tree of choices).",
+   "next": "Day 30 starts graphs: today's grid DFS becomes Number of Islands, without the un-marking step.",
+   "subtopics": [
+    {
+     "id": "template",
+     "title": "The template, with three questions",
+     "in_one_line": "Answer three questions out loud before coding: what is the choice, when is the path complete, when can I stop early?",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "void backtrack(State s, List<Choice> path) {\n    if (isComplete(s)) { record(copyOf(path)); return; }   // Q2: complete?\n    for (Choice ch : choicesFrom(s)) {                      // Q1: the choices\n        if (cannotSucceed(s, ch)) continue;                 // Q3: prune (break if sorted)\n        apply(s, ch); path.add(ch);                         // choose\n        backtrack(s, path);                                 // explore\n        path.remove(path.size() - 1); undo(s, ch);          // un-choose\n    }\n}"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Problem",
+        "Choice",
+        "Complete when",
+        "Prune when"
+       ],
+       "rows": [
+        [
+         "39 Combination Sum",
+         "Next candidate, from index start on",
+         "Remaining target is 0",
+         "Candidate > remaining"
+        ],
+        [
+         "79 Word Search",
+         "One of 4 neighbours",
+         "All letters matched",
+         "Off grid, wrong letter, cell used"
+        ],
+        [
+         "22 Generate Parentheses",
+         "'(' or ')'",
+         "Length is 2n",
+         "No '(' left, or ')' would exceed '('"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "prune",
+     "title": "Pruning: cut branches that cannot succeed",
+     "in_one_line": "**Pruning** is a cheap check before recursing that skips a subtree with no valid answer; it rarely changes worst-case Big-O but decides pass or timeout.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Kind",
+        "Check",
+        "Example"
+       ],
+       "rows": [
+        [
+         "Bound",
+         "Partial answer already overshoots",
+         "Sum exceeds target"
+        ],
+        [
+         "Validity",
+         "Partial answer already breaks a rule",
+         "More ')' than '('"
+        ],
+        [
+         "Duplicate",
+         "Same value already tried at this level",
+         "Combination Sum II: i > start and c[i] == c[i-1]"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Sort, then break instead of continue",
+       "text": "With sorted candidates, the first one that is too big means all later ones are too. `break` ends the loop; `continue` would still test each of them."
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If you have matched sets of postings that must net to zero, that is a combination-sum search. Say that in production you would bound it hard (sort by amount, stop when the remainder is unreachable, cap the depth) because the unpruned search is exponential."
+      }
+     ]
+    },
+    {
+     "id": "combos",
+     "title": "Combination sums: the start index controls reuse",
+     "in_one_line": "Recursing with i, i + 1, or i + 1 plus a duplicate skip decides whether elements can repeat.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Combinations ignore order: [2,2,3] and [3,2,2] are the same. The **start index** stops the search going backwards, so each combination is built in one order only and never appears twice."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Variant",
+        "Recursive call",
+        "Extra rule"
+       ],
+       "rows": [
+        [
+         "39: unlimited reuse",
+         "backtrack(i, ...)",
+         "None"
+        ],
+        [
+         "40: each element once, duplicate inputs",
+         "backtrack(i + 1, ...)",
+         "Sort; skip i > start and c[i] == c[i-1]"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "grid",
+     "title": "Searching a grid: mark, try four ways, unmark",
+     "in_one_line": "Mark a cell as used on the current path and restore it when you return.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Start",
+         "note": "every cell can be the first letter"
+        },
+        {
+         "label": "Check",
+         "note": "in bounds, right letter, not used"
+        },
+        {
+         "label": "Mark",
+         "note": "overwrite with '#' or set visited[r][c]"
+        },
+        {
+         "label": "Explore",
+         "note": "4 neighbours, next letter"
+        },
+        {
+         "label": "Unmark",
+         "note": "restore so other paths can use it"
+        }
+       ]
+      },
+      {
+       "type": "p",
+       "text": "Un-marking makes this backtracking rather than a flood fill: a cell used on a failed path must be free for the next path. In Number of Islands (Day 30) cells stay marked, because each is visited once in total."
+      }
+     ]
+    }
+   ],
+   "problems": [
+    {
+     "num": 39,
+     "title": "Combination Sum",
+     "url": "https://leetcode.com/problems/combination-sum/",
+     "difficulty": "Medium",
+     "statement": "Given an array of distinct positive integers candidates and a target, return all unique combinations of candidates that sum to target. A number may be used any number of times. Order of output does not matter.",
+     "example": "candidates = [2,3,6,7], target = 7 → [[2,2,3],[7]]. candidates = [2,3,5], target = 8 → [[2,2,2,2],[2,3,3],[3,5]]. candidates = [2], target = 1 → [].",
+     "how_to_think": [
+      "Understand: reuse allowed, order ignored, values positive (sums only grow).",
+      "Brute force: build every sequence and dedupe [2,3,2] vs [2,2,3]. Wasteful.",
+      "Improve: a start index builds each combination in non-decreasing order (no duplicates); recurse with i to allow reuse; sort and break when a candidate exceeds the remainder."
+     ],
+     "hints": [
+      "Track remaining = target minus current sum; record at 0.",
+      "Only choose indexes >= the last chosen index."
+     ],
+     "solution": {
+      "approach": [
+       "Sort candidates.",
+       "backtrack(start, remaining, path): if remaining == 0, record a copy.",
+       "For i from start: if c[i] > remaining, break; add c[i], recurse with (i, remaining - c[i]), remove it."
+      ],
+      "code": "public List<List<Integer>> combinationSum(int[] candidates, int target) {\n    Arrays.sort(candidates);                  // sorted so we can stop early (pruning)\n    List<List<Integer>> result = new ArrayList<>();\n    backtrack(candidates, target, 0, new ArrayList<>(), result);\n    return result;\n}\n\nprivate void backtrack(int[] c, int remaining, int start,\n                       List<Integer> path, List<List<Integer>> result) {\n    if (remaining == 0) {                     // exact hit: record a copy\n        result.add(new ArrayList<>(path));\n        return;\n    }\n    for (int i = start; i < c.length; i++) {\n        if (c[i] > remaining) break;          // prune: sorted, so the rest are bigger too\n        path.add(c[i]);                       // choose\n        backtrack(c, remaining - c[i], i, path, result); // i, not i + 1: reuse allowed\n        path.remove(path.size() - 1);         // un-choose\n    }\n}",
+      "time": "Exponential: O(n^(T/m + 1)) loose bound (T = target, m = smallest candidate)",
+      "space": "O(T/m) recursion depth, excluding output"
+     },
+     "alternatives": [
+      {
+       "name": "Include/exclude recursion (take c[i] again, or skip to i + 1)",
+       "time": "Same order",
+       "space": "O(T/m + n)",
+       "note": "Equally accepted"
+      }
+     ],
+     "followups": [
+      {
+       "q": "Combination Sum II (40): each number once, input has duplicates?",
+       "a": "Recurse with i + 1, sort first, and skip c[i] when i > start and c[i] == c[i-1]. Duplicates come from the same value chosen at the same level of the tree."
+      }
+     ]
+    },
+    {
+     "num": 79,
+     "title": "Word Search",
+     "url": "https://leetcode.com/problems/word-search/",
+     "difficulty": "Medium",
+     "statement": "Given an m x n grid of letters and a word, return true if the word can be built from sequentially adjacent cells (up, down, left, right). A cell may not be used twice in the word.",
+     "example": "board = [[A,B,C,E],[S,F,C,S],[A,D,E,E]]: \"ABCCED\" → true; \"SEE\" → true; \"ABCB\" → false (the B would be reused).",
+     "how_to_think": [
+      "Understand: letters must be adjacent and in order; each cell at most once per path.",
+      "Approach: DFS from every cell; stop a path at the first mismatch.",
+      "Mark cells on the current path and unmark on return; test ABCB and a 1x1 board."
+     ],
+     "hints": [
+      "dfs(r, c, k): can word[k..] start at (r, c)?",
+      "Without marking, ABCB wrongly returns true; without unmarking, later valid paths are blocked."
+     ],
+     "solution": {
+      "approach": [
+       "For every cell, return true if dfs(r, c, 0) succeeds.",
+       "dfs: k == L → true; out of bounds or letter != word[k] → false.",
+       "Save the letter, write '#', try 4 neighbours with k + 1, restore the letter, return the result."
+      ],
+      "code": "public boolean exist(char[][] board, String word) {\n    int rows = board.length, cols = board[0].length;\n    for (int r = 0; r < rows; r++)\n        for (int c = 0; c < cols; c++)\n            if (dfs(board, word, 0, r, c)) return true;\n    return false;\n}\n\nprivate boolean dfs(char[][] b, String word, int k, int r, int c) {\n    if (k == word.length()) return true;                  // matched every letter\n    if (r < 0 || c < 0 || r >= b.length || c >= b[0].length) return false;\n    if (b[r][c] != word.charAt(k)) return false;          // wrong letter or already used ('#')\n    char saved = b[r][c];\n    b[r][c] = '#';                                        // choose: mark as used on this path\n    boolean found = dfs(b, word, k + 1, r + 1, c) || dfs(b, word, k + 1, r - 1, c)\n                 || dfs(b, word, k + 1, r, c + 1) || dfs(b, word, k + 1, r, c - 1);\n    b[r][c] = saved;                                      // un-choose: restore the cell\n    return found;\n}",
+      "time": "O(m · n · 3^L): first step 4 ways, then at most 3 (never straight back)",
+      "space": "O(L) recursion depth"
+     },
+     "alternatives": [
+      {
+       "name": "boolean[][] visited",
+       "time": "Same",
+       "space": "O(m · n)",
+       "note": "When the board must not be modified"
+      }
+     ],
+     "followups": [
+      {
+       "q": "Many words at once (Word Search II, 212)?",
+       "a": "Put the words in a trie (Day 26) and walk the board and trie together, stopping when the prefix is not in the trie."
+      }
+     ]
+    },
+    {
+     "num": 22,
+     "title": "Generate Parentheses",
+     "url": "https://leetcode.com/problems/generate-parentheses/",
+     "difficulty": "Medium",
+     "statement": "Given n pairs of parentheses, return all well-formed (balanced) strings of length 2n.",
+     "example": "n = 3 → [\"((()))\",\"(()())\",\"(())()\",\"()(())\",\"()()()\"]. n = 1 → [\"()\"].",
+     "how_to_think": [
+      "Understand: every prefix has at least as many '(' as ')', and totals are equal.",
+      "Brute force: all 2^(2n) strings, validate each. Most are invalid.",
+      "Improve: only make moves that keep the prefix valid, so every leaf is an answer. The count is the **Catalan number** (1, 2, 5, 14 for n = 1..4)."
+     ],
+     "hints": [
+      "Track counts of '(' and ')' used, not the whole string.",
+      "Open while open < n; close only while close < open."
+     ],
+     "solution": {
+      "approach": [
+       "build(open, close, sb): length 2n → record.",
+       "If open < n: append '(', recurse, delete.",
+       "If close < open: append ')', recurse, delete."
+      ],
+      "code": "public List<String> generateParenthesis(int n) {\n    List<String> result = new ArrayList<>();\n    build(n, 0, 0, new StringBuilder(), result);\n    return result;\n}\n\nprivate void build(int n, int open, int close, StringBuilder sb, List<String> result) {\n    if (sb.length() == 2 * n) {               // used n '(' and n ')'\n        result.add(sb.toString());\n        return;\n    }\n    if (open < n) {                           // can still open\n        sb.append('(');\n        build(n, open + 1, close, sb, result);\n        sb.deleteCharAt(sb.length() - 1);\n    }\n    if (close < open) {                       // only close what is open: never invalid\n        sb.append(')');\n        build(n, open, close + 1, sb, result);\n        sb.deleteCharAt(sb.length() - 1);\n    }\n}",
+      "time": "O(4^n / sqrt(n)): Catalan(n) answers of length 2n",
+      "space": "O(n) depth, excluding output"
+     },
+     "alternatives": [
+      {
+       "name": "All 2^(2n) strings, then validate",
+       "time": "O(2^(2n) · n)",
+       "space": "O(n)",
+       "note": "Baseline to mention"
+      }
+     ],
+     "followups": [
+      {
+       "q": "Why one StringBuilder with deleteCharAt?",
+       "a": "Append and delete-last are O(1) and avoid a new string per node. Passing s + \"(\" needs no undo but creates garbage at every call."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "What is pruning in backtracking and why does it matter?",
+     "a": "A cheap check before recursing that proves a branch cannot produce a valid answer, so the whole subtree is skipped. In Combination Sum, sorting and breaking when a candidate exceeds the remaining target removes most branches. It rarely changes the worst-case bound but decides whether real inputs finish in time."
+    },
+    {
+     "q": "How do you avoid duplicate combinations?",
+     "a": "Use a start index so choices only move forward, building each combination in one order. If the input has duplicates, sort and skip a value equal to the previous one at the same level (i > start and c[i] == c[i-1])."
+    }
+   ],
+   "takeaways": [
+    "Name the choice, stop condition and prune before coding.",
+    "Sort, then break on the first candidate that is too big.",
+    "Start index i allows reuse; i + 1 uses each element once.",
+    "Grid backtracking: check, mark, explore four ways, unmark.",
+    "Always record a copy: result.add(new ArrayList<>(path)), never the live list."
+   ],
+   "resources": [
+    {
+     "title": "NeetCode roadmap: Backtracking",
+     "url": "https://neetcode.io/roadmap"
+    },
+    {
+     "title": "LeetCode: Combination Sum",
+     "url": "https://leetcode.com/problems/combination-sum/"
+    },
+    {
+     "title": "LeetCode: Word Search",
+     "url": "https://leetcode.com/problems/word-search/"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon (Word Search and Combination Sum in phone screens and online assessments), Meta, Microsoft, Google; Generate Parentheses as a warm-up at banks and startups",
+    "how_it_comes_up": "\"Find all combinations that add up to a target\", \"Does this word exist in the grid?\", \"Generate all valid bracket strings\", then \"What is the complexity?\"",
+    "strong_answer": "State the choice, stop condition and prune; write the template with a copy on record and an undo after each call; dry-run a small case; estimate cost as branching factor to the power of depth and explain what the prune saves.",
+    "pitfalls": "Adding path instead of a copy; not restoring the grid cell; i vs i + 1 mixed up; continue instead of break after sorting; claiming polynomial time."
+   }
+  },
+  "java": {
+   "title": "Atomics, CAS and producer-consumer",
+   "minutes": 15,
+   "level": "Intermediate",
+   "why": "\"Make this counter thread-safe without synchronized\", \"What is CAS?\" and \"Implement a bounded blocking queue\" are standard in bank core-Java rounds (Morgan Stanley, UBS, Nomura) and in Amazon and Microsoft senior Java interviews. They test lock-free updates and thread coordination, not just keywords.",
+   "builds_on": "Day 20: count++ is not atomic. Day 21: synchronized. Day 22: volatile. Day 26: ReentrantLock and Condition. Day 27: BlockingQueue.",
+   "next": "Day 30: virtual threads in Java 21, plus the week 5 concurrency review quiz.",
+   "subtopics": [
+    {
+     "id": "cas",
+     "title": "Atomics and compare-and-swap (CAS)",
+     "in_one_line": "CAS says: set the value to new only if it is still what I last saw; otherwise I retry. No lock, no blocking.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "`count++` is read, add, write, so two threads can both read 41 and both write 42 (Day 20). **CAS** (compare-and-swap) is one CPU instruction that compares a memory location with an expected value and writes a new value only if they match. Atomic classes wrap it in a retry loop."
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "static final AtomicInteger hits = new AtomicInteger();\n\nstatic int incrementByHand() {               // what incrementAndGet does inside\n    while (true) {\n        int current = hits.get();                // 1. read\n        int next = current + 1;                  // 2. compute\n        if (hits.compareAndSet(current, next)) { // 3. swap only if unchanged\n            return next;\n        }                                        // lost the race: retry\n    }\n}\n\n// helpers run the loop for you; keep the function pure (it may run twice)\nstatic final AtomicLong maxLatency = new AtomicLong();\nstatic void record(long ms) { maxLatency.accumulateAndGet(ms, Math::max); }"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Tool",
+        "Visibility",
+        "Atomic read-modify-write",
+        "Blocks"
+       ],
+       "rows": [
+        [
+         "volatile int",
+         "Yes",
+         "No: count++ still races",
+         "No"
+        ],
+        [
+         "synchronized / Lock",
+         "Yes",
+         "Yes, any amount of code",
+         "Yes"
+        ],
+        [
+         "AtomicInteger / AtomicLong",
+         "Yes",
+         "Yes, one variable",
+         "No: retries"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "limits",
+     "title": "ABA, contention and LongAdder",
+     "in_one_line": "CAS can be fooled when a value changes and changes back, and it spins under heavy contention.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "**ABA problem**: thread 1 reads A and pauses; thread 2 changes A to B and back to A; thread 1's CAS succeeds because the value looks unchanged. Harmless for counters, dangerous in lock-free linked structures where node A may have been removed and reused. Fix: CAS a value plus a version, with `AtomicStampedReference`."
+      },
+      {
+       "type": "p",
+       "text": "Under heavy contention threads keep failing and retrying the same CAS. **LongAdder** spreads the count over several cells and adds them up in `sum()`: much faster writes, slower and non-snapshot reads."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Situation",
+        "Pick"
+       ],
+       "rows": [
+        [
+         "One counter, exact value read often",
+         "AtomicLong"
+        ],
+        [
+         "Metrics counter hit by many threads, read rarely",
+         "LongAdder"
+        ],
+        [
+         "Several fields must change together",
+         "synchronized or a Lock"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "pc",
+     "title": "Producer-consumer with a BlockingQueue",
+     "in_one_line": "Producers put work into a bounded queue, consumers take it out; the queue does the waiting.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "**Producer-consumer** separates making work from doing it. When the bounded queue is full, `put` blocks the producer (backpressure); `offer` and `poll` return at once instead. To stop consumers cleanly, send a **poison pill**, a special item meaning 'no more work, exit'."
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "record Posting(long id, long amountPaise) {}\nstatic final Posting POISON = new Posting(-1, 0);\n\nBlockingQueue<Posting> queue = new ArrayBlockingQueue<>(100);   // bounded\nExecutorService workers = Executors.newFixedThreadPool(3);\nfor (int c = 0; c < 3; c++) {\n    workers.submit(() -> {\n        try {\n            while (true) {\n                Posting p = queue.take();          // blocks while empty\n                if (p == POISON) return null;      // shutdown signal\n                ledger.apply(p);\n            }\n        } catch (InterruptedException e) {\n            Thread.currentThread().interrupt();    // never swallow it\n            return null;\n        }\n    });\n}\nfor (Posting p : postings) queue.put(p);               // blocks while full\nfor (int c = 0; c < 3; c++) queue.put(POISON);         // one pill per consumer\nworkers.shutdown();"
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "Kafka between services is producer-consumer across machines. If you built a consumer that hands records to a worker pool, say how the hand-off queue was bounded and what happened when it filled (block, or pause polling): that is the backpressure question interviewers are fishing for."
+      }
+     ]
+    },
+    {
+     "id": "byhand",
+     "title": "Write a bounded buffer by hand",
+     "in_one_line": "The classic interview version: synchronized, while-loop wait(), notifyAll().",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "class BoundedBuffer<T> {\n    private final Deque<T> items = new ArrayDeque<>();\n    private final int capacity;\n    BoundedBuffer(int capacity) { this.capacity = capacity; }\n\n    public synchronized void put(T item) throws InterruptedException {\n        while (items.size() == capacity) wait();   // while, not if; wait releases the lock\n        items.addLast(item);\n        notifyAll();                               // wake waiting consumers\n    }\n\n    public synchronized T take() throws InterruptedException {\n        while (items.isEmpty()) wait();\n        T item = items.removeFirst();\n        notifyAll();                               // wake waiting producers\n        return item;\n    }\n}"
+      },
+      {
+       "type": "list",
+       "items": [
+        "**while, not if:** a thread can wake without a notify (a **spurious wakeup**) or lose the item to another thread. Re-check the condition.",
+        "**notifyAll, not notify:** producers and consumers share one wait set; notify may wake the wrong side and everyone sleeps.",
+        "wait/notifyAll need the lock held (else IllegalMonitorStateException).",
+        "Better (Day 26): one ReentrantLock with notFull and notEmpty Conditions, which is how ArrayBlockingQueue works. In production, use the library."
+       ]
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "How would you make a counter thread-safe without synchronized?",
+     "a": "Use AtomicLong and incrementAndGet. Inside is a compare-and-swap loop: read, compute, swap only if unchanged, otherwise retry, so no thread blocks. For a very hot counter that is read rarely, LongAdder is faster because it spreads writes over several cells."
+    },
+    {
+     "q": "What is CAS and what are its drawbacks?",
+     "a": "An atomic CPU instruction that writes a new value only if the location still holds the expected value. Drawbacks: threads spin under heavy contention; it covers one variable, so multi-field invariants still need a lock; and the ABA problem, fixed with a version stamp such as AtomicStampedReference."
+    },
+    {
+     "q": "Implement a bounded blocking queue.",
+     "a": "Synchronized put that waits in a while loop while full, adds, then notifyAll; synchronized take that waits while empty, removes, then notifyAll. While because of spurious wakeups; notifyAll because both sides share one wait set. A ReentrantLock with two Conditions is better, and in production I would use ArrayBlockingQueue."
+    }
+   ],
+   "takeaways": [
+    "Atomics = lock-free, one variable, CAS retry loop.",
+    "volatile gives visibility, not atomic updates.",
+    "ABA: version stamp; heavy contention: LongAdder.",
+    "Producer-consumer: bounded BlockingQueue, put/take, poison pill or interrupt to stop.",
+    "By hand: synchronized, while-loop wait(), notifyAll()."
+   ],
+   "resources": [
+    {
+     "title": "Oracle Java 21 docs: java.util.concurrent.atomic",
+     "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/atomic/package-summary.html"
+    },
+    {
+     "title": "Oracle Java 21 docs: BlockingQueue",
+     "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/BlockingQueue.html"
+    },
+    {
+     "title": "Baeldung: An introduction to atomic variables in Java",
+     "url": "https://www.baeldung.com/java-atomic-variables"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Core-Java rounds at Morgan Stanley, UBS, Nomura, Goldman Sachs and trading firms; Amazon and Microsoft senior Java; LLD rounds asking for a thread-safe component",
+    "how_it_comes_up": "\"Make this counter thread-safe\", \"Without synchronized?\", \"What is CAS? ABA?\", \"Implement a blocking queue\", \"Why while around wait()?\"",
+    "strong_answer": "Show the lost update, fix it with AtomicLong and explain the CAS loop; name ABA and LongAdder; write the bounded buffer with while-wait and notifyAll, then say you would use ArrayBlockingQueue in production.",
+    "pitfalls": "Saying volatile makes count++ safe; if instead of while around wait(); notify() with mixed waiters; swallowing InterruptedException; one atomic guarding two related fields."
+   }
+  },
+  "design": {
+   "title": "Consensus and leader election",
+   "minutes": 15,
+   "level": "Intermediate",
+   "why": "Whenever a design has 'one primary', 'one scheduler' or 'a lock', the interviewer asks how nodes agree on who that is and what happens when it dies. Google, Amazon, Microsoft and Meta probe this in senior rounds, and banks care because two leaders writing to a ledger is a real incident.",
+   "builds_on": "Day 12: replication, failover and split brain. Day 15: CAP and quorums (R + W > N). Day 26: two-phase commit and a stuck coordinator.",
+   "next": "Day 30: full design of a rate limiter, where the shared counter store and its failover use today's ideas.",
+   "subtopics": [
+    {
+     "id": "what",
+     "title": "What consensus means",
+     "in_one_line": "Several machines agree on one value, or one order of values, even when some crash or messages are delayed.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "**Consensus** gets a group of nodes to agree on a decision that never changes later: who the leader is, which write came first, who holds a lock. Analogy: a committee that can pass a motion with two members absent, but can never pass two contradictory motions."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Nodes",
+        "Majority",
+        "Failures tolerated"
+       ],
+       "rows": [
+        [
+         "3",
+         "2",
+         "1"
+        ],
+        [
+         "4",
+         "3",
+         "1 (no gain over 3)"
+        ],
+        [
+         "5",
+         "3",
+         "2"
+        ]
+       ]
+      },
+      {
+       "type": "list",
+       "items": [
+        "2f + 1 nodes survive f failures, so use an odd number: 3 or 5.",
+        "Any two majorities share at least one node, so two conflicting decisions cannot both win (the same overlap as R + W > N)."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "election",
+     "title": "Leader election: three practical ways",
+     "in_one_line": "**Leader election** picks one coordinator, replaces it fast when it dies and never allows two: by consensus, a lease, or a conditional write.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Approach",
+        "How",
+        "Used by"
+       ],
+       "rows": [
+        [
+         "Consensus protocol",
+         "Nodes vote; a majority picks a leader per term",
+         "etcd, Consul (Raft); ZooKeeper (ZAB); Kafka KRaft controllers"
+        ],
+        [
+         "Lease from a coordination service",
+         "Create or renew a lease with a TTL; holder is leader until it stops renewing",
+         "Kubernetes Lease objects (kube-scheduler, operators), ZooKeeper ephemeral nodes"
+        ],
+        [
+         "Conditional database write",
+         "UPDATE ... SET owner = me WHERE expires < now",
+         "ShedLock for Spring scheduled jobs; DynamoDB lock client"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Interview line",
+       "text": "'I would not build consensus. I would take a lease with a TTL from etcd, ZooKeeper or the database, and protect the resource with a fencing token.' That sentence covers most follow-ups."
+      }
+     ]
+    },
+    {
+     "id": "raft",
+     "title": "Raft in five minutes",
+     "in_one_line": "Elect a leader by majority vote for a numbered term; commit a log entry once a majority stores it.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "**Raft** runs etcd (and so Kubernetes), Consul and Kafka's KRaft mode. Each node is a follower, candidate or leader, and time is split into **terms**: numbered elections where a higher term always wins."
+      },
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Follower",
+         "note": "receives heartbeats"
+        },
+        {
+         "label": "Timeout",
+         "note": "no heartbeat for a random 150-300 ms"
+        },
+        {
+         "label": "Candidate",
+         "note": "term + 1, votes for itself, asks for votes"
+        },
+        {
+         "label": "Majority",
+         "note": "one vote per node per term, only for an up-to-date log"
+        },
+        {
+         "label": "Leader",
+         "note": "heartbeats; steps down on seeing a higher term"
+        }
+       ]
+      },
+      {
+       "type": "list",
+       "items": [
+        "**Commit:** the leader appends a write to its log, replicates it, and commits once a majority has stored it. Committed entries are never lost.",
+        "**Random timeouts** make split votes unlikely."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "fencing",
+     "title": "Paused leaders, leases and fencing tokens",
+     "in_one_line": "An old leader that does not know it was replaced can still write, so the storage must reject older tokens.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "A **lease** is leadership with an expiry; the holder renews it before the TTL ends. Danger: the leader freezes in a long GC pause (Day 19), the lease expires, a new leader takes over, then the old one wakes and writes. A **fencing token** fixes it: a number that rises with every new lease, sent with each write, checked by the storage. It is compare-and-swap at system scale."
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "class LedgerStore {\n    private long highestTokenSeen = 0;\n\n    synchronized void write(long fencingToken, Posting posting) {\n        if (fencingToken < highestTokenSeen) {           // a newer leader already wrote\n            throw new IllegalStateException(\"stale leader, token \" + fencingToken);\n        }\n        highestTokenSeen = fencingToken;\n        apply(posting);\n    }\n}"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Failure",
+        "Defence"
+       ],
+       "rows": [
+        [
+         "Leader crashes",
+         "Short lease or election timeout, but above normal GC pauses"
+        ],
+        [
+         "Leader paused, lease expired",
+         "Fencing token checked by the resource; idempotent writes"
+        ],
+        [
+         "Network partition",
+         "Majority quorum: the minority cannot win or commit"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If a netting run or posting job ran on Kubernetes with several replicas, say how only one replica ran it (a database lock row, ShedLock, a Lease, or one replica) and what stopped a paused pod posting twice (idempotency keys or a fencing check). If there was no such protection, say what you would add."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "How do you make sure only one instance acts as leader?",
+     "a": "Use a strongly consistent store rather than inventing it: take a lease with a TTL in etcd, ZooKeeper, a Kubernetes Lease or a conditional database write, and renew it with heartbeats. If the leader stops renewing, another node takes over. Because a paused leader may not know it lost the lease, each write carries a fencing token that the resource checks."
+    },
+    {
+     "q": "Explain Raft at a high level.",
+     "a": "Nodes are followers, candidates or leaders, in numbered terms. A follower that misses heartbeats for a random timeout becomes a candidate, increments the term and asks for votes; a majority makes it leader. The leader replicates log entries and commits each once a majority stores it. Nodes only vote for candidates whose log is at least as up to date, so committed entries survive leader changes."
+    },
+    {
+     "q": "What is a fencing token?",
+     "a": "A number that increases each time leadership or a lock is granted. The holder sends it with every request and the resource rejects tokens lower than the highest it has accepted, stopping a paused former leader from corrupting data."
+    }
+   ],
+   "takeaways": [
+    "Consensus = agree on one value or order despite failures, by majority.",
+    "2f + 1 nodes tolerate f failures; use 3 or 5.",
+    "Raft: random timeouts, terms, majority votes, commit on majority.",
+    "Leases expire and paused leaders wake up: use fencing tokens.",
+    "Use etcd, ZooKeeper, Kubernetes Leases or a database lock; do not build consensus."
+   ],
+   "resources": [
+    {
+     "title": "The Raft consensus algorithm (paper and visualisation)",
+     "url": "https://raft.github.io/"
+    },
+    {
+     "title": "Martin Kleppmann: How to do distributed locking",
+     "url": "https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html"
+    },
+    {
+     "title": "Kubernetes docs: Leases",
+     "url": "https://kubernetes.io/docs/concepts/architecture/leases/"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Google, Amazon, Microsoft and Meta senior design follow-ups; Morgan Stanley, UBS and Nomura when a design has a primary, scheduler or lock; infrastructure startups",
+    "how_it_comes_up": "\"What if the primary dies?\", \"How do you stop two schedulers running the same job?\", \"Explain Raft\", \"What if the leader has a long GC pause?\"",
+    "strong_answer": "Define consensus and the majority rule, choose a lease from a consistent store, explain Raft's election and commit briefly, then raise the paused-leader problem yourself and solve it with fencing tokens and idempotent writes.",
+    "pitfalls": "'The nodes just ping each other'; even-sized clusters; trusting a lease without fencing; assuming clocks agree; inventing a consensus protocol."
+   }
+  },
+  "ai": {
+   "title": "Amazon's GenAI fluency questions",
+   "minutes": 10,
+   "level": "Intermediate",
+   "why": "Amazon is pushing generative AI into everyday work (its CEO's mid-2025 memo urged employees to learn and experiment with AI wherever they can), so interviewers increasingly ask how you use it, how you check it and where you refuse to. Others ask similar questions. A specific, verified, measured story now reads as a strength; a vague one as a gap.",
+   "builds_on": "Day 20: narrating plan, ask, check, decide. Day 23: when not to use AI. Day 28: the AWS GenAI stack (Bedrock, Amazon Q).",
+   "next": "Day 30: your second AI-enabled mock interview, plus the week 5 review.",
+   "subtopics": [
+    {
+     "id": "what",
+     "title": "What 'GenAI fluency' means to an interviewer",
+     "in_one_line": "Not prompt tricks: real use in your work, judgement about when to trust it, and results you can measure.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Signal",
+        "Weak",
+        "Strong"
+       ],
+       "rows": [
+        [
+         "Real usage",
+         "\"I've tried ChatGPT\"",
+         "A named task and tool: 'test scaffolding on every PR'"
+        ],
+        [
+         "Verification",
+         "\"It's usually right\"",
+         "Tests, diffs, docs, running it"
+        ],
+        [
+         "Judgement",
+         "Uses it for everything",
+         "Where you do not, and why: client data, critical logic"
+        ],
+        [
+         "Impact",
+         "\"It saves time\"",
+         "A number you can defend"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Different from using AI in the interview",
+       "text": "Amazon's interview guidance (widely reported in 2025) tells candidates not to use AI tools in live interviews unless allowed. Fluency questions ask about your work, not permission to paste answers. Check each loop's rules."
+      }
+     ]
+    },
+    {
+     "id": "bank",
+     "title": "The question bank, mapped to Leadership Principles",
+     "in_one_line": "Amazon frames behavioural questions around its Leadership Principles; AI questions are no different.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Each question maps to one or two principles. Name the principle in your head, then pick the story that proves it. Expect follow-ups such as 'How did you know it was right?'"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Phrasing",
+        "Principle",
+        "Must include"
+       ],
+       "rows": [
+        [
+         "\"A time you used AI to deliver faster\"",
+         "Bias for Action, Deliver Results",
+         "What you delegated, the measured result"
+        ],
+        [
+         "\"A time AI gave you a wrong answer\"",
+         "Dive Deep, Insist on the Highest Standards",
+         "How you caught it, the guardrail you added"
+        ],
+        [
+         "\"What do you not use AI for?\"",
+         "Ownership, Earn Trust",
+         "Data rules, risk, accountability"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "star",
+     "title": "STAR plus verification",
+     "in_one_line": "Situation, task, your action and the AI's part with your checks, a result with a number, and the lesson.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "**Situation and task** (2 sentences): the system, the pressure, your responsibility.",
+        "**My part:** the decisions you made yourself (which cases matter, the design).",
+        "**The AI's part:** what you delegated and exactly how you checked it (ran tests, read every assertion).",
+        "**Result:** a defensible number plus quality ('found two real bugs').",
+        "**Lesson:** what you do differently now ('I write expected values myself')."
+       ]
+      },
+      {
+       "type": "list",
+       "items": [
+        "Risks to name before they ask: data leakage (approved tools only, no client data or secrets), hallucination (output is a draft), subtle bugs on money and concurrency paths (extra review), over-reliance."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "Only tell stories that happened. If you used an approved internal assistant or Copilot for tests, SQL or PySpark refactors on the IA platform, use that with the checks you really did. If your team could not use AI on certain code or data, that is a strong judgement story: explain the rule and how you worked within it. Never invent numbers."
+      }
+     ]
+    },
+    {
+     "id": "exercise",
+     "title": "Today's exercise",
+     "in_one_line": "Write two true stories, get them critiqued, and fact-check the critique.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Write two stories: 'AI helped me deliver' and 'AI was wrong and I caught it'. Real events only.",
+        "Paste them into your Interview Coach chat with the prompt below.",
+        "Check the feedback yourself: delete any number or detail it suggests that you cannot defend. It does not know what happened; you do.",
+        "Say each story aloud in under two minutes.",
+        "Type QUIZ JAVA in the same chat to be quizzed on atomics and producer-consumer."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Verify the coach too",
+       "text": "AI feedback on a story is a draft like any other output. Keep what is true and useful, drop polish that makes the story sound bigger than it was."
+      }
+     ]
+    }
+   ],
+   "prompt": "Act as an Amazon bar raiser running a behavioural interview on GenAI fluency. 1) Ask me one question at a time: using AI to deliver faster, AI giving a wrong answer, what I do not use AI for, helping a team adopt AI. 2) After each answer, ask two probing follow-ups (what I delegated, how I verified, the measurable result). 3) Then score me on Ownership, Dive Deep and Insist on the Highest Standards (weak / ok / strong), list any vague or unverifiable claim, and suggest one sharper sentence. Do not invent facts about my work; ask me instead. Keep replies short.",
+   "interview_qa": [
+    {
+     "q": "How do you use generative AI in your day-to-day engineering work?",
+     "a": "Two or three concrete uses with checks: scaffolding unit tests that I review and run, explaining unfamiliar code before I change it, drafting SQL or scripts that I test on sample data. Then a boundary: no client data or secrets in unapproved tools, extra review on money and concurrency code. End with one honest, measured result."
+    },
+    {
+     "q": "Tell me about a time an AI tool gave you a wrong answer.",
+     "a": "STAR: the task, what the tool produced, how you caught the error (a failing test, review, documentation), the fix, and the guardrail you added, such as writing expected values yourself. The point is your verification habit, not the tool's mistake."
+    },
+    {
+     "q": "When would you not use an AI tool?",
+     "a": "When the data is confidential and the tool is not approved; when I cannot verify the output cheaply, such as subtle concurrency or security logic; and when understanding the problem myself is the goal. I own the result either way."
+    }
+   ],
+   "takeaways": [
+    "Fluency = real use + verification + judgement + measured impact.",
+    "Map each AI story to a Leadership Principle.",
+    "Say what you delegated and how you checked it.",
+    "Name data and correctness risks first: a bank background is an asset.",
+    "Never invent usage or numbers."
+   ],
+   "resources": [
+    {
+     "title": "Amazon Leadership Principles",
+     "url": "https://www.amazon.jobs/content/en/our-workplace/leadership-principles"
+    },
+    {
+     "title": "Amazon Q Developer",
+     "url": "https://aws.amazon.com/q/developer/"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon behavioural and bar-raiser rounds; Microsoft, Google and Meta hiring-manager chats; banks asking about AI adoption and controls; AI-first startups",
+    "how_it_comes_up": "\"How do you use AI in your work?\", \"A time AI got it wrong?\", \"How do you make AI-generated code safe?\"",
+    "strong_answer": "A specific, true story: what you delegated, how you verified it, a defensible result and a lesson, tied to a Leadership Principle, plus clear data and review boundaries.",
+    "pitfalls": "Vague praise of tools; AI wrote whole features unchecked; invented metrics; ignoring confidentiality; anti-AI with no nuance."
+   }
+  },
+  "cloud": {
+   "title": "ConfigMaps and Secrets with Spring Boot",
+   "minutes": 15,
+   "level": "Intermediate",
+   "why": "Every Spring Boot service on EKS needs settings and passwords that differ per environment. Interviewers ask how config reaches the pod, how secrets are protected and what happens when a value changes, because mistakes here leak credentials or cause outages during a 'simple' config change.",
+   "builds_on": "Day 13: application.yml, profiles and config precedence. Day 26: Pods and Deployments. Day 2: IAM roles and least privilege.",
+   "next": "Day 30: liveness, readiness and startup probes with Spring Boot Actuator.",
+   "subtopics": [
+    {
+     "id": "idea",
+     "title": "Keep config out of the image",
+     "in_one_line": "Build one image, then give it different settings in dev, UAT and prod through Kubernetes objects.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Analogy: the image is the appliance, the **ConfigMap** is the settings card you slot in, and the **Secret** is the key kept in a safe. A ConfigMap holds non-sensitive key-value settings; a Secret holds passwords, tokens and certificates, with tighter access rules."
+      },
+      {
+       "type": "table",
+       "head": [
+        "",
+        "ConfigMap",
+        "Secret"
+       ],
+       "rows": [
+        [
+         "Holds",
+         "URLs, flags, timeouts, a whole application.yml",
+         "Passwords, API keys, TLS certificates"
+        ],
+        [
+         "Stored as",
+         "Plain text",
+         "base64: an encoding, NOT encryption (`base64 -d` reveals it)"
+        ],
+        [
+         "Protection",
+         "Normal RBAC",
+         "Separate RBAC, encryption at rest in etcd, external manager"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "consume",
+     "title": "Into the pod: environment variables or files",
+     "in_one_line": "Env vars are simple but fixed at start; mounted files can update while the pod runs.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "yaml",
+       "code": "apiVersion: v1\nkind: ConfigMap\nmetadata: { name: payments-config }\ndata:\n  SPRING_PROFILES_ACTIVE: prod\n  PAYMENTS_FX_TIMEOUT: 5s\n---\n# in the Deployment's pod template\ncontainers:\n  - name: app\n    image: 123456789012.dkr.ecr.ap-south-1.amazonaws.com/payments:1.4.2\n    envFrom:\n      - configMapRef: { name: payments-config }   # each key becomes an env var\n    volumeMounts:\n      - { name: db-secret, mountPath: /etc/secrets/db, readOnly: true }\nvolumes:\n  - name: db-secret\n    secret: { secretName: payments-db }          # each key becomes a file"
+      },
+      {
+       "type": "table",
+       "head": [
+        "",
+        "Env vars",
+        "Mounted files"
+       ],
+       "rows": [
+        [
+         "Updates while running",
+         "Never: read at container start",
+         "Refreshed after a short delay, except subPath mounts"
+        ],
+        [
+         "Leak risk",
+         "Higher: visible in /proc, crash dumps",
+         "Lower: file permissions only"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "Spring Boot's **relaxed binding** (Day 13) maps `PAYMENTS_FX_TIMEOUT` to `payments.fx.timeout` and `SPRING_DATASOURCE_URL` to `spring.datasource.url`, with no code change."
+      }
+     ]
+    },
+    {
+     "id": "spring",
+     "title": "Spring Boot reading mounted files, and reloads",
+     "in_one_line": "configtree turns a folder of files into properties, but a running app will not notice changes unless you restart or refresh it.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "A **config tree** is a folder where each file name is a property name and its content the value, which is exactly how Kubernetes mounts a Secret."
+      },
+      {
+       "type": "code",
+       "lang": "yaml",
+       "code": "spring:\n  config:\n    import:\n      - \"optional:configtree:/etc/secrets/db/\"      # file spring.datasource.password -> property\n      - \"optional:file:/config/application-k8s.yml\"   # whole yml mounted from a ConfigMap\n  datasource:\n    url: ${DB_URL}\n    # password comes from the config tree, never from this file"
+      },
+      {
+       "type": "table",
+       "head": [
+        "After a change",
+        "How",
+        "Trade-off"
+       ],
+       "rows": [
+        [
+         "Rolling restart (default)",
+         "kubectl rollout restart deployment/payments",
+         "Predictable, no downtime with enough replicas"
+        ],
+        [
+         "Checksum annotation",
+         "Helm hashes the ConfigMap into the pod template",
+         "Any change rolls pods automatically"
+        ],
+        [
+         "Live refresh",
+         "Spring Cloud Kubernetes + @RefreshScope",
+         "No restart; harder to reason about"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "eks",
+     "title": "Secrets done properly on EKS",
+     "in_one_line": "Keep the real secret in AWS Secrets Manager, fetch it with an IAM role, and lock down who can read Secrets.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Store the value in **AWS Secrets Manager** (or SSM Parameter Store), with rotation where possible.",
+        "Give the pod or operator an IAM role via **IRSA** or **EKS Pod Identity**, allowed to read only that secret.",
+        "Sync it with the **External Secrets Operator**, or mount it directly with the Secrets Store CSI Driver and its AWS provider.",
+        "Confirm KMS encryption of Secrets in etcd (recent EKS versions do it by default) and let very few identities read Secrets in prod."
+       ]
+      },
+      {
+       "type": "code",
+       "lang": "yaml",
+       "code": "apiVersion: external-secrets.io/v1\nkind: ExternalSecret\nmetadata: { name: payments-db }\nspec:\n  refreshInterval: 1h                      # picks up rotated values\n  secretStoreRef: { name: aws-secrets-manager, kind: ClusterSecretStore }\n  target: { name: payments-db }            # the Kubernetes Secret it creates\n  data:\n    - secretKey: spring.datasource.password\n      remoteRef: { key: prod/payments/db, property: password }"
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If your services on EKS connected to Oracle or Postgres, describe where the password lived (a vault product, Secrets Manager or a Kubernetes Secret), how it reached the pod and how rotation worked. If rotation needed a restart, say so and name the improvement."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "How do you pass configuration and secrets to a Spring Boot app on Kubernetes?",
+     "a": "Settings go in a ConfigMap, exposed as env vars (relaxed binding maps them to properties) or a mounted application.yml. Secrets go in a Kubernetes Secret, ideally synced from AWS Secrets Manager by the External Secrets Operator, mounted as files and read with spring.config.import configtree. The same image runs everywhere."
+    },
+    {
+     "q": "Are Kubernetes Secrets secure?",
+     "a": "Not by themselves: the data is only base64-encoded. They become reasonably safe with KMS encryption at rest in etcd, tight RBAC on reading Secrets, values kept out of Git, and an external manager as the source of truth, accessed with IRSA or Pod Identity."
+    },
+    {
+     "q": "You update a ConfigMap. Does the running app pick it up?",
+     "a": "Env vars never change in a running container. Mounted files refresh after a delay, except subPath mounts, but Spring has already read its properties. So the safe answer is a rolling restart, often triggered by a checksum annotation or a new versioned ConfigMap."
+    }
+   ],
+   "takeaways": [
+    "One image; ConfigMaps for settings, Secrets for credentials.",
+    "Secrets are base64, not encrypted: KMS, RBAC, external manager.",
+    "Env vars are fixed at start; files update but Spring will not reload by itself.",
+    "configtree turns mounted Secret files into properties.",
+    "Ship config changes through Git with a watched rolling restart; a silent ConfigMap edit breaks the next pods days later."
+   ],
+   "resources": [
+    {
+     "title": "Kubernetes docs: ConfigMaps",
+     "url": "https://kubernetes.io/docs/concepts/configuration/configmap/"
+    },
+    {
+     "title": "Kubernetes docs: Secrets",
+     "url": "https://kubernetes.io/docs/concepts/configuration/secret/"
+    },
+    {
+     "title": "Spring Boot reference: Externalized configuration",
+     "url": "https://docs.spring.io/spring-boot/reference/features/external-config.html"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Banks (UBS, Morgan Stanley, Nomura) in platform and security discussions; Amazon and Microsoft backend roles on Kubernetes; startups on EKS",
+    "how_it_comes_up": "\"How does your service get its database password?\", \"Are Kubernetes Secrets encrypted?\", \"You changed a ConfigMap and nothing happened: why?\"",
+    "strong_answer": "Separate ConfigMap and Secret, explain env vs files and relaxed binding, state that Secrets are only base64 and how you protect them (KMS, RBAC, Secrets Manager with IRSA), and give a rolling restart as the safe reload.",
+    "pitfalls": "Calling base64 encryption; Secrets in Git; expecting env vars to update; forgetting subPath mounts never update; logging the whole configuration."
+   }
+  }
+ },
+ "glossary": [
+  {
+   "term": "Start index",
+   "meaning": "The position a combination search may choose from next; moving it forward stops the same combination being built in two orders."
+  },
+  {
+   "term": "Catalan number",
+   "meaning": "The sequence 1, 1, 2, 5, 14, 42 that counts valid bracket strings with n pairs, growing roughly like 4^n."
+  },
+  {
+   "term": "Lock-free",
+   "meaning": "Code where threads never wait on a lock; each update uses an atomic instruction such as CAS and retries if another thread got there first."
+  },
+  {
+   "term": "ABA problem",
+   "meaning": "A CAS pitfall where a value changes from A to B and back to A, so a stale thread's swap wrongly succeeds; fixed with a version stamp."
+  },
+  {
+   "term": "LongAdder",
+   "meaning": "A counter that spreads updates over several internal cells to avoid CAS contention, summing them only when read."
+  },
+  {
+   "term": "Spurious wakeup",
+   "meaning": "A thread returning from wait() without being notified, which is why the condition must be re-checked in a while loop."
+  },
+  {
+   "term": "Poison pill",
+   "meaning": "A special item put on a work queue to tell a consumer there is no more work and it should exit."
+  },
+  {
+   "term": "Consensus",
+   "meaning": "A group of machines agreeing on one value or one order of values, and never changing it, even when some fail."
+  },
+  {
+   "term": "Lease",
+   "meaning": "A grant, such as leadership or a lock, that expires after a set time unless the holder renews it."
+  },
+  {
+   "term": "Fencing token",
+   "meaning": "A number that increases with every new lock or leader; the resource rejects requests carrying an older token."
+  },
+  {
+   "term": "GenAI fluency",
+   "meaning": "Showing in an interview that you use generative AI in real work with clear checks, data boundaries and measurable results."
+  },
+  {
+   "term": "ConfigMap",
+   "meaning": "A Kubernetes object holding non-sensitive key-value settings, given to pods as environment variables or files."
+  },
+  {
+   "term": "Kubernetes Secret",
+   "meaning": "A Kubernetes object for sensitive values such as passwords; only base64-encoded, so it needs RBAC and encryption at rest."
+  },
+  {
+   "term": "Config tree",
+   "meaning": "A folder where each file name is a property name and its content the value; Spring Boot reads it with spring.config.import=configtree:."
+  },
+  {
+   "term": "External Secrets Operator",
+   "meaning": "A Kubernetes add-on that copies secrets from a manager such as AWS Secrets Manager into Kubernetes Secrets and keeps them in sync."
+  }
+ ],
+ "checklist": [
+  "Say the choice, stop condition and prune rule for each of today's three problems",
+  "Solve Combination Sum (20 minutes, no AI), then Word Search and Generate Parentheses",
+  "Write the CAS increment loop and the bounded buffer from memory",
+  "Explain ABA and when to pick LongAdder over AtomicLong",
+  "Explain Raft's election and commit in under a minute, then fencing tokens",
+  "Write two true GenAI stories in STAR plus verification and get them critiqued",
+  "Spring & Cloud: sketch a ConfigMap, a Secret and configtree import, and explain why a ConfigMap edit did nothing",
+  "Add one line to your mistake log"
+ ]
+}

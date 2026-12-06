@@ -1,0 +1,1194 @@
+{
+ "day": 27,
+ "date": "2026-12-24",
+ "phase": "Going deeper",
+ "headline": "Intervals, concurrent collections, event sourcing with CQRS, fine-tuning vs RAG, and Kubernetes Services",
+ "intro": "Today's coding pattern is intervals: sort first, then one pass that merges, keeps or counts. Java covers the collections you use when threads share data, design covers storing events instead of state and splitting reads from writes, AI covers choosing between prompting, RAG and fine-tuning, and Spring & Cloud gives your pods a stable address with Kubernetes Services.",
+ "connections": [
+  "Rebuilding an account by replaying its events in order (Design) is the same 'walk sorted items, carry one running result' loop as Merge Intervals (Coding).",
+  "A bounded BlockingQueue between threads (Java) is an in-process version of the Kafka topic feeding CQRS projections (Design): both decouple writers from readers and both need backpressure.",
+  "A RAG index is a read model (AI): data is prepared ahead of time in a shape built for queries, exactly like a CQRS projection (Design).",
+  "A CQRS command service and query service (Design) usually run as two Deployments behind two ClusterIP Services, scaled independently (Spring & Cloud)."
+ ],
+ "tracks": {
+  "dsa": {
+   "title": "Intervals",
+   "minutes": 45,
+   "level": "Intermediate",
+   "why": "Interval questions are staples at Google, Meta, Amazon and Microsoft, and banks like them because they look like real booking and time-window problems. Merge Intervals is one of the most asked Mediums. The family rests on two moves: sort first, then one pass that remembers the last interval kept.",
+   "builds_on": "Day 11: Comparator and sorting with a lambda. Days 24 and 25: the min-heap, which today counts overlapping meetings.",
+   "next": "Day 28 starts backtracking (choose, explore, un-choose). Intervals return in greedy and sweep-line questions later, and in system design whenever you merge time windows.",
+   "subtopics": [
+    {
+     "id": "spot",
+     "title": "Spotting an interval problem",
+     "in_one_line": "Pairs of [start, end] (meetings, bookings, batch runs), and a question about overlap, gaps or how many at once.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Problem says…",
+        "It is really asking…",
+        "Sort by"
+       ],
+       "rows": [
+        [
+         "\"merge\", \"combine\", \"union of ranges\"",
+         "Join overlapping intervals",
+         "Start"
+        ],
+        [
+         "\"remove the fewest\", \"max non-overlapping\", \"arrows\"",
+         "Keep as many as possible (greedy)",
+         "End"
+        ],
+        [
+         "\"how many rooms\", \"max concurrent\", \"peak load\"",
+         "Count overlaps at one moment (sweep line)",
+         "Start and end separately"
+        ]
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Question",
+        "Rule (a = [a0, a1], b = [b0, b1])"
+       ],
+       "rows": [
+        [
+         "Do a and b overlap? (closed, touching counts)",
+         "`a0 <= b1 && b0 <= a1`"
+        ],
+        [
+         "Do they overlap? (half-open, touching is fine)",
+         "`a0 < b1 && b0 < a1`"
+        ],
+        [
+         "Merged interval",
+         "[min(a0, b0), max(a1, b1)]"
+        ],
+        [
+         "Clarify first",
+         "Does an interval ending at 4 clash with one starting at 4?"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "merge",
+     "title": "Merging overlaps",
+     "in_one_line": "Extend the last block with max(end), never just the new end.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Sort by start",
+         "note": "O(n log n)"
+        },
+        {
+         "label": "Look at the last merged block",
+         "note": "out.get(size - 1)"
+        },
+        {
+         "label": "Gap? (last end < cur start)",
+         "note": "append cur as a new block"
+        },
+        {
+         "label": "Overlap?",
+         "note": "last end = max(last end, cur end)"
+        }
+       ]
+      },
+      {
+       "type": "p",
+       "text": "Sorted by start, overlaps become neighbours, so you compare each interval only with the last block. Use `max`: in [[1,10],[2,3]] the second sits inside the first, and setting end = 3 would shrink the block. Sort with `Integer.compare(a[0], b[0])`, not `a[0] - b[0]`, which can overflow."
+      },
+      {
+       "type": "p",
+       "text": "**Insert Interval** has sorted input, so skip the sort and do three phases: copy what ends before the new interval, absorb what overlaps it, copy the rest. O(n)."
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If you have joined overlapping validity windows (rate effective dates, desk mapping periods, batch windows) before a ledger load, you have solved Merge Intervals in SQL or Python. 'I sorted by start date and folded overlaps into the previous row' is a natural tie-in."
+      }
+     ]
+    },
+    {
+     "id": "count",
+     "title": "Counting overlaps: two different questions",
+     "in_one_line": "Max non-overlapping uses greedy by end; max concurrent uses a sweep over sorted starts and ends.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Two different questions. **Keep the most non-overlapping** (435, 452; the classic **interval scheduling** problem): sort by end, keep an interval if it starts at or after the last kept end. **Peak concurrency** (Meeting Rooms II, 253): a **sweep line** walks time left to right, +1 at each start and −1 at each end; the highest running total is the answer."
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "// How many intervals overlap at the busiest moment? (= meeting rooms needed)\nint maxOverlap(int[][] iv) {                 // half-open [start, end)\n    int n = iv.length;\n    int[] starts = new int[n], ends = new int[n];\n    for (int i = 0; i < n; i++) { starts[i] = iv[i][0]; ends[i] = iv[i][1]; }\n    Arrays.sort(starts);\n    Arrays.sort(ends);\n    int open = 0, best = 0, e = 0;\n    for (int s = 0; s < n; s++) {\n        while (e < n && ends[e] <= starts[s]) { open--; e++; }   // close what ended by now\n        open++;                                                  // this one opens\n        best = Math.max(best, open);\n    }\n    return best;\n}\n// [[0,30],[5,10],[15,20]] -> 2"
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Why greedy by earliest end is right",
+       "text": "Take any best answer and swap its first interval for the one that ends earliest overall. It ends no later, so it cannot clash with anything kept after it. Repeat. One sentence of this 'exchange argument' is enough in an interview."
+      }
+     ]
+    }
+   ],
+   "problems": [
+    {
+     "num": 56,
+     "title": "Merge Intervals",
+     "url": "https://leetcode.com/problems/merge-intervals/",
+     "difficulty": "Medium",
+     "statement": "Given an array of intervals where intervals[i] = [start, end], merge all overlapping intervals and return the non-overlapping intervals that cover exactly the same ranges. Intervals that touch at an end point count as overlapping.",
+     "example": "[[1,3],[2,6],[8,10],[15,18]] → [[1,6],[8,10],[15,18]]. [[1,4],[4,5]] → [[1,5]]. [[4,7],[1,4]] → [[1,7]] (input need not be sorted).",
+     "how_to_think": [
+      "Understand: input is unsorted; one interval can swallow several.",
+      "Brute force: merge pairs until nothing changes. O(n²) or worse.",
+      "Improve: sort by start; then one pass. O(n log n)."
+     ],
+     "hints": [
+      "What order makes overlapping intervals sit next to each other?",
+      "Keep the last merged interval; compare each new interval only with it."
+     ],
+     "solution": {
+      "approach": [
+       "Sort by start.",
+       "Append a copy if the output is empty or the last block ends before this start.",
+       "Otherwise last end = max(last end, this end)."
+      ],
+      "code": "public int[][] merge(int[][] intervals) {\n    // Sort by start so any interval that can overlap the current block comes right after it\n    Arrays.sort(intervals, (a, b) -> Integer.compare(a[0], b[0]));\n    List<int[]> out = new ArrayList<>();\n    for (int[] cur : intervals) {\n        if (out.isEmpty() || out.get(out.size() - 1)[1] < cur[0]) {\n            out.add(new int[]{cur[0], cur[1]});          // gap: start a new block\n        } else {\n            int[] last = out.get(out.size() - 1);\n            last[1] = Math.max(last[1], cur[1]);         // overlap or touch: extend the block\n        }\n    }\n    return out.toArray(new int[0][]);\n}",
+      "time": "O(n log n)",
+      "space": "O(n) for the output (plus the sort's buffer)"
+     },
+     "alternatives": [
+      {
+       "name": "Repeated pairwise merging",
+       "time": "O(n³) worst",
+       "space": "O(n)",
+       "note": "Only as the brute force you mention"
+      },
+      {
+       "name": "Sort by start + one pass",
+       "time": "O(n log n)",
+       "space": "O(n)",
+       "note": "Expected answer"
+      }
+     ],
+     "followups": [
+      {
+       "q": "What if intervals arrive one at a time and you must answer at any moment?",
+       "a": "Keep a TreeMap from start to end. For each new interval use floorEntry and the following entries to find neighbours that overlap, remove them and put the merged one: O(log n) plus the number merged. This is LeetCode 352, Data Stream as Disjoint Intervals."
+      }
+     ]
+    },
+    {
+     "num": 57,
+     "title": "Insert Interval",
+     "url": "https://leetcode.com/problems/insert-interval/",
+     "difficulty": "Medium",
+     "statement": "You are given intervals sorted by start with no overlaps, and one newInterval. Insert newInterval so the list stays sorted and non-overlapping, merging where needed, and return the result. You may build a new array.",
+     "example": "intervals = [[1,3],[6,9]], newInterval = [2,5] → [[1,5],[6,9]]. intervals = [[1,2],[3,5],[6,7],[8,10],[12,16]], newInterval = [4,8] → [[1,2],[3,10],[12,16]].",
+     "how_to_think": [
+      "Understand: input is sorted and clean; only the new interval causes overlaps.",
+      "Brute force: append it and run Merge Intervals. O(n log n).",
+      "Improve: three phases in one pass. O(n)."
+     ],
+     "hints": [
+      "Which intervals can never touch the new one? Those that end before it starts, and those that start after it ends.",
+      "While intervals overlap the new one, grow the new one with min of starts and max of ends."
+     ],
+     "solution": {
+      "approach": [
+       "Copy intervals that end before the new start.",
+       "Absorb overlapping ones with min start / max end.",
+       "Add the merged interval, then copy the rest."
+      ],
+      "code": "public int[][] insert(int[][] intervals, int[] newInterval) {\n    List<int[]> out = new ArrayList<>();\n    int i = 0, n = intervals.length;\n    int start = newInterval[0], end = newInterval[1];\n    while (i < n && intervals[i][1] < start) out.add(intervals[i++]);   // 1) ends before new starts\n    while (i < n && intervals[i][0] <= end) {                           // 2) overlaps: absorb it\n        start = Math.min(start, intervals[i][0]);\n        end = Math.max(end, intervals[i][1]);\n        i++;\n    }\n    out.add(new int[]{start, end});                                     // the merged new interval\n    while (i < n) out.add(intervals[i++]);                              // 3) starts after new ends\n    return out.toArray(new int[0][]);\n}",
+      "time": "O(n)",
+      "space": "O(n) for the output"
+     }
+    },
+    {
+     "num": 435,
+     "title": "Non-overlapping Intervals",
+     "url": "https://leetcode.com/problems/non-overlapping-intervals/",
+     "difficulty": "Medium",
+     "statement": "Given an array of intervals, return the minimum number of intervals you must remove so that the rest do not overlap. Intervals that only touch, like [1,2] and [2,3], do not overlap.",
+     "example": "[[1,2],[2,3],[3,4],[1,3]] → 1 (remove [1,3]). [[1,2],[1,2],[1,2]] → 2. [[1,2],[2,3]] → 0.",
+     "how_to_think": [
+      "Understand: removing the fewest = keeping the most.",
+      "Brute force: all subsets O(2ⁿ); a DP is O(n²).",
+      "Improve: greedy by earliest end. O(n log n)."
+     ],
+     "hints": [
+      "Flip the question: what is the largest set you can keep?",
+      "If you could keep only one interval to start with, which one leaves the most room for the others?"
+     ],
+     "solution": {
+      "approach": [
+       "Sort by end.",
+       "Keep an interval if start >= last kept end; else count it as removed.",
+       "Return the count."
+      ],
+      "code": "public int eraseOverlapIntervals(int[][] intervals) {\n    // Sort by END: the interval that finishes first leaves the most room for the rest\n    Arrays.sort(intervals, (a, b) -> Integer.compare(a[1], b[1]));\n    int removed = 0;\n    int lastEnd = Integer.MIN_VALUE;          // end of the last interval we kept\n    for (int[] cur : intervals) {\n        if (cur[0] >= lastEnd) {              // touching is allowed in this problem\n            lastEnd = cur[1];                 // no clash: keep it\n        } else {\n            removed++;                        // clash: drop cur, it ends later than the kept one\n        }\n    }\n    return removed;\n}",
+      "time": "O(n log n)",
+      "space": "O(1) extra (plus the sort)"
+     },
+     "alternatives": [
+      {
+       "name": "DP like longest increasing subsequence",
+       "time": "O(n²)",
+       "space": "O(n)",
+       "note": "Correct, too slow for n = 10⁵"
+      },
+      {
+       "name": "Sort by end, keep earliest finisher",
+       "time": "O(n log n)",
+       "space": "O(1)",
+       "note": "Expected answer"
+      }
+     ],
+     "followups": [
+      {
+       "q": "Why not sort by start and keep the earliest starter?",
+       "a": "An early starter can be very long. In [[1,100],[2,3],[4,5]], keeping [1,100] blocks both short ones. Sorting by end avoids this, and the exchange argument proves it."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "How do you merge overlapping intervals, and what is the complexity?",
+     "a": "Sort by start, then walk once keeping the last merged interval. If the next starts after the last end, append it; otherwise set the last end to the max of both ends. O(n log n) for the sort, O(n) for the pass."
+    },
+    {
+     "q": "When do you sort intervals by start and when by end?",
+     "a": "By start when you merge or sweep, because overlaps become neighbours. By end when you want to keep the most non-overlapping intervals, because the earliest finisher leaves the most room; that greedy choice is provably optimal by an exchange argument."
+    },
+    {
+     "q": "How would you find the minimum number of meeting rooms?",
+     "a": "Sort start times and end times separately and walk the starts. Before each start, release every meeting that has ended; then open one. The highest open count is the answer. A min-heap of end times works too. O(n log n)."
+    }
+   ],
+   "takeaways": [
+    "Sort first: by start to merge or sweep, by end to keep the most.",
+    "Extend with max(end); a contained interval must not shrink the block.",
+    "Clarify whether touching intervals overlap.",
+    "Insert Interval on sorted input is O(n) in three phases."
+   ],
+   "resources": [
+    {
+     "title": "NeetCode roadmap: Intervals",
+     "url": "https://neetcode.io/roadmap"
+    },
+    {
+     "title": "LeetCode: Merge Intervals",
+     "url": "https://leetcode.com/problems/merge-intervals/"
+    },
+    {
+     "title": "LeetCode: Non-overlapping Intervals",
+     "url": "https://leetcode.com/problems/non-overlapping-intervals/"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Google and Meta phone screens (Merge Intervals is a staple), Amazon and Microsoft loops, and banks such as Morgan Stanley and UBS for scheduling and time-window variants",
+    "how_it_comes_up": "\"Merge these booking windows\", \"Insert a new meeting into a calendar\", \"What is the fewest meetings to cancel so none clash?\", \"How many rooms do we need?\"",
+    "strong_answer": "Clarify sorted or not and whether touching counts, state the sort key and why, code one pass, and test a contained interval, a touching pair and a single interval.",
+    "pitfalls": "Forgetting to sort; setting end = cur end instead of max; subtraction in the comparator; sorting by start for the 'remove fewest' question; mixing up touching rules between problems."
+   }
+  },
+  "java": {
+   "title": "Concurrent collections: ConcurrentHashMap, BlockingQueue",
+   "minutes": 15,
+   "level": "Intermediate",
+   "why": "\"How does ConcurrentHashMap work?\" is one of the most asked core-Java questions at Morgan Stanley, UBS, Nomura, Goldman Sachs and Amazon. BlockingQueue is the standard way to build producer-consumer pipelines, which banks ask you to write live.",
+   "builds_on": "Day 10: HashMap buckets, resizing and treeification. Day 20: threads and interrupts. Day 21: synchronized and race conditions. Day 25: ExecutorService. Day 26: ReentrantLock and Condition, which ArrayBlockingQueue uses inside.",
+   "next": "Day 28: CompletableFuture for async pipelines. Day 29: atomics and CAS (the trick that makes these collections fast) and writing producer-consumer by hand.",
+   "subtopics": [
+    {
+     "id": "inside",
+     "title": "How ConcurrentHashMap works inside (Java 8+)",
+     "in_one_line": "Same bucket array as HashMap, but reads take no lock and writes lock only one bucket.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "**Hashtable** and **Collections.synchronizedMap** lock the whole map on every call, so threads queue up. ConcurrentHashMap keeps HashMap's bucket array (Day 10) but locks far less."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Operation",
+        "What happens"
+       ],
+       "rows": [
+        [
+         "get",
+         "No lock. Reads the bucket through volatile reads (Day 22), so it sees the latest completed write"
+        ],
+        [
+         "put into an empty bucket",
+         "One CAS (compare-and-set: 'write only if still empty'). No lock at all"
+        ],
+        [
+         "put into a busy bucket",
+         "synchronized on the first node of that bucket only; other buckets stay free"
+        ],
+        [
+         "Resize",
+         "Threads that arrive during a resize help move buckets, so no single thread does all the work"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Why no nulls?",
+       "text": "If get(k) returns null you cannot tell 'missing' from 'mapped to null', and asking containsKey next is a second call that can race. Banning null keeps each call unambiguous."
+      },
+      {
+       "type": "p",
+       "text": "Iterators are **weakly consistent**: they never throw ConcurrentModificationException and may or may not show changes made after they were created."
+      }
+     ]
+    },
+    {
+     "id": "atomic",
+     "title": "Atomic compound operations",
+     "in_one_line": "Safe single calls do not make a safe sequence: get-then-put is a check-then-act race (Day 21). Use one atomic call.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "ConcurrentHashMap<String, Long> totals = new ConcurrentHashMap<>();\nConcurrentHashMap<String, LongAdder> counts = new ConcurrentHashMap<>();\n\n// WRONG: check-then-act. Two threads can both see 'absent' and both put.\nif (!totals.containsKey(book)) totals.put(book, 0L);\ntotals.put(book, totals.get(book) + amount);           // lost updates under contention\n\n// RIGHT: one atomic call per key\ntotals.merge(book, amount, Long::sum);                 // add, creating the key if missing\ncounts.computeIfAbsent(book, k -> new LongAdder()).increment();   // LongAdder: counter built for contention"
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Keep compute functions short",
+       "text": "The bucket stays locked while your lambda runs. Never call a database or another service inside computeIfAbsent, and never update the same map from inside it (recent JDKs throw 'Recursive update')."
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If you have seen a plain HashMap held in a singleton Spring bean and shared by request threads, that is a race. 'I replaced it with ConcurrentHashMap and an atomic merge' is a strong, concrete line."
+      }
+     ]
+    },
+    {
+     "id": "bq",
+     "title": "BlockingQueue and producer-consumer",
+     "in_one_line": "A thread-safe queue whose put waits when full and whose take waits when empty.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Behaviour when it can't proceed",
+        "Insert",
+        "Remove"
+       ],
+       "rows": [
+        [
+         "Throws an exception",
+         "add(e)",
+         "remove()"
+        ],
+        [
+         "Returns false / null",
+         "offer(e)",
+         "poll()"
+        ],
+        [
+         "Blocks (waits)",
+         "put(e)",
+         "take()"
+        ],
+        [
+         "Waits up to a timeout",
+         "offer(e, t, unit)",
+         "poll(t, unit)"
+        ]
+       ]
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "static final Trade POISON = new Trade(\"__STOP__\", 0);       // 'no more work' marker\n\nBlockingQueue<Trade> queue = new ArrayBlockingQueue<>(100); // bounded = backpressure\nExecutorService workers = Executors.newFixedThreadPool(3);\nfor (int c = 0; c < 3; c++) {\n    workers.submit(() -> {\n        try {\n            while (true) {\n                Trade t = queue.take();                     // waits while the queue is empty\n                if (t == POISON) break;                     // one pill per consumer\n                post(t);\n            }\n        } catch (InterruptedException e) {\n            Thread.currentThread().interrupt();             // Day 20: never swallow it\n        }\n    });\n}\nfor (Trade t : incoming) queue.put(t);                      // producer waits while full\nfor (int c = 0; c < 3; c++) queue.put(POISON);\nworkers.shutdown();"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Implementation",
+        "Key fact",
+        "Use for"
+       ],
+       "rows": [
+        [
+         "ArrayBlockingQueue",
+         "Bounded; one lock, two Conditions",
+         "Fixed buffers with backpressure"
+        ],
+        [
+         "LinkedBlockingQueue",
+         "Two locks; **unbounded by default**",
+         "Throughput; always pass a capacity"
+        ],
+        [
+         "SynchronousQueue",
+         "Holds nothing; put waits for a take",
+         "Hand-off (newCachedThreadPool)"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Unbounded queues hide overload",
+       "text": "Executors.newFixedThreadPool uses an unbounded LinkedBlockingQueue. If producers outpace workers, it grows until OutOfMemoryError. A bounded queue slows producers instead: **backpressure** (Day 16)."
+      },
+      {
+       "type": "list",
+       "items": [
+        "**CopyOnWriteArrayList**: reads never lock; every write copies the array. For read-mostly lists such as listeners.",
+        "**ConcurrentSkipListMap**: a sorted, thread-safe map (the concurrent TreeMap)."
+       ]
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "How does ConcurrentHashMap achieve thread safety without locking the whole map?",
+     "a": "Java 8+ uses HashMap's bucket array. Reads take no lock and rely on volatile reads. A write into an empty bucket is a single CAS; a write into a busy bucket synchronizes only on that bucket's first node, so writers to different buckets never block each other. Resizing is shared between threads. Java 7 used 16 segments with a lock each; that idea, many locks each guarding a slice, is called lock striping."
+    },
+    {
+     "q": "Is this thread-safe: if (!map.containsKey(k)) map.put(k, v); with a ConcurrentHashMap?",
+     "a": "No. Each call is safe but the pair is a check-then-act race: two threads can both see the key missing and both put. Use putIfAbsent, computeIfAbsent or merge, which do the check and the write as one atomic step."
+    },
+    {
+     "q": "How would you build a producer-consumer pipeline in Java?",
+     "a": "A bounded BlockingQueue such as ArrayBlockingQueue: producers put (waits when full), consumers take (waits when empty). Stop consumers with one poison pill each or by interrupting them, and restore the interrupt flag when catching InterruptedException."
+    }
+   ],
+   "takeaways": [
+    "ConcurrentHashMap: lock-free reads, CAS or a per-bucket lock for writes.",
+    "Safe single calls do not make a safe sequence: use merge, compute, putIfAbsent.",
+    "No nulls in ConcurrentHashMap; iterators are weakly consistent, no CME.",
+    "BlockingQueue: put waits when full, take waits when empty; always bound it.",
+    "CopyOnWriteArrayList for read-mostly lists; ConcurrentSkipListMap when you need sorted keys."
+   ],
+   "resources": [
+    {
+     "title": "Java 21 API: ConcurrentHashMap",
+     "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ConcurrentHashMap.html"
+    },
+    {
+     "title": "Java 21 API: BlockingQueue",
+     "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/BlockingQueue.html"
+    },
+    {
+     "title": "Baeldung: Guide to ConcurrentMap",
+     "url": "https://www.baeldung.com/java-concurrent-map"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Core-Java rounds at Morgan Stanley, UBS, Nomura, Goldman Sachs and Barclays; Amazon and Microsoft senior Java interviews; trading-tech startups",
+    "how_it_comes_up": "\"How does ConcurrentHashMap work internally?\", \"Why no null?\", \"What's wrong with this caching code?\", \"Write a producer-consumer with a bounded buffer\"",
+    "strong_answer": "Start from HashMap's bucket array, explain lock-free reads, CAS on empty buckets and per-bucket locks, contrast with Java 7 segments, then fix a check-then-act race with merge.",
+    "pitfalls": "Saying ConcurrentHashMap locks the whole map or uses segments in Java 8+; get-then-put on a concurrent map; slow work inside computeIfAbsent; unbounded queues; swallowing InterruptedException in consumers."
+   }
+  },
+  "design": {
+   "title": "Event sourcing and CQRS",
+   "minutes": 15,
+   "level": "Intermediate",
+   "why": "Banks and fintechs love these patterns because money systems need a full audit trail and very different read and write loads. Amazon and Microsoft ask about them in senior design rounds, mainly to see whether you know when they are over-engineering.",
+   "builds_on": "Day 16: Kafka as a replayable log. Day 17: idempotent consumers. Day 15: eventual consistency. Day 26: sagas and the transactional outbox, which publish the events used here.",
+   "next": "Day 28: real-time updates with WebSockets, server-sent events and polling, which is often how a fresh read model reaches a user's screen.",
+   "subtopics": [
+    {
+     "id": "idea",
+     "title": "Store what happened, not just the latest state",
+     "in_one_line": "The event log is the truth; current state is calculated from it.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "A normal (CRUD) table keeps only the latest value: balance = 410. **Event sourcing** keeps every change as an immutable **event**: Opened, Deposited 500, Withdrawn 120, Deposited 30. The balance is worked out by replaying them."
+      },
+      {
+       "type": "p",
+       "text": "Analogy: a bank statement versus the balance on an ATM screen. The statement can rebuild the balance; the balance cannot rebuild the statement."
+      },
+      {
+       "type": "table",
+       "head": [
+        "",
+        "CRUD (state stored)",
+        "Event sourced"
+       ],
+       "rows": [
+        [
+         "History and audit",
+         "Extra audit table, often incomplete",
+         "Built in, complete"
+        ],
+        [
+         "Fixing a mistake",
+         "Update the row",
+         "Append a compensating event"
+        ],
+        [
+         "Reading current state",
+         "One row lookup",
+         "Replay events (or read a snapshot / read model)"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "how",
+     "title": "How a write works",
+     "in_one_line": "Load events, check the rule, append new events only if nobody else wrote first.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Command arrives",
+         "note": "\"Withdraw 120 from A1\""
+        },
+        {
+         "label": "Load the stream",
+         "note": "Replay A1's events (or snapshot + newer events) into state"
+        },
+        {
+         "label": "Check business rules",
+         "note": "Enough balance? Account open?"
+        },
+        {
+         "label": "Append event",
+         "note": "Withdrawn(120) with expected version 3"
+        },
+        {
+         "label": "Conflict?",
+         "note": "If version is now 4, someone wrote first: reload and retry"
+        },
+        {
+         "label": "Publish",
+         "note": "Outbox or change feed sends the event to projections"
+        }
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Problem",
+        "Fix"
+       ],
+       "rows": [
+        [
+         "Long streams are slow to replay",
+         "**Snapshot**: save state every N events, replay only newer ones"
+        ],
+        [
+         "Two writers on one entity",
+         "Optimistic concurrency: unique (stream_id, version) or a conditional write"
+        ],
+        [
+         "Event format changes",
+         "Version events; convert old ones when reading (upcasting); never edit stored events"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "cqrs",
+     "title": "CQRS: separate the write side from the read side",
+     "in_one_line": "Commands go to a model built for rules; queries go to models built for fast reads.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "**CQRS** (Command Query Responsibility Segregation) uses one model to change data and other models to read it. The write side is small and strict. The read side holds **projections**: tables shaped for each screen, kept up to date from events. Flow: command API → event store → outbox or Kafka → idempotent projectors (Day 17) → read stores (Postgres views, Elasticsearch, Redis) → query API."
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "They are separate ideas",
+       "text": "CQRS works without event sourcing: write to Postgres, publish changes, build a read store. Event sourcing almost always needs CQRS, because replaying events for every query is too slow. Saying this clearly is a strong signal."
+      },
+      {
+       "type": "p",
+       "text": "The cost is **eventual consistency**: read models lag by milliseconds to seconds. For 'I just paid, show my balance', return the new version from the command and let the client wait for it, or read that one item from the write side."
+      }
+     ]
+    },
+    {
+     "id": "tradeoffs",
+     "title": "When to use it, and what breaks",
+     "in_one_line": "Great for audit-heavy, read-heavy domains; heavy for simple CRUD.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Use it when",
+        "Avoid it when"
+       ],
+       "rows": [
+        [
+         "You need a full, provable audit trail (ledgers, trades, payments)",
+         "Plain CRUD with simple screens"
+        ],
+        [
+         "Reads and writes have very different shapes or loads",
+         "The team is new to it and the deadline is close"
+        ],
+        [
+         "You need to answer 'what was the state at time T?'",
+         "Strong read-after-write is needed everywhere"
+        ]
+       ]
+      },
+      {
+       "type": "list",
+       "items": [
+        "**Projection lag**: monitor consumer lag (Day 16) and show 'as of' times.",
+        "**Duplicates and bad events**: projectors must be idempotent (store the last applied version) and dead-letter events they cannot apply.",
+        "**Store choice**: EventStoreDB (now KurrentDB), Axon for Java, or Postgres with unique (stream_id, version). Kafka is a good transport but has no per-entity 'append only if version is N' check, so it is a weak primary store."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If your netting engine recorded postings as immutable entries and fixed errors with reversals, that is event-sourcing-shaped; say so. If the IA platform built pivot views for controllers from ledger refresh events, that is a CQRS read model: 'the general ledger was the write side; we projected it into views shaped for controllers'. Claim only what matches what you built."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "What is event sourcing, and when would you use it?",
+     "a": "Instead of overwriting state, store every change as an immutable event in an append-only log and rebuild state by replaying it, with snapshots for speed. Use it where audit and history matter (ledgers, payments, trading) or you need state at a past time. Avoid it for simple CRUD: versioning, replay and eventual consistency cost real effort."
+    },
+    {
+     "q": "What is CQRS, and does it require event sourcing?",
+     "a": "CQRS separates the model that handles commands from the models that answer queries, so each can be shaped and scaled for its job. It does not need event sourcing: you can publish changes from a normal database to build read stores. Event sourcing, however, nearly always uses CQRS, because querying by replaying events is too slow."
+    },
+    {
+     "q": "The read model is behind. How do you handle a user who just made a change?",
+     "a": "Accept lag on most screens and show an 'as of' time. For read-your-writes, return the new version from the command and have the query wait until the read model reaches it, or serve that entity from the write side. Alert on projector lag."
+    }
+   ],
+   "takeaways": [
+    "Event sourcing: events are the truth; state is a replay (plus snapshots).",
+    "CQRS: one model for commands, projections for queries; usable without event sourcing.",
+    "The price is eventual consistency, schema versioning and replay time.",
+    "Pitch it for ledgers, payments and audit; not for simple CRUD."
+   ],
+   "resources": [
+    {
+     "title": "Martin Fowler: Event Sourcing",
+     "url": "https://martinfowler.com/eaaDev/EventSourcing.html"
+    },
+    {
+     "title": "Martin Fowler: CQRS",
+     "url": "https://martinfowler.com/bliki/CQRS.html"
+    },
+    {
+     "title": "Microsoft Azure Architecture Center: Event Sourcing pattern",
+     "url": "https://learn.microsoft.com/en-us/azure/architecture/patterns/event-sourcing"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Morgan Stanley, UBS, Nomura and payments fintechs (ledger and trade-capture designs); Amazon and Microsoft senior system design; startups building audit-heavy products",
+    "how_it_comes_up": "\"Design a wallet or ledger with a full audit trail\", \"How would you rebuild a balance as of last Tuesday?\", \"Reads are 100x writes and need different shapes; what do you do?\"",
+    "strong_answer": "Name the pattern only when the requirement calls for it, show the command → event → projection flow, handle concurrency with expected versions, address lag with read-your-writes, and state the costs honestly.",
+    "pitfalls": "Using event sourcing for everything; saying CQRS requires event sourcing; editing stored events; ignoring projection lag, duplicates and schema changes; treating Kafka alone as a complete event store."
+   }
+  },
+  "ai": {
+   "title": "Fine-tuning vs RAG vs prompting",
+   "minutes": 10,
+   "level": "Intermediate",
+   "why": "\"Would you fine-tune or use RAG?\" is now a standard question in Amazon's GenAI fluency discussions, Microsoft and Google AI-platform rounds, and bank interviews for teams building internal assistants. It tests judgement about cost, freshness and risk, not maths.",
+   "builds_on": "Day 4: prompting basics. Days 12 and 13: RAG and making it good (Day 12 first contrasted RAG with fine-tuning). Day 16: evals. Days 25 and 26: caching and serving cost.",
+   "next": "Day 28: the AWS GenAI stack, where Bedrock offers managed RAG (knowledge bases) and model customisation, and SageMaker covers training your own.",
+   "subtopics": [
+    {
+     "id": "levers",
+     "title": "Three levers, three different things they change",
+     "in_one_line": "Prompting changes the instructions, RAG changes the facts given, fine-tuning changes the model itself.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "",
+        "Prompting",
+        "RAG",
+        "Fine-tuning"
+       ],
+       "rows": [
+        [
+         "What changes",
+         "Instructions and examples in the input",
+         "Relevant documents added to the input at question time",
+         "The model's weights, by training on examples"
+        ],
+        [
+         "Fixes",
+         "Task framing, format, tone",
+         "Missing, private or fresh knowledge",
+         "Consistent behaviour, style, narrow skills, smaller/cheaper model"
+        ],
+        [
+         "Fresh facts",
+         "Only what you paste",
+         "Yes: re-index",
+         "No: retrain"
+        ],
+        [
+         "Citations and permissions",
+         "No",
+         "Yes: cite chunks, filter per user",
+         "No"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "decide",
+     "title": "The decision ladder",
+     "in_one_line": "Start cheap, measure with evals, and climb only when the cheaper lever fails.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "1. Prompt well",
+         "note": "role, rules, examples, structured output"
+        },
+        {
+         "label": "2. Build evals",
+         "note": "define 'good' first (Day 16)"
+        },
+        {
+         "label": "3. Add RAG",
+         "note": "if it lacks the facts"
+        },
+        {
+         "label": "4. Fine-tune",
+         "note": "if it has the facts but behaves wrongly, or to get a cheaper model"
+        },
+        {
+         "label": "5. Combine",
+         "note": "fine-tune for behaviour, RAG for facts"
+        }
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "One question sorts most cases",
+       "text": "Ask: is this a **knowledge** problem or a **behaviour** problem? Knowledge (policies, prices, last week's tickets) → RAG. Behaviour (always answer in our JSON schema, classify into our 40 categories, write in our house style) → better prompts first, then fine-tuning."
+      }
+     ]
+    },
+    {
+     "id": "ft",
+     "title": "What fine-tuning really involves",
+     "in_one_line": "Training on example conversations; usually a small adapter, always with an eval.",
+     "blocks": [
+      {
+       "type": "list",
+       "items": [
+        "**Supervised fine-tuning**: train on many example inputs with ideal outputs, usually one JSON line per example conversation.",
+        "**LoRA** (low-rank adaptation): freeze the base model and train small extra matrices, often under 1% of the parameters. Cheaper; one adapter per task. **Distillation** (training a small model on a big one's outputs) is the other cost lever.",
+        "**Risks**: losing general skills, overfitting, memorising sensitive data, and retraining when the base model changes. It blurs facts and only knows what was in its training data, so it is not a fact store."
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Scenario",
+        "Best lever",
+        "Why"
+       ],
+       "rows": [
+        [
+         "Assistant answering from 5,000 internal policy documents that change monthly",
+         "RAG",
+         "Fresh facts, citations, per-user permissions"
+        ],
+        [
+         "Classify 2 million support tickets a day into 40 fixed labels, cheaply",
+         "Fine-tune a small model",
+         "Narrow behaviour, high volume, cost and latency"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "exercise",
+     "title": "Today's exercise",
+     "in_one_line": "Argue both sides, then check the AI's reasoning yourself.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Pick a use case you know, e.g. answering finance controllers' questions about income attribution.",
+        "Write your choice (prompt, RAG, fine-tune or a mix) and three reasons before asking any AI.",
+        "Run the prompt below in your Interview Coach chat and compare.",
+        "Check the AI: did it ask about freshness, volume, permissions and evals? Did it claim fine-tuning adds reliable knowledge? Note where you disagree.",
+        "Give your answer out loud in 60 seconds, then type QUIZ JAVA for concurrent collections."
+       ]
+      }
+     ]
+    }
+   ],
+   "prompt": "Act as a senior interviewer for an AI platform team. 1) Give me three short scenarios, one at a time, and ask 'prompting, RAG, fine-tuning or a mix?'. 2) After each answer, push back once with a follow-up about cost, data freshness, permissions or evaluation. 3) At the end, grade each answer weak / ok / strong with one line on what a strong answer would add. Do not give me the answer before I reply. Keep replies short.",
+   "interview_qa": [
+    {
+     "q": "When would you fine-tune a model instead of using RAG?",
+     "a": "When the problem is behaviour, not knowledge: a format or style prompts can't hold, a narrow task like classification at high volume, or swapping a large model for a cheaper small one. Private or changing facts go in RAG, which stays fresh, cites sources and respects permissions. I start with prompts and evals, and often combine fine-tuning for behaviour with RAG for facts."
+    },
+    {
+     "q": "Can fine-tuning teach a model your company's knowledge?",
+     "a": "Only poorly. It can shift what the model tends to say, but facts get blurred, it cannot cite where an answer came from, it cannot apply per-user permissions, and every update means retraining. That is why knowledge goes in RAG."
+    }
+   ],
+   "takeaways": [
+    "Prompting = instructions; RAG = facts at question time; fine-tuning = changed weights.",
+    "Knowledge problem → RAG. Behaviour problem → prompts, then fine-tuning.",
+    "Climb the ladder only when evals show the cheaper lever failing.",
+    "LoRA and distillation make fine-tuning cheaper; it still needs retraining.",
+    "Remember: in your Interview Coach chat you can type QUIZ JAVA to be quizzed on today's Java topic."
+   ],
+   "resources": [
+    {
+     "title": "Lewis et al. (2020): Retrieval-Augmented Generation",
+     "url": "https://arxiv.org/abs/2005.11401"
+    },
+    {
+     "title": "Hu et al. (2021): LoRA, Low-Rank Adaptation",
+     "url": "https://arxiv.org/abs/2106.09685"
+    },
+    {
+     "title": "Hugging Face PEFT documentation",
+     "url": "https://huggingface.co/docs/peft/index"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon (GenAI fluency and Bedrock-related roles), Microsoft and Google AI-platform teams, banks building internal assistants, AI startups",
+    "how_it_comes_up": "\"We want a chatbot over our docs: fine-tune or RAG?\", \"When is fine-tuning worth it?\", \"How would you cut LLM cost at 10 million calls a day?\"",
+    "strong_answer": "Classify the problem as knowledge or behaviour, start with prompts plus evals, use RAG for fresh or permissioned facts, fine-tune (often LoRA or distillation) for behaviour or cost, and say how you would measure it.",
+    "pitfalls": "Saying fine-tuning adds reliable knowledge; skipping evals; jumping to fine-tuning without trying prompts; ignoring retraining cost when the base model changes."
+   }
+  },
+  "cloud": {
+   "title": "Services: ClusterIP, NodePort, LoadBalancer and DNS",
+   "minutes": 15,
+   "level": "Intermediate",
+   "why": "Pods come and go with new IPs, so every system on Kubernetes depends on Services for a stable address and load balancing. Amazon, Microsoft, banks on EKS or OpenShift and platform-heavy startups ask the types, DNS discovery and how you debug 'service A can't reach service B'.",
+   "builds_on": "Day 25: cluster architecture (control plane, kubelet, kube-proxy). Day 26: Pods, ReplicaSets, Deployments and label selectors. Days 5 and 6: ALB vs NLB.",
+   "next": "Day 28: Ingress and the AWS Load Balancer Controller, which put one ALB with HTTP routing rules in front of many ClusterIP Services.",
+   "subtopics": [
+    {
+     "id": "why",
+     "title": "Why Services exist",
+     "in_one_line": "A Service is a stable name and virtual IP in front of a changing set of pods.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Pods are replaced during rollouts, crashes and scaling, and each new pod gets a new IP. A **Service** gives one fixed virtual IP and DNS name and spreads traffic across the healthy pods that match its label selector. Analogy: a customer-service number that reaches whoever is free."
+      },
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Caller",
+         "note": "http://orders-api"
+        },
+        {
+         "label": "CoreDNS",
+         "note": "name → Service virtual IP"
+        },
+        {
+         "label": "kube-proxy rules on the node",
+         "note": "virtual IP → one pod IP"
+        },
+        {
+         "label": "Pod",
+         "note": "only if its readiness probe passes"
+        }
+       ]
+      },
+      {
+       "type": "p",
+       "text": "Matching, **Ready** pod IPs are kept in EndpointSlice objects. A pod failing its readiness probe drops out, so it gets no traffic."
+      }
+     ]
+    },
+    {
+     "id": "types",
+     "title": "The Service types",
+     "in_one_line": "Each type builds on the previous one and exposes the pods a step further out.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Type",
+        "Reachable from",
+        "How",
+        "Typical use"
+       ],
+       "rows": [
+        [
+         "ClusterIP (default)",
+         "Inside the cluster",
+         "Virtual IP + DNS name",
+         "Service-to-service calls"
+        ],
+        [
+         "NodePort",
+         "Any node IP, port 30000–32767",
+         "Same port opened on every node",
+         "Testing, or your own LB in front"
+        ],
+        [
+         "LoadBalancer",
+         "Internet or VPC",
+         "Cloud load balancer to nodes or pods",
+         "One exposed TCP service (NLB on EKS)"
+        ],
+        [
+         "Headless (clusterIP: None)",
+         "Inside the cluster",
+         "DNS returns each pod's IP",
+         "StatefulSets (Kafka, Cassandra), client-side balancing"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "One load balancer per Service gets expensive",
+       "text": "Each LoadBalancer Service creates its own cloud load balancer, so ten public APIs means ten NLBs. Ingress (Day 28) fixes this: one ALB, many HTTP routes, ClusterIP Services behind it."
+      }
+     ]
+    },
+    {
+     "id": "yaml",
+     "title": "Writing one: ports and selectors",
+     "in_one_line": "selector finds the pods; port is what callers use; targetPort is where the container listens. (On EKS, LoadBalancer Services become NLBs via the AWS Load Balancer Controller: Day 28.)",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "yaml",
+       "code": "apiVersion: v1\nkind: Service\nmetadata: { name: orders-api, namespace: trading }\nspec:\n  type: ClusterIP                  # default; internal only\n  selector: { app: orders-api }    # must match the pod labels exactly\n  ports:\n    - name: http\n      port: 80                     # callers use http://orders-api (port 80)\n      targetPort: http             # container port 8080, by name"
+      },
+      {
+       "type": "p",
+       "text": "The Deployment's pod template must carry the label `app: orders-api`, and its container must expose a port named `http` (8080, Spring Boot's server.port)."
+      }
+     ]
+    },
+    {
+     "id": "dns",
+     "title": "DNS: how services find each other",
+     "in_one_line": "Every Service gets a predictable name; callers use the name, never an IP.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "From",
+        "Name that works"
+       ],
+       "rows": [
+        [
+         "A pod in the same namespace",
+         "orders-api"
+        ],
+        [
+         "A pod in another namespace",
+         "orders-api.trading"
+        ],
+        [
+         "Anywhere (fully qualified)",
+         "orders-api.trading.svc.cluster.local"
+        ],
+        [
+         "Headless Service",
+         "Same names, but the answer is a list of pod IPs"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If your Spring Boot services on EKS called each other by short names like http://netting-service, that was Service DNS plus a ClusterIP. If Kafka ran inside the cluster as a StatefulSet, each broker is normally reached through a headless Service so clients can address a specific broker. Say what you saw; you need not have configured it."
+      }
+     ]
+    },
+    {
+     "id": "inside",
+     "title": "What really happens, and how it breaks",
+     "in_one_line": "kube-proxy rewrites packets per connection; most failures are label, port or readiness mistakes.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "The virtual IP is not on any machine. **kube-proxy** on each node writes iptables or IPVS rules that rewrite traffic for the virtual IP to a chosen pod IP. The choice is made **per connection**, not per request."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Symptom",
+        "Likely cause"
+       ],
+       "rows": [
+        [
+         "Connection refused, Service has no endpoints",
+         "Selector does not match pod labels, or no pod is Ready"
+        ],
+        [
+         "Timeouts to the right pods",
+         "Wrong targetPort, or a NetworkPolicy blocking traffic"
+        ],
+        [
+         "One pod overloaded, others idle",
+         "Long-lived HTTP/2 or gRPC connections stick to one pod; use a headless Service with client-side balancing, or a mesh / L7 proxy"
+        ]
+       ]
+      },
+      {
+       "type": "code",
+       "lang": "bash",
+       "code": "kubectl get endpointslices -n trading -l kubernetes.io/service-name=orders-api\n#   no addresses -> selector does not match pod labels, or pods are not Ready"
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "What is a Kubernetes Service and why do you need one?",
+     "a": "Pods are temporary and get new IPs whenever they are replaced. A Service gives a stable virtual IP and DNS name and load-balances across the pods that match its label selector and are Ready. Callers use the name, so rollouts and scaling are invisible to them."
+    },
+    {
+     "q": "ClusterIP vs NodePort vs LoadBalancer?",
+     "a": "ClusterIP is the default, reachable only inside the cluster. NodePort adds a port (30000–32767) on every node that forwards to it. LoadBalancer also asks the cloud for a load balancer, such as an NLB on EKS. Each builds on the previous one. For many HTTP services, use ClusterIP behind one Ingress instead of many LoadBalancers."
+    },
+    {
+     "q": "A Service returns connection refused. How do you debug it?",
+     "a": "Check EndpointSlices first: no addresses means the selector does not match pod labels or no pod is Ready. If addresses exist, check targetPort against the container port, test from a temporary pod with wget to the Service name and a pod IP, check DNS with nslookup, then look for NetworkPolicies."
+    }
+   ],
+   "takeaways": [
+    "Service = stable DNS name + virtual IP over pods chosen by a label selector.",
+    "ClusterIP (internal) → NodePort (every node) → LoadBalancer (cloud LB).",
+    "Headless Services return pod IPs; used by StatefulSets and client-side balancing.",
+    "Only Ready pods get traffic; kube-proxy balances per connection, not per request.",
+    "Debug in order: endpoints, labels, readiness, targetPort, DNS, NetworkPolicy."
+   ],
+   "resources": [
+    {
+     "title": "Kubernetes docs: Service",
+     "url": "https://kubernetes.io/docs/concepts/services-networking/service/"
+    },
+    {
+     "title": "Kubernetes docs: DNS for Services and Pods",
+     "url": "https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/"
+    },
+    {
+     "title": "Amazon EKS docs: Network load balancing",
+     "url": "https://docs.aws.amazon.com/eks/latest/userguide/network-load-balancing.html"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon and Microsoft (EKS and AKS), banks running Kubernetes or OpenShift (UBS, Morgan Stanley, Nomura), platform and SRE-leaning roles at startups",
+    "how_it_comes_up": "\"How does one microservice find another in Kubernetes?\", \"ClusterIP vs NodePort vs LoadBalancer?\", \"Traffic isn't reaching my pods; what do you check?\", \"Why is one gRPC pod hot?\"",
+    "strong_answer": "Explain why pod IPs are unstable, trace selector → EndpointSlices → kube-proxy → pod, compare the types with a use for each, give the DNS names, and an ordered debugging checklist.",
+    "pitfalls": "Hard-coding pod IPs; one LoadBalancer per HTTP service; mismatched selector labels; confusing port and targetPort; forgetting readiness; assuming per-request balancing for gRPC."
+   }
+  }
+ },
+ "glossary": [
+  {
+   "term": "Sweep line",
+   "meaning": "Walking through sorted start and end points in time order, adding 1 at each start and subtracting 1 at each end, to see how many intervals are open at once."
+  },
+  {
+   "term": "Interval scheduling",
+   "meaning": "Choosing the largest set of non-overlapping intervals; solved greedily by always keeping the one that ends earliest."
+  },
+  {
+   "term": "Lock striping",
+   "meaning": "Splitting data into slices, each guarded by its own lock, so threads working on different slices do not wait for each other."
+  },
+  {
+   "term": "Weakly consistent iterator",
+   "meaning": "An iterator over a concurrent collection that never throws ConcurrentModificationException and may or may not show changes made after it was created."
+  },
+  {
+   "term": "CopyOnWriteArrayList",
+   "meaning": "A thread-safe list where reads never lock and every write copies the whole array; good for lists read often and changed rarely."
+  },
+  {
+   "term": "Poison pill",
+   "meaning": "A special item put on a queue to tell a consumer thread there is no more work and it should stop."
+  },
+  {
+   "term": "Event store",
+   "meaning": "An append-only database of events per entity, used as the source of truth in event sourcing."
+  },
+  {
+   "term": "Projection (read model)",
+   "meaning": "A view built by applying events, shaped for one kind of query; it can be rebuilt by replaying events."
+  },
+  {
+   "term": "Snapshot (event sourcing)",
+   "meaning": "Saved state of an entity at a given event version, so rebuilding it only needs the events after that point."
+  },
+  {
+   "term": "LoRA",
+   "meaning": "Low-rank adaptation: a cheap way to fine-tune by freezing the model and training small extra matrices."
+  },
+  {
+   "term": "ClusterIP",
+   "meaning": "The default Kubernetes Service type: a stable virtual IP and DNS name reachable only inside the cluster."
+  },
+  {
+   "term": "NodePort",
+   "meaning": "A Kubernetes Service type that opens the same port (30000 to 32767) on every node and forwards it to the Service."
+  },
+  {
+   "term": "kube-proxy",
+   "meaning": "The agent on each Kubernetes node that programs network rules sending traffic for a Service's virtual IP to one of its pods."
+  },
+  {
+   "term": "Headless Service",
+   "meaning": "A Kubernetes Service with no virtual IP (clusterIP: None) whose DNS name returns the individual pod IPs."
+  }
+ ],
+ "checklist": [
+  "Say the two sort keys out loud: start to merge or sweep, end to keep the most",
+  "Solve Merge Intervals in 20 minutes without AI, then Insert Interval and Non-overlapping Intervals",
+  "Explain how ConcurrentHashMap handles get and put, and why it bans null",
+  "Rewrite a check-then-act map update with merge or computeIfAbsent",
+  "Sketch command → event → projection for a wallet and explain read-your-writes",
+  "Answer 'fine-tune or RAG?' for two scenarios using the knowledge-vs-behaviour test",
+  "Spring & Cloud: write a ClusterIP Service for a Spring Boot Deployment and list the debugging order",
+  "Add one line to your mistake log"
+ ]
+}

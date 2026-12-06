@@ -1,0 +1,1262 @@
+{
+ "day": 21,
+ "date": "2026-12-17",
+ "phase": "Core patterns",
+ "headline": "Tree BFS by level, synchronized and race conditions, microservices with an API gateway, spec-first prompting and JWT resource servers",
+ "intro": "Coding switches from depth-first to breadth-first: a queue plus a level-size snapshot solves level order, right side view and a whole family of variants. Java tackles race conditions and what synchronized really guarantees, design weighs monoliths against microservices and adds the API gateway, AI teaches you to write the spec before you prompt, and Spring & Cloud finishes security with JWTs and OAuth2 resource servers.",
+ "connections": [
+  "Splitting a monolith into services (Design) removes shared memory between features, so synchronized, which protects only one JVM (Java), can no longer guard shared data; the database or events take over.",
+  "The API gateway checks the JWT once at the edge (Design), and each Spring Boot service checks it again as an OAuth2 resource server (Spring & Cloud): defence in depth.",
+  "Right Side View's trap example, nodes from the left subtree that are still visible (Coding), is exactly the kind of example a spec must include before you ask an AI for code (AI).",
+  "A BFS queue is touched by one thread here (Coding); shared between threads it would need a lock or a BlockingQueue, the same check-then-act risk as today's cache example (Java)."
+ ],
+ "tracks": {
+  "dsa": {
+   "title": "Trees: BFS",
+   "minutes": 40,
+   "level": "Intermediate",
+   "why": "Level-order traversal is one of the most asked tree questions at Amazon, Meta and Microsoft, and Right Side View is a Meta phone-screen favourite. Both test one template: a queue plus a level-size snapshot. Once you own that template, about ten other tree questions become small edits.",
+   "builds_on": "Day 19: DFS vs BFS and tree vocabulary. Day 20: DFS that returns values up the tree. Day 8: Queue and ArrayDeque in the Collections framework.",
+   "next": "Day 22: binary search trees, where in-order DFS gives sorted order and you validate the BST rule.",
+   "subtopics": [
+    {
+     "id": "queue",
+     "title": "BFS needs a queue",
+     "in_one_line": "Breadth-first search visits nodes in the order they were discovered, and a first-in-first-out queue gives exactly that order.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "DFS dives down one branch before trying the next. **BFS (breadth-first search)** finishes everything at distance 1 from the root, then distance 2, and so on. A queue (first in, first out) keeps that promise: offer the root, poll from the front, offer children to the back, so they wait until the current level has been served. In Java use ArrayDeque with offer() and poll(); it rejects null, so check children before offering."
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Why not a stack?",
+       "text": "Swap the queue for a stack and you get an iterative DFS: the newest node is served first. The data structure alone decides the order, a good sentence to say out loud."
+      }
+     ]
+    },
+    {
+     "id": "levels",
+     "title": "Seeing the tree level by level",
+     "in_one_line": "Read queue.size() at the start of each round; exactly that many polls belong to the current level.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Plain BFS gives one flat list, but most questions want levels kept apart. The **level-size snapshot**: when a round starts, the queue holds exactly one full level, so its size tells you how many polls belong to that level."
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "// BFS level-order template: memorise this shape\nDeque<TreeNode> queue = new ArrayDeque<>();\nif (root != null) queue.offer(root);\nint depth = 0;\nwhile (!queue.isEmpty()) {\n    int size = queue.size();            // freeze the level BEFORE adding children\n    for (int i = 0; i < size; i++) {\n        TreeNode node = queue.poll();\n        // ... use node; i == 0 is leftmost, i == size - 1 is rightmost\n        if (node.left != null) queue.offer(node.left);\n        if (node.right != null) queue.offer(node.right);\n    }\n    depth++;                            // one full level finished\n}"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Round",
+        "Queue at start",
+        "size",
+        "Polled (this level)",
+        "Queue at end"
+       ],
+       "rows": [
+        [
+         "1",
+         "[3]",
+         "1",
+         "3",
+         "[9, 20]"
+        ],
+        [
+         "2",
+         "[9, 20]",
+         "2",
+         "9, 20",
+         "[15, 7]"
+        ],
+        [
+         "3",
+         "[15, 7]",
+         "2",
+         "15, 7",
+         "[]"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "The classic bug",
+       "text": "Writing `for (int i = 0; i < queue.size(); i++)` reads the size again on every pass. Children you add during the loop make it grow, so levels blur together. Always store size in a local variable first."
+      }
+     ]
+    },
+    {
+     "id": "variants",
+     "title": "One template, many problems",
+     "in_one_line": "Change only what you do inside the level loop.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Problem",
+        "Change to the template"
+       ],
+       "rows": [
+        [
+         "102 Level Order Traversal",
+         "Collect every value of the level in a list"
+        ],
+        [
+         "199 Right Side View",
+         "Keep only the value where i == size - 1"
+        ],
+        [
+         "103 Zigzag Level Order",
+         "Reverse every second level (or add to the front of a LinkedList)"
+        ],
+        [
+         "637 Average of Levels",
+         "Sum the level as a long, divide by size"
+        ],
+        [
+         "515 Largest Value in Each Row",
+         "Track the max inside the level loop"
+        ],
+        [
+         "111 Minimum Depth",
+         "Return depth + 1 at the first leaf you poll: BFS can stop early"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Say it in the interview",
+       "text": "'BFS with a level-size snapshot; only the inner loop changes between these problems.' It shows you recognise the family, not one problem."
+      }
+     ]
+    },
+    {
+     "id": "choose",
+     "title": "BFS or DFS?",
+     "in_one_line": "Both visit every node in O(n); they differ in memory, early stopping and what is natural to express.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Question",
+        "BFS (queue)",
+        "DFS (recursion)"
+       ],
+       "rows": [
+        [
+         "Extra memory",
+         "O(w): the widest level, up to about n/2 for a full tree",
+         "O(h): the height, up to n for a skewed tree"
+        ],
+        [
+         "Shortest path or minimum depth",
+         "Natural: stops at the first answer",
+         "Must explore everything"
+        ],
+        [
+         "Combine child results (height, diameter)",
+         "Awkward",
+         "Natural: post-order"
+        ],
+        [
+         "Very deep trees (100,000 levels)",
+         "Safe: no call stack",
+         "Recursion can throw StackOverflowError"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If you have reported on a hierarchy level by level, for example totals per tier of a legal-entity or desk tree, that is BFS by level. 'I processed the hierarchy breadth-first so each tier finished before the next' links the pattern to real work."
+      }
+     ]
+    }
+   ],
+   "problems": [
+    {
+     "num": 102,
+     "title": "Binary Tree Level Order Traversal",
+     "url": "https://leetcode.com/problems/binary-tree-level-order-traversal/",
+     "difficulty": "Medium",
+     "statement": "Given the root of a binary tree, return the level-order traversal of its node values: left to right, one list per level.",
+     "example": "[3,9,20,null,null,15,7] → [[3],[9,20],[15,7]]. [1] → [[1]]. [] → [].",
+     "how_to_think": [
+      "Understand: one inner list per depth, values left to right.",
+      "Brute force: get the height, then run a DFS per depth collecting nodes at that depth. O(n · h), O(n²) when skewed.",
+      "Improve: BFS already visits nodes in this order; the level-size snapshot tells you where each level ends. One pass, O(n)."
+     ],
+     "hints": [
+      "Which data structure serves nodes in the order they were discovered?",
+      "At the start of each round, how many nodes in the queue belong to the current level?",
+      "Store queue.size() in a variable before the inner loop."
+     ],
+     "solution": {
+      "approach": [
+       "If root is null, return an empty list.",
+       "Put root in an ArrayDeque.",
+       "While the queue is not empty: size = queue.size(); poll size nodes, add each value to a new list, and offer each node's non-null children.",
+       "Append the level list to the result; return the result."
+      ],
+      "code": "public List<List<Integer>> levelOrder(TreeNode root) {\n    List<List<Integer>> result = new ArrayList<>();\n    if (root == null) return result;              // empty tree -> []\n    Deque<TreeNode> queue = new ArrayDeque<>();\n    queue.offer(root);\n    while (!queue.isEmpty()) {\n        int size = queue.size();                  // snapshot: nodes on this level\n        List<Integer> level = new ArrayList<>(size);\n        for (int i = 0; i < size; i++) {\n            TreeNode node = queue.poll();\n            level.add(node.val);\n            if (node.left != null) queue.offer(node.left);   // next level joins the back\n            if (node.right != null) queue.offer(node.right);\n        }\n        result.add(level);\n    }\n    return result;\n}",
+      "time": "O(n): each node is offered and polled once",
+      "space": "O(w) for the queue, where w is the widest level (up to about n/2); output not counted"
+     },
+     "alternatives": [
+      {
+       "name": "DFS with depth index",
+       "time": "O(n)",
+       "space": "O(h)",
+       "note": "If depth == result.size(), add a new list; visit left before right so order is kept"
+      }
+     ],
+     "followups": [
+      {
+       "q": "Return the levels bottom-up (LeetCode 107).",
+       "a": "Run the same BFS and either reverse the result at the end or add each level at index 0 of a LinkedList. Reversing once is O(number of levels)."
+      }
+     ]
+    },
+    {
+     "num": 199,
+     "title": "Binary Tree Right Side View",
+     "url": "https://leetcode.com/problems/binary-tree-right-side-view/",
+     "difficulty": "Medium",
+     "statement": "Imagine standing on the right side of a binary tree. Return the values of the nodes you can see, ordered from top to bottom.",
+     "example": "[1,2,3,null,5,null,4] → [1,3,4]. [1,2,3,4,null,null,null,5] → [1,3,4,5]. [1,null,3] → [1,3]. [] → [].",
+     "how_to_think": [
+      "Understand: you see one node per level, the rightmost. In the second example 4 and 5 sit in the left subtree yet are visible.",
+      "Wrong first idea: follow right pointers only. It returns [1,3] for the second example.",
+      "Correct and simple: BFS by level and keep the node where i == size - 1. O(n), no per-level lists."
+     ],
+     "hints": [
+      "How many nodes can you see on each level?",
+      "Which index in the level loop is the rightmost node?",
+      "DFS version: visit right before left, and record the first node you reach at each new depth."
+     ],
+     "solution": {
+      "approach": [
+       "If root is null, return an empty list.",
+       "Run BFS with the level-size snapshot.",
+       "When i == size - 1, the node just polled is the rightmost on its level: add its value.",
+       "Offer children left then right as usual; return the list."
+      ],
+      "code": "public List<Integer> rightSideView(TreeNode root) {\n    List<Integer> view = new ArrayList<>();\n    if (root == null) return view;\n    Deque<TreeNode> queue = new ArrayDeque<>();\n    queue.offer(root);\n    while (!queue.isEmpty()) {\n        int size = queue.size();\n        for (int i = 0; i < size; i++) {\n            TreeNode node = queue.poll();\n            if (i == size - 1) view.add(node.val);   // last node polled on this level\n            if (node.left != null) queue.offer(node.left);\n            if (node.right != null) queue.offer(node.right);\n        }\n    }\n    return view;\n}",
+      "time": "O(n)",
+      "space": "O(w) for the queue"
+     },
+     "alternatives": [
+      {
+       "name": "DFS, right child first",
+       "time": "O(n)",
+       "space": "O(h)",
+       "note": "Record a node when depth == view.size(); shown below"
+      },
+      {
+       "name": "Level order (102) then last element of each level",
+       "time": "O(n)",
+       "space": "O(n)",
+       "note": "Correct but stores every value"
+      }
+     ],
+     "followups": [
+      {
+       "q": "Show the DFS version.",
+       "a": "Visit right before left and record the first node reached at each new depth (for the left side view, swap the order):\n\npublic List<Integer> rightSideView(TreeNode root) {\n    List<Integer> view = new ArrayList<>();\n    dfs(root, 0, view);\n    return view;\n}\n\nprivate void dfs(TreeNode node, int depth, List<Integer> view) {\n    if (node == null) return;\n    if (depth == view.size()) view.add(node.val);  // first node seen at this depth\n    dfs(node.right, depth + 1, view);              // right first\n    dfs(node.left, depth + 1, view);\n}"
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "How do you return a binary tree's values level by level?",
+     "a": "BFS with a queue. At the start of each round I read queue.size(), because the queue then holds exactly one level. I poll that many nodes, collect their values, and offer their children, which belong to the next level. Each node is handled once, so it is O(n) time and O(width) extra space."
+    },
+    {
+     "q": "How do you find the right side view of a binary tree?",
+     "a": "Same level-order BFS, but I keep only the last node polled on each level, the one where i equals size minus 1. A common trap is following only right pointers, which misses nodes in the left subtree on deeper levels. A DFS alternative visits right first and records the first node at each new depth."
+    },
+    {
+     "q": "When would you choose BFS over DFS on a tree?",
+     "a": "BFS for levels or the nearest answer, like minimum depth, because it can stop early. DFS to combine child results, like height or diameter. BFS memory is the widest level; DFS memory is the height, and deep recursion can overflow."
+    }
+   ],
+   "takeaways": [
+    "BFS = queue: offer the root, poll from the front, offer children to the back.",
+    "Freeze int size = queue.size() before the inner loop; that is one level.",
+    "Right side view = last node per level, not 'follow right pointers'.",
+    "Variants (zigzag, averages, min depth) only change the inner loop.",
+    "BFS memory is the widest level; DFS memory is the height."
+   ],
+   "resources": [
+    {
+     "title": "LeetCode: Binary Tree Right Side View",
+     "url": "https://leetcode.com/problems/binary-tree-right-side-view/"
+    },
+    {
+     "title": "NeetCode roadmap: Trees",
+     "url": "https://neetcode.io/roadmap"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon and Microsoft (level order is a staple), Meta (Right Side View is frequent in phone screens), Google as a warm-up before a harder tree follow-up; bank coding rounds at Morgan Stanley and UBS",
+    "how_it_comes_up": "\"Print the tree level by level\", \"What would you see standing on the right of this tree?\", \"Now do it zigzag\", \"What if the tree has a million levels?\"",
+    "strong_answer": "Name BFS and the level-size snapshot before coding, write the template cleanly, trace it on the example with the queue contents, then show the one-line change for the follow-up variant and compare BFS and DFS memory.",
+    "pitfalls": "Calling queue.size() in the loop condition; following only right pointers for the right view; offering null children into an ArrayDeque (NullPointerException); forgetting the empty-tree case."
+   }
+  },
+  "java": {
+   "title": "synchronized and race conditions",
+   "minutes": 15,
+   "level": "Intermediate",
+   "why": "'What is a race condition and how do you fix it?' is close to guaranteed in core-Java rounds at UBS, Morgan Stanley and Nomura, and in Amazon and Microsoft senior interviews. Interviewers want the two race shapes, what synchronized really guarantees, and why 'synchronized' code can still be broken.",
+   "builds_on": "Day 20: threads share the heap, and count++ loses updates. Day 17: each thread has its own stack. Day 10: HashMap internals, which is why an unsynchronised HashMap breaks under concurrent writes.",
+   "next": "Day 22: volatile and the Java Memory Model, the formal rules behind the visibility guarantee you meet today.",
+   "subtopics": [
+    {
+     "id": "race",
+     "title": "What a race condition is",
+     "in_one_line": "The result depends on the timing of threads, because a multi-step action on shared data can be interleaved.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "A **race condition** happens when two threads touch the same data, at least one writes, and the outcome depends on who runs first. It almost always comes from one of two shapes. Learn to spot both by name."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Shape",
+        "Example",
+        "What goes wrong"
+       ],
+       "rows": [
+        [
+         "**Read-modify-write**",
+         "count++; balance = balance - amount",
+         "Both threads read the same old value, both write, one update is lost"
+        ],
+        [
+         "**Check-then-act**",
+         "if (!map.containsKey(k)) map.put(k, load(k))",
+         "Both threads pass the check before either acts: double load, double insert, or a broken invariant"
+        ]
+       ]
+      },
+      {
+       "type": "steps",
+       "items": [
+        "count is 5. Thread A reads 5.",
+        "Thread B reads 5 (A has not written yet).",
+        "A adds 1 and writes 6.",
+        "B adds 1 and writes 6. Two increments, one effect: a **lost update**."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "sync",
+     "title": "synchronized: one lock, one thread at a time",
+     "in_one_line": "Every object has a built-in lock (its monitor); synchronized makes a thread hold it while running the protected code.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Think of a single key to a meeting room. Whoever holds the key is inside; everyone else waits at the door in the BLOCKED state (Day 20). The protected code is the **critical section**. synchronized turns a multi-step action into one indivisible step for every thread that uses the same key."
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "class SafeCounter {\n    private long count;\n    synchronized void increment() { count++; }   // lock = this\n    synchronized long get() { return count; }    // reads lock too (visibility)\n}\n\nclass AccountCache {\n    private final Map<String, Long> balances = new HashMap<>();\n    private final Object lock = new Object();    // private lock: outsiders cannot grab it\n\n    long getOrLoad(String id) {\n        synchronized (lock) {                    // check AND act under one lock\n            Long b = balances.get(id);\n            if (b == null) {\n                b = loadFromDb(id);\n                balances.put(id, b);\n            }\n            return b;\n        }\n    }\n    private long loadFromDb(String id) { return id.length() * 100L; }\n}"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Form",
+        "Lock used",
+        "Use when"
+       ],
+       "rows": [
+        [
+         "synchronized instance method",
+         "this",
+         "Whole method is the critical section"
+        ],
+        [
+         "static synchronized method",
+         "The Class object",
+         "Static fields; a different lock from this"
+        ],
+        [
+         "synchronized (lock) { ... }",
+         "Any object you choose",
+         "Best default: small section, private final lock"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "guarantees",
+     "title": "What synchronized guarantees",
+     "in_one_line": "Mutual exclusion, visibility and reentrancy, but only among threads that use the same lock.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Guarantee",
+        "Plain meaning"
+       ],
+       "rows": [
+        [
+         "Mutual exclusion",
+         "Only one thread at a time runs code guarded by a given lock"
+        ],
+        [
+         "Visibility",
+         "Everything a thread wrote before releasing the lock is seen by the next thread that takes the same lock (a happens-before edge, Day 22)"
+        ],
+        [
+         "Reentrancy",
+         "A thread already holding a lock can enter another block on the same lock without deadlocking itself"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Why get() must be synchronized too",
+       "text": "Locking only the writer gives no visibility to readers: an unlocked get() may return a stale value from a CPU cache or a JIT-optimised copy. Lock reads too, or use volatile/atomics (Day 22)."
+      }
+     ]
+    },
+    {
+     "id": "mistakes",
+     "title": "Mistakes that keep code broken",
+     "in_one_line": "synchronized only works when every access uses the same lock and the whole compound action is inside it.",
+     "blocks": [
+      {
+       "type": "list",
+       "items": [
+        "**Different locks:** a static synchronized method and an instance one do not exclude each other.",
+        "**Locking on a changing or shared object:** synchronized (count) on an Integer field locks a new object after every count++; a String literal is shared with unrelated code.",
+        "**Splitting a compound action:** containsKey then put, each synchronized, is still a check-then-act race. Use ConcurrentHashMap.computeIfAbsent, or one lock around both.",
+        "**Slow work inside the lock:** a database or HTTP call inside synchronized makes every other thread queue behind it.",
+        "**Thinking it works across JVMs:** synchronized protects one process, not three pods."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If you ran a Spring Boot service on several Kubernetes pods, a synchronized block protected only one pod. Shared records must be guarded by the database: a unique constraint, SELECT FOR UPDATE or a version column (Days 16 and 18). 'synchronized is per-JVM, so across replicas I relied on the database' is a strong senior-level line."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "What is a race condition, and how do you fix one in Java?",
+     "a": "The result depends on thread timing because a multi-step action on shared data gets interleaved. Two shapes: read-modify-write, like count++, and check-then-act, like 'if absent then put'. The fix is to make the whole action atomic: a synchronized block on one lock, AtomicLong for counters, ConcurrentHashMap.computeIfAbsent for get-or-create, or no sharing at all with immutable objects."
+    },
+    {
+     "q": "What does synchronized guarantee?",
+     "a": "Among threads using the same lock: mutual exclusion (one thread in the critical section), visibility (writes before unlock are seen by the next thread that locks the same monitor) and reentrancy (the holder can re-enter). Nothing between threads that lock different objects."
+    },
+    {
+     "q": "What is the difference between a synchronized instance method and a static synchronized method?",
+     "a": "An instance method locks this, one lock per object. A static method locks the Class object, one lock for the class. They are different locks, so the two can run at the same time and race on a shared static field."
+    },
+    {
+     "q": "Is a class thread-safe if every method is synchronized?",
+     "a": "Not necessarily. Each call is atomic, but two calls in a row, like check then put, are not. Thread safety means invariants hold under any interleaving, so compound actions need one lock around the sequence or an atomic API like putIfAbsent."
+    }
+   ],
+   "takeaways": [
+    "Two race shapes: read-modify-write and check-then-act.",
+    "synchronized = mutual exclusion + visibility + reentrancy, for the same lock only.",
+    "Lock reads too; prefer a private final lock object and small critical sections.",
+    "Use AtomicLong and ConcurrentHashMap.computeIfAbsent for the common cases.",
+    "synchronized is per-JVM: across pods, use the database or a distributed lock."
+   ],
+   "resources": [
+    {
+     "title": "Oracle Java tutorial: Synchronization",
+     "url": "https://docs.oracle.com/javase/tutorial/essential/concurrency/sync.html"
+    },
+    {
+     "title": "Oracle Java tutorial: Intrinsic locks and synchronization",
+     "url": "https://docs.oracle.com/javase/tutorial/essential/concurrency/locksync.html"
+    },
+    {
+     "title": "Baeldung: Guide to the synchronized keyword",
+     "url": "https://www.baeldung.com/java-synchronized"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Core-Java rounds at UBS, Morgan Stanley, Nomura, Goldman Sachs and Barclays; Amazon and Microsoft senior Java interviews; trading-firm and fintech startup screens",
+    "how_it_comes_up": "\"What's wrong with this counter?\", \"Make this cache thread-safe\", \"Static vs instance synchronized?\", \"Is this class thread-safe if all methods are synchronized?\"",
+    "strong_answer": "Name the race shape, show the bad interleaving step by step, fix it with the narrowest correct tool (AtomicLong, computeIfAbsent or a synchronized block on a private lock), and add that synchronized does not work across JVMs.",
+    "pitfalls": "Synchronising only the writer; locking on a boxed Integer or String literal; mixing static and instance locks; doing I/O inside the lock; assuming synchronized protects multiple pods."
+   }
+  },
+  "design": {
+   "title": "Microservices vs monolith; API gateway",
+   "minutes": 15,
+   "level": "Intermediate",
+   "why": "'Monolith or microservices, and why?' comes up in almost every senior interview, and the API gateway appears in nearly every high-level design. Amazon, Microsoft and Uber probe the trade-offs; UBS, Morgan Stanley and Nomura ask because many are breaking up legacy systems. The strong answer is balanced, not 'microservices are modern'.",
+   "builds_on": "Day 4: stateless services and horizontal scaling. Day 5: load balancers (L4 vs L7). Day 16: Kafka for asynchronous communication. Day 18: REST vs gRPC. Day 20: rate limiting, which usually lives in the gateway.",
+   "next": "Day 22: observability (logs, metrics, traces), which becomes essential once one request crosses several services.",
+   "subtopics": [
+    {
+     "id": "mono",
+     "title": "The monolith, honestly",
+     "in_one_line": "One codebase, one deployable, one database: simple to build and run, harder to scale teams around.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "A **monolith** is one application holding every feature, deployed as one unit. Calls between features are fast in-process method calls, one database transaction keeps data consistent, and there is one thing to deploy and debug. A **modular monolith** keeps one deployable but enforces strict module boundaries inside it, often the best first step and the cheapest base for a later split."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Strengths",
+        "Pains at scale"
+       ],
+       "rows": [
+        [
+         "Simple local development and testing",
+         "Many teams queue behind one release train"
+        ],
+        [
+         "In-process calls: no network failures",
+         "One bad change can take everything down"
+        ],
+        [
+         "ACID transactions across features",
+         "Must scale the whole app for one hot feature"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "micro",
+     "title": "What microservices really are",
+     "in_one_line": "Small services, each owning one business capability and its own data, deployed independently and talking over the network.",
+     "blocks": [
+      {
+       "type": "list",
+       "items": [
+        "**Split by business capability** (payments, accounts, notifications), not by technical layer.",
+        "**Database per service:** a service's tables are private; others use its API or events.",
+        "**Independent deployment:** a team ships without a joint release.",
+        "**Communication:** REST or gRPC (Day 18) when the caller needs the answer now; Kafka events (Day 16) when it does not."
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "What you gain",
+        "What you pay"
+       ],
+       "rows": [
+        [
+         "Teams deploy independently",
+         "Network calls: latency, timeouts, partial failure"
+        ],
+        [
+         "Scale only the hot service",
+         "No cross-service ACID transaction; you need sagas or eventual consistency"
+        ],
+        [
+         "Failure isolation (if designed for it)",
+         "Distributed tracing and central logging become mandatory"
+        ],
+        [
+         "Freedom to pick a store per service",
+         "More infrastructure: service discovery, gateway, CI/CD per service"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "The distributed monolith",
+       "text": "Services that share a database, must deploy together, or call each other in long synchronous chains pay every microservice cost and get none of the benefits. Avoid it: own your data, use events for side effects, version your APIs."
+      }
+     ]
+    },
+    {
+     "id": "decide",
+     "title": "How to decide, and how to split",
+     "in_one_line": "Choose by team size, domain clarity and scaling needs; migrate gradually with the strangler fig pattern.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Signal",
+        "Lean monolith",
+        "Lean microservices"
+       ],
+       "rows": [
+        [
+         "Team size",
+         "One or two teams",
+         "Many teams blocking each other"
+        ],
+        [
+         "Domain understanding",
+         "New product, boundaries unclear",
+         "Stable, well-understood boundaries"
+        ],
+        [
+         "Scaling profile",
+         "Load is fairly even",
+         "One part needs 10x the capacity"
+        ],
+        [
+         "Ops maturity",
+         "No platform team, little automation",
+         "CI/CD, containers, tracing already in place"
+        ]
+       ]
+      },
+      {
+       "type": "steps",
+       "items": [
+        "**Strangler fig pattern:** put a routing layer (often the gateway) in front of the monolith.",
+        "Build one well-bounded capability as a new service and route its traffic there; move its data ownership too.",
+        "Repeat capability by capability until the old code can be retired. Never a big-bang rewrite."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "gateway",
+     "title": "The API gateway",
+     "in_one_line": "A single front door that routes external requests to services and handles cross-cutting concerns once.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Client (mobile, web, partner)",
+         "note": "one public host name"
+        },
+        {
+         "label": "Load balancer",
+         "note": "spreads traffic over gateway instances"
+        },
+        {
+         "label": "API gateway",
+         "note": "TLS, token check, rate limit, routing"
+        },
+        {
+         "label": "Services",
+         "note": "payments, accounts, statements"
+        },
+        {
+         "label": "Response",
+         "note": "optionally aggregated from several services"
+        }
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Gateway job",
+        "Why do it at the edge"
+       ],
+       "rows": [
+        [
+         "Routing (/payments/** to payments-service)",
+         "Clients never learn internal addresses"
+        ],
+        [
+         "Authentication (validate the JWT)",
+         "Reject bad tokens before they cost anything"
+        ],
+        [
+         "Rate limiting and quotas (Day 20)",
+         "One policy for every service"
+        ],
+        [
+         "TLS termination, logging, trace IDs, aggregation",
+         "Consistent from the first hop; one mobile call can fan out to three services"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "A **backend for frontend (BFF)** is a gateway per client type (mobile app, partners) that shapes responses for that client. Common products: AWS API Gateway, Kong, Spring Cloud Gateway, NGINX, Envoy."
+      }
+     ]
+    },
+    {
+     "id": "fail",
+     "title": "Failure modes to name",
+     "in_one_line": "The gateway and the network between services are new places to fail.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Risk",
+        "Mitigation"
+       ],
+       "rows": [
+        [
+         "Gateway is a single point of failure",
+         "Run several stateless instances behind a load balancer, across availability zones"
+        ],
+        [
+         "Business logic creeps into the gateway",
+         "Keep it thin: policy and routing only; logic stays in services"
+        ],
+        [
+         "Cascading failure from one slow service",
+         "Timeouts, circuit breakers and bulkheads (Resilience4j, Day 23)"
+        ],
+        [
+         "Gateway-only security",
+         "Services still validate tokens themselves (zero trust): today's Spring & Cloud track"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If a system you built handed work to downstream systems over Kafka, for example postings to SAP, you already made the core microservice choice: asynchronous events so a slow downstream does not block the caller. If a user-facing part stayed one Spring Boot app, say why: one team, one data model, strong consistency."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "Monolith or microservices: how do you decide?",
+     "a": "It depends on team size, how stable the domain boundaries are, and scaling needs. With one or two teams and a new product I'd start with a modular monolith: fast to build, ACID transactions, easy to debug. When teams block each other or one capability needs very different scale, I'd extract services along business boundaries, each owning its data, gradually with the strangler fig pattern."
+    },
+    {
+     "q": "What does an API gateway do, and how is it different from a load balancer?",
+     "a": "A load balancer spreads traffic across healthy instances. A gateway works at the API level: routes paths to services, validates tokens, applies rate limits, terminates TLS, adds trace IDs and can aggregate calls. A service mesh handles service-to-service traffic instead. Usually a load balancer sits in front of several gateway instances."
+    },
+    {
+     "q": "What are the main downsides of microservices?",
+     "a": "Network calls bring latency and partial failure, there are no cross-service ACID transactions so you need sagas or eventual consistency, debugging needs distributed tracing, and there is far more infrastructure to run. Done badly, with shared databases or lockstep deploys, you get a distributed monolith."
+    }
+   ],
+   "takeaways": [
+    "A modular monolith is a valid and often best first choice.",
+    "Microservices = business capability + own data + independent deploys.",
+    "Shared databases or lockstep deploys = distributed monolith.",
+    "Gateway: routing, auth, rate limits, TLS; keep it thin and redundant. Migrate with the strangler fig."
+   ],
+   "resources": [
+    {
+     "title": "Martin Fowler and James Lewis: Microservices",
+     "url": "https://martinfowler.com/articles/microservices.html"
+    },
+    {
+     "title": "Martin Fowler: Strangler Fig Application",
+     "url": "https://martinfowler.com/bliki/StranglerFigApplication.html"
+    },
+    {
+     "title": "microservices.io: API gateway pattern",
+     "url": "https://microservices.io/patterns/apigateway.html"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon, Microsoft, Uber and Netflix-style system design rounds; UBS, Morgan Stanley and Nomura architecture discussions about legacy modernisation; startups deciding their first architecture",
+    "how_it_comes_up": "\"Would you build this as microservices?\", \"What sits between the client and your services?\", \"How would you break up this monolith?\", \"Your gateway goes down: what happens?\"",
+    "strong_answer": "Give a balanced 'it depends' with concrete criteria, choose explicitly for the scenario, draw the gateway with its responsibilities, and name failure modes (gateway redundancy, timeouts, distributed monolith) with their fixes.",
+    "pitfalls": "Saying microservices are always better; sharing one database between services; putting business logic in the gateway; forgetting that services must still check auth; proposing a big-bang rewrite."
+   }
+  },
+  "ai": {
+   "title": "Spec-first prompting",
+   "minutes": 10,
+   "level": "Intermediate",
+   "why": "AI coding agents now write many first drafts, and the skill that stands out is saying precisely what correct means before code appears. In AI-enabled rounds (Meta's AI-enabled coding round, Google's code-comprehension pilot) a short spec first shows you own the problem. Tools such as AWS's Kiro and GitHub's Spec Kit build on the same idea.",
+   "builds_on": "Day 4: the four parts of a prompt (role, context, constraints, examples). Day 8: asking AI for test cases. Day 17: structured outputs. Day 20: narrating plan, ask, check, decide.",
+   "next": "Day 22: AI coding agents (Copilot, Claude Code, Cursor), where a spec becomes the instructions an agent works from.",
+   "subtopics": [
+    {
+     "id": "what",
+     "title": "What spec-first means",
+     "in_one_line": "Write down what correct looks like (inputs, outputs, edge cases, examples) before asking the AI for any code.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "A **spec** (specification) is a short, checkable description of what the code must do. **Spec-first prompting** means you write it, get the AI to confirm it, and only then ask for code. A vague prompt ('write right side view in Java') lets the AI guess the signature and edge cases, and it may follow right pointers only, which is wrong. The spec doubles as your verification checklist."
+      },
+      {
+       "type": "compare",
+       "items": [
+        {
+         "title": "Vague prompt",
+         "points": [
+          "AI picks the signature and edge cases",
+          "You check against nothing"
+         ]
+        },
+        {
+         "title": "Spec-first prompt",
+         "points": [
+          "You define correct, with a trap example",
+          "You verify line by line against the spec"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "template",
+     "title": "A spec template you can type in two minutes",
+     "in_one_line": "Goal, signature, input, output, examples, edge cases, non-goals, done-when.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "text",
+       "code": "GOAL      Return the values visible from the right side of a binary tree.\nSIGNATURE List<Integer> rightSideView(TreeNode root)   // Java 17, no libraries\nINPUT     0 to 100 nodes; values -100..100; tree may be skewed\nOUTPUT    One value per level, top to bottom: the rightmost node of that level\nEXAMPLES  [1,2,3,null,5,null,4] -> [1,3,4]\n          [1,2,3,4,null,null,null,5] -> [1,3,4,5]   (4 and 5 are in the LEFT subtree)\n          [] -> []\nEDGE      empty tree; single node; only left children; only right children\nNON-GOALS no recursion depth tricks; do not modify the tree\nDONE WHEN all examples pass; O(n) time; I can explain every line"
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "The two sections people skip",
+       "text": "**Acceptance criteria** (done when) turn 'looks right' into checks you can run. A trap example, one that the obvious wrong approach fails, does more than any amount of prose. If you have written acceptance criteria for a story or a field-mapping spec for a pipeline, you already know this discipline."
+      }
+     ]
+    },
+    {
+     "id": "loop",
+     "title": "The spec-first loop",
+     "in_one_line": "Spec, restate, resolve, generate, verify, update.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Write the spec",
+         "note": "two minutes, your own words"
+        },
+        {
+         "label": "Ask the AI to restate it",
+         "note": "and list ambiguities or questions, no code yet"
+        },
+        {
+         "label": "Resolve",
+         "note": "answer each question; update the spec"
+        },
+        {
+         "label": "Generate",
+         "note": "ask for code that meets the spec, nothing more"
+        },
+        {
+         "label": "Verify",
+         "note": "run your examples and edge cases; read every line"
+        },
+        {
+         "label": "Update the spec",
+         "note": "if a gap appeared, fix the spec, not just the code"
+        }
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Say it in the interview",
+       "text": "'Before I use the assistant, let me pin down the contract: signature, constraints, two examples including this tricky one, and the edge cases. Then I'll ask it for a draft and check it against these.' Thirty seconds, and the interviewer sees you leading."
+      }
+     ]
+    },
+    {
+     "id": "exercise",
+     "title": "Today's exercise",
+     "in_one_line": "Write the spec yourself, then catch the AI against it.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Pick 637 Average of Levels in Binary Tree (new to you; today's BFS template fits).",
+        "Write a full spec, including an example with large values that would overflow an int sum.",
+        "Paste only the spec into an AI assistant; ask it to restate it and list ambiguities, no code.",
+        "Answer its questions, then ask for Java code that meets the spec.",
+        "Verify yourself: trace your examples by hand, confirm it sums in long or double and handles the empty tree as your spec says.",
+        "Get your spec graded with the prompt below, and type QUIZ JAVA in your Interview Coach chat to be quizzed on synchronized."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Check it yourself",
+       "text": "Do not ask the AI whether its own code is correct. Your hand trace against your examples is the check; the AI's agreement is not evidence."
+      }
+     ]
+    }
+   ],
+   "prompt": "Act as an interviewer in an AI-enabled coding round who grades spec-first prompting. 1) Give me a Medium tree or array problem in two sentences. 2) I will write a spec (goal, signature, input, output, examples, edge cases, non-goals, done-when). Do not write code. Point out up to 3 gaps or ambiguities in my spec. 3) After I fix them, act as my AI assistant and write a solution that contains one subtle bug that my spec should catch. 4) When I find it (or give up), grade my spec on completeness, examples and edge cases (weak / ok / strong each) with one tip each. Keep replies short.",
+   "interview_qa": [
+    {
+     "q": "How do you prompt an AI assistant to get correct code in an interview?",
+     "a": "Spec first. I state the signature, constraints, two or three examples including a tricky one, edge cases and what I am not asking for. I ask the assistant to restate it and flag ambiguities, then ask for code that meets it, and I verify the output against my own examples line by line. The spec is both the prompt and my test plan."
+    },
+    {
+     "q": "Why not just ask the AI to solve the problem directly?",
+     "a": "Because then the AI chooses what correct means. It guesses signatures and edge cases, and plausible-looking code passes a glance but fails the tricky case. A spec keeps ownership with me, makes the output checkable, and shows the interviewer that I understand the problem before any code exists."
+    }
+   ],
+   "takeaways": [
+    "Spec first: goal, signature, I/O, examples, edge cases, non-goals, done-when.",
+    "Include one example that catches the obvious wrong approach.",
+    "Ask the AI to restate and list ambiguities before it writes code.",
+    "Your spec is your verification checklist.",
+    "Remember: in your Interview Coach chat you can type QUIZ JAVA to be quizzed on today's Java topic."
+   ],
+   "resources": [
+    {
+     "title": "Anthropic: Claude Code best practices",
+     "url": "https://www.anthropic.com/engineering/claude-code-best-practices"
+    },
+    {
+     "title": "GitHub: Spec Kit (spec-driven development toolkit)",
+     "url": "https://github.com/github/spec-kit"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Meta's AI-enabled coding round, Google's code-comprehension pilot, Canva and AI-first startups; increasingly any round where an assistant is allowed",
+    "how_it_comes_up": "\"You can use the assistant: how would you start?\", \"Why did the AI's code fail that case?\", \"How do you make sure generated code is correct?\"",
+    "strong_answer": "Write a short spec out loud before prompting, include a trap example, have the AI restate it, then verify the draft against your own examples and fix gaps in the spec as well as the code.",
+    "pitfalls": "Prompting with the problem title only; no examples or edge cases; accepting code that passes the happy path; changing the code without updating the contract."
+   }
+  },
+  "cloud": {
+   "title": "Spring Security: JWT and OAuth2 resource servers",
+   "minutes": 15,
+   "level": "Intermediate",
+   "why": "'How is your API secured?' leads straight to OAuth2 and JWTs at banks and big tech. Interviewers expect the OAuth2 roles, the claims in a JWT, how a Spring Boot resource server validates a token without calling the identity provider per request, and the failure modes: expiry, key rotation, revocation, audience.",
+   "builds_on": "Day 20: the security filter chain, authentication vs authorization, and the stateless SecurityFilterChain that ended with oauth2ResourceServer. Day 13: application.yml. Day 2: least privilege, which scopes put into practice.",
+   "next": "Day 22: Spring Kafka (listeners, retries and dead-letter topics), the asynchronous side of service-to-service communication.",
+   "subtopics": [
+    {
+     "id": "roles",
+     "title": "OAuth2 in plain words",
+     "in_one_line": "OAuth2 lets a client get a limited, expiring access token from a trusted server, instead of handling the user's password.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Analogy: a hotel key card. Reception (the authorization server) checks who you are once and gives you a card that opens only your room and the gym, and stops working after checkout. Each door (a resource server) checks the card itself; it never phones reception."
+      },
+      {
+       "type": "table",
+       "head": [
+        "OAuth2 role",
+        "Plain meaning"
+       ],
+       "rows": [
+        [
+         "Resource owner",
+         "The user whose data it is"
+        ],
+        [
+         "Client",
+         "The app asking for access: the mobile app, or another microservice"
+        ],
+        [
+         "Authorization server",
+         "Issues tokens after checking identity (Okta, Keycloak, Entra ID, Cognito)"
+        ],
+        [
+         "**Resource server**",
+         "The API that accepts tokens: your Spring Boot payments service"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "Humans log in with the authorization code flow (plus PKCE). Services calling services with no user use the **client credentials grant**: the service authenticates as itself and gets a short-lived, narrowly scoped token. **OIDC** (OpenID Connect) adds login on top of OAuth2; a resource server only cares about the access token."
+      }
+     ]
+    },
+    {
+     "id": "jwt",
+     "title": "Anatomy of a JWT",
+     "in_one_line": "Three base64url parts joined by dots: header, payload of claims, signature.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Format: `header.payload.signature`, each part base64url-encoded. The header says which algorithm and key signed it, for example `{\"alg\":\"RS256\",\"kid\":\"key-2026-11\"}`. The payload holds the claims. The signature is made with the issuer's private key and checked with its public key."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Claim",
+        "Meaning",
+        "Resource server checks"
+       ],
+       "rows": [
+        [
+         "iss (issuer)",
+         "Who issued the token",
+         "Must equal the configured issuer"
+        ],
+        [
+         "sub (subject)",
+         "Who the token is about: a user or a service",
+         "Used as the principal name"
+        ],
+        [
+         "aud (audience)",
+         "Which API the token is for",
+         "Must include this API"
+        ],
+        [
+         "exp / nbf / iat",
+         "Expiry, not-before, issued-at (Unix seconds)",
+         "Not expired, not used too early"
+        ],
+        [
+         "scope or scp",
+         "What the client may do",
+         "Mapped to SCOPE_ authorities"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Signed, not encrypted",
+       "text": "Anyone holding a JWT can base64-decode the payload and read it. Never put account numbers, PII or secrets in claims, and never log full tokens. The signature only proves the token was not changed."
+      }
+     ]
+    },
+    {
+     "id": "validate",
+     "title": "How a resource server validates a token",
+     "in_one_line": "It checks the signature with the issuer's public key (cached from JWKS), then the claims, all locally.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Bearer token",
+         "note": "taken from the Authorization header"
+        },
+        {
+         "label": "Read kid",
+         "note": "which signing key"
+        },
+        {
+         "label": "Public key from JWKS",
+         "note": "cached; refetched on an unknown kid"
+        },
+        {
+         "label": "Verify signature",
+         "note": "fail: 401"
+        },
+        {
+         "label": "Check exp, nbf, iss, aud",
+         "note": "60 s clock skew by default"
+        },
+        {
+         "label": "JwtAuthenticationToken",
+         "note": "scopes become SCOPE_ authorities"
+        },
+        {
+         "label": "Authorization rules",
+         "note": "missing scope or role: 403"
+        }
+       ]
+      },
+      {
+       "type": "p",
+       "text": "**JWKS** (JSON Web Key Set) is a public URL where the authorization server publishes its public keys. Verification is local and costs microseconds. The price: a JWT stays valid until it expires, even if the user is disabled. Failures before the controller give **401**; a valid token lacking the scope gives **403**."
+      }
+     ]
+    },
+    {
+     "id": "config",
+     "title": "Configuring it in Spring Boot 3",
+     "in_one_line": "Add the resource-server starter, set the issuer, map claims to authorities, and test with jwt().",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "yaml",
+       "code": "spring:\n  security:\n    oauth2:\n      resourceserver:\n        jwt:\n          # discovers the JWKS URL from the issuer; rejects other 'iss' values\n          issuer-uri: https://login.example-bank.com/realms/payments\n          audiences: payments-api        # reject tokens minted for other APIs"
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "@Configuration\n@EnableMethodSecurity\nclass ResourceServerConfig {\n\n    @Bean\n    SecurityFilterChain api(HttpSecurity http) throws Exception {\n        return http\n            .csrf(csrf -> csrf.disable())\n            .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))\n            .authorizeHttpRequests(a -> a\n                .requestMatchers(\"/actuator/health/**\").permitAll()\n                .requestMatchers(HttpMethod.GET, \"/api/v1/payments/**\").hasAuthority(\"SCOPE_payments.read\")\n                .requestMatchers(HttpMethod.POST, \"/api/v1/payments/**\").hasAuthority(\"SCOPE_payments.write\")\n                .anyRequest().authenticated())\n            .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(authoritiesConverter())))\n            .build();\n    }\n\n    // Default converter maps only 'scope'/'scp' to SCOPE_x authorities.\n    // Keep those AND add the IdP's 'roles' claim as ROLE_x, so @PreAuthorize(\"hasRole('OPS')\") works.\n    private JwtAuthenticationConverter authoritiesConverter() {\n        JwtGrantedAuthoritiesConverter scopes = new JwtGrantedAuthoritiesConverter();\n        JwtGrantedAuthoritiesConverter roles = new JwtGrantedAuthoritiesConverter();\n        roles.setAuthoritiesClaimName(\"roles\");\n        roles.setAuthorityPrefix(\"ROLE_\");\n        JwtAuthenticationConverter converter = new JwtAuthenticationConverter();\n        converter.setJwtGrantedAuthoritiesConverter(jwt -> {\n            Collection<GrantedAuthority> all = new ArrayList<>(scopes.convert(jwt));\n            all.addAll(roles.convert(jwt));\n            return all;\n        });\n        return converter;\n    }\n}\n\n// In a controller: @AuthenticationPrincipal Jwt jwt gives you jwt.getSubject() and other claims."
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Dependencies",
+       "text": "Starter: spring-boot-starter-oauth2-resource-server. Test with spring-security-test: get(url).with(jwt().authorities(new SimpleGrantedAuthority(\"SCOPE_payments.read\"))) should give 200; no token gives 401. Outgoing client-credentials calls: spring-boot-starter-oauth2-client fetches and refreshes tokens."
+      }
+     ]
+    },
+    {
+     "id": "prod",
+     "title": "Production failure modes",
+     "in_one_line": "Most JWT incidents are about revocation, keys, audience checks and reaching the key endpoint.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Problem",
+        "What happens",
+        "Fix"
+       ],
+       "rows": [
+        [
+         "Token cannot be revoked",
+         "A stolen token works until exp",
+         "5 to 15 minute access tokens plus refresh tokens; introspection where instant revocation matters"
+        ],
+        [
+         "Key rotation",
+         "Unknown kid",
+         "Spring refetches JWKS; the IdP publishes new keys before using them"
+        ],
+        [
+         "Audience not checked",
+         "A token for another API is accepted",
+         "Set audiences or a JwtClaimValidator on aud"
+        ],
+        [
+         "JWKS endpoint unreachable",
+         "New pods cannot load keys: 401s",
+         "Running pods keep cached keys; alert on fetch errors"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If your Spring Boot services on EKS sat behind a gateway and a corporate identity provider, the strong answer is defence in depth: the gateway rejects bad tokens early, and each service still validates the JWT and checks scopes, because internal traffic is not trusted by default. Service-to-service calls use client credentials, often with mTLS too."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "How does a Spring Boot resource server validate a JWT?",
+     "a": "The bearer token filter takes the token from the Authorization header. The decoder reads the kid, gets the matching public key from the issuer's JWKS endpoint (cached), and verifies the signature. Then it checks exp and nbf with a small clock skew, the issuer, and the audience if configured. Scopes become SCOPE_ authorities, and the authorization rules give 401 or 403. No call to the identity provider per request."
+    },
+    {
+     "q": "What are the OAuth2 roles, and which grant would you use between two services?",
+     "a": "Resource owner (the user), client (the app), authorization server (issues tokens) and resource server (the API). Between services with no user involved, I'd use the client credentials grant: the calling service authenticates as itself and gets a token scoped to what it needs, ideally short-lived."
+    },
+    {
+     "q": "JWTs can't be revoked. How do you handle a compromised token or a disabled user?",
+     "a": "Short access tokens, around 5 to 15 minutes, plus refresh tokens that the authorization server can revoke. Where instant revocation matters, such as high-value payments, use opaque tokens with introspection or a small deny-list. It trades local validation speed against revocation delay."
+    }
+   ],
+   "takeaways": [
+    "OAuth2 roles: resource owner, client, authorization server, resource server.",
+    "JWT = header.payload.signature; signed, not encrypted; check iss, aud, exp.",
+    "Resource servers verify locally with cached JWKS public keys.",
+    "Scopes map to SCOPE_ authorities; customise with JwtAuthenticationConverter.",
+    "Short-lived tokens + refresh tokens because JWTs cannot be revoked."
+   ],
+   "resources": [
+    {
+     "title": "Spring Security docs: OAuth 2.0 Resource Server JWT",
+     "url": "https://docs.spring.io/spring-security/reference/servlet/oauth2/resource-server/jwt.html"
+    },
+    {
+     "title": "Baeldung: OAuth 2.0 Resource Server with Spring Security",
+     "url": "https://www.baeldung.com/spring-security-oauth-resource-server"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "UBS, Morgan Stanley, Nomura and other banks (security is often its own section), Amazon and Microsoft backend rounds, fintech and payments startups",
+    "how_it_comes_up": "\"Walk me through what happens to a request with a bearer token\", \"How do services authenticate to each other?\", \"How do you revoke a JWT?\", \"Why did my service return 401 after a key rotation?\"",
+    "strong_answer": "Name the four OAuth2 roles, read the key claims, walk the local validation steps (kid, JWKS, signature, exp, iss, aud, authorities), show the issuer-uri config, and address revocation with short-lived tokens.",
+    "pitfalls": "Thinking JWTs are encrypted; not checking audience; validating by calling the IdP on every request without saying why; long-lived access tokens; trusting internal traffic without token checks."
+   }
+  }
+ },
+ "glossary": [
+  {
+   "term": "Level-size snapshot",
+   "meaning": "Reading queue.size() at the start of each BFS round so you know exactly how many nodes belong to the current level."
+  },
+  {
+   "term": "Read-modify-write",
+   "meaning": "A three-step update (read a value, change it, write it back), such as count++, that loses updates if two threads interleave."
+  },
+  {
+   "term": "Check-then-act",
+   "meaning": "Code that checks a condition and then acts on it, such as 'if absent, put'; another thread can change things between the check and the act."
+  },
+  {
+   "term": "Reentrancy",
+   "meaning": "A thread that already holds a lock can acquire the same lock again without blocking itself; Java's synchronized locks are reentrant."
+  },
+  {
+   "term": "Thread safety",
+   "meaning": "A class is thread-safe if its rules (invariants) always hold however threads interleave, without extra locking by callers."
+  },
+  {
+   "term": "Modular monolith",
+   "meaning": "One deployable application split internally into strict modules with clear boundaries; a common step before microservices."
+  },
+  {
+   "term": "Distributed monolith",
+   "meaning": "Services that share databases or must deploy together, so you pay microservice costs without getting independence."
+  },
+  {
+   "term": "Strangler fig pattern",
+   "meaning": "Replacing a legacy system piece by piece: route one capability at a time to new code until the old system can be retired."
+  },
+  {
+   "term": "Backend for frontend (BFF)",
+   "meaning": "A separate gateway or API layer per client type (mobile, web, partners) that shapes responses for that client."
+  },
+  {
+   "term": "Spec-first prompting",
+   "meaning": "Writing a checkable specification (signature, examples, edge cases, done-when) before asking an AI for code, then verifying against it."
+  },
+  {
+   "term": "Acceptance criteria",
+   "meaning": "Concrete conditions that must be true for work to count as done, such as tests that pass and a target complexity."
+  },
+  {
+   "term": "Resource server",
+   "meaning": "In OAuth2, the API that receives access tokens, validates them and serves protected data."
+  },
+  {
+   "term": "JWKS",
+   "meaning": "JSON Web Key Set: a public URL where the authorization server publishes the public keys used to verify its JWT signatures."
+  },
+  {
+   "term": "Claims (JWT)",
+   "meaning": "The key-value facts inside a JWT payload, such as iss (issuer), sub (subject), aud (audience), exp (expiry) and scope."
+  },
+  {
+   "term": "Client credentials grant",
+   "meaning": "The OAuth2 flow where a service authenticates as itself, with no user, to get an access token for calling another service."
+  }
+ ],
+ "checklist": [
+  "Write the BFS level-order template from memory, with size frozen before the inner loop",
+  "Solve Level Order Traversal (20 minutes, no AI), then Right Side View, then its DFS version",
+  "Name the two race shapes and walk through the lost-update interleaving out loud",
+  "Explain what synchronized guarantees and why the getter needs the lock too",
+  "Give your 60-second 'monolith or microservices' answer and draw a gateway with its jobs",
+  "Write a spec for Average of Levels, have an AI restate it, then verify its code against your examples",
+  "Spring & Cloud: decode a JWT's claims and walk the resource-server validation steps (kid, JWKS, exp, iss, aud)",
+  "Add one line to your mistake log"
+ ]
+}

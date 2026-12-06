@@ -1,0 +1,1057 @@
+{
+ "day": 22,
+ "date": "2026-12-18",
+ "phase": "Core patterns",
+ "headline": "Binary search trees, volatile and the Java Memory Model, observability, AI coding agents and Spring Kafka error handling",
+ "intro": "Today the BST rule turns tree problems into ordered ones: in-order is sorted, and values tell you which way to go. Java explains why one thread may never see another's write and what volatile does about it, design covers how you know a system is healthy, AI looks at the coding agents interviewers ask about, and Spring Kafka shows what happens when a message fails.",
+ "connections": [
+  "Validate BST passes a (low, high) range down to every node so each node is checked against all its ancestors (Coding); a trace ID is passed down every hop so each span belongs to the whole request, not just its caller (Design).",
+  "Each @KafkaListener consumer thread is an ordinary Java thread (Spring & Cloud), so any in-memory flag or counter shared between listener threads needs volatile, an atomic or a lock (Java).",
+  "A dead-letter topic (Spring & Cloud) is only safe with a metric and an alert on it (Design): a DLT nobody watches is silent data loss.",
+  "When a coding agent writes a BST for you (AI), check it with a skewed insert order and duplicate keys (Coding), and review any shared-state code yourself against today's volatile rules (Java)."
+ ],
+ "tracks": {
+  "dsa": {
+   "title": "Binary search trees",
+   "minutes": 50,
+   "level": "Intermediate",
+   "why": "BST questions are favourites at Amazon, Microsoft, Meta and Bloomberg. Validate BST is a famous trap (most first answers compare a node only with its children), and Kth Smallest and LCA test whether you use the ordering instead of searching everything.",
+   "builds_on": "Day 19: pre/in/post-order DFS. Day 20: returning values up the tree. Day 21: BFS with a queue (today is DFS with an explicit stack). Day 13: binary search halves the search space, as a BST does per level. Day 11: TreeMap is a red-black BST.",
+   "next": "Day 23: hard tree problems. Building a tree from preorder and inorder reuses today's fact that in-order splits a tree into left part, root, right part.",
+   "subtopics": [
+    {
+     "id": "rule",
+     "title": "The BST rule",
+     "in_one_line": "At every node, the whole left subtree is smaller and the whole right subtree is larger.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "A **binary search tree (BST)** is a binary tree with one promise: for every node, **all** values in its left subtree are smaller and **all** in its right subtree are larger. Each comparison throws away one side, like binary search (Day 13). Say: 'Search, insert and delete are O(h): O(log n) balanced, O(n) skewed, which is why TreeMap is a self-balancing red-black tree.'"
+      },
+      {
+       "type": "p",
+       "text": "The same steering finds the **lowest common ancestor (LCA)** of p and q, the deepest node with both below it: both values smaller, go left; both larger, go right; otherwise you are at the split point. O(h), versus O(n) in a general tree where you cannot steer."
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If you have used `TreeMap.floorKey` for date-effective lookups (which rate or mapping applied on a date), that is this same compare-and-steer walk inside a BST. Say so: it ties the puzzle to code you shipped."
+      }
+     ]
+    },
+    {
+     "id": "inorder",
+     "title": "In-order traversal is sorted",
+     "in_one_line": "Left, node, right on a BST visits values in ascending order, so 'sorted' questions become in-order walks.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "In-order visits left subtree, node, right subtree. Everything left is smaller and everything right is larger, so each node lands between its halves at every level. The iterative version can **stop early**; its stack holds at most h nodes."
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "// Iterative in-order: visits a BST in ascending order. Memorise this shape.\nDeque<TreeNode> stack = new ArrayDeque<>();\nTreeNode cur = root;\nwhile (cur != null || !stack.isEmpty()) {\n    while (cur != null) { stack.push(cur); cur = cur.left; }  // 1. slide left\n    cur = stack.pop();                                        // 2. visit (next in sorted order)\n    process(cur.val);\n    cur = cur.right;                                          // 3. move to the right subtree\n}"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Signal in the question",
+        "Use"
+       ],
+       "rows": [
+        [
+         "'k-th smallest / largest'",
+         "In-order and count (reverse in-order for largest)"
+        ],
+        [
+         "'Valid BST?' / 'two nodes swapped' (99)",
+         "In-order must strictly increase"
+        ],
+        [
+         "'Iterator over a BST' (173)",
+         "This stack template, one pop per next()"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "validate",
+     "title": "Validating a BST: the parent-only trap",
+     "in_one_line": "A node must respect every ancestor, not just its parent, so pass an allowed (low, high) range down.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "//       5\n//      / \\        Every parent-child pair looks fine: 4 < 5, 6 > 5, 3 < 6, 7 > 6.\n//     4   6       But 3 sits in 5's RIGHT subtree and 3 < 5, so this is NOT a BST.\n//        / \\      Range check: 5 (-inf,+inf) -> 6 (5,+inf) -> 3 must be in (5,6): false.\n//       3   7"
+      },
+      {
+       "type": "p",
+       "text": "Fix: pass the allowed range down. Going left, the node's value becomes the upper bound; going right, the lower bound. Or check that the in-order walk strictly increases. Both are O(n) time, O(h) space."
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Two classic bugs",
+       "text": "Starting with `Integer.MIN_VALUE` / `Integer.MAX_VALUE` as bounds fails when the tree contains those values (LeetCode tests this); use null or long. Failing only on `val < low` (instead of `<=`) lets duplicates through; ask how duplicates should be treated."
+      }
+     ]
+    }
+   ],
+   "problems": [
+    {
+     "num": 98,
+     "title": "Validate Binary Search Tree",
+     "url": "https://leetcode.com/problems/validate-binary-search-tree/",
+     "difficulty": "Medium",
+     "statement": "Given the root of a binary tree, return true if it is a valid BST: every node's left subtree holds only values strictly less than the node, its right subtree only values strictly greater, and both subtrees are valid BSTs.",
+     "example": "[2,1,3] → true. [5,1,4,null,null,3,6] → false (4 is in 5's right subtree). Edge: [5,4,6,null,null,3,7] → false. [2147483647] → true.",
+     "how_to_think": [
+      "Understand: the rule covers whole subtrees, so each node must respect all its ancestors.",
+      "Brute force: compare each node with its left subtree's max and right subtree's min. O(n²) when skewed.",
+      "Improve: pass the allowed range (low, high) down; each step tightens one side. One visit per node."
+     ],
+     "hints": [
+      "Given the path from the root, what range of values is allowed at a node?",
+      "Use null for 'no bound' so Integer.MIN_VALUE and MAX_VALUE still pass."
+     ],
+     "solution": {
+      "approach": [
+       "valid(null, ...) is true.",
+       "Fail if node.val <= low or node.val >= high (when that bound exists).",
+       "Recurse left with (low, node.val) and right with (node.val, high); start with (null, null)."
+      ],
+      "code": "public boolean isValidBST(TreeNode root) {\n    return valid(root, null, null);\n}\n\n// Every node in this subtree must satisfy low < val < high (null = no bound).\nprivate boolean valid(TreeNode n, Integer low, Integer high) {\n    if (n == null) return true;\n    if (low != null && n.val <= low) return false;    // must beat every ancestor we went right from\n    if (high != null && n.val >= high) return false;  // must be below every ancestor we went left from\n    return valid(n.left, low, n.val)                   // going left: n.val is the new upper bound\n        && valid(n.right, n.val, high);                // going right: n.val is the new lower bound\n}",
+      "time": "O(n)",
+      "space": "O(h)"
+     },
+     "alternatives": [
+      {
+       "name": "Compare with children only",
+       "time": "O(n)",
+       "space": "O(h)",
+       "note": "Wrong: fails [5,4,6,null,null,3,7]"
+      },
+      {
+       "name": "Bounds passed down",
+       "time": "O(n)",
+       "space": "O(h)",
+       "note": "Expected answer"
+      },
+      {
+       "name": "In-order with previous value",
+       "time": "O(n)",
+       "space": "O(h)",
+       "note": "Equally good: prev must keep increasing"
+      }
+     ],
+     "followups": [
+      {
+       "q": "What if duplicates are allowed on the left?",
+       "a": "Allow equality on the left (values <= node) and keep the right strictly greater. Say the rule out loud before coding; LeetCode 98 forbids duplicates."
+      }
+     ]
+    },
+    {
+     "num": 230,
+     "title": "Kth Smallest Element in a BST",
+     "url": "https://leetcode.com/problems/kth-smallest-element-in-a-bst/",
+     "difficulty": "Medium",
+     "statement": "Given the root of a BST and an integer k (1-indexed), return the k-th smallest value in the tree.",
+     "example": "root = [3,1,4,null,2], k = 1 → 1. root = [5,3,6,2,4,null,null,1], k = 3 → 3. Edge: [7], k = 1 → 7.",
+     "how_to_think": [
+      "Understand: the k-th smallest is the k-th value of the in-order walk.",
+      "Brute force: in-order into a list, return list.get(k - 1). O(n) even when k = 1.",
+      "Improve: iterative in-order, count visits, stop at k. O(h + k) time, O(h) space."
+     ],
+     "hints": [
+      "Which traversal gives sorted order?",
+      "The stack version makes stopping early clean."
+     ],
+     "solution": {
+      "approach": [
+       "Push nodes while moving left.",
+       "Pop the next smallest; decrement k and return it when k reaches 0.",
+       "Move to its right child and repeat."
+      ],
+      "code": "public int kthSmallest(TreeNode root, int k) {\n    Deque<TreeNode> stack = new ArrayDeque<>();\n    TreeNode cur = root;\n    while (cur != null || !stack.isEmpty()) {\n        while (cur != null) {          // go as far left as possible\n            stack.push(cur);\n            cur = cur.left;\n        }\n        cur = stack.pop();             // the next smallest value\n        if (--k == 0) return cur.val;  // k-th visit = k-th smallest\n        cur = cur.right;               // then walk its right subtree\n    }\n    throw new IllegalArgumentException(\"k is larger than the number of nodes\");\n}",
+      "time": "O(h + k)",
+      "space": "O(h)"
+     },
+     "alternatives": [
+      {
+       "name": "Full in-order into a list",
+       "time": "O(n)",
+       "space": "O(n)",
+       "note": "Fine first answer"
+      },
+      {
+       "name": "Iterative in-order, early stop",
+       "time": "O(h + k)",
+       "space": "O(h)",
+       "note": "Expected answer"
+      }
+     ],
+     "followups": [
+      {
+       "q": "The tree changes often and k-th queries are frequent. How do you speed them up?",
+       "a": "Store each node's subtree size (an order-statistic tree). With L = left size: k <= L go left; k == L + 1 answer; else go right with k - L - 1. O(h) per query."
+      }
+     ]
+    },
+    {
+     "num": 235,
+     "title": "Lowest Common Ancestor of a Binary Search Tree",
+     "url": "https://leetcode.com/problems/lowest-common-ancestor-of-a-binary-search-tree/",
+     "difficulty": "Medium",
+     "statement": "Given a BST and two nodes p and q in it, return their lowest common ancestor: the lowest node that has both as descendants, where a node may be a descendant of itself.",
+     "example": "root = [6,2,8,0,4,7,9,null,null,3,5], p = 2, q = 8 → 6. p = 2, q = 4 → 2. Edge: root = [2,1], p = 2, q = 1 → 2.",
+     "how_to_think": [
+      "Understand: the LCA is where the root-to-p and root-to-q paths separate.",
+      "Brute force: store both paths, find the last common node. O(h) extra space.",
+      "Improve: steer by value until p and q are on different sides, or cur is one of them. O(1) space."
+     ],
+     "hints": [
+      "Can you tell from values alone which subtree p is in?",
+      "If cur equals p, the other node must be below it."
+     ],
+     "solution": {
+      "approach": [
+       "cur = root.",
+       "Both values < cur.val: go left. Both > cur.val: go right.",
+       "Otherwise return cur."
+      ],
+      "code": "public TreeNode lowestCommonAncestor(TreeNode root, TreeNode p, TreeNode q) {\n    TreeNode cur = root;\n    while (cur != null) {\n        if (p.val < cur.val && q.val < cur.val) {\n            cur = cur.left;            // both smaller: the LCA is on the left\n        } else if (p.val > cur.val && q.val > cur.val) {\n            cur = cur.right;           // both larger: the LCA is on the right\n        } else {\n            return cur;                // they split here, or cur is p or q\n        }\n    }\n    return null;                       // not reached when p and q are in the tree\n}",
+      "time": "O(h)",
+      "space": "O(1)"
+     },
+     "followups": [
+      {
+       "q": "What if it is a general binary tree (236)?",
+       "a": "Recurse into both sides. Return the node if it is p or q; if both sides return non-null, this node is the LCA; otherwise pass up the non-null side. O(n)."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "How do you check whether a binary tree is a valid BST?",
+     "a": "A node must respect all its ancestors, not just its parent, so I pass an allowed range down: going left, the node's value becomes the upper bound; going right, the lower bound. Null means no bound, which also handles Integer.MIN_VALUE. O(n) time, O(h) space. Equivalently, the in-order walk must be strictly increasing."
+    },
+    {
+     "q": "Why is in-order traversal of a BST sorted, and how do you use it?",
+     "a": "Left, node, right, with everything left smaller and everything right larger, puts each node between its halves at every level. I use it for k-th smallest, counting during an iterative walk and stopping at k in O(h + k), and for validation."
+    },
+    {
+     "q": "How do you find the LCA in a BST, and how is it different in a normal tree?",
+     "a": "In a BST I walk from the root: both values smaller, go left; both larger, go right; otherwise the current node is the answer. O(h) time, O(1) space. In a general tree I can't steer, so I search both subtrees recursively in O(n)."
+    }
+   ],
+   "takeaways": [
+    "The BST rule covers whole subtrees; operations are O(h).",
+    "In-order on a BST is sorted: k-th smallest, validation.",
+    "Validate with a (low, high) range; null bounds, not Integer.MIN_VALUE.",
+    "BST LCA: steer by value until p and q split. O(h), O(1)."
+   ],
+   "resources": [
+    {
+     "title": "NeetCode roadmap: Trees",
+     "url": "https://neetcode.io/roadmap"
+    },
+    {
+     "title": "Oracle Java docs: TreeMap (a red-black BST)",
+     "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/TreeMap.html"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon and Microsoft phone screens (Validate BST, Kth Smallest), Meta (LCA family, BST Iterator), Bloomberg and bank coding rounds",
+    "how_it_comes_up": "\"Is this a valid BST?\", \"Find the k-th smallest element\", \"Find the LCA of two nodes\", often followed by \"now it isn't a BST\"",
+    "strong_answer": "State the rule precisely, show the parent-only counterexample before coding, pass bounds down, use in-order for anything sorted, steer by value for LCA, and explain O(h).",
+    "pitfalls": "Comparing only with children; Integer.MIN_VALUE as a sentinel; < instead of <=; building the whole list when you can stop at k; using the O(n) generic LCA on a BST."
+   }
+  },
+  "java": {
+   "title": "volatile and the Java Memory Model",
+   "minutes": 15,
+   "level": "Intermediate",
+   "why": "'What does volatile do?' and 'Why does double-checked locking need volatile?' are standard in core-Java rounds at Morgan Stanley, UBS, Nomura and Goldman Sachs, and in Amazon and Microsoft senior interviews. The trap: volatile gives visibility and ordering, not atomicity.",
+   "builds_on": "Day 20: threads share the heap and count++ races. Day 21: synchronized gives mutual exclusion and, as today shows, visibility. Day 17: per-thread stacks; today adds CPU caches and the JIT.",
+   "next": "Day 23: deadlock, livelock and starvation. Day 29: atomics and CAS, the lock-free way to make count++ safe.",
+   "subtopics": [
+    {
+     "id": "visibility",
+     "title": "The visibility problem",
+     "in_one_line": "Without a rule that forces it, one thread may never see another thread's write.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Each CPU core has caches, and the JIT may keep a value in a register or **reorder instructions** (run them in a different order from the source) to go faster. So thread B can keep reading an old value that thread A has already changed. This is a **visibility** problem."
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "class Worker implements Runnable {\n    private boolean running = true;         // BUG: needs volatile\n    public void stop() { running = false; }  // called from another thread\n\n    public void run() {\n        while (running) { doBatch(); }        // JIT may read 'running' once and spin forever\n    }\n}"
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "This is not theory",
+       "text": "We ran this loop on HotSpot: it was still spinning seconds after stop(). Making the field `volatile` fixes it."
+      }
+     ]
+    },
+    {
+     "id": "jmm",
+     "title": "The Java Memory Model and happens-before",
+     "in_one_line": "If A happens-before B, B sees everything A wrote; without such a link there is no guarantee.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "The **Java Memory Model (JMM)**, chapter 17 of the language specification, defines what a thread may see. Its core idea is **happens-before**. Two threads using the same field, one writing, with no happens-before link between them, is a **data race**."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Happens-before rule",
+        "Plain meaning"
+       ],
+       "rows": [
+        [
+         "Program order",
+         "Earlier statements in a thread before later ones"
+        ],
+        [
+         "Monitor lock",
+         "Releasing a lock before the next acquire of the same lock"
+        ],
+        [
+         "volatile",
+         "A volatile write before every later read of that field"
+        ],
+        [
+         "start / join",
+         "Code before t.start() is visible in t; t's work is visible after t.join()"
+        ],
+        [
+         "Transitivity",
+         "A hb B and B hb C, so A hb C"
+        ]
+       ]
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "int result; volatile boolean ready;\nvoid writer() { result = 42; ready = true; }              // plain write, then volatile write\nvoid reader() { if (ready) System.out.println(result); }  // sees true, so prints 42"
+      }
+     ]
+    },
+    {
+     "id": "volatile",
+     "title": "What volatile does, and does not do",
+     "in_one_line": "Visibility and no reordering across it, yes; atomic read-modify-write, no.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "volatile int v = 0;                         // v++ is still read, add, write\nfinal AtomicInteger a = new AtomicInteger();\nint s = 0;\n\nvoid unsafe() { v++; }                      // RACE: lost updates\nvoid atomic() { a.incrementAndGet(); }      // CAS (Day 29)\nsynchronized void locked() { s++; }         // exclusion + visibility\n// 2 threads x 100,000 calls, a real run: v=196335  a=200000  s=200000"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Tool",
+        "Visibility",
+        "Atomic compound action",
+        "Blocks",
+        "Use for"
+       ],
+       "rows": [
+        [
+         "volatile",
+         "Yes",
+         "No",
+         "No",
+         "Flags, publishing a ready object"
+        ],
+        [
+         "synchronized",
+         "Yes",
+         "Yes",
+         "Yes",
+         "Invariants over several fields"
+        ],
+        [
+         "AtomicInteger",
+         "Yes",
+         "Yes, one variable",
+         "No",
+         "Counters, sequences"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "dcl",
+     "title": "Double-checked locking needs volatile",
+     "in_one_line": "Without volatile, another thread can see the reference before the constructor has finished.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "**Double-checked locking** checks for null without a lock, then locks and checks again. `new ConfigCache()` is allocate, construct, assign; without volatile the assign can be reordered before the construct, so another thread can use a **half-built** object."
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "private static volatile ConfigCache instance;     // volatile is the fix\n\nstatic ConfigCache get() {\n    ConfigCache local = instance;                  // 1st check, no lock\n    if (local == null) {\n        synchronized (ConfigCache.class) {\n            local = instance;                      // 2nd check, lock held\n            if (local == null) instance = local = new ConfigCache();\n        }\n    }\n    return local;\n}\n// Simpler: holder idiom. private static class Lazy { static final ConfigCache I = new ConfigCache(); }"
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If a Spring Boot service of yours held a reference-data snapshot that a scheduled job refreshed while requests read it, the safe pattern is: build a new immutable object, then assign it to a volatile field or AtomicReference. Readers see old or new, never a half-filled map."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "What does the volatile keyword do?",
+     "a": "Visibility and ordering for one variable: every read sees the latest write, and a volatile write happens-before later reads, so earlier writes are visible too. It does not make count++ atomic. I use it for stop flags and publishing immutable objects."
+    },
+    {
+     "q": "volatile vs synchronized?",
+     "a": "Both give visibility. synchronized adds mutual exclusion, so read-modify-write and multi-field invariants are safe; volatile never blocks and covers single reads and writes. For counters, AtomicInteger."
+    },
+    {
+     "q": "Is count++ thread-safe if count is volatile?",
+     "a": "No. It is read, add, write; two threads can read the same value and both write the same result. Use AtomicInteger, LongAdder under heavy contention, or synchronized."
+    },
+    {
+     "q": "Why does double-checked locking need volatile?",
+     "a": "Creation is allocate, construct, assign, and the assign can be reordered first. Another thread sees a non-null, half-built object and skips the lock. volatile forbids that. In practice I'd use the holder idiom or an enum."
+    }
+   ],
+   "takeaways": [
+    "Happens-before: program order, locks, volatile, start/join, transitivity.",
+    "volatile = visibility + ordering, not atomicity.",
+    "Double-checked locking needs volatile; prefer the holder idiom."
+   ],
+   "resources": [
+    {
+     "title": "Java Language Specification, Chapter 17: Threads and Locks",
+     "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html"
+    },
+    {
+     "title": "Baeldung: Guide to the volatile keyword in Java",
+     "url": "https://www.baeldung.com/java-volatile"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Core-Java rounds at Morgan Stanley, UBS, Nomura, Goldman Sachs and trading firms; Amazon and Microsoft senior Java",
+    "how_it_comes_up": "\"What does volatile do?\", \"Is this counter thread-safe?\", \"Write a thread-safe lazy singleton\", \"What is happens-before?\"",
+    "strong_answer": "Show the stop-flag bug, define happens-before with its rules, say plainly volatile is not atomic, explain the half-built object, and end with the practical choice.",
+    "pitfalls": "'volatile makes it thread-safe'; 'volatile skips the cache' with no happens-before; double-checked locking without volatile."
+   }
+  },
+  "design": {
+   "title": "Observability: logs, metrics, traces",
+   "minutes": 15,
+   "level": "Intermediate",
+   "why": "Most design rounds at Amazon, Google, Meta and Microsoft end with 'how would you know it's working?', and banks ask 'a payment is stuck; how do you find where?' With microservices (Day 21) one request crosses many services, so you need all three signals.",
+   "builds_on": "Day 21: microservices and the API gateway. Day 19: p99 latency. Day 16: Kafka, whose async hops make tracing harder.",
+   "next": "Day 23: object storage and large files. In full designs, starting with Day 24's URL shortener, end with a monitoring step built from today.",
+   "subtopics": [
+    {
+     "id": "three",
+     "title": "Three signals, three questions",
+     "in_one_line": "Metrics say something is wrong, traces say where, logs say why.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "**Observability** means answering new questions about a running system from what it emits, without shipping code. Think warning light (metrics), route map of one journey (trace), driver's notes (logs)."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Signal",
+        "What it is",
+        "Answers",
+        "Cost"
+       ],
+       "rows": [
+        [
+         "Metrics",
+         "Numbers over time: rate, error %, p99, queue lag",
+         "Is it broken? How badly? Since when?",
+         "Cheap: aggregated"
+        ],
+        [
+         "Traces",
+         "One request's path across services, timed per hop",
+         "Where is the time or error?",
+         "Medium: sampled"
+        ],
+        [
+         "Logs",
+         "Timestamped event records with detail",
+         "Why did this request fail?",
+         "High at volume"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "logs",
+     "title": "Logs: structured and correlated",
+     "in_one_line": "JSON lines with a correlation ID, so one search returns a request's whole story.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "**Structured logging** writes fields (usually JSON), not free text, so you can filter by paymentId. A **correlation ID** (usually the trace ID) is created at the edge, passed on every call and written on every line."
+      },
+      {
+       "type": "code",
+       "lang": "json",
+       "code": "{\"ts\":\"2026-12-18T09:15:02Z\",\"level\":\"ERROR\",\"service\":\"ledger-service\",\n \"traceId\":\"4bf92f3577b34da6a3ce929d0e0e4736\",\"paymentId\":\"PAY-88231\",\"event\":\"posting_failed\"}"
+      },
+      {
+       "type": "list",
+       "items": [
+        "Java: the trace ID goes in SLF4J's MDC (per-thread log context); Spring Boot 3 with Micrometer Tracing does it for you.",
+        "Never log secrets, tokens or card numbers; mask personal data (PII). Log events, not loops: volume is the cost."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "metrics",
+     "title": "Metrics: what to measure and alert on",
+     "in_one_line": "Rate, errors and latency percentiles per service, with SLOs, alerting on symptoms users feel.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Framework",
+        "Measures",
+        "For"
+       ],
+       "rows": [
+        [
+         "RED",
+         "Rate, Errors, Duration",
+         "APIs and request-driven services"
+        ],
+        [
+         "USE",
+         "Utilisation, Saturation, Errors",
+         "Resources: CPU, pools, disks"
+        ],
+        [
+         "Golden signals (Google SRE)",
+         "Latency, traffic, errors, saturation",
+         "Any user-facing system"
+        ]
+       ]
+      },
+      {
+       "type": "list",
+       "items": [
+        "Percentiles (p50, p99), not averages: averages hide the slow tail.",
+        "SLO example: 99.9% of payment calls under 300 ms over 30 days. The allowed 0.1% is the **error budget**; when it runs out, reliability work beats new features.",
+        "Alert on symptoms (error rate, p99, growing lag), not every CPU spike.",
+        "Keep **cardinality** low: each label combination is a separate time series, so a userId label creates millions. IDs belong in logs and traces."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "traces",
+     "title": "Distributed tracing",
+     "in_one_line": "A trace ID travels with the request; each hop records a span; spans form a timeline.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Each unit of work (HTTP call, DB query, Kafka publish) is a **span** with timing, status and a parent. IDs travel in the W3C `traceparent` header, and in Kafka headers for async hops. **OpenTelemetry** is the vendor-neutral standard for emitting all three signals."
+      },
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "API gateway",
+         "note": "starts the trace, span A, 120 ms"
+        },
+        {
+         "label": "payment-service",
+         "note": "span B, 35 ms"
+        },
+        {
+         "label": "fraud-service",
+         "note": "span C, 70 ms: the slow hop"
+        },
+        {
+         "label": "Kafka to ledger consumer",
+         "note": "span D joins the same trace via headers"
+        }
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Sampling",
+       "text": "Storing every trace is costly. **Head-based** sampling keeps, say, 1% chosen at the start (cheap, may miss rare failures); **tail-based** decides after the request ends and keeps all errors and slow ones."
+      }
+     ]
+    },
+    {
+     "id": "incident",
+     "title": "Using all three in an incident",
+     "in_one_line": "Alert from a metric, find the hop in a trace, read that hop's logs, then add a guard.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Alert",
+         "note": "payments p99 burning the SLO since a 09:10 deploy"
+        },
+        {
+         "label": "Trace",
+         "note": "80% of a slow request is fraud-service's DB call"
+        },
+        {
+         "label": "Logs",
+         "note": "filter by that traceId: connection-pool timeouts"
+        },
+        {
+         "label": "Fix + guard",
+         "note": "roll back; add a pool-saturation alert"
+        }
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "For a pipeline like the IA platform or the netting engine, name business metrics, not CPU: GL-refresh-to-report freshness, postings sent versus acknowledged by SAP, Kafka consumer lag. If you had such dashboards, say so; if not, say you would add them."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "How would you monitor this system?",
+     "a": "Metrics per service on rate, errors and p99, plus business metrics like payments completed and consumer lag, with SLOs and symptom alerts. OpenTelemetry tracing to find the slow hop. JSON logs with the trace ID, no PII. An incident then goes alert, trace, logs."
+    },
+    {
+     "q": "Logs vs metrics vs traces?",
+     "a": "Metrics are cheap aggregated numbers that tell you something is wrong and how badly. Traces follow one request across services with per-hop timing, so they show where. Logs explain why a specific request failed. The trace ID links them."
+    },
+    {
+     "q": "How does tracing work across services and Kafka?",
+     "a": "The first service creates a trace ID and root span; each call carries trace and parent IDs in the traceparent header and each service records a span. For Kafka the context rides in message headers, so the consumer joins the trace. Spans go to a collector, sampled."
+    }
+   ],
+   "takeaways": [
+    "Metrics: something is wrong. Traces: where. Logs: why.",
+    "JSON logs with a trace ID on every line; no secrets or PII.",
+    "RED or golden signals, percentiles, SLOs, alerts on symptoms.",
+    "Low-cardinality labels; trace context rides in Kafka headers too."
+   ],
+   "resources": [
+    {
+     "title": "OpenTelemetry: Observability primer",
+     "url": "https://opentelemetry.io/docs/concepts/observability-primer/"
+    },
+    {
+     "title": "Google SRE book: Monitoring distributed systems",
+     "url": "https://sre.google/sre-book/monitoring-distributed-systems/"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "End of most design rounds at Amazon, Google, Meta and Microsoft; payments and operations discussions at UBS, Morgan Stanley and Nomura",
+    "how_it_comes_up": "\"How do you know it's healthy?\", \"A customer's payment is stuck; how do you find why?\", \"What would you alert on?\"",
+    "strong_answer": "Name the three signals and what each answers, give concrete metrics with SLOs, explain trace propagation including async hops, and walk an incident from alert to root cause.",
+    "pitfalls": "'We'd add logging' and stopping; CPU alerts over user symptoms; averages; high-cardinality labels; logging PII."
+   }
+  },
+  "ai": {
+   "title": "AI coding agents: Copilot, Claude Code, Cursor",
+   "minutes": 10,
+   "level": "Intermediate",
+   "why": "'How do you use AI tools in your work?' now comes up at Google, Amazon, Meta, Microsoft and most startups, and banks add 'how do you keep AI-written code safe?'. Show you know what the tools do, where they fail and how you verify them.",
+   "builds_on": "Day 15: the agent loop and MCP. Day 20: narrating plan, ask, check, decide. Day 21: spec-first prompting, which is exactly how you brief an agent.",
+   "next": "Day 23: when not to use AI in an interview. Day 24: your first AI-enabled mock.",
+   "subtopics": [
+    {
+     "id": "spectrum",
+     "title": "From autocomplete to agent",
+     "in_one_line": "The tools differ in autonomy: suggest a line, answer in chat, or edit files and run commands in a loop.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Mode",
+        "What it does",
+        "Examples"
+       ],
+       "rows": [
+        [
+         "Inline completion",
+         "Suggests the next lines as you type",
+         "GitHub Copilot, Cursor Tab"
+        ],
+        [
+         "IDE chat",
+         "Answers and proposes code using open files",
+         "Copilot Chat, Cursor chat"
+        ],
+        [
+         "Agent mode",
+         "Plans, edits several files, runs tests, iterates",
+         "Cursor agent, Copilot agent mode"
+        ],
+        [
+         "Repo / terminal agent",
+         "Works on the whole repository: reads, edits, runs builds",
+         "Claude Code"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "An **AI coding agent** is Day 15's agent loop whose tools are read file, edit file and run command. The more autonomy, the more your job shifts from typing to **specifying and reviewing**."
+      }
+     ]
+    },
+    {
+     "id": "loop",
+     "title": "How an agent works on a repo",
+     "in_one_line": "Gather context, plan, edit, run, read the result, repeat; you set rules with a context file and permissions.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Context",
+         "note": "prompt + context file + files it reads"
+        },
+        {
+         "label": "Plan",
+         "note": "ask to see it before any edit"
+        },
+        {
+         "label": "Edit",
+         "note": "a diff across files"
+        },
+        {
+         "label": "Run, observe, repeat",
+         "note": "builds and tests with your permission, until green"
+        }
+       ]
+      },
+      {
+       "type": "p",
+       "text": "A **context file** is a Markdown file the agent reads automatically: build command, conventions ('constructor injection only'), no-go areas ('never edit /infra'). Claude Code reads `CLAUDE.md`, Copilot reads `.github/copilot-instructions.md`, Cursor has project rules, and many tools read `AGENTS.md`."
+      }
+     ]
+    },
+    {
+     "id": "risks",
+     "title": "Where agents go wrong",
+     "in_one_line": "Fast, confident, plausible mistakes; tests and diff review catch them.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Risk",
+        "Guard"
+       ],
+       "rows": [
+        [
+         "Invented methods or config properties",
+         "Compile, run tests, check official docs"
+        ],
+        [
+         "Over-broad diff for a small fix",
+         "Small tasks, plan first, read the whole diff"
+        ],
+        [
+         "Weakening a test to go green",
+         "Read test changes first; forbid it in the context file"
+        ],
+        [
+         "Data leakage",
+         "Approved tools only; no customer data"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "Banks allow only approved AI tools. If your team used one, describe your guardrails: small tasks, tests you checked, every diff reviewed like a pull request. If not, describe personal-project use and say you would follow the firm's policy."
+      }
+     ]
+    },
+    {
+     "id": "exercise",
+     "title": "Today's exercise",
+     "in_one_line": "Brief an agent with a spec, make it test first, then verify it yourself.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Spec (Day 21 style): a BST class with insert, contains, inorder(); JUnit tests for an empty tree and duplicates.",
+        "Review its plan and correct one thing; tests first, then code.",
+        "Check by hand: are duplicates handled as specified? Is inorder() sorted after inserting 1, 2, 3, 4? Is any test trivially true?",
+        "Note one mistake it made. Paste the prompt below into your Interview Coach chat, and type QUIZ JAVA there for volatile."
+       ]
+      }
+     ]
+    }
+   ],
+   "prompt": "Act as a hiring manager at a big tech company. Ask me one at a time: 1) How do you use AI coding tools day to day? 2) Tell me about a time an AI tool produced wrong code and how you caught it. 3) How do you make AI-written code safe to merge at a bank? After each answer, score it weak / ok / strong on specifics, verification and judgement, quote my vaguest phrase, and suggest a sharper sentence. Keep replies under 120 words.",
+   "interview_qa": [
+    {
+     "q": "How do you use AI coding tools in your work?",
+     "a": "Completion for boilerplate; an agent for scoped tasks. I write a short spec, review its plan, let it edit and run tests, then read the diff like a colleague's pull request. Design, concurrency and security code I own, and I use only approved tools with no customer data."
+    },
+    {
+     "q": "Autocomplete vs an agent like Claude Code or Cursor's agent?",
+     "a": "Autocomplete suggests lines that I accept or reject one by one. An agent runs a loop: reads the repo, plans, edits several files, runs builds and tests and iterates. More speed, more risk, so I control it with a context file, permissions, small tasks and diff review."
+    },
+    {
+     "q": "How do you make sure AI-generated code is correct?",
+     "a": "Tests I wrote or checked, run myself; the whole diff read, test changes first; unfamiliar APIs checked in docs. If I can't explain a line, it doesn't merge."
+    }
+   ],
+   "takeaways": [
+    "Autocomplete, chat and agents differ in autonomy; more autonomy, more review.",
+    "Brief agents with a spec and a context file; ask for a plan first.",
+    "Remember: in your Interview Coach chat you can type QUIZ JAVA to be quizzed on today's Java topic."
+   ],
+   "resources": [
+    {
+     "title": "Anthropic: Claude Code best practices",
+     "url": "https://www.anthropic.com/engineering/claude-code-best-practices"
+    },
+    {
+     "title": "GitHub Docs: GitHub Copilot",
+     "url": "https://docs.github.com/en/copilot"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Hiring-manager and behavioural rounds at Google, Amazon, Meta and Microsoft; most startups; banks (UBS, Morgan Stanley, Nomura) with a compliance angle",
+    "how_it_comes_up": "\"How do you use AI tools?\", \"Tell me about a time AI got it wrong\", \"How do you review AI-generated code?\"",
+    "strong_answer": "Precise modes, your workflow (spec, plan, tests, diff review), one real caught mistake, and data rules.",
+    "pitfalls": "'It makes me 10x faster' with no detail; trusting green tests without reading the diff; naming tools you haven't used; ignoring compliance at a bank."
+   }
+  },
+  "cloud": {
+   "title": "Spring Kafka: listeners, retries and dead-letter topics",
+   "minutes": 15,
+   "level": "Intermediate",
+   "why": "Banks run on event streams, and 'what happens when a message fails?' is a standard question at UBS, Morgan Stanley, Nomura, fintech startups and Amazon and Microsoft Java teams. You need offsets, retries, poison pills and dead-letter topics.",
+   "builds_on": "Day 16: topics, partitions, offsets, consumer groups and the DLT idea. Day 17: idempotent consumers. Day 13: application.yml.",
+   "next": "Day 23: caching with @Cacheable and Redis, and Resilience4j retries and circuit breakers for synchronous HTTP calls, the request-response cousin of today's retries.",
+   "subtopics": [
+    {
+     "id": "basics",
+     "title": "Listeners, the container and offsets",
+     "in_one_line": "KafkaTemplate sends, @KafkaListener receives, Boot configures both, and offsets commit after your method returns.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Behind each `@KafkaListener` is a **listener container**: a thread that polls Kafka, calls your method per record, commits offsets and handles errors, like a post-room clerk who hands you each letter and ticks it off when you are done."
+      },
+      {
+       "type": "code",
+       "lang": "yaml",
+       "code": "spring:\n  kafka:\n    consumer:\n      group-id: ledger-service              # one group per service (Day 16)\n      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer\n      properties:\n        spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JsonDeserializer\n        spring.json.trusted.packages: com.bank.payments.events\n    listener:\n      ack-mode: record                      # commit after each record (default: batch)\n      concurrency: 3                        # consumer threads; useful up to the partition count"
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "kafka.send(\"payments\", event.accountId(), event);   // KafkaTemplate; key keeps per-account order\n\n@KafkaListener(topics = \"payments\", groupId = \"ledger-service\")\nvoid onPayment(PaymentEvent event) { ledger.post(event); }   // idempotent (Day 17); throw = error handler"
+      },
+      {
+       "type": "p",
+       "text": "Offsets are committed after your method returns: per poll batch by default, per record with `ack-mode: record`, or when you call `acknowledge()` in manual mode. Spring turns off Kafka's auto-commit, so a crash before the commit means redelivery: **at-least-once**. With `concurrency: 3` each partition belongs to one thread, so per-key order holds."
+      }
+     ]
+    },
+    {
+     "id": "blocking",
+     "title": "Blocking retries and the DLT",
+     "in_one_line": "DefaultErrorHandler retries with back-off, then a recoverer publishes the record to <topic>.DLT.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "When the listener throws, **DefaultErrorHandler** redelivers the record after a **back-off** (pause between tries; default 10 tries, no pause). Then **DeadLetterPublishingRecoverer** sends it with exception headers to the **dead-letter topic** `payments.DLT`, and the consumer moves on."
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "@Bean\nDefaultErrorHandler kafkaErrorHandler(KafkaTemplate<?, ?> template) {\n    var recoverer = new DeadLetterPublishingRecoverer(template);   // -> \"payments.DLT\"\n    var backOff = new ExponentialBackOffWithMaxRetries(3);         // 3 retries: 1s, 2s, 4s\n    backOff.setInitialInterval(1_000);\n    backOff.setMultiplier(2.0);\n    var handler = new DefaultErrorHandler(recoverer, backOff);\n    handler.addNotRetryableExceptions(InvalidPaymentException.class);  // straight to the DLT\n    return handler;   // Spring Boot plugs this bean into the listener container factory\n}"
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Poison pills",
+       "text": "A **poison pill** can never be processed, such as malformed JSON. If deserialisation fails inside the client, the consumer can fail on it forever. `ErrorHandlingDeserializer` (in the YAML) turns it into an error the handler can send to the DLT."
+      }
+     ]
+    },
+    {
+     "id": "nonblocking",
+     "title": "Non-blocking retries with @RetryableTopic",
+     "in_one_line": "Failed records go to delayed retry topics, so the partition keeps flowing, but ordering is lost.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "A blocking retry stalls its partition: while record 41 waits, 42 and 43 wait too. **Non-blocking retries** move it to delayed retry topics (default suffixes like `-retry-0`), then a DLT, so the main topic keeps moving."
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "@RetryableTopic(attempts = \"4\",                          // 1 try + 3 retries\n                backoff = @Backoff(delay = 1_000, multiplier = 2.0),\n                exclude = InvalidPaymentException.class)\n@KafkaListener(topics = \"payments\", groupId = \"ledger-service\")\nvoid onPayment(PaymentEvent event) { ledger.post(event); }\n\n@DltHandler\nvoid onDeadLetter(PaymentEvent event) { alerts.parked(event); }   // alert + store for replay"
+      },
+      {
+       "type": "table",
+       "head": [
+        "",
+        "Blocking",
+        "Non-blocking"
+       ],
+       "rows": [
+        [
+         "Per-partition order",
+         "Kept",
+         "Lost"
+        ],
+        [
+         "One bad record",
+         "Stalls its partition",
+         "Main flow keeps moving"
+        ],
+        [
+         "Use for",
+         "Ordered state (accounts, payments)",
+         "Independent events (notifications)"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If the netting engine consumed Kafka before posting to SAP, the story is: idempotent posting keyed by a business reference, blocking retries for transient SAP errors (per-account order matters), bad messages to a monitored, replayable DLT. Claim only what you built; 'here is how I would harden it' covers the rest."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "How do you handle a Kafka message that keeps failing in Spring Boot?",
+     "a": "Transient errors get a few retries with exponential back-off via DefaultErrorHandler; permanent ones like invalid data are not retried. Then DeadLetterPublishingRecoverer sends the record to a DLT, the consumer moves on, and an alert fires so someone can fix and replay it. The handler is idempotent because redelivery is normal."
+    },
+    {
+     "q": "Blocking or non-blocking retries?",
+     "a": "Blocking keeps per-partition order but one bad record stalls the partition. @RetryableTopic moves it to delayed retry topics, so the flow continues but order is lost. Ordered account or payment state: blocking. Independent events like notifications: non-blocking."
+    },
+    {
+     "q": "When is the offset committed, and what guarantee do you get?",
+     "a": "After processing: per batch by default, per record, or on acknowledge() in manual mode. A crash before the commit means redelivery, so it is at-least-once and I make processing idempotent."
+    }
+   ],
+   "takeaways": [
+    "DefaultErrorHandler + back-off + DeadLetterPublishingRecoverer = retries, then .DLT.",
+    "@RetryableTopic keeps the partition moving but gives up ordering.",
+    "ErrorHandlingDeserializer for poison pills; alert on the DLT."
+   ],
+   "resources": [
+    {
+     "title": "Spring for Apache Kafka: Handling exceptions",
+     "url": "https://docs.spring.io/spring-kafka/reference/kafka/annotation-error-handling.html"
+    },
+    {
+     "title": "Spring for Apache Kafka: Non-blocking retries",
+     "url": "https://docs.spring.io/spring-kafka/reference/retrytopic.html"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Java backend rounds at UBS, Morgan Stanley and Nomura; fintech and payments startups; Amazon and Microsoft Java teams",
+    "how_it_comes_up": "\"How do you handle failures in Kafka consumers?\", \"What is a DLQ?\", \"What if the consumer crashes mid-batch?\"",
+    "strong_answer": "At-least-once commits, transient versus permanent errors, back-off then DLT, blocking versus @RetryableTopic on ordering, idempotency and DLT alerts.",
+    "pitfalls": "Retrying bad data forever; retry topics for ordered streams; no ErrorHandlingDeserializer; an unwatched DLT; exactly-once claims without idempotency."
+   }
+  }
+ },
+ "glossary": [
+  {
+   "term": "Order-statistic tree",
+   "meaning": "A BST where each node also stores its subtree size, so the k-th smallest value is found in O(h)."
+  },
+  {
+   "term": "Visibility (Java)",
+   "meaning": "Whether one thread is guaranteed to see a value written by another thread."
+  },
+  {
+   "term": "Data race",
+   "meaning": "Two threads access the same field, at least one writes, and no happens-before link orders them, so results are unpredictable."
+  },
+  {
+   "term": "Instruction reordering",
+   "meaning": "The compiler or CPU running operations in a different order from the source code, allowed as long as one thread cannot tell."
+  },
+  {
+   "term": "Double-checked locking",
+   "meaning": "A lazy singleton that checks for null without a lock, then locks and checks again; the field must be volatile."
+  },
+  {
+   "term": "Structured logging",
+   "meaning": "Writing log lines as machine-readable fields (usually JSON) so they can be filtered and searched."
+  },
+  {
+   "term": "Correlation ID",
+   "meaning": "An ID created at the edge and passed with every call and log line, so all records of one request can be found together."
+  },
+  {
+   "term": "Span (tracing)",
+   "meaning": "One timed unit of work inside a trace, such as an HTTP call or DB query, with a parent span."
+  },
+  {
+   "term": "Cardinality (metrics)",
+   "meaning": "The number of unique label combinations of a metric; each is a separate time series, so unbounded labels are dangerous."
+  },
+  {
+   "term": "Error budget",
+   "meaning": "The amount of failure an SLO allows (for 99.9%, 0.1%); when it is used up, reliability work comes before new releases."
+  },
+  {
+   "term": "Context file (AI coding agents)",
+   "meaning": "A Markdown file in a repo, such as CLAUDE.md or AGENTS.md, that tells a coding agent the build commands, rules and no-go areas."
+  },
+  {
+   "term": "DefaultErrorHandler",
+   "meaning": "Spring Kafka's standard error handler: redelivers a failed record with back-off, then passes it to a recoverer such as a DLT publisher."
+  },
+  {
+   "term": "Poison pill message",
+   "meaning": "A message that can never be processed, like malformed JSON, which blocks a consumer unless it is routed aside."
+  }
+ ],
+ "checklist": [
+  "Draw [5,4,6,null,null,3,7] and explain why checking only children fails",
+  "Solve Validate BST (20 minutes, no AI), then Kth Smallest and LCA of a BST",
+  "Write the iterative in-order template from memory",
+  "Explain volatile vs synchronized vs AtomicInteger, and why double-checked locking needs volatile",
+  "Walk an incident out loud: metric alert, then trace, then logs",
+  "Do the AI agent exercise: spec, plan, tests first, then review the diff yourself",
+  "Spring & Cloud: write a DefaultErrorHandler with back-off and a DLT, and say when to use @RetryableTopic",
+  "Add one line to your mistake log"
+ ]
+}

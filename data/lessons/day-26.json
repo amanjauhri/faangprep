@@ -1,0 +1,1162 @@
+{
+ "day": 26,
+ "date": "2026-12-23",
+ "phase": "Going deeper",
+ "headline": "Tries, explicit locks, distributed transactions, LLM serving costs and Kubernetes Deployments",
+ "intro": "Coding builds a prefix tree and extends it with wildcard search. Java moves past synchronized to ReentrantLock, ReadWriteLock and Condition, while design tackles keeping several services consistent with two-phase commit, sagas and the outbox. AI covers what makes an LLM slow or expensive, and Spring & Cloud runs your Spring Boot app on Kubernetes with Pods, ReplicaSets and Deployments.",
+ "connections": [
+  "An autocomplete trie is read constantly and refreshed rarely (Coding), which is the textbook case for a ReadWriteLock: many concurrent lookups, an exclusive rebuild (Java).",
+  "tryLock with a timeout (Java) and a saga step timeout (Design) share one idea: never wait forever; turn a possible hang into a handled failure you can retry or compensate.",
+  "A saga orchestrator must survive its pod being replaced in a rolling update (Spring & Cloud), so saga state lives in a database and every step is idempotent (Design).",
+  "Continuous batching trades each user's tokens per second for total throughput (AI), just as more replicas in a Deployment raise capacity without making one request faster (Spring & Cloud)."
+ ],
+ "tracks": {
+  "dsa": {
+   "title": "Tries",
+   "minutes": 40,
+   "level": "Intermediate",
+   "why": "Implement Trie (208) and Add and Search Words (211) are standard Mediums at Google, Amazon, Microsoft and Meta. They test whether you can design a small data structure from scratch and reason about its cost. Tries also return as the engine behind autocomplete in design rounds and inside Word Search II, a Hard favourite.",
+   "builds_on": "Day 19: tree nodes and recursion. Day 20: DFS that returns a value up the tree. Day 10: hash maps, which a trie competes with. Day 18: designing a class API (LRU cache).",
+   "next": "Day 27 switches to intervals (sort by start, merge overlaps). Day 29's Word Search uses the grid backtracking that a trie-based Word Search II builds on, and Day 39's design-style data structures return to class-design problems like today's.",
+   "subtopics": [
+    {
+     "id": "idea",
+     "title": "What a trie is (prefix tree)",
+     "in_one_line": "A tree where each edge is one character, so every word is a path from the root and shared prefixes share nodes.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "A **trie** (said 'try', from re**trie**val) stores words letter by letter. The root is empty and each child edge is one character, so root → c → a → t spells 'cat'. 'car' and 'cat' share the nodes for 'c' and 'a'."
+      },
+      {
+       "type": "code",
+       "lang": "text",
+       "code": "Words: app, apple, bat\n\n        (root)\n        /    \\\n       a      b\n       |      |\n       p      a\n       |      |\n       p*     t*\n       |\n       l\n       |\n       e*\n\n* = isEnd: a word finishes here"
+      },
+      {
+       "type": "p",
+       "text": "Each node needs an **end-of-word marker** (boolean `isEnd`). Without it you cannot tell 'app' (a stored word) from 'ap' (a prefix on the way to 'apple')."
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "The signal in a problem",
+       "text": "Use a trie when the question is about **prefixes** (starts with, autocomplete), **many words matched against one text** (Word Search II), or **wildcard patterns**. For exact lookups only, a HashSet is simpler."
+      }
+     ]
+    },
+    {
+     "id": "ops",
+     "title": "Insert, search and startsWith",
+     "in_one_line": "All three walk the word one character at a time; they differ only in what they check at the end.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Operation",
+        "Walk",
+        "At the end",
+        "Time"
+       ],
+       "rows": [
+        [
+         "insert(word)",
+         "Create missing children",
+         "Set isEnd = true",
+         "O(L)"
+        ],
+        [
+         "search(word)",
+         "Missing child → false",
+         "Return isEnd",
+         "O(L)"
+        ],
+        [
+         "startsWith(prefix)",
+         "Missing child → false",
+         "Return true",
+         "O(L)"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "L is the word length. The cost does not depend on how many words are stored, which is why a trie beats a HashSet for prefix questions: the set would have to check every word."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Children layout",
+        "Memory",
+        "Use when"
+       ],
+       "rows": [
+        [
+         "Node[26] array",
+         "26 references per node, mostly null",
+         "Lowercase a–z (LeetCode default); fastest"
+        ],
+        [
+         "HashMap<Character, Node>",
+         "Only children that exist",
+         "Large or unknown alphabet (Unicode, URLs)"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "wild",
+     "title": "Wildcard search with DFS",
+     "in_one_line": "A '.' matches any letter, so at that position you branch into every child: DFS over the trie.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "With letters only there is one path, so search is a loop. A '.' must try **every existing child**, which turns the loop into a recursive DFS (Day 20): 'can the rest of the pattern be matched from this node?'"
+      },
+      {
+       "type": "steps",
+       "items": [
+        "State: (index i in the pattern, current node). Base case: i == length → return node.isEnd.",
+        "Letter: follow the single child; missing → false.",
+        "'.': try every non-null child; return true as soon as one call succeeds."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "State the worst case honestly",
+       "text": "'No dots: O(L). With d dots it can branch 26 ways at each, so about O(26^d · L), capped by the trie size.' LeetCode allows at most 2 dots per query and 25-letter words, which keeps it fast."
+      }
+     ]
+    }
+   ],
+   "problems": [
+    {
+     "num": 208,
+     "title": "Implement Trie (Prefix Tree)",
+     "url": "https://leetcode.com/problems/implement-trie-prefix-tree/",
+     "difficulty": "Medium",
+     "statement": "Implement a Trie with insert(word), search(word), which is true only if that exact word was inserted, and startsWith(prefix), which is true if any inserted word starts with the prefix. Lowercase English letters only.",
+     "example": "insert(\"apple\"); search(\"apple\") → true; search(\"app\") → false; startsWith(\"app\") → true; insert(\"app\"); search(\"app\") → true.",
+     "how_to_think": [
+      "Understand: search needs an exact stored word; startsWith only needs the path to exist.",
+      "Brute force: a HashSet makes search O(L), but startsWith must scan every word: O(N · L).",
+      "Improve: a tree of characters makes a prefix one path, so every operation is O(L), independent of N."
+     ],
+     "hints": [
+      "Each node needs children for the next letter and a flag saying 'a word ends here'.",
+      "search and startsWith walk the same path. What is the only difference at the end?",
+      "A private walk(s) returning the last node or null makes both queries one line."
+     ],
+     "solution": {
+      "approach": [
+       "Node has Node[26] next and boolean isEnd.",
+       "insert: walk from the root creating missing children; mark isEnd on the last node.",
+       "walk(s): follow children; return null as soon as one is missing.",
+       "search = walk(word) != null && isEnd. startsWith = walk(prefix) != null."
+      ],
+      "code": "class Trie {\n    private static class Node {\n        Node[] next = new Node[26];   // one slot per letter 'a'..'z'\n        boolean isEnd;                // true if a word ends exactly here\n    }\n\n    private final Node root = new Node();\n\n    public Trie() {}\n\n    public void insert(String word) {\n        Node cur = root;\n        for (char ch : word.toCharArray()) {\n            int i = ch - 'a';\n            if (cur.next[i] == null) cur.next[i] = new Node();   // create the path as needed\n            cur = cur.next[i];\n        }\n        cur.isEnd = true;                                         // mark the end of the word\n    }\n\n    public boolean search(String word) {\n        Node n = walk(word);\n        return n != null && n.isEnd;      // path exists AND a word ends here\n    }\n\n    public boolean startsWith(String prefix) {\n        return walk(prefix) != null;      // path exists is enough\n    }\n\n    // Follow s from the root; return the last node, or null if the path breaks.\n    private Node walk(String s) {\n        Node cur = root;\n        for (char ch : s.toCharArray()) {\n            cur = cur.next[ch - 'a'];\n            if (cur == null) return null;\n        }\n        return cur;\n    }\n}",
+      "time": "O(L) per operation",
+      "space": "O(total characters × 26) worst case with the array layout"
+     },
+     "alternatives": [
+      {
+       "name": "HashSet of words",
+       "time": "search O(L), startsWith O(N · L)",
+       "space": "O(total characters)",
+       "note": "Fine for exact lookup only"
+      },
+      {
+       "name": "Trie with HashMap children",
+       "time": "O(L) average",
+       "space": "Only existing edges",
+       "note": "Better for big alphabets"
+      }
+     ],
+     "followups": [
+      {
+       "q": "How would you delete a word?",
+       "a": "Walk to the end node and unset isEnd. On the way back up (recursively), remove children that have no children and are not the end of another word, otherwise memory leaks."
+      },
+      {
+       "q": "How would you make it thread-safe?",
+       "a": "Reads dominate in autocomplete, so use a ReadWriteLock (today's Java topic): concurrent searches, exclusive inserts. Or build a new trie on refresh and swap a volatile reference (Day 22)."
+      }
+     ]
+    },
+    {
+     "num": 211,
+     "title": "Design Add and Search Words Data Structure",
+     "url": "https://leetcode.com/problems/design-add-and-search-words-data-structure/",
+     "difficulty": "Medium",
+     "statement": "Design WordDictionary with addWord(word) and search(word). search is true if any added word matches the pattern, where '.' matches exactly one letter of any kind.",
+     "example": "addWord(\"bad\"), addWord(\"dad\"), addWord(\"mad\"); search(\"pad\") → false; search(\"bad\") → true; search(\".ad\") → true; search(\"b..\") → true.",
+     "how_to_think": [
+      "Understand: '.' matches exactly one letter, never zero or many, so lengths must match.",
+      "Brute force: compare the pattern with every stored word: O(N · L) per search.",
+      "Improve: store words in a trie (208). Letters follow one child; a dot tries every child, which is a DFS."
+     ],
+     "hints": [
+      "addWord is exactly Trie.insert.",
+      "Ask: 'can pattern[i..] be matched starting from this node?' That is a recursive function.",
+      "At a '.', loop over all non-null children; at the end of the pattern return isEnd."
+     ],
+     "solution": {
+      "approach": [
+       "addWord: standard trie insert.",
+       "dfs(word, i, node): if i == length return node.isEnd.",
+       "If word[i] is '.', return true if dfs(word, i + 1, child) succeeds for any non-null child.",
+       "Otherwise follow the single child for word[i]; false if missing. search = dfs(word, 0, root)."
+      ],
+      "code": "class WordDictionary {\n    private static class Node {\n        Node[] next = new Node[26];\n        boolean isEnd;\n    }\n\n    private final Node root = new Node();\n\n    public WordDictionary() {}\n\n    public void addWord(String word) {           // same as Trie.insert\n        Node cur = root;\n        for (char ch : word.toCharArray()) {\n            int i = ch - 'a';\n            if (cur.next[i] == null) cur.next[i] = new Node();\n            cur = cur.next[i];\n        }\n        cur.isEnd = true;\n    }\n\n    public boolean search(String word) {\n        return dfs(word, 0, root);\n    }\n\n    // Can word[i..] be matched starting from node n?\n    private boolean dfs(String word, int i, Node n) {\n        if (i == word.length()) return n.isEnd;          // used every character\n        char ch = word.charAt(i);\n        if (ch == '.') {                                  // wildcard: try every child\n            for (Node child : n.next) {\n                if (child != null && dfs(word, i + 1, child)) return true;\n            }\n            return false;\n        }\n        Node child = n.next[ch - 'a'];                    // normal letter: one path only\n        return child != null && dfs(word, i + 1, child);\n    }\n}",
+      "time": "addWord O(L); search O(L) without dots, worst case O(26^d · L) with d dots",
+      "space": "Trie size for storage; O(L) recursion depth for search"
+     },
+     "alternatives": [
+      {
+       "name": "Compare with every stored word",
+       "time": "O(N · L) per search",
+       "space": "O(total characters)",
+       "note": "Brute force; trie + DFS is expected"
+      }
+     ],
+     "followups": [
+      {
+       "q": "What if '*' matched any sequence of letters, including none?",
+       "a": "At a '*', branch two ways: skip it (i + 1, same node) or consume one letter and stay on it (i, each child). Memoise on (i, node): wildcard-matching DP run over a trie."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "What is a trie and when would you use it over a HashSet?",
+     "a": "A tree where each edge is a character, so each word is a root-to-node path and words share prefix nodes. Insert, search and prefix checks are all O(L) in the word length. I use it for prefixes, autocomplete or matching many words against one text. For exact lookups only, a HashSet is simpler."
+    },
+    {
+     "q": "Array of 26 children or a HashMap: which and why?",
+     "a": "The array gives direct indexing and is fastest for a small fixed alphabet like a to z, at the cost of 26 references per node. A HashMap stores only existing children, so it suits large or unknown alphabets. I pick the array for LeetCode inputs and mention the map for Unicode."
+    },
+    {
+     "q": "How does wildcard search change the complexity?",
+     "a": "O(L) without dots. Each dot can branch to every child, so with d dots the worst case is about 26 to the power d times L, capped by the trie size."
+    }
+   ],
+   "takeaways": [
+    "Trie = characters on edges; shared prefixes share nodes; isEnd marks real words.",
+    "insert, search and startsWith are the same O(L) walk with a different final check.",
+    "Wildcards turn the walk into a DFS that branches at each '.'.",
+    "Array children for a–z; HashMap children for big alphabets."
+   ],
+   "resources": [
+    {
+     "title": "NeetCode roadmap: Tries",
+     "url": "https://neetcode.io/roadmap"
+    },
+    {
+     "title": "LeetCode: Implement Trie (Prefix Tree)",
+     "url": "https://leetcode.com/problems/implement-trie-prefix-tree/"
+    },
+    {
+     "title": "LeetCode: Design Add and Search Words Data Structure",
+     "url": "https://leetcode.com/problems/design-add-and-search-words-data-structure/"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Google and Amazon (208 and 211 are common phone-screen designs), Microsoft, Meta; startups building search or autocomplete",
+    "how_it_comes_up": "\"Implement a prefix tree\", \"Design a dictionary that supports '.' wildcards\", or hidden inside \"build autocomplete for a search box\".",
+    "strong_answer": "Draw a three-word trie, define the node (children + isEnd), write one walk loop and reuse it, explain the DFS for '.', state O(L) and the wildcard worst case, and offer delete and prefix counts as extensions.",
+    "pitfalls": "Forgetting isEnd so 'app' is found when only 'apple' was added; returning isEnd for startsWith; treating '.' as matching zero letters; claiming wildcard search is always O(L)."
+   }
+  },
+  "java": {
+   "title": "Locks: ReentrantLock, ReadWriteLock, Condition",
+   "minutes": 15,
+   "level": "Interview level",
+   "why": "After synchronized, banks (Morgan Stanley, UBS, Nomura) and Amazon and Microsoft senior rounds ask: 'Why would you ever use ReentrantLock instead?' Then: write a bounded buffer with Conditions, or fix a deadlocking transfer. These locks also sit under BlockingQueue.",
+   "builds_on": "Day 21: synchronized and race conditions. Day 22: happens-before. Day 23: deadlock and lock ordering.",
+   "next": "Day 27: concurrent collections. ArrayBlockingQueue is today's lock plus two Conditions; ConcurrentHashMap avoids one big lock.",
+   "subtopics": [
+    {
+     "id": "why",
+     "title": "Why explicit locks when synchronized exists",
+     "in_one_line": "Same exclusion and visibility as synchronized, plus try, timeout, interrupt, fairness and several wait queues.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Need",
+        "synchronized",
+        "ReentrantLock"
+       ],
+       "rows": [
+        [
+         "Exclusion + visibility, reentrant",
+         "Yes",
+         "Yes, same guarantees"
+        ],
+        [
+         "Give up if busy: tryLock(time, unit)",
+         "No",
+         "Yes"
+        ],
+        [
+         "Interruptible wait: lockInterruptibly()",
+         "No",
+         "Yes"
+        ],
+        [
+         "Fair (first-come, first-served)",
+         "No",
+         "new ReentrantLock(true)"
+        ],
+        [
+         "Wait queues per lock",
+         "One (wait/notify)",
+         "Many: newCondition()"
+        ],
+        [
+         "Released automatically",
+         "Yes",
+         "No: unlock() in finally"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "The one-line rule",
+       "text": "'I default to synchronized because it cannot be left locked. I switch to ReentrantLock when I need a timeout, an interruptible wait, fairness or several Conditions.' Speed is similar, so it is not the reason. On Java 21, blocking inside synchronized pins a virtual thread to its carrier; ReentrantLock does not (JDK 24 removed most pinning)."
+      }
+     ]
+    },
+    {
+     "id": "reentrant",
+     "title": "ReentrantLock: lock, finally, tryLock",
+     "in_one_line": "Call lock() just before try and unlock() in finally; use tryLock with a timeout to turn deadlock into a retry.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "**Reentrant** means the owner can lock again without blocking itself; the lock counts holds and frees after the same number of unlock() calls. Always write `lock(); try { ... } finally { unlock(); }` so an exception cannot leave it locked."
+      },
+      {
+       "type": "p",
+       "text": "Day 23's deadlock (thread 1 holds A, wants B; thread 2 holds B, wants A) has a second fix besides lock ordering: give up if the second lock is not free in time, release, and retry after a random back-off so the threads do not livelock."
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "if (from.lock.tryLock(50, MILLISECONDS)) {\n    try {\n        if (to.lock.tryLock(50, MILLISECONDS)) {\n            try { move(from, to, amount); return true; }\n            finally { to.lock.unlock(); }\n        }\n    } finally { from.lock.unlock(); }\n}\nreturn false;   // caller sleeps a random few ms, then retries"
+      }
+     ]
+    },
+    {
+     "id": "rw",
+     "title": "ReadWriteLock: many readers, one writer",
+     "in_one_line": "Readers share the lock; a writer gets it alone. Worth it only when reads dominate.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "private final ReadWriteLock rw = new ReentrantReadWriteLock();\n\nDouble rate(String pair) {                 // many threads at once\n    rw.readLock().lock();\n    try { return rates.get(pair); } finally { rw.readLock().unlock(); }\n}\nvoid refresh(Map<String, Double> fresh) {  // exclusive\n    rw.writeLock().lock();\n    try { rates.clear(); rates.putAll(fresh); } finally { rw.writeLock().unlock(); }\n}"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Rule",
+        "Meaning"
+       ],
+       "rows": [
+        [
+         "Downgrade: hold write, take read, release write",
+         "Allowed"
+        ],
+        [
+         "Upgrade: hold read, ask for write",
+         "Self-deadlock: it waits for its own read lock"
+        ],
+        [
+         "Readers keep arriving",
+         "Writers can wait long; fair mode helps"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "condition",
+     "title": "Condition: waiting for a state",
+     "in_one_line": "await() releases the lock and sleeps until signalled; re-check the state in a while loop.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "A lock says 'may I touch this data?'. A **Condition** says 'wait until it is in the state I need', such as not empty. Unlike wait/notify, one lock can have several, so producers and consumers wait apart."
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "class BoundedBuffer<T> {\n    private final Deque<T> items = new ArrayDeque<>();\n    private final int capacity;\n    private final ReentrantLock lock = new ReentrantLock();\n    private final Condition notFull  = lock.newCondition();   // producers wait here\n    private final Condition notEmpty = lock.newCondition();   // consumers wait here\n\n    BoundedBuffer(int capacity) { this.capacity = capacity; }\n\n    void put(T item) throws InterruptedException {\n        lock.lock();\n        try {\n            while (items.size() == capacity) notFull.await();  // while, not if\n            items.addLast(item);\n            notEmpty.signal();                                 // wake one consumer\n        } finally {\n            lock.unlock();\n        }\n    }\n\n    T take() throws InterruptedException {\n        lock.lock();\n        try {\n            while (items.isEmpty()) notEmpty.await();\n            T item = items.removeFirst();\n            notFull.signal();                                  // wake one producer\n            return item;\n        } finally {\n            lock.unlock();\n        }\n    }\n}"
+      },
+      {
+       "type": "steps",
+       "items": [
+        "Hold the lock to await() or signal(), or get IllegalMonitorStateException.",
+        "Use while, not if: threads can wake without a signal (**spurious wakeup**) or find the item already taken."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If a posting or netting service hands work from a reader thread to workers, that is this buffer, usually an ArrayBlockingQueue. The bound gives backpressure: a slow worker blocks the reader instead of filling the heap."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "When would you use ReentrantLock instead of synchronized?",
+     "a": "Both give exclusion, visibility and reentrancy. I default to synchronized because it releases automatically, and choose ReentrantLock for tryLock with a timeout, interruptible waiting, fairness or several Conditions, accepting that I must unlock in finally."
+    },
+    {
+     "q": "Explain ReadWriteLock and when it helps.",
+     "a": "A shared read lock plus an exclusive write lock: readers run together, a writer waits for them to leave. It suits read-heavy data such as a rates cache refreshed every few minutes. Downgrading is allowed; upgrading deadlocks."
+    },
+    {
+     "q": "Why must await() be in a while loop?",
+     "a": "Waking up does not prove the condition holds: wakeups can be spurious, and another thread may change the state before we re-acquire the lock. Re-checking keeps the invariant correct."
+    },
+    {
+     "q": "How would you implement a bounded blocking queue?",
+     "a": "One ReentrantLock and two Conditions. put waits on notFull while full, adds, signals notEmpty; take mirrors it; both unlock in finally. That is ArrayBlockingQueue, which I would use in production."
+    }
+   ],
+   "takeaways": [
+    "Default to synchronized; ReentrantLock for timeouts, interruptible waits, fairness or several Conditions.",
+    "lock(); try { ... } finally { unlock(); }",
+    "tryLock with timeout plus random back-off turns deadlock into a retry.",
+    "ReadWriteLock: shared reads, exclusive writes; no upgrade.",
+    "await() in a while loop; signal while holding the lock."
+   ],
+   "resources": [
+    {
+     "title": "Java 21 API: ReentrantLock",
+     "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/locks/ReentrantLock.html"
+    },
+    {
+     "title": "Java 21 API: Condition",
+     "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/locks/Condition.html"
+    },
+    {
+     "title": "Baeldung: Guide to java.util.concurrent.Locks",
+     "url": "https://www.baeldung.com/java-concurrent-locks"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Core-Java rounds at Morgan Stanley, UBS, Nomura, Goldman Sachs; Amazon and Microsoft senior Java; trading-tech startups",
+    "how_it_comes_up": "\"synchronized vs ReentrantLock?\", \"Write a bounded blocking queue\", \"This transfer deadlocks; fix it\"",
+    "strong_answer": "Give the differences in two sentences, write lock/try/finally from memory, show while-await with two Conditions, and fix the transfer with tryLock or lock ordering.",
+    "pitfalls": "Calling ReentrantLock 'faster'; unlock() outside finally; if instead of while around await; upgrading a read lock; holding a lock across an HTTP or DB call."
+   }
+  },
+  "design": {
+   "title": "Distributed transactions: two-phase commit, sagas, outbox",
+   "minutes": 15,
+   "level": "Interview level",
+   "why": "'Payment succeeded but the order service crashed. What now?' comes up in every checkout or payments design at Amazon, Uber, Meta and the banks. A strong answer says why two-phase commit is rare between services and walks a saga backed by an outbox.",
+   "builds_on": "Day 13: cross-shard transactions left for later. Day 17: idempotency and the outbox in one line. Day 21: each microservice owns its database.",
+   "next": "Day 27: event sourcing and CQRS. Day 36's payments and ledger design uses today's saga and outbox.",
+   "subtopics": [
+    {
+     "id": "problem",
+     "title": "One action, several databases",
+     "in_one_line": "A local ACID transaction stops at the service boundary, so 'all or nothing' needs a protocol or a pattern.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "`@Transactional` (Day 18) covers one database. A transfer that debits Accounts and credits Ledger touches two. If the debit commits and the credit call times out, money vanishes, or is credited twice on retry."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Option",
+        "Idea",
+        "Consistency"
+       ],
+       "rows": [
+        [
+         "Two-phase commit (2PC)",
+         "A coordinator makes all databases commit together",
+         "Atomic"
+        ],
+        [
+         "Saga",
+         "Local transactions in sequence; undo done steps on failure",
+         "Eventual"
+        ],
+        [
+         "Transactional outbox",
+         "Save data + event in one local transaction",
+         "Reliable publishing"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "twopc",
+     "title": "Two-phase commit and why it blocks",
+     "in_one_line": "Phase 1: everyone promises they can commit. Phase 2: the coordinator says commit or abort.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "PREPARE",
+         "note": "coordinator asks every participant"
+        },
+        {
+         "label": "Vote",
+         "note": "each logs changes durably, holds locks, replies YES or NO"
+        },
+        {
+         "label": "Decide",
+         "note": "all YES → COMMIT, else ABORT; logged by the coordinator"
+        },
+        {
+         "label": "Apply",
+         "note": "participants commit or roll back, then release locks"
+        }
+       ]
+      },
+      {
+       "type": "p",
+       "text": "**Blocking problem**: if the coordinator dies after the YES votes, participants are **in doubt**. They cannot decide alone and hold locks until it returns. So 2PC lives inside distributed databases (Spanner runs it over Paxos-replicated groups) and legacy **XA** setups (the standard 2PC interface), not between microservices."
+      }
+     ]
+    },
+    {
+     "id": "saga",
+     "title": "Sagas: local steps with compensations",
+     "in_one_line": "Each step commits locally; if a later step fails, compensating transactions undo the earlier ones in business terms.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "1. Order: create (PENDING)",
+         "note": "undo: cancel order"
+        },
+        {
+         "label": "2. Payments: charge card",
+         "note": "undo: refund"
+        },
+        {
+         "label": "3. Inventory: reserve stock",
+         "note": "fails: out of stock"
+        },
+        {
+         "label": "Compensate backwards",
+         "note": "refund, then cancel the order"
+        }
+       ]
+      },
+      {
+       "type": "compare",
+       "items": [
+        {
+         "title": "Orchestration",
+         "points": [
+          "A central orchestrator calls each step and stores state.",
+          "Flow visible in one place.",
+          "AWS Step Functions, Temporal, Camunda."
+         ]
+        },
+        {
+         "title": "Choreography",
+         "points": [
+          "Services react to each other's events.",
+          "Loose coupling; fine for 2–4 steps.",
+          "Whole flow hard to see."
+         ]
+        }
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Rule",
+        "Why"
+       ],
+       "rows": [
+        [
+         "Compensate with business actions (refund), never deletes",
+         "Others may have seen the step"
+        ],
+        [
+         "Idempotent steps and compensations",
+         "Delivery is at least once"
+        ],
+        [
+         "PENDING states",
+         "No isolation: half-done work is visible"
+        ],
+        [
+         "Irreversible step last (the pivot)",
+         "Later steps are retried, never undone"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If you have used AWS Step Functions, you have run an orchestrated saga: Retry for transient errors, Catch to call compensations. If your netting engine posts to SAP, say only what is true, for example: 'the SAP posting was hard to undo, so it went last with an idempotent reference, and we reconciled afterwards.'"
+      }
+     ]
+    },
+    {
+     "id": "outbox",
+     "title": "The outbox, and the interview script",
+     "in_one_line": "Write the row and its event in one transaction; a relay publishes later, at least once.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "sql",
+       "code": "BEGIN;\n  UPDATE account SET balance = balance - 100 WHERE id = 'A1';\n  INSERT INTO outbox (id, aggregate_id, type, payload)\n  VALUES ('evt-7f3', 'A1', 'AccountDebited', '{\"amount\":100}');\nCOMMIT;   -- both rows or neither\n-- Relay: publish unsent rows to Kafka (key = aggregate_id), then mark sent."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Relay",
+        "How",
+        "Trade-off"
+       ],
+       "rows": [
+        [
+         "Polling publisher",
+         "Select unsent rows every few hundred ms",
+         "Simple; DB load"
+        ],
+        [
+         "Change data capture (CDC)",
+         "Debezium tails the transaction log",
+         "Low latency; one more component"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "The relay can publish and crash before marking the row, so consumers dedupe on the event id."
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Interview script",
+       "text": "1) Can one service own the invariant? Then no distributed transaction. 2) Otherwise an orchestrated saga: steps, compensations, pivot. 3) Outbox per step, idempotent consumers. 4) What users see (PENDING) and how stuck sagas are caught: timeouts, alerts, reconciliation."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "How do you keep data consistent across microservices without a distributed transaction?",
+     "a": "A saga: one local transaction per service, each with a compensating action like a refund. If a step fails, completed steps are compensated in reverse. Each step publishes through an outbox and consumers are idempotent. It is eventually consistent, so I model PENDING states explicitly."
+    },
+    {
+     "q": "What is two-phase commit and why avoid it between microservices?",
+     "a": "A coordinator asks participants to prepare, meaning log changes and hold locks, and commits only if all vote yes. If it fails after the votes, participants hold locks in doubt until it recovers, and every system needs XA. It belongs inside databases like Spanner."
+    },
+    {
+     "q": "Orchestration or choreography?",
+     "a": "Orchestration keeps the flow in one place, so it is my default for money or more than three steps. Choreography is looser and fine for short flows, but the overall process gets hard to see."
+    },
+    {
+     "q": "What does the outbox solve, and what not?",
+     "a": "It makes 'change data + publish event' one local transaction, removing the dual-write problem. It does not give exactly-once delivery, so consumers dedupe, and it does not undo other services' work; that is the saga's job."
+    }
+   ],
+   "takeaways": [
+    "Local ACID stops at the service boundary: redesign, saga or 2PC.",
+    "2PC blocks if the coordinator fails; keep it inside one database system.",
+    "Saga = local steps + compensations; orchestrate money flows.",
+    "Outbox makes save + publish atomic; consumers still dedupe.",
+    "Name the pivot, PENDING states and reconciliation."
+   ],
+   "resources": [
+    {
+     "title": "microservices.io: Saga pattern",
+     "url": "https://microservices.io/patterns/data/saga.html"
+    },
+    {
+     "title": "microservices.io: Transactional outbox",
+     "url": "https://microservices.io/patterns/data/transactional-outbox.html"
+    },
+    {
+     "title": "Martin Fowler (Unmesh Joshi): Two-Phase Commit",
+     "url": "https://martinfowler.com/articles/patterns-of-distributed-systems/two-phase-commit.html"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon and Uber (checkout, trips), Meta and Google (payment deep dives), Morgan Stanley, UBS and Nomura (trade booking and settlement), fintech startups",
+    "how_it_comes_up": "\"Payment succeeded but the order service crashed; what happens?\", \"Transfer money between accounts owned by different services\", \"Why not a distributed transaction?\"",
+    "strong_answer": "Explain why one local transaction cannot help, dismiss 2PC with the blocking reason, walk an orchestrated saga with compensations and a pivot, back it with an outbox, and finish with idempotency and reconciliation.",
+    "pitfalls": "Claiming exactly-once delivery; compensations that delete history; forgetting sagas lack isolation; publishing to Kafka inside the DB transaction; no plan for a stuck saga."
+   }
+  },
+  "ai": {
+   "title": "LLM serving: latency, tokens per second, cost",
+   "minutes": 10,
+   "level": "Intermediate",
+   "why": "Put an LLM in a design and the follow-ups are 'How fast?' and 'What does it cost at our volume?' Amazon's GenAI fluency questions, Google and Meta AI-feature designs and bank architecture panels expect the two latency numbers and the cost levers.",
+   "builds_on": "Day 2: tokens. Day 19: back-of-the-envelope estimation. Day 25: caching in LLM apps.",
+   "next": "Day 27: fine-tuning vs RAG vs prompting, where cost and latency help decide. Day 37: model routing to small, fast models.",
+   "subtopics": [
+    {
+     "id": "phases",
+     "title": "Two phases, two latency numbers",
+     "in_one_line": "Prefill reads the prompt at once (time to first token); decode writes one token at a time (tokens per second).",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Phase",
+        "What happens",
+        "Metric",
+        "Driven by"
+       ],
+       "rows": [
+        [
+         "Prefill",
+         "All input tokens processed in parallel",
+         "Time to first token (TTFT)",
+         "Prompt length, queueing, model size"
+        ],
+        [
+         "Decode",
+         "Output tokens generated one by one",
+         "Time per output token (TPOT); 1 ÷ TPOT = tokens per second",
+         "Model size, hardware, batch size"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Quick maths to say out loud",
+       "text": "Total ≈ TTFT + output tokens × TPOT. With TTFT 0.5 s and 50 tokens per second, 400 output tokens take about 8.5 s; 50 tokens take 1.5 s. Output length dominates. A **KV cache** keeps attention data for earlier tokens so decode does not redo the prompt; it uses GPU memory that grows with context length."
+      }
+     ]
+    },
+    {
+     "id": "levers",
+     "title": "Levers that cut latency and cost",
+     "in_one_line": "As an API user: shorter outputs, streaming, caching, smaller models. As the GPU owner: batching and quantisation.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Lever",
+        "Effect",
+        "Catch"
+       ],
+       "rows": [
+        [
+         "Cap the output ('3 bullets', max tokens)",
+         "Fewer decode steps: biggest win",
+         "Must still answer"
+        ],
+        [
+         "Streaming",
+         "Text appears after TTFT",
+         "Perceived speed only"
+        ],
+        [
+         "Prompt caching (Day 25)",
+         "Reuses a fixed prefix: lower TTFT and cost",
+         "Identical prefix only"
+        ],
+        [
+         "Smaller model",
+         "Faster, cheaper per token",
+         "Weaker on hard tasks"
+        ],
+        [
+         "Continuous batching (server)",
+         "New requests join the running batch each step",
+         "More throughput; each stream slightly slower"
+        ],
+        [
+         "Quantisation (server)",
+         "Weights in 8 or 4 bits instead of 16",
+         "Small quality loss; check with evals (Day 16)"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "Day 3's latency-versus-throughput trade-off (Design) again: chat wants low TTFT; overnight document jobs want throughput."
+      }
+     ]
+    },
+    {
+     "id": "cost",
+     "title": "Cost: a capacity estimate",
+     "in_one_line": "Requests × (input tokens × input price + output tokens × output price); output is usually several times pricier.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "200,000 requests a day × (3,000 input + 300 output tokens) = 600 million input and 60 million output tokens.",
+        "Illustrative prices (check the provider): $3 per million input, $15 per million output.",
+        "$1,800 + $900 = about $2,700 a day, roughly $80,000 a month.",
+        "Cache a 2,000-token fixed prefix billed at a tenth: input drops to about $720 a day (200 million full price + 400 million at a tenth)."
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Option",
+        "Wins when",
+        "Watch out"
+       ],
+       "rows": [
+        [
+         "Hosted API",
+         "Spiky or modest volume",
+         "Cost grows with traffic"
+        ],
+        [
+         "Batch API (often about half price)",
+         "Work can wait hours",
+         "Not for live users"
+        ],
+        [
+         "Self-hosted (e.g. vLLM)",
+         "Steady high volume, strict data control",
+         "Idle GPUs still cost"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If asked to add LLM summaries to a pipeline like the IA platform, estimate first (items per day × tokens × price), then pick a live call or a nightly batch, and say where the model runs, since bank data must stay inside approved boundaries."
+      }
+     ]
+    },
+    {
+     "id": "exercise",
+     "title": "Today's exercise",
+     "in_one_line": "Measure two real numbers, then check an AI's cost estimate yourself.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Ask any assistant for a 300-word explanation of ReentrantLock; time the first word and the total. Repeat with '3 bullets' and compare.",
+        "Paste the prompt below into your Interview Coach chat and answer it.",
+        "Ask the AI for its own estimate and recompute each line: per million vs per thousand, daily vs monthly, system prompt counted per request, no cache discount on output.",
+        "Log any error you caught, then type QUIZ JAVA to be quizzed on today's locks."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Say the correction out loud",
+       "text": "'It used $15 per thousand; the page says per million, so its total is 1,000 times too high.' Naming the exact line you fixed is what interviewers want to hear."
+      }
+     ]
+    }
+   ],
+   "prompt": "Act as an interviewer testing GenAI fluency for a senior backend role at a bank. 1) Describe an LLM feature with requests per day and token counts, and ask me for daily and monthly cost at prices you state. 2) Ask me for end-to-end latency from a TTFT and a tokens-per-second figure. 3) Ask what I would change to halve both. Wait for my answers, check my arithmetic line by line, flag unit mistakes, and rate me weak / ok / strong with one improvement. Keep replies short.",
+   "interview_qa": [
+    {
+     "q": "What drives LLM response latency, and how would you reduce it?",
+     "a": "Time to first token, driven by prompt length, queueing and model size, plus time per output token times the output length, which usually dominates. I cap and shape the output, stream it, cache the fixed prompt prefix and route easy requests to a smaller model."
+    },
+    {
+     "q": "How would you estimate the cost of an LLM feature?",
+     "a": "Requests per day times input tokens times the input price, plus output tokens times the higher output price. Then levers: prompt caching, a batch API for work that can wait, smaller models for easy cases, shorter outputs."
+    },
+    {
+     "q": "When would you self-host instead of using an API?",
+     "a": "When steady high volume keeps GPUs busy, when data must stay in our environment, or when we need a specific open model. Otherwise an API is cheaper and simpler."
+    }
+   ],
+   "takeaways": [
+    "TTFT (prefill) and time per output token (decode) are the two latency numbers.",
+    "Total ≈ TTFT + output tokens × TPOT: output length dominates.",
+    "Cost = volume × (input × price + output × higher price); caching and batch APIs cut it.",
+    "Remember: in your Interview Coach chat you can type QUIZ JAVA to be quizzed on today's Java topic."
+   ],
+   "resources": [
+    {
+     "title": "Databricks: LLM inference performance engineering best practices",
+     "url": "https://www.databricks.com/blog/llm-inference-performance-engineering-best-practices"
+    },
+    {
+     "title": "Anyscale: Continuous batching for LLM inference",
+     "url": "https://www.anyscale.com/blog/continuous-batching-llm-inference"
+    },
+    {
+     "title": "vLLM documentation",
+     "url": "https://docs.vllm.ai/en/latest/"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon (GenAI fluency, designs with an LLM), Google and Meta (AI-feature follow-ups), Microsoft (Copilot-style features), bank architecture panels, AI startups",
+    "how_it_comes_up": "\"Your design calls an LLM per request. What latency will users see?\", \"What will it cost at a million requests a day?\", \"How do you make it cheaper?\"",
+    "strong_answer": "Split latency into TTFT and per-token time, estimate cost out loud, then list levers by impact with the quality trade-off of each.",
+    "pitfalls": "One latency number; pricing output like input; per-thousand vs per-million mix-ups; assuming self-hosting is cheaper; forgetting data residency."
+   }
+  },
+  "cloud": {
+   "title": "Pods, ReplicaSets and Deployments",
+   "minutes": 15,
+   "level": "Intermediate",
+   "why": "Every Spring Boot service on EKS runs as a Deployment, so Kubernetes rounds at Amazon, Microsoft, banks and startups start here: what a pod is, what happens when one dies, how a rolling update works.",
+   "builds_on": "Day 25: cluster architecture and desired state. Days 8–9: Docker images for Spring Boot.",
+   "next": "Day 27: Services and DNS, which give a Deployment's changing pods one stable address.",
+   "subtopics": [
+    {
+     "id": "pod",
+     "title": "Pod: the smallest thing Kubernetes runs",
+     "in_one_line": "One or more containers sharing an IP, ports and volumes, scheduled together on one node.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Kubernetes runs **pods**, not bare containers. Think of a flat: the containers are flatmates with one address (localhost between them) and a shared kitchen (volumes). Usually there is one app container, sometimes a **sidecar** such as a log shipper."
+      },
+      {
+       "type": "list",
+       "items": [
+        "Pods are **ephemeral**: a dead pod stays dead unless a controller replaces it, and the replacement gets a new name and IP (hence Services, Day 27).",
+        "Phases: Pending (not scheduled or pulling the image), Running, Succeeded, Failed, Unknown."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "rs",
+     "title": "ReplicaSet: keep N copies alive",
+     "in_one_line": "Counts pods matching a label selector and creates or deletes pods until the count equals replicas.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Desired",
+         "note": "replicas: 3, selector app=payments-api"
+        },
+        {
+         "label": "Observed",
+         "note": "2 matching pods (a node died)"
+        },
+        {
+         "label": "Act",
+         "note": "create 1 pod from the template; the scheduler places it"
+        },
+        {
+         "label": "Repeat",
+         "note": "Day 25's reconciliation loop"
+        }
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Labels are the only link",
+       "text": "A **label selector** such as `app=payments-api` is how a ReplicaSet finds its pods. A hand-made pod with the same labels is adopted and may get a pod deleted; a selector that does not match the template's labels is rejected. You rarely create ReplicaSets yourself."
+      }
+     ]
+    },
+    {
+     "id": "deploy",
+     "title": "Deployment: rolling updates and rollback",
+     "in_one_line": "One ReplicaSet per version of the pod template; pods move from old to new gradually.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "yaml",
+       "code": "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: payments-api\nspec:\n  replicas: 3\n  selector:\n    matchLabels: { app: payments-api }   # must match template labels\n  strategy:\n    type: RollingUpdate\n    rollingUpdate: { maxSurge: 1, maxUnavailable: 0 }\n  template:\n    metadata:\n      labels: { app: payments-api }\n    spec:\n      containers:\n        - name: app\n          image: 123456789012.dkr.ecr.ap-south-1.amazonaws.com/payments-api:1.4.3\n          ports: [{ containerPort: 8080 }]\n          resources:\n            requests: { cpu: 500m, memory: 1Gi }\n            limits:   { memory: 1Gi }\n          readinessProbe:          # Day 30\n            httpGet: { path: /actuator/health/readiness, port: 8080 }"
+      },
+      {
+       "type": "steps",
+       "items": [
+        "A new image tag changes the template, so a new ReplicaSet appears.",
+        "Add one new pod (maxSurge), wait until ready, remove one old pod; repeat. maxUnavailable 0 keeps 3 ready pods throughout.",
+        "The old ReplicaSet stays at 0, so rollback scales it back. Default: 25% surge, 25% unavailable; Recreate stops all old pods first."
+       ]
+      },
+      {
+       "type": "code",
+       "lang": "bash",
+       "code": "kubectl rollout status deployment/payments-api\nkubectl rollout undo deployment/payments-api\nkubectl scale deployment/payments-api --replicas=5"
+      }
+     ]
+    },
+    {
+     "id": "fail",
+     "title": "Failure modes and graceful shutdown",
+     "in_one_line": "Read what kubectl get pods tells you, and let Spring Boot finish in-flight requests on SIGTERM.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "You see",
+        "Usual cause",
+        "First check"
+       ],
+       "rows": [
+        [
+         "Pending",
+         "No node has the requested CPU or memory",
+         "kubectl describe pod"
+        ],
+        [
+         "ImagePullBackOff",
+         "Wrong tag or no ECR permission",
+         "Image name, node role"
+        ],
+        [
+         "CrashLoopBackOff",
+         "Exits at startup: config, secret, DB down",
+         "kubectl logs --previous"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "On replacement the pod leaves Service endpoints and gets SIGTERM. Spring Boot's `server.shutdown: graceful` (default from 3.4) finishes in-flight requests within `spring.lifecycle.timeout-per-shutdown-phase`, which must be under `terminationGracePeriodSeconds` (default 30 s); then SIGKILL."
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If your Spring Boot services run on EKS, a bad release shows as new pods in CrashLoopBackOff while the old ReplicaSet keeps serving. If true for you, say: 'maxUnavailable 0 plus readiness probes meant a broken image never took traffic; rollout undo was the rollback.'"
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "What is the difference between a Pod, a ReplicaSet and a Deployment?",
+     "a": "A pod is the smallest schedulable unit: containers sharing network and storage. A ReplicaSet keeps N identical pods running via a label selector. A Deployment manages one ReplicaSet per template version and adds rolling updates and rollback. In practice I only write Deployments."
+    },
+    {
+     "q": "How does a rolling update work, and how do you roll back?",
+     "a": "A template change creates a new ReplicaSet; the Deployment scales it up and the old one down in steps bounded by maxSurge and maxUnavailable, waiting for readiness. The old ReplicaSet stays at zero, so rollout undo scales it back."
+    },
+    {
+     "q": "A pod is in CrashLoopBackOff. How do you debug it?",
+     "a": "describe pod for events and the exit code, then logs --previous. For Spring Boot it is usually a missing variable or secret, a database down at startup, or OOMKilled from the memory limit."
+    },
+    {
+     "q": "How do you avoid dropping requests during a deploy?",
+     "a": "Graceful shutdown in Spring Boot, a shutdown timeout under the grace period, a short preStop sleep so endpoints update first, and readiness probes so new pods get traffic only when ready."
+    }
+   ],
+   "takeaways": [
+    "Pod = containers sharing an IP and volumes; ephemeral.",
+    "ReplicaSet = keep N pods matching a label selector.",
+    "Deployment = ReplicaSet per version + rolling update + rollback.",
+    "maxSurge and maxUnavailable set rollout speed and safety.",
+    "SIGTERM → graceful Spring Boot shutdown → SIGKILL after the grace period."
+   ],
+   "resources": [
+    {
+     "title": "Kubernetes docs: Pods",
+     "url": "https://kubernetes.io/docs/concepts/workloads/pods/"
+    },
+    {
+     "title": "Kubernetes docs: Deployments",
+     "url": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/"
+    },
+    {
+     "title": "Spring Boot docs: Graceful shutdown",
+     "url": "https://docs.spring.io/spring-boot/reference/web/graceful-shutdown.html"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon and Microsoft (EKS and AKS teams), UBS, Morgan Stanley and Nomura platform-minded roles, most startups on Kubernetes",
+    "how_it_comes_up": "\"Pod vs Deployment?\", \"What happens when you deploy a new version?\", \"A pod keeps restarting\", \"Zero-downtime deploys?\"",
+    "strong_answer": "Define the three objects in one breath, sketch the Deployment YAML, explain rolling update and rollback, then add readiness and graceful shutdown.",
+    "pitfalls": "Saying a pod is a container; bare pods in production; mismatched selector labels; ignoring SIGTERM; calling CrashLoopBackOff a pod phase."
+   }
+  }
+ },
+ "glossary": [
+  {
+   "term": "End-of-word marker",
+   "meaning": "A flag on a trie node (isEnd) saying a stored word ends exactly there, so a word can be told apart from a prefix."
+  },
+  {
+   "term": "tryLock",
+   "meaning": "A Lock method that takes the lock only if it is free, or frees up within a timeout, and otherwise returns false instead of waiting."
+  },
+  {
+   "term": "Condition variable",
+   "meaning": "A wait queue tied to a lock (Condition in Java): threads await() until another thread signals that the state they need may hold."
+  },
+  {
+   "term": "Spurious wakeup",
+   "meaning": "A waiting thread waking without a signal; the reason await() and wait() sit in a while loop that re-checks the condition."
+  },
+  {
+   "term": "Compensating transaction",
+   "meaning": "A business action that undoes an earlier saga step, such as a refund for a charge, instead of deleting history."
+  },
+  {
+   "term": "Orchestration vs choreography",
+   "meaning": "Two ways to run a saga: a central orchestrator directs each step, or services react to each other's events."
+  },
+  {
+   "term": "Change data capture (CDC)",
+   "meaning": "Streaming committed database changes by reading the transaction log, e.g. Debezium turning outbox rows into Kafka messages."
+  },
+  {
+   "term": "Time to first token (TTFT)",
+   "meaning": "How long an LLM takes to produce its first output token: mostly prompt processing (prefill) plus queueing."
+  },
+  {
+   "term": "KV cache",
+   "meaning": "Memory where an LLM keeps attention data for tokens already processed so each new token is cheap; grows with context length."
+  },
+  {
+   "term": "Continuous batching",
+   "meaning": "LLM serving where new requests join the running GPU batch at every step, raising throughput."
+  },
+  {
+   "term": "Quantisation",
+   "meaning": "Storing model weights in fewer bits (8 or 4 instead of 16) to save memory and speed up inference, at a small quality cost."
+  },
+  {
+   "term": "Pod",
+   "meaning": "The smallest unit Kubernetes runs: one or more containers sharing an IP address, ports and volumes on one node."
+  },
+  {
+   "term": "ReplicaSet",
+   "meaning": "A Kubernetes controller that keeps a set number of identical pods running by matching a label selector."
+  },
+  {
+   "term": "Deployment (Kubernetes)",
+   "meaning": "A Kubernetes object that manages one ReplicaSet per pod-template version, giving rolling updates and rollback."
+  },
+  {
+   "term": "Label selector",
+   "meaning": "A query over key-value labels (such as app=payments-api) that Kubernetes objects use to find the pods they manage."
+  }
+ ],
+ "checklist": [
+  "Draw a trie for app, apple, bat and explain isEnd",
+  "Solve Implement Trie (20 minutes, no AI), then Add and Search Words",
+  "Say the synchronized vs ReentrantLock table in 30 seconds",
+  "Write the bounded buffer with two Conditions from memory",
+  "Walk an order saga with compensations, a pivot and an outbox",
+  "Estimate the daily cost and latency of an LLM feature and check the AI's maths",
+  "Spring & Cloud: write a Deployment YAML and explain a rolling update and rollback",
+  "Add one line to your mistake log"
+ ]
+}
