@@ -1,0 +1,1245 @@
+{
+ "day": 50,
+ "date": "2027-01-20",
+ "phase": "Interview mode",
+ "headline": "Meta focus: LCA and Valid Palindrome II at speed, a State-pattern vending machine, live comments, Meta's AI-enabled round and Spring Cloud vs Kubernetes-native",
+ "intro": "Day two of company focus is Meta, where two clean Mediums in one round is the commonly reported bar. Coding drills two frequently reported Meta problems and their standard follow-ups, Java builds a compiled and tested vending machine with the State pattern, and design tackles live comments for streams with millions of viewers. AI runs a full simulation of the AI-enabled round on today's vending machine, and Spring & Cloud decides when Spring Cloud still earns its place on Kubernetes.",
+ "connections": [
+  "LCA's recursion returns 'what I found below me' and the parent combines it (Coding); the vending machine's states return the next state and the machine just switches (Java): both make the return value carry the decision.",
+  "Today's vending machine (Java) is the starter codebase for the AI-enabled round simulation (AI): you find a planted rollback bug and add a Maintenance state, so the LLD you just learned is the code you must read fast.",
+  "Gateways that subscribe only to the videos their viewers watch (Design) are the same idea as Kubernetes endpoints that list only ready pods (Spring & Cloud): route traffic only to where it is needed, from one source of truth."
+ ],
+ "tracks": {
+  "dsa": {
+   "title": "Meta focus",
+   "minutes": 40,
+   "level": "Interview level",
+   "why": "Meta's coding rounds are widely reported to be about speed and clean, bug-free code on well-known Medium problems, often two in one round. Lowest Common Ancestor and Valid Palindrome II are both frequently reported Meta questions, and each has a follow-up Meta interviewers are known to ask. Today you practise them the Meta way: fast, out loud, tested by hand.",
+   "builds_on": "Day 7: two pointers and Valid Palindrome. Day 20: post-order DFS that returns one thing upward. Day 22: Lowest Common Ancestor of a BST, where values told you which way to go. Day 49: the first company-focus day (Google).",
+   "next": "Day 51: Amazon focus with Partition Labels and Copy List with Random Pointer, where the bar shifts from speed to explaining choices clearly.",
+   "subtopics": [
+    {
+     "id": "format",
+     "title": "What Meta's coding rounds are like",
+     "in_one_line": "Widely reported: two Mediums in about 40 minutes, little time for hints, and you test by hand rather than by running code.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "What candidates commonly report",
+        "What it means for you"
+       ],
+       "rows": [
+        [
+         "Two problems per 45-minute round is common",
+         "About 18-20 minutes each, including talking and testing"
+        ],
+        [
+         "Questions often come from a well-known pool of frequently asked problems",
+         "Drill the common list until the first approach is instant"
+        ],
+        [
+         "Code may not be run in the classic rounds",
+         "Dry-run your code on the example and one edge case yourself"
+        ],
+        [
+         "Follow-ups twist the same problem",
+         "Know the standard twist for each problem you drill"
+        ],
+        [
+         "One onsite coding round is now AI-enabled (reported since late 2025)",
+         "Covered in today's AI track; the classic round is still solo"
+        ],
+        [
+         "Formats change by level, team and year",
+         "Confirm the round list and tools with your recruiter"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "Plan about 18 minutes per problem: 2 to clarify, 3 for the brute force and the better idea, 10 to code while talking, 3 to dry-run the example and one edge case by hand."
+      }
+     ]
+    },
+    {
+     "id": "found",
+     "title": "Pattern: recursion that reports what it found",
+     "in_one_line": "Each call returns 'what I found below me'; the parent combines the two answers and the first node where both sides report is the answer.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "On Day 22 a BST let you steer left or right by value. A plain binary tree has no order, so you must search both sides. The trick is to make the return value carry meaning, then let post-order (children first) do the work in one pass. Use this shape whenever the answer needs information from both subtrees in one O(n) pass."
+      },
+      {
+       "type": "table",
+       "head": [
+        "A call returns",
+        "Meaning"
+       ],
+       "rows": [
+        [
+         "`null`",
+         "Neither p nor q is in this subtree"
+        ],
+        [
+         "p or q",
+         "At least one target is here (maybe both, if one is the other's ancestor)"
+        ],
+        [
+         "The current node, from both sides non-null",
+         "p and q are in different subtrees: this node is the LCA"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "onemiss",
+     "title": "Pattern: two pointers with one allowed mistake",
+     "in_one_line": "Walk inward normally; at the first mismatch, branch exactly once and finish each branch strictly.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Valid Palindrome (Day 7) walked two pointers inward. Valid Palindrome II allows one deletion. You do not need recursion with many branches: the first mismatch is the only place a deletion can help, and after it the rest must be a perfect palindrome."
+      },
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Match",
+         "note": "Move both pointers inward"
+        },
+        {
+         "label": "First mismatch at i, j",
+         "note": "The deletion must be s[i] or s[j]"
+        },
+        {
+         "label": "Two strict checks",
+         "note": "Is s[i+1..j] a palindrome? Is s[i..j-1]?"
+        },
+        {
+         "label": "Answer",
+         "note": "True if either is; each check is O(n), so total O(n)"
+        }
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Common bug",
+       "text": "Checking only one side, for example always skipping the left character. `cbbcc` breaks it: skipping the left `b` fails, skipping the right `c` works."
+      }
+     ]
+    },
+    {
+     "id": "twists",
+     "title": "The follow-ups Meta is known for",
+     "in_one_line": "Learn the standard twist with each problem so the follow-up feels like part of the question.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Base problem",
+        "Twist",
+        "Idea in one line"
+       ],
+       "rows": [
+        [
+         "236 LCA",
+         "Nodes have parent pointers, no root given (1650)",
+         "Like two linked lists meeting: walk both up, switch to the other start at the top; O(h) time, O(1) space"
+        ],
+        [
+         "236 LCA",
+         "p or q may be missing (1644)",
+         "Do not stop early at p or q; count how many you found and return the LCA only if the count is 2"
+        ],
+        [
+         "680 Palindrome II",
+         "At most k deletions (1216, Hard)",
+         "Longest palindromic subsequence = LCS of s and its reverse (Day 36); answer is n minus that, at most k; O(n²)"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Answer the twist from your code",
+       "text": "When a follow-up comes, point to the exact line of your solution that changes first. It shows you understand the code rather than a memorised answer."
+      }
+     ]
+    }
+   ],
+   "problems": [
+    {
+     "num": 236,
+     "title": "Lowest Common Ancestor of a Binary Tree",
+     "url": "https://leetcode.com/problems/lowest-common-ancestor-of-a-binary-tree/",
+     "difficulty": "Medium",
+     "statement": "Given a binary tree (not a BST) and two distinct nodes p and q that both exist in it, return their lowest common ancestor: the deepest node that has both p and q as descendants, where a node counts as a descendant of itself.",
+     "example": "root = [3,5,1,6,2,0,8,null,null,7,4]. p = 5, q = 1 → 3. p = 5, q = 4 → 5 (a node can be its own ancestor). root = [1,2], p = 1, q = 2 → 1.",
+     "how_to_think": [
+      "Understand: no ordering, so you cannot steer like Day 22's BST version; both nodes are guaranteed to exist.",
+      "Brute force: for every node, check whether its subtree contains both p and q; O(n²) on a skewed tree.",
+      "Better: find the root-to-p and root-to-q paths, then the last shared node; O(n) but two passes and extra lists.",
+      "Best: one post-order pass where each call returns what it found; the first node that hears from both sides is the answer."
+     ],
+     "hints": [
+      "If the current node is p or q, can you return it immediately without looking further down?",
+      "What should a call return when its left side found something and its right side found nothing?",
+      "If both sides return non-null, where must p and q be?"
+     ],
+     "solution": {
+      "approach": [
+       "Base case: null, p or q → return the node itself.",
+       "Recurse left and right.",
+       "Both non-null → p and q split at this node: return it.",
+       "Otherwise return whichever side is non-null (or null)."
+      ],
+      "code": "public TreeNode lowestCommonAncestor(TreeNode root, TreeNode p, TreeNode q) {\n    if (root == null || root == p || root == q) return root;   // found one, or empty\n    TreeNode left = lowestCommonAncestor(root.left, p, q);\n    TreeNode right = lowestCommonAncestor(root.right, p, q);\n    if (left != null && right != null) return root;              // p and q split here\n    return left != null ? left : right;                          // pass up whatever was found\n}",
+      "time": "O(n)",
+      "space": "O(h) recursion stack; O(n) for a skewed tree"
+     },
+     "alternatives": [
+      {
+       "name": "Parent map + ancestor set",
+       "time": "O(n)",
+       "space": "O(n)",
+       "note": "No deep recursion; good answer to 'what if the tree is very deep?'"
+      },
+      {
+       "name": "Single post-order pass",
+       "time": "O(n)",
+       "space": "O(h)",
+       "note": "Expected answer"
+      }
+     ],
+     "followups": [
+      {
+       "q": "Why is it safe to return as soon as you see p, without checking whether q is below it?",
+       "a": "Both nodes are guaranteed to exist. If q is below p, then p is the LCA and returning p is correct. If q is elsewhere, the other branch will find it and the split node above returns itself."
+      },
+      {
+       "q": "What changes if p or q might not be in the tree?",
+       "a": "The early return is no longer safe. Traverse the whole tree, count how many targets you actually found, and only return the candidate if the count is 2."
+      }
+     ]
+    },
+    {
+     "num": 680,
+     "title": "Valid Palindrome II",
+     "url": "https://leetcode.com/problems/valid-palindrome-ii/",
+     "difficulty": "Easy",
+     "statement": "Given a string s of lowercase letters, return true if it can be a palindrome after deleting at most one character.",
+     "example": "\"aba\" → true. \"abca\" → true (delete 'b' or 'c'). \"abc\" → false. Edge: \"cbbcc\" → true, but only by deleting the right-hand 'c' at the first mismatch.",
+     "how_to_think": [
+      "Understand: at most one deletion; zero deletions is fine too.",
+      "Brute force: try deleting each index and test the rest; O(n²).",
+      "Improve: the deletion can only help at the first mismatch from the outside, so test the two options there with a strict check; O(n)."
+     ],
+     "hints": [
+      "Walk two pointers inward. Where is the first place a deletion could matter?",
+      "At a mismatch you have exactly two choices. Test both.",
+      "After the deletion, no more mistakes are allowed: write a plain isPalindrome(i, j) helper."
+     ],
+     "solution": {
+      "approach": [
+       "i = 0, j = n - 1; move inward while characters match.",
+       "On the first mismatch return isPal(i+1, j) || isPal(i, j-1).",
+       "If the pointers meet with no mismatch, return true."
+      ],
+      "code": "public boolean validPalindrome(String s) {\n    int i = 0, j = s.length() - 1;\n    while (i < j) {\n        if (s.charAt(i) != s.charAt(j)) {\n            // one deletion allowed: skip the left char or the right char\n            return isPal(s, i + 1, j) || isPal(s, i, j - 1);\n        }\n        i++; j--;\n    }\n    return true;\n}\n\nprivate boolean isPal(String s, int i, int j) {\n    while (i < j) {\n        if (s.charAt(i++) != s.charAt(j--)) return false;\n    }\n    return true;\n}",
+      "time": "O(n)",
+      "space": "O(1)"
+     },
+     "alternatives": [
+      {
+       "name": "Delete each index and check",
+       "time": "O(n²)",
+       "space": "O(n)",
+       "note": "Say it, do not code it"
+      },
+      {
+       "name": "Two pointers, branch once",
+       "time": "O(n)",
+       "space": "O(1)",
+       "note": "Expected answer"
+      }
+     ],
+     "followups": [
+      {
+       "q": "Why does branching only once keep it O(n)?",
+       "a": "The outer loop runs until the first mismatch, then each of the two strict checks scans at most the remaining middle once. That is at most about 2n character comparisons in total."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "How do you find the lowest common ancestor of two nodes in a binary tree that is not a BST?",
+     "a": "One post-order DFS. Each call returns null if neither node is below it, or the node it found. If the current node is p or q, return it straight away. If the left and right calls both return non-null, p and q split here, so this node is the LCA. Otherwise pass up the non-null side. It visits each node once: O(n) time, O(h) stack."
+    },
+    {
+     "q": "Valid Palindrome II: why not try deleting every character?",
+     "a": "That is O(n²). Characters that match from the outside never need deleting, so the first mismatch is the only place a deletion helps. There I try skipping the left or the right character and check the rest strictly. Two linear checks keep it O(n) with O(1) space."
+    },
+    {
+     "q": "You have 40 minutes for two problems. How do you manage it?",
+     "a": "I keep each to about 18 minutes: two to clarify, three to state brute force and the better idea, about ten to code while talking, and the rest to dry-run an example and an edge case. If I am stuck past five minutes, I say what I have tried and ask a focused question rather than going silent."
+    }
+   ],
+   "takeaways": [
+    "Make the recursive return value mean something: null, found one, or found both.",
+    "In a non-BST you search both sides; the first node hearing from both is the LCA.",
+    "One allowed mistake means branch once at the first mismatch, then check strictly.",
+    "Know the standard follow-up for every common Meta problem you drill."
+   ],
+   "resources": [
+    {
+     "title": "LeetCode: Lowest Common Ancestor of a Binary Tree",
+     "url": "https://leetcode.com/problems/lowest-common-ancestor-of-a-binary-tree/"
+    },
+    {
+     "title": "LeetCode: Valid Palindrome II",
+     "url": "https://leetcode.com/problems/valid-palindrome-ii/"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Meta phone screens and onsite coding rounds (both problems are frequently reported there); also Amazon, Microsoft and LinkedIn tree rounds",
+    "how_it_comes_up": "\"Find the lowest common ancestor of these two nodes\", then \"what if each node has a parent pointer and you don't get the root?\"; \"Can this string be a palindrome if you remove at most one character?\", then \"what about k characters?\"",
+    "strong_answer": "State the brute force in one line, give the single-pass idea with what the return value means, code it cleanly in under ten minutes, dry-run the example plus an edge case, and answer the standard follow-up without being led.",
+    "pitfalls": "Using the BST value trick on a plain binary tree; checking only one side at the palindrome mismatch; long silent coding; not testing by hand because you expect to run the code."
+   }
+  },
+  "java": {
+   "title": "LLD: vending machine (State pattern)",
+   "minutes": 15,
+   "level": "Interview level",
+   "why": "The vending machine is one of the most common low-level design (LLD) questions, asked at Amazon, Microsoft, Uber, Flipkart-style product companies and bank Java rounds. It is really a test of one idea: an object whose behaviour depends on its current state. Interviewers want to see the State pattern, money handled as integers, clear invalid-action handling and a thread-safety answer.",
+   "builds_on": "Day 34: Strategy and Observer (State looks like Strategy, so know the difference). Day 31: Open/Closed. Day 37: money as integers or BigDecimal, never double. Day 16: sealed interfaces and records. Day 43: the LLD round framework (requirements, entities, classes, code, extensions). Day 46: the elevator, the other classic state-driven LLD.",
+   "next": "Day 51: LLD of a notification service with extensible channels, where Strategy and Observer replace today's State as the main pattern.",
+   "subtopics": [
+    {
+     "id": "idea",
+     "title": "The State pattern from zero",
+     "in_one_line": "Put each state's behaviour in its own class, and let the object hand every action to its current state.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "A **finite state machine** is a thing that is always in exactly one of a few states, and actions move it between them. A vending machine is idle, then has money, then dispenses and goes back to idle. The same button means different things in different states."
+      },
+      {
+       "type": "p",
+       "text": "The naive code is a `switch (state)` inside every method. Add one state and you edit every switch. The **State pattern** flips it: each state is a class implementing the same interface, and the machine just calls `state.insert(...)`. A new state is a new class (Open/Closed, Day 31)."
+      },
+      {
+       "type": "compare",
+       "items": [
+        {
+         "title": "switch on an enum",
+         "points": [
+          "Fine for 2-3 states and 2 actions",
+          "Every method repeats the same switch",
+          "New state = edit every method",
+          "Easy to miss a case"
+         ]
+        },
+        {
+         "title": "State pattern",
+         "points": [
+          "One class per state, one method per action",
+          "Illegal actions are explicit in each state",
+          "New state = new class, plus its transitions",
+          "More classes; overkill for tiny machines"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "reqs",
+     "title": "Requirements, states and transitions",
+     "in_one_line": "Agree the scope in two minutes, then draw the state table before writing any class.",
+     "blocks": [
+      {
+       "type": "list",
+       "items": [
+        "**Functional:** stock products in slots with prices; accept coins; select a product; dispense it with change; cancel and get your coins back; operator restocks and loads coins.",
+        "**Rules:** reject selection without enough money; reject sold-out slots; refuse the sale if exact change cannot be made, and keep the customer's money.",
+        "**Non-functional:** correct money (integers, in paise), safe when an operator thread and a customer act at once, easy to add a state (for example a card reader or maintenance mode).",
+        "**Out of scope unless asked:** card payments, a network back end, multiple simultaneous customers."
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "State",
+        "insert coin",
+        "select",
+        "cancel"
+       ],
+       "rows": [
+        [
+         "Idle",
+         "Keep coin → HasMoney",
+         "Reject: insert money first",
+         "Nothing to return"
+        ],
+        [
+         "HasMoney",
+         "Add to balance",
+         "Sell → Idle (or OutOfService if all empty); or reject and stay",
+         "Refund coins → Idle"
+        ],
+        [
+         "OutOfService",
+         "Reject, return coin",
+         "Reject",
+         "Nothing to return"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Where is Dispensing?",
+       "text": "Many answers add a Dispensing state. It matters when the motor is slow and asynchronous: while dispensing, coins and buttons must be rejected. Here the sale is one synchronized step, so it is not needed; say that out loud and offer to add it."
+      }
+     ]
+    },
+    {
+     "id": "code",
+     "title": "The code (compiled and tested today)",
+     "in_one_line": "A sealed State interface, three stateless state singletons, and a machine whose public methods delegate under one lock.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "import java.util.*;\n\nenum Coin {                                    // values in paise: integers, never double (Day 37)\n    ONE(100), TWO(200), FIVE(500), TEN(1000);\n    final int paise;\n    Coin(int paise) { this.paise = paise; }\n}\n\nrecord Product(String name, int pricePaise) {}\nrecord Sale(Product product, List<Coin> change) {}\n\nclass VendingException extends RuntimeException {\n    VendingException(String msg) { super(msg); }\n}\n\nclass Slot {\n    final Product product;\n    int count;\n    Slot(Product product, int count) { this.product = product; this.count = count; }\n}\n\nclass CoinBox {\n    private final EnumMap<Coin, Integer> counts = new EnumMap<>(Coin.class);\n\n    void add(List<Coin> coins) { for (Coin c : coins) counts.merge(c, 1, Integer::sum); }\n    void remove(List<Coin> coins) { for (Coin c : coins) counts.merge(c, -1, Integer::sum); }\n    int total() { int t = 0; for (var e : counts.entrySet()) t += e.getKey().paise * e.getValue(); return t; }\n\n    // Greedy, largest coin first, limited by stock. Removes coins only on success.\n    Optional<List<Coin>> takeChange(int amount) {\n        List<Coin> out = new ArrayList<>();\n        Coin[] desc = Coin.values();\n        for (int i = desc.length - 1; i >= 0 && amount > 0; i--) {\n            Coin c = desc[i];\n            int use = Math.min(amount / c.paise, counts.getOrDefault(c, 0));\n            for (int k = 0; k < use; k++) out.add(c);\n            amount -= use * c.paise;\n        }\n        if (amount != 0) return Optional.empty();\n        remove(out);\n        return Optional.of(out);\n    }\n}\n\n// ---- State pattern: each state decides what every action means ----\nsealed interface State permits Idle, HasMoney, OutOfService {\n    void insert(VendingMachine m, Coin c);\n    Sale select(VendingMachine m, String code);\n    List<Coin> cancel(VendingMachine m);\n}\n\nfinal class Idle implements State {\n    static final Idle INSTANCE = new Idle();      // states hold no data: one shared instance\n    public void insert(VendingMachine m, Coin c) { m.inserted.add(c); m.setState(HasMoney.INSTANCE); }\n    public Sale select(VendingMachine m, String code) { throw new VendingException(\"Insert money first\"); }\n    public List<Coin> cancel(VendingMachine m) { return List.of(); }\n}\n\nfinal class HasMoney implements State {\n    static final HasMoney INSTANCE = new HasMoney();\n    public void insert(VendingMachine m, Coin c) { m.inserted.add(c); }\n\n    public Sale select(VendingMachine m, String code) {\n        Slot slot = m.slot(code);\n        if (slot.count == 0) throw new VendingException(\"Sold out: \" + code);\n        int balance = m.balance();\n        int price = slot.product.pricePaise();\n        if (balance < price) throw new VendingException(\"Insert \" + (price - balance) + \" more paise\");\n\n        m.coinBox.add(m.inserted);                          // customer's coins can be used as change\n        Optional<List<Coin>> change = m.coinBox.takeChange(balance - price);\n        if (change.isEmpty()) {\n            m.coinBox.remove(m.inserted);                   // roll back: the money stays theirs\n            throw new VendingException(\"Cannot make change; pick another item or cancel\");\n        }\n        slot.count--;\n        m.inserted.clear();\n        m.setState(m.hasStock() ? Idle.INSTANCE : OutOfService.INSTANCE);\n        return new Sale(slot.product, change.get());\n    }\n\n    public List<Coin> cancel(VendingMachine m) {\n        List<Coin> refund = List.copyOf(m.inserted);\n        m.inserted.clear();\n        m.setState(Idle.INSTANCE);\n        return refund;\n    }\n}\n\nfinal class OutOfService implements State {\n    static final OutOfService INSTANCE = new OutOfService();\n    public void insert(VendingMachine m, Coin c) { throw new VendingException(\"Out of service: coin returned\"); }\n    public Sale select(VendingMachine m, String code) { throw new VendingException(\"Out of service\"); }\n    public List<Coin> cancel(VendingMachine m) { return List.of(); }\n}\n\npublic class VendingMachine {\n    final Map<String, Slot> slots = new HashMap<>();\n    final CoinBox coinBox = new CoinBox();\n    final List<Coin> inserted = new ArrayList<>();\n    private State state = OutOfService.INSTANCE;          // empty until stocked\n\n    // Customer actions: synchronized so a restock thread cannot interleave mid-sale\n    public synchronized void insert(Coin c) { state.insert(this, c); }\n    public synchronized Sale select(String code) { return state.select(this, code); }\n    public synchronized List<Coin> cancel() { return state.cancel(this); }\n\n    // Operator actions\n    public synchronized void restock(String code, Product p, int qty) {\n        if (state == HasMoney.INSTANCE) throw new VendingException(\"Customer in session\");\n        slots.computeIfAbsent(code, k -> new Slot(p, 0)).count += qty;\n        if (hasStock()) state = Idle.INSTANCE;\n    }\n    public synchronized void loadCoins(List<Coin> coins) { coinBox.add(coins); }\n    public synchronized int coinTotal() { return coinBox.total(); }\n\n    public synchronized String stateName() { return state.getClass().getSimpleName(); }\n    public synchronized int stock(String code) { return slot(code).count; }\n\n    // Used by the states (package-private)\n    void setState(State s) { state = s; }\n    int balance() { return inserted.stream().mapToInt(c -> c.paise).sum(); }\n    boolean hasStock() { return slots.values().stream().anyMatch(s -> s.count > 0); }\n    Slot slot(String code) {\n        Slot s = slots.get(code);\n        if (s == null) throw new VendingException(\"No such slot: \" + code);\n        return s;\n    }\n}"
+      },
+      {
+       "type": "list",
+       "items": [
+        "**Stateless states:** state classes hold no fields, so one shared instance each is enough. All data (balance, stock) lives in the machine.",
+        "**sealed interface** (Day 16) documents the complete set of states and lets the compiler know it.",
+        "**Rollback on failure:** customer coins join the coin box before change is computed, and are removed again if change fails, so `coinTotal()` is unchanged and the customer never loses money.",
+        "**synchronized public methods:** one lock guards state, stock and coins, so a restock cannot interleave with a sale."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "test",
+     "title": "Testing it, and the change-making trap",
+     "in_one_line": "Test every row of the state table, plus the failure paths; then admit where greedy change-making breaks.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "The harness (26 checks, all passing) covers every row of the state table, the rejection paths, change failure with rollback (balance kept, stock and `coinTotal()` unchanged, cancel refunds the same coins), selling out, restocking, and a customer thread racing an operator thread; stock stayed exact over five runs."
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Greedy change is not always right",
+       "text": "The **change-making problem** asks for coins that add up to an amount. Largest-first works for normal coin sets with unlimited coins, but not with limited stock: to give 600 from one 500 and three 200s, greedy takes the 500 and gets stuck, while 200 + 200 + 200 works. Say this, and offer a bounded DP (Day 35's Coin Change, extended with coin counts) as the fix."
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If a workflow you built had statuses (for example a posting that moves from received to validated to sent to SAP, or a report run that goes from pending to running to done or failed), say: 'I have modelled this as a state machine, where each status allowed only certain actions.' Only claim the parts you actually built."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "Design a vending machine.",
+     "a": "I would clarify scope: coins only, one customer at a time, operator restock. Entities are Product, Slot, Coin, a CoinBox and the VendingMachine. The core is a state machine with Idle, HasMoney and OutOfService, using the State pattern: each state implements insert, select and cancel, and the machine delegates to its current state. Money is integer paise. If change cannot be made, the sale is refused and the money kept. Public methods are synchronized so a restock cannot interleave with a sale. Extensions are a Dispensing state or a card payment, each a new class."
+    },
+    {
+     "q": "Why use the State pattern instead of a switch on an enum?",
+     "a": "With a switch, every action method repeats the same switch, and adding a state means editing all of them, which is easy to get wrong. With the State pattern each state is one class that answers every action, so illegal actions are explicit and a new state is a new class. For two states and two actions a switch is fine, and I would say so."
+    },
+    {
+     "q": "State and Strategy have the same class diagram. What is the difference?",
+     "a": "Intent and who changes the object. A Strategy is chosen by the client and usually stays fixed, for example a pricing rule. States change themselves: the current state decides the next one as actions happen. Strategies do not know about each other; states know their transitions."
+    },
+    {
+     "q": "How is it thread-safe?",
+     "a": "All mutable data sits in the machine and every public method is synchronized on it, so customer actions and operator restocks run one at a time and see each other's writes. The state objects are stateless singletons, so sharing them is safe. For a fleet of machines, each machine has its own lock; nothing is shared across machines."
+    }
+   ],
+   "takeaways": [
+    "State pattern: one class per state; the context delegates every action to its current state.",
+    "Draw the state-by-action table first; it becomes the code.",
+    "Keep states stateless; keep data and the lock in the machine.",
+    "Money in integer paise; refuse the sale and keep the money if change fails."
+   ],
+   "resources": [
+    {
+     "title": "Refactoring Guru: State pattern",
+     "url": "https://refactoring.guru/design-patterns/state"
+    },
+    {
+     "title": "Baeldung: State design pattern in Java",
+     "url": "https://www.baeldung.com/java-state-design-pattern"
+    },
+    {
+     "title": "Oracle Java docs: sealed classes and interfaces",
+     "url": "https://docs.oracle.com/en/java/javase/17/language/sealed-classes-and-interfaces.html"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon and Microsoft LLD rounds, Uber and Indian product companies, bank Java rounds (Morgan Stanley, UBS, Nomura), startups with a machine-coding round",
+    "how_it_comes_up": "\"Design a vending machine\", \"Model this as classes\", then \"what happens if change can't be made?\", \"add card payment\", \"what if an operator restocks during a purchase?\"",
+    "strong_answer": "Two minutes of scope, a state-by-action table, the State pattern with stateless states, integer money, explicit rejection paths, synchronized public methods, then one extension done live.",
+    "pitfalls": "A god class full of if/else; double for money; forgetting cancel and refunds; losing the customer's money on a change failure; confusing State with Strategy; no thread-safety story."
+   }
+  },
+  "design": {
+   "title": "Meta-style: live comments",
+   "minutes": 30,
+   "level": "Interview level",
+   "why": "Live comments on a live video (Facebook Live, Instagram Live) is a commonly reported Meta system design question, and the same shape appears as live chat for sports streams or webinars at other companies. It tests real-time delivery, fan-out to huge audiences and honest trade-offs: on a stream with a million viewers you cannot send every comment to everyone, and saying so is the strong answer.",
+   "builds_on": "Day 28: WebSockets, SSE and the connection-gateway tier with pub/sub. Day 25: unique IDs (Snowflake). Day 16: Kafka partitions. Day 40: notification fan-out. Day 41: news feed fan-out on write vs read. Day 45: the chat system, which needed every message delivered; today does not.",
+   "next": "Day 51: Amazon-style order checkout, where the priority flips from 'fast and approximate' to 'exactly once and never lose an order'.",
+   "subtopics": [
+    {
+     "id": "reqs",
+     "title": "Meta's design rounds, requirements and estimates",
+     "in_one_line": "Scope it as 'post and see comments in near real time on live videos', then let the numbers show why fan-out is the hard part.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Meta is widely reported to offer two flavours of design round: **system design** (back-end scale and storage) and a **product architecture interview** (APIs, client-server contracts and data flow for a product feature). Live comments fits both; ask your recruiter which one you have and lean your time accordingly."
+      },
+      {
+       "type": "list",
+       "items": [
+        "**Functional:** viewers post a comment on a live video; all viewers see new comments within about 2 seconds; a late joiner sees the recent comments; scrolling back loads older ones.",
+        "**Non-functional:** low latency over perfect ordering; high availability (comments failing must not stop the video); eventual consistency is fine; posting must be idempotent on retry.",
+        "**Out of scope (say so):** the video pipeline itself, reactions, full moderation tooling, replies-to-replies."
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Estimate (assumed)",
+        "Value",
+        "So what"
+       ],
+       "rows": [
+        [
+         "Concurrent viewers at peak",
+         "50 million across ~1 million live videos",
+         "~1,000 gateway servers at ~50k open connections each"
+        ],
+        [
+         "Hottest single video",
+         "1 million viewers, 5k comments per second",
+         "Naive fan-out = 5 billion deliveries per second"
+        ],
+        [
+         "What one human can read",
+         "a few comments per second",
+         "Send each viewer a selected stream, not everything"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "api",
+     "title": "API and data model",
+     "in_one_line": "Posting is a normal request; receiving is a long-lived server-to-client stream; storage is partitioned by video.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "text",
+       "code": "POST /v1/videos/{videoId}/comments\n  headers: Idempotency-Key: <uuid>\n  body:    { \"text\": \"...\" }\n  201 →    { \"commentId\": \"1738...\", \"createdAt\": \"...\" }\n\nGET /v1/videos/{videoId}/comments?before=<commentId>&limit=50   (scroll back, cursor paging)\n\nGET /v1/videos/{videoId}/comments/stream                         (SSE: text/event-stream)\n  event: comments\n  id: 1738123456789\n  data: [{\"id\":\"...\",\"author\":\"...\",\"text\":\"...\"}, ...]      (a batch about every second)"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Table / store",
+        "Key",
+        "Holds"
+       ],
+       "rows": [
+        [
+         "comments (Cassandra or similar)",
+         "Partition (video_id, time bucket); cluster by comment_id descending",
+         "Every comment; time buckets stop one hot video making a huge partition"
+        ],
+        [
+         "recent cache (Redis list per video)",
+         "video_id",
+         "Last ~200 comments for late joiners and reconnects"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Why SSE here",
+       "text": "Comments flow mostly server to client, and posting is a plain POST. Server-sent events run over ordinary HTTP, reconnect automatically and resume with the **Last-Event-ID** header (the id of the last event the browser received). WebSocket also works; say SSE is simpler for one-way push (Day 28)."
+      }
+     ]
+    },
+    {
+     "id": "hld",
+     "title": "High-level design",
+     "in_one_line": "Write path to a log partitioned by video; fan-out workers batch and select; a gateway tier pushes to open connections.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Client POST",
+         "note": "Shows the comment at once (optimistic UI), retries with the same idempotency key"
+        },
+        {
+         "label": "Comment service",
+         "note": "Auth, per-user rate limit, quick spam check, Snowflake ID, write to store"
+        },
+        {
+         "label": "Kafka topic, keyed by video_id",
+         "note": "Ordered per video; replayable; decouples writes from delivery"
+        },
+        {
+         "label": "Fan-out workers",
+         "note": "Per video: rank or sample, batch about every second, publish to the video's channel"
+        },
+        {
+         "label": "Pub/sub channel per video",
+         "note": "Only gateways with viewers of that video subscribe"
+        },
+        {
+         "label": "Gateway servers (SSE)",
+         "note": "Hold connections; send each batch once per local viewer"
+        }
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If you have run Kafka consumers keyed by an account or entity, say: 'keying by video_id gives per-video order and lets workers scale by partition, the same way we keyed by account.' Only say it if it matches what you did."
+      }
+     ]
+    },
+    {
+     "id": "fanout",
+     "title": "Deep dive: fan-out to hot videos",
+     "in_one_line": "Route each batch only to gateways that need it, send fewer comments to huge audiences, and add a relay tier for the biggest streams.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Routing option",
+        "How",
+        "Problem"
+       ],
+       "rows": [
+        [
+         "Viewers of a video pinned to one gateway",
+         "Hash video_id to a gateway",
+         "One video with a million viewers overflows a server"
+        ],
+        [
+         "Dynamic subscriptions (choose this)",
+         "A gateway subscribes to a video's channel when its first local viewer joins, unsubscribes when the last leaves",
+         "Needs a registry; churn when viewers hop between videos"
+        ]
+       ]
+      },
+      {
+       "type": "steps",
+       "items": [
+        "**Select, do not flood:** on hot videos, workers pick a few comments per second per video (friends of the viewer, verified accounts, highest quality score) and drop or delay the rest. Everything is still stored and visible when scrolling.",
+        "**Batch:** one message per second per video instead of one per comment cuts gateway work by orders of magnitude.",
+        "**Relay tier (two-level fan-out):** for the biggest videos, workers publish once to a small set of relay nodes, and each relay forwards to its group of gateways, so no single publisher sends to hundreds of servers."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "The sentence that scores",
+       "text": "'At 5k comments per second, no viewer can read them all, so for hot videos the product requirement becomes a selected stream of a few per second. That turns an impossible 5 billion deliveries per second into one batch per second per connection.'"
+      }
+     ]
+    },
+    {
+     "id": "tradeoffs",
+     "title": "Trade-offs and failure modes",
+     "in_one_line": "Name what you give up (completeness, strict order) and how each piece fails without taking the video down.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Decision",
+        "You gain",
+        "You give up"
+       ],
+       "rows": [
+        [
+         "Sampling on hot videos",
+         "Feasible fan-out, readable UI",
+         "Not every comment is pushed live"
+        ],
+        [
+         "Batching every ~1 s",
+         "Far fewer messages",
+         "Up to ~1 s more latency"
+        ],
+        [
+         "Order by Snowflake ID per video",
+         "Good-enough order, no coordination",
+         "Comments from different regions can appear slightly out of order"
+        ]
+       ]
+      },
+      {
+       "type": "list",
+       "items": [
+        "**Gateway dies:** clients reconnect to another gateway with Last-Event-ID and catch up from the recent cache.",
+        "**Fan-out lag:** Kafka buffers; workers skip ahead to recent comments rather than delivering a stale backlog live.",
+        "**Deleted or moderated comment:** publish a **tombstone event** (a 'remove comment X' message) on the same channel so clients hide it.",
+        "**Comment system down:** the video keeps playing; the comment box shows a retry state. Degrade, do not fail the page."
+       ]
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "Design live comments for a live-video product.",
+     "a": "Clarify: viewers post and see comments within a couple of seconds, late joiners see recent ones, and latency beats perfect order. Posting is a POST with an idempotency key to a comment service that rate-limits, assigns a Snowflake ID, stores the comment partitioned by video and publishes to Kafka keyed by video. Fan-out workers batch about once a second and publish to a per-video channel. Gateways subscribe only to videos their viewers watch and push batches over SSE. For hot videos I select a few comments per second per viewer, because nobody can read thousands."
+    },
+    {
+     "q": "One video has a million viewers and 5k comments per second. What breaks and what do you do?",
+     "a": "Naive fan-out is 5 billion deliveries a second, and the UI is unreadable anyway. I would change the requirement for hot videos to a selected stream, ranked by friends, verified accounts and quality, batched once a second. The batch goes once to each subscribed gateway, through a relay tier for the largest videos, and each gateway sends it to its local viewers. All comments are still stored for scroll-back."
+    },
+    {
+     "q": "How does a viewer who drops and reconnects catch up?",
+     "a": "The browser reconnects with the Last-Event-ID header. The new gateway reads the comments after that ID from the recent-comments cache, sends them, then switches to the live stream. If the gap is older than the cache, it sends the latest batch and the user can scroll back through the paged API."
+    }
+   ],
+   "takeaways": [
+    "Live comments is a fan-out problem; the write path is the easy half.",
+    "Partition by video everywhere: Kafka key, storage partition, pub/sub channel.",
+    "Gateways subscribe dynamically to only the videos their viewers watch.",
+    "For hot videos, select and batch; say plainly that not every comment is pushed live."
+   ],
+   "resources": [
+    {
+     "title": "MDN: Using server-sent events",
+     "url": "https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events"
+    },
+    {
+     "title": "Hello Interview: FB Live Comments breakdown",
+     "url": "https://www.hellointerview.com/learn/system-design/problem-breakdowns/fb-live-comments"
+    },
+    {
+     "title": "System Design Primer",
+     "url": "https://github.com/donnemartin/system-design-primer"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Meta system design and product architecture rounds (commonly reported); Twitch-, YouTube- and Hotstar-style streaming companies; Microsoft (Teams live events) and startups building live features",
+    "how_it_comes_up": "\"Design Facebook Live comments\", \"Design live chat for a cricket stream with 20 million viewers\", then \"what happens on the biggest stream?\" and \"how do you handle a deleted comment?\"",
+    "strong_answer": "Short requirements with latency over completeness, numbers that expose the fan-out explosion, SSE plus a gateway tier with dynamic per-video subscriptions, then select-and-batch for hot videos and clear failure handling.",
+    "pitfalls": "Polling the database every second; one WebSocket server for everyone; promising every comment to every viewer; no plan for reconnects; designing the chat system's guaranteed delivery when it is not needed."
+   }
+  },
+  "ai": {
+   "title": "Simulating Meta's AI-enabled round",
+   "minutes": 10,
+   "level": "Interview level",
+   "why": "Meta is reported to have replaced one onsite coding round with an AI-enabled one from late 2025: about 60 minutes in CoderPad with an AI chat beside a small multi-file codebase. It is the clearest example of where interviews are heading, and it rewards a different skill from the classic round: reading code fast, steering the assistant in small steps, and proving the result works. Today you run a full simulation on code you already understand.",
+   "builds_on": "Day 5: how AI shows up in 2026 interviews. Day 20: narrating plan, ask, check, decide. Day 24 and Day 30: the first two AI-enabled mocks. Day 32: reviewing code AI wrote. Day 49: simulating Google's code comprehension round.",
+   "next": "Day 51: a GenAI fluency drill for Amazon-style questions, where AI tools are not allowed in the interview itself but talking about them well is.",
+   "subtopics": [
+    {
+     "id": "reported",
+     "title": "What is reported about the round",
+     "in_one_line": "A longer, multi-stage task on existing code with an assistant available; you are graded on your judgement, not the AI's.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Aspect",
+        "What candidates and prep sites report",
+        "Confidence"
+       ],
+       "rows": [
+        [
+         "Length and tool",
+         "About 60 minutes in CoderPad with an AI chat panel",
+         "Widely reported"
+        ],
+        [
+         "Task shape",
+         "A small project with several files; stages such as understand, fix, extend, test",
+         "Widely reported"
+        ],
+        [
+         "Running code",
+         "You can run code and tests in this round, unlike many classic rounds",
+         "Commonly reported"
+        ],
+        [
+         "Grading",
+         "Problem solving, code quality, verification and communication; using AI is allowed, not required",
+         "Widely reported in spirit; exact rubric is not public"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Confirm before your loop",
+       "text": "Ask your recruiter in writing which rounds are AI-enabled, the tool, and whether you can practise in the environment. Use AI only in a round where it is explicitly allowed."
+      }
+     ]
+    },
+    {
+     "id": "plan",
+     "title": "A 60-minute game plan",
+     "in_one_line": "Spend the first ten minutes reading without the AI writing anything, then work in short ask-check loops.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "0-10 min: read and explain",
+         "note": "Open each file, say what it does, run the existing tests; ask the AI to summarise only after your own pass"
+        },
+        {
+         "label": "10-25 min: fix",
+         "note": "Reproduce the failing behaviour, find the cause yourself, let the AI draft the fix, read every line"
+        },
+        {
+         "label": "25-50 min: extend",
+         "note": "Write a two-line spec, ask for one piece at a time, run tests after each piece"
+        },
+        {
+         "label": "50-60 min: prove and wrap up",
+         "note": "Add edge-case tests, state Big-O and trade-offs in your own words, list what you would do next"
+        }
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "The habit that separates candidates",
+       "text": "Before accepting any AI output, say one sentence about what you are checking: 'this must keep the money if change fails; let me find that line'. Silence while pasting is the most common way to lose marks."
+      }
+     ]
+    },
+    {
+     "id": "mock",
+     "title": "Today's mock: extend the vending machine with an assistant",
+     "in_one_line": "Use today's Java LLD as the starter codebase: find a planted bug, add a feature, and test it, in 45 minutes.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "**Set up:** copy today's VendingMachine.java into a project. Delete the line `m.coinBox.remove(m.inserted);` in HasMoney.select. That is your **planted bug** (a defect deliberately left for you to find), as interviewers do.",
+        "**Stage 1, understand (10 min):** without AI, explain the states and the sale flow out loud. Then ask the assistant to summarise the code and compare its summary with yours.",
+        "**Stage 2, fix (10 min):** write a test that fails a sale for lack of change, cancels, and checks `coinTotal()` is unchanged. With the bug, the box still counts the refunded coins. Find the cause and fix it.",
+        "**Stage 3, extend (20 min):** add a Maintenance state the operator can enter and leave, which rejects customers and allows coin collection. Ask for the state class first, then the machine methods, then tests.",
+        "**Stage 4, prove (5 min):** run all tests, add one concurrency or edge test, and say what you would add next (Dispensing state, card payment)."
+       ]
+      },
+      {
+       "type": "p",
+       "text": "Score yourself weak / ok / strong on understanding, direction, verification and communication, or paste the prompt below into your Interview Coach chat for an interviewer persona. Type QUIZ JAVA there afterwards to be quizzed on the State pattern."
+      }
+     ]
+    },
+    {
+     "id": "check",
+     "title": "Check the AI's output yourself",
+     "in_one_line": "Look for these by name; assistants often make them on state-machine code.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Likely AI mistake",
+        "How you catch it"
+       ],
+       "rows": [
+        [
+         "Adds `if (state == ...)` checks in the machine instead of a new state class",
+         "Read the diff: the machine should only delegate"
+        ],
+        [
+         "Gives the new state fields, or creates a new state object per call",
+         "States must stay stateless singletons"
+        ],
+        [
+         "Forgets to update the sealed `permits` list",
+         "It will not compile: read the error, do not paste it back blindly"
+        ],
+        [
+         "Tests that only cover the happy path",
+         "Ask for the rejection paths: wrong state, no stock, no change"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "Order of checks: read the diff, compile, run the tests, then add one rejection-path test the assistant did not write. Say each step out loud."
+      }
+     ]
+    }
+   ],
+   "prompt": "Act as a Meta interviewer running a 60-minute AI-enabled coding round. Use the Java vending machine I paste (State pattern: Idle, HasMoney, OutOfService) as the starter codebase. 1) Give me the stages one at a time: understand, fix a planted bug, add a Maintenance state, test. 2) I will narrate, paste what I ask my AI assistant and its answer, and show my code; interrupt like a real interviewer when I accept output without checking or go quiet. 3) Do not solve it for me. 4) At the end grade me weak / ok / strong on understanding, direction, verification and communication, with one specific fix for each, and tell me where I lost the most time. Keep your turns short.",
+   "interview_qa": [
+    {
+     "q": "How would you approach Meta's AI-enabled coding round?",
+     "a": "I read the code myself first and explain it, running the existing tests. Then I work in small loops: I decide what to change, ask the assistant for one piece with clear constraints, read every line, and run tests. I say what I am checking each time. I finish with edge-case tests and the trade-offs in my own words, so it is clear I own the result."
+    },
+    {
+     "q": "The AI's change makes all tests pass. Are you done?",
+     "a": "Not yet. Passing tests only proves what the tests cover. I read the diff for design problems, such as logic added in the wrong class or a missing lock, then add tests for the failure paths the AI did not think about. Only then do I accept it."
+    },
+    {
+     "q": "When would you choose not to use the assistant in that round?",
+     "a": "For the first read of the code, for finding the root cause of a bug, and for small edits I can type faster than I can describe. I use it for boilerplate, test scaffolding and a first draft of a well-specified piece. The judgement about when to delegate is part of what they assess."
+    }
+   ],
+   "takeaways": [
+    "Reported format: about 60 minutes, multi-file code, stages, assistant optional.",
+    "Read and explain before the AI writes anything.",
+    "Small asks, read every line, run tests after each piece.",
+    "Green tests are not proof; add the rejection-path tests yourself."
+   ],
+   "resources": [
+    {
+     "title": "Hello Interview: Meta's AI-enabled coding interview",
+     "url": "https://www.hellointerview.com/blog/meta-ai-enabled-coding"
+    },
+    {
+     "title": "interviewing.io: Using AI in Meta's AI-assisted coding interview",
+     "url": "https://interviewing.io/blog/how-to-use-ai-in-meta-s-ai-assisted-coding-interview-with-real-prompts-and-examples"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Meta onsite (one coding round reported as AI-enabled); some companies, such as Canva, have publicly said they allow AI in certain interviews; AI-first startups",
+    "how_it_comes_up": "\"Here is a small codebase and an AI assistant. First get familiar with it, then fix this failing test, then add this feature.\"",
+    "strong_answer": "Own first read, a short spec before each ask, small delegated pieces, every line read and tested out loud, edge cases added, and trade-offs explained without the AI.",
+    "pitfalls": "Asking the AI to explain code you have not opened; one giant prompt; trusting green tests; long silences; being unable to explain a generated line when asked."
+   }
+  },
+  "cloud": {
+   "title": "Spring Cloud vs Kubernetes-native: gateway, config, discovery",
+   "minutes": 15,
+   "level": "Interview level",
+   "why": "'Do you still need Eureka and a Config Server now that you run on Kubernetes?' is a favourite question in bank Java rounds and platform-heavy teams, because many estates still run Spring Cloud stacks built before Kubernetes. It tests whether you know what each layer actually does, and whether you can avoid running two systems that solve the same problem.",
+   "builds_on": "Day 13: externalised config and profiles. Day 21: the API gateway idea. Day 23: Resilience4j. Day 27: Services and cluster DNS. Day 28: Ingress, the AWS Load Balancer Controller and the Gateway API. Day 29: ConfigMaps, Secrets and @RefreshScope. Day 43: Secrets Manager.",
+   "next": "Day 51: scenario practice, 'the pod keeps restarting', where you debug a broken Spring Boot service out loud using Day 40's method.",
+   "subtopics": [
+    {
+     "id": "map",
+     "title": "Same problems, two toolkits",
+     "in_one_line": "Spring Cloud solved discovery, config and routing inside the app; Kubernetes now solves most of them in the platform.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "**Spring Cloud** is a family of Spring libraries for running many services together. It grew up around 2015 on plain VMs, where nothing else told a service where its neighbours were. Kubernetes later built the same features into the cluster itself."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Concern",
+        "Spring Cloud way",
+        "Kubernetes-native way"
+       ],
+       "rows": [
+        [
+         "Discovery",
+         "Eureka registry + Spring Cloud LoadBalancer",
+         "Service + cluster DNS (Day 27)"
+        ],
+        [
+         "Config",
+         "Spring Cloud Config Server, backed by Git",
+         "ConfigMaps and Secrets (Day 29), synced from Git or Secrets Manager"
+        ],
+        [
+         "Edge routing",
+         "Spring Cloud Gateway (Zuul 1 is retired)",
+         "Ingress or Gateway API with a controller such as the ALB (Day 28)"
+        ],
+        [
+         "Retries, timeouts",
+         "Resilience4j in code (Hystrix is in maintenance mode)",
+         "Resilience4j, or a service mesh outside the code"
+        ],
+        [
+         "Tracing",
+         "Sleuth, now Micrometer Tracing (Day 39)",
+         "Micrometer Tracing, or mesh-generated spans"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "discovery",
+     "title": "Discovery: Eureka vs a Kubernetes Service",
+     "in_one_line": "Eureka lets the client pick an instance from a registry; Kubernetes gives one stable name and balances behind it.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "**Eureka** is a registry server: each instance registers itself and sends heartbeats, and clients download the list. That is **client-side discovery**: the caller holds the instance list and chooses one. Kubernetes does **server-side discovery**: you call one DNS name, and kube-proxy sends the connection to a ready pod."
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "// Spring Cloud: logical service id, resolved by Eureka (or another DiscoveryClient)\n@Bean @LoadBalanced\nRestClient.Builder lbBuilder() { return RestClient.builder(); }\n\nString rate = lbBuilder.build().get()\n    .uri(\"http://fx-service/rates/{ccy}\", \"USD\")    // fx-service = registry name\n    .retrieve().body(String.class);\n\n// Kubernetes-native: plain client, stable DNS name from config\n// fx.base-url: http://fx-service.payments.svc.cluster.local:8080\nRestClient fx = RestClient.create(props.baseUrl());\nString rate2 = fx.get().uri(\"/rates/{ccy}\", \"USD\").retrieve().body(String.class);"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Failure mode",
+        "Eureka",
+        "Kubernetes Service"
+       ],
+       "rows": [
+        [
+         "Instance dies",
+         "Stays in clients' cached lists until its lease expires (tens of seconds by default)",
+         "Removed from endpoints as soon as the pod is not ready"
+        ],
+        [
+         "Long-lived connections",
+         "Client balances per request",
+         "kube-proxy balances per connection, so HTTP/2 or gRPC can pin to one pod"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Two registries on one cluster",
+       "text": "Running Eureka inside Kubernetes gives two sources of truth that can disagree during rollouts. If you need the `@LoadBalanced` code to keep working while migrating, **Spring Cloud Kubernetes** offers a DiscoveryClient that reads Kubernetes endpoints instead of Eureka."
+      }
+     ]
+    },
+    {
+     "id": "config",
+     "title": "Config: Config Server vs ConfigMaps",
+     "in_one_line": "Both give versioned, external config; the question is who runs the extra server and how changes reach running pods.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "**Spring Cloud Config Server** is a small Spring Boot app that serves properties from a Git repo, per application and profile. Clients pull it at startup. On Kubernetes the same job is done by ConfigMaps (Day 29), with Git kept as the source through GitOps (Argo CD, Day 44)."
+      },
+      {
+       "type": "code",
+       "lang": "yaml",
+       "code": "# Spring Cloud way: pull config from the Config Server at startup\nspring:\n  application:\n    name: payments\n  config:\n    import: \"optional:configserver:http://config-server:8888\"\n---\n# Kubernetes-native way (Day 29): files mounted from a ConfigMap and a Secret\nspring:\n  config:\n    import:\n      - \"optional:file:/config/application-k8s.yml\"\n      - \"optional:configtree:/etc/secrets/db/\""
+      },
+      {
+       "type": "compare",
+       "items": [
+        {
+         "title": "Config Server",
+         "points": [
+          "One place for VMs, on-prem and Kubernetes",
+          "Encrypted values and per-profile files built in",
+          "Another service to keep highly available"
+         ]
+        },
+        {
+         "title": "ConfigMaps + GitOps",
+         "points": [
+          "No extra server; the platform mounts files",
+          "Git history and review through Argo CD",
+          "Kubernetes only"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "gateway",
+     "title": "Gateway: Spring Cloud Gateway vs Ingress and Gateway API",
+     "in_one_line": "Put plain routing, TLS and traffic splits in the platform; keep a Java gateway only for logic that needs Java.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "**Spring Cloud Gateway** is a Spring Boot app that routes requests and runs Java filters on them: token checks, per-client rate limits, header rewrites, calling two services and merging results. The **Gateway API** is the Kubernetes successor to Ingress: a platform team owns a Gateway (the load balancer), and each app team attaches an HTTPRoute (its routing rules). In Spring Cloud Gateway the same route is a few lines of YAML (id, uri, `Path=/payments/**`) plus Java filters such as StripPrefix or Retry."
+      },
+      {
+       "type": "code",
+       "lang": "yaml",
+       "code": "# Kubernetes-native: HTTPRoute with a 90/10 canary split\napiVersion: gateway.networking.k8s.io/v1\nkind: HTTPRoute\nmetadata:\n  name: payments\n  namespace: payments\nspec:\n  parentRefs:\n    - name: public-gw          # Gateway owned by the platform team\n      namespace: infra\n  hostnames: [\"api.example.com\"]\n  rules:\n    - matches:\n        - path: { type: PathPrefix, value: /payments }\n      backendRefs:\n        - { name: payments-api, port: 8080, weight: 90 }\n        - { name: payments-api-canary, port: 8080, weight: 10 }"
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "The layered answer",
+       "text": "'TLS, host and path routing and canary weights live in the ALB or Gateway API. If we need a backend-for-frontend that merges calls or exchanges tokens, that is a Spring Cloud Gateway behind it. I would not add a Java hop just to forward paths.'"
+      }
+     ]
+    },
+    {
+     "id": "decide",
+     "title": "Choosing, and the service mesh question",
+     "in_one_line": "Go Kubernetes-native when everything runs on the cluster; keep Spring Cloud pieces where the estate or the logic needs them.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Situation",
+        "Lean towards"
+       ],
+       "rows": [
+        [
+         "All services on EKS, a platform team runs ingress",
+         "Kubernetes-native for discovery, config and routing"
+        ],
+        [
+         "Mixed estate: VMs, on-prem and Kubernetes",
+         "Eureka or Config Server as the bridge, or a mesh that spans both"
+        ],
+        [
+         "Mid-migration from VMs",
+         "Spring Cloud Kubernetes so code stays the same while the backend changes"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "A **service mesh** (Istio, Linkerd) puts a proxy beside or in front of every pod, so retries, timeouts, mutual TLS and traffic splits happen outside your code. It costs extra moving parts and latency, and needs a team to run it."
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Retry storms",
+       "text": "Retries in Resilience4j plus retries in the mesh multiply: 3 × 3 is 9 calls to a struggling service. Pick one layer for retries and keep timeouts consistent end to end."
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If your Spring Boot services on EKS reached each other through Kubernetes Service names and read config from ConfigMaps or a secrets store, say: 'we relied on the platform for discovery and config, and kept only timeouts and circuit breakers in code.' If you used Eureka or a Config Server instead, say why it fit. Only describe what you actually ran."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "Do you still need Spring Cloud, such as Eureka and Config Server, on Kubernetes?",
+     "a": "Mostly not for discovery and config. A Kubernetes Service gives a stable DNS name backed by ready pods, and ConfigMaps and Secrets, synced from Git or Secrets Manager, cover config. Running Eureka as well gives two registries that can disagree. I would keep Spring Cloud where it adds something: a Config Server or Eureka that also serves VMs, Spring Cloud Gateway for Java-side edge logic, and Resilience4j for timeouts and circuit breakers."
+    },
+    {
+     "q": "Spring Cloud Gateway or an Ingress/ALB?",
+     "a": "Both have a place. TLS, host and path routing and canary weights belong in the ALB, Ingress or Gateway API, because the platform already does them well. A Spring Cloud Gateway behind it makes sense when I need Java logic at the edge, such as aggregating calls for a mobile client, exchanging tokens or per-client rate limits. I avoid an extra hop that only forwards paths."
+    },
+    {
+     "q": "How does service discovery work in Kubernetes compared with Eureka?",
+     "a": "With Eureka, instances register and heartbeat, clients cache the list and pick an instance themselves: client-side discovery. In Kubernetes I call a Service name; DNS returns a stable virtual IP and kube-proxy forwards each connection to a ready pod: server-side discovery. Readiness probes decide membership, so a dead pod leaves quickly, whereas Eureka clients can hold a stale instance until its lease expires. One catch: balancing is per connection, so HTTP/2 or gRPC traffic can stick to one pod."
+    }
+   ],
+   "takeaways": [
+    "Map each concern: discovery, config, routing, resilience, tracing; then pick one owner for each.",
+    "On Kubernetes, Services and ConfigMaps usually replace Eureka and Config Server.",
+    "Platform for TLS, routing and canaries; Spring Cloud Gateway only for Java edge logic.",
+    "Spring Cloud still earns its place in mixed estates and during migrations."
+   ],
+   "resources": [
+    {
+     "title": "Spring Cloud Kubernetes project page",
+     "url": "https://spring.io/projects/spring-cloud-kubernetes"
+    },
+    {
+     "title": "Spring Cloud Gateway reference",
+     "url": "https://docs.spring.io/spring-cloud-gateway/reference/"
+    },
+    {
+     "title": "Kubernetes docs: Gateway API",
+     "url": "https://kubernetes.io/docs/concepts/services-networking/gateway/"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Bank Java and platform rounds (UBS, Morgan Stanley, Nomura, JPMorgan-style estates), Amazon and Microsoft teams running Kubernetes, startups choosing their first platform",
+    "how_it_comes_up": "\"Your services use Eureka and Config Server; we're moving to EKS. What changes?\", \"Why do you need an API gateway if you have an Ingress?\", \"How does one service find another in Kubernetes?\"",
+    "strong_answer": "A concern-by-concern map, a clear default (platform for discovery, config and routing), the specific cases where Spring Cloud still helps, and one failure mode for each choice (stale Eureka leases, sticky gRPC connections, retry storms).",
+    "pitfalls": "Saying Spring Cloud is obsolete; running Eureka and Kubernetes Services side by side without a reason; a Java gateway that only forwards paths; retries in both code and mesh; forgetting that Config Server must itself be highly available."
+   }
+  }
+ },
+ "glossary": [
+  {
+   "term": "Finite state machine",
+   "meaning": "A model where something is always in exactly one of a fixed set of states, and actions move it from one state to another."
+  },
+  {
+   "term": "Change-making problem",
+   "meaning": "Choosing coins that add up to an amount. Largest-coin-first works for normal coin sets with plenty of coins, but can fail when coin counts are limited."
+  },
+  {
+   "term": "Optimistic UI",
+   "meaning": "Showing the result of a user's action straight away, before the server confirms it, and correcting it only if the server later says it failed."
+  },
+  {
+   "term": "Last-Event-ID",
+   "meaning": "An HTTP header a browser sends when it reconnects to a server-sent events stream, carrying the id of the last event it got, so the server can resume from there."
+  },
+  {
+   "term": "Tombstone event",
+   "meaning": "A message that says 'this item was deleted', sent through the same channel as normal updates so every client and copy removes it."
+  },
+  {
+   "term": "Product architecture interview",
+   "meaning": "A design round, reported at Meta, focused on a product feature's APIs, client-server data flow and data model rather than back-end scale alone."
+  },
+  {
+   "term": "Planted bug",
+   "meaning": "A defect an interviewer leaves in starter code on purpose, to see whether you find it by reading and testing rather than guessing."
+  },
+  {
+   "term": "Eureka",
+   "meaning": "A service registry from Netflix, used through Spring Cloud: instances register and send heartbeats, and clients fetch the list of live instances."
+  },
+  {
+   "term": "Client-side discovery",
+   "meaning": "The caller looks up all instances of a service in a registry and picks one itself, instead of calling one stable address that balances for it."
+  },
+  {
+   "term": "Spring Cloud Config Server",
+   "meaning": "A small Spring Boot service that serves configuration to other apps from a Git repository, per application and profile."
+  },
+  {
+   "term": "Spring Cloud Gateway",
+   "meaning": "A Spring Boot API gateway that routes requests to services and runs Java filters on them, such as auth checks, rate limits and header rewrites."
+  },
+  {
+   "term": "Gateway API (Kubernetes)",
+   "meaning": "The successor to Ingress: a platform team defines a Gateway (the load balancer) and app teams attach routes such as HTTPRoute, including weighted canary splits."
+  },
+  {
+   "term": "Service mesh",
+   "meaning": "A layer of proxies beside or in front of every service that handles retries, timeouts, mutual TLS and traffic splits outside the application code, e.g. Istio or Linkerd."
+  }
+ ],
+ "checklist": [
+  "Say in 30 seconds how a Meta coding round is commonly run and what you will confirm with your recruiter",
+  "Solve LCA of a Binary Tree in under 15 minutes (no AI), dry-run it, then explain the parent-pointer follow-up",
+  "Solve Valid Palindrome II in under 10 minutes and test it on cbbcc",
+  "Draw the vending machine's state-by-action table from memory and code HasMoney.select",
+  "Design live comments in 30 minutes and say the 'select and batch' sentence for hot videos",
+  "Run the 45-minute AI-enabled simulation on the vending machine and score yourself on the four signals",
+  "Spring & Cloud: map discovery, config and gateway to Spring Cloud and Kubernetes in one table from memory",
+  "Add one line to your mistake log"
+ ]
+}

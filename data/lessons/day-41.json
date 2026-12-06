@@ -1,0 +1,1126 @@
+{
+ "day": 41,
+ "date": "2027-01-09",
+ "phase": "Design & depth",
+ "headline": "Threads that take turns, Java I/O and NIO, a full news feed design, AI as a design sparring partner, and messaging on AWS",
+ "intro": "Coding turns 'B must wait for A' into code with latches and semaphores, the core of the threads questions banks love. Java covers reading big files safely, ByteBuffers and channels. Design walks through a full news feed and the push-versus-pull choice, AI shows how to stress-test that choice with an assistant, and Spring & Cloud compares SQS, SNS, EventBridge and MSK.",
+ "connections": [
+  "Fan-out on write in the news feed (Design) is the same move as SNS to SQS fan-out (Spring & Cloud): one event becomes many copies, and the number of receivers decides whether that is cheap.",
+  "A semaphore permit handed to exactly one thread (Coding) is like an SQS message hidden for one consumer (Spring & Cloud); the difference is that SQS's hold expires after the visibility timeout, so a crashed consumer cannot block the work.",
+  "Kafka brokers use FileChannel.transferTo (Java) to send log segments to consumers with zero-copy, which is part of why MSK (Spring & Cloud) can serve many readers re-reading the same data.",
+  "Asking an assistant for the strongest case against push fan-out (AI) only helps if you recompute the 350k timeline writes a second yourself (Design)."
+ ],
+ "tracks": {
+  "dsa": {
+   "title": "Concurrency coding problems",
+   "minutes": 40,
+   "level": "Interview level",
+   "why": "Banks love a short threads question: Morgan Stanley, UBS and Nomura often ask 'print odd and even numbers with two threads', and Microsoft and Amazon occasionally use the LeetCode concurrency set as a warm-up. Print in Order and Print FooBar Alternately test one skill: turning 'B must wait for A' into code with the right primitive, without busy waiting, lost signals or deadlock.",
+   "builds_on": "Day 20: threads, start, join and interrupt. Day 21: synchronized and the monitor. Day 22: volatile and happens-before. Day 26: ReentrantLock and Condition. Day 27: BlockingQueue. Day 29: producer-consumer and the bounded buffer you wrote by hand. Day 30: Semaphore named as the way to limit access to a resource.",
+   "next": "Day 42: mixed review and the week 7 mock, with Minimum Remove to Make Valid Parentheses and Random Pick with Weight under time pressure.",
+   "subtopics": [
+    {
+     "id": "ordering",
+     "title": "From safety to ordering",
+     "in_one_line": "Days 21 to 29 kept shared data safe; today's problems make one thread wait until another has done something.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Mutual exclusion (only one thread in a block at a time) stops threads from corrupting data. It says nothing about **order**. In these problems the data is trivial; the whole task is making thread B **block** (sleep without using CPU) until thread A signals that its step is done."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Signal in the problem",
+        "Primitive",
+        "Why it fits"
+       ],
+       "rows": [
+        [
+         "\"B must run after A, once\"",
+         "`CountDownLatch(1)`",
+         "A one-shot gate; cannot be reset"
+        ],
+        [
+         "\"Take turns, again and again\"",
+         "Semaphores passing one permit",
+         "The permit is the turn"
+        ],
+        [
+         "\"Wait until some shared state is true\"",
+         "`synchronized` + `while (...) wait()`, or a `Condition`",
+         "Most general: you write the state yourself"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Busy waiting is the answer to avoid",
+       "text": "`while (stage != 2) {}` keeps a CPU core at 100% doing nothing. If `stage` is not `volatile`, the loop may never see the change at all (Day 22). It can pass a small test and still be wrong. Say this out loud, then block properly."
+      }
+     ]
+    },
+    {
+     "id": "tools",
+     "title": "Three tools, one template each",
+     "in_one_line": "A latch for 'happened once', a semaphore for 'whose turn', a monitor for 'any condition'.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "// 1. One-shot gate: B waits until A has happened\nCountDownLatch done = new CountDownLatch(1);\n// thread A: work(); done.countDown();\n// thread B: done.await(); next();\n\n// 2. Turn token: a permit that threads pass around\nSemaphore myTurn = new Semaphore(0);      // 0 = must wait for someone to release\n// waiter: myTurn.acquire();   signaller: myTurn.release();\n\n// 3. Monitor with explicit state: the general tool\nprivate int stage = 1;\npublic synchronized void second(Runnable r) throws InterruptedException {\n    while (stage != 2) wait();            // while, not if: re-check after every wake-up\n    r.run();\n    stage = 3;\n    notifyAll();                          // wake everyone; each re-checks its own condition\n}"
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "The memory guarantee you get for free",
+       "text": "`countDown()` before `await()` returns, and `release()` before `acquire()` returns, each create a **happens-before** edge (Day 22). So whatever A wrote before signalling is visible to B after waking. No extra `volatile` is needed. A latch is one-shot; a semaphore remembers a release that comes before the acquire, so neither loses a signal."
+      }
+     ]
+    },
+    {
+     "id": "turns",
+     "title": "The turn-passing template",
+     "in_one_line": "Give each thread its own semaphore; exactly one holds a permit; finishing your step releases the next thread's (k threads: an array of k semaphores).",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "// The bank favourite, stress-tested with the even thread started first\n// Two threads print 1..max alternately: odd thread, then even thread\nSemaphore oddTurn = new Semaphore(1), evenTurn = new Semaphore(0);\n\nvoid odd(int max) throws InterruptedException {\n    for (int i = 1; i <= max; i += 2) { oddTurn.acquire(); System.out.println(i); evenTurn.release(); }\n}\nvoid even(int max) throws InterruptedException {\n    for (int i = 2; i <= max; i += 2) { evenTurn.acquire(); System.out.println(i); oddTurn.release(); }\n}"
+      },
+      {
+       "type": "list",
+       "items": [
+        "**FooBar (1115):** k = 2. **Odd-even printer:** k = 2, each thread steps its own counter by 2.",
+        "**Print Zero Even Odd (1116):** zero releases odd or even depending on the next number; they release zero.",
+        "**Why it cannot deadlock:** between steps exactly one permit exists in the whole system, so someone can always move."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "testing",
+     "title": "Testing concurrent code in an interview",
+     "in_one_line": "One passing run proves nothing: start threads in the worst order, repeat many times, and join with a timeout.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "// Worst start order, many runs, join with a timeout\nfor (int run = 0; run < 1000; run++) {\n    Foo foo = new Foo();\n    StringBuffer out = new StringBuffer();             // thread-safe, unlike StringBuilder\n    Thread c = new Thread(() -> call(() -> foo.third(() -> out.append(\"third\"))));\n    Thread b = new Thread(() -> call(() -> foo.second(() -> out.append(\"second\"))));\n    Thread a = new Thread(() -> call(() -> foo.first(() -> out.append(\"first\"))));\n    c.start(); b.start(); a.start();                   // reverse order on purpose\n    a.join(2000); b.join(2000); c.join(2000);           // a hang means deadlock\n    if (!out.toString().equals(\"firstsecondthird\")) throw new AssertionError(out);\n}   // call(...) runs the lambda and handles InterruptedException"
+      },
+      {
+       "type": "steps",
+       "items": [
+        "Start the threads in reverse order, so the waiting paths really wait.",
+        "Repeat hundreds of times; scheduling differs on every run.",
+        "Join with a timeout: a hang means deadlock or a lost signal.",
+        "Then reason aloud: 'what if B runs before A? What if A finishes before B has even started?'"
+       ]
+      }
+     ]
+    }
+   ],
+   "problems": [
+    {
+     "num": 1114,
+     "title": "Print in Order",
+     "url": "https://leetcode.com/problems/print-in-order/",
+     "difficulty": "Easy",
+     "statement": "One `Foo` instance is shared by three threads: A calls `first()`, B calls `second()`, C calls `third()`. The threads may start in any order. Make sure the output is always \"firstsecondthird\".",
+     "example": "[1,2,3] → \"firstsecondthird\". [1,3,2] (A calls first, B calls third, C calls second) → \"firstsecondthird\".",
+     "how_to_think": [
+      "Understand: two dependencies only: second after first, third after second. No data is shared except 'has it happened yet?'.",
+      "Brute force: a `volatile int stage` and spin loops. Correct, but burns CPU and LeetCode may time out.",
+      "Improve: each dependency is a one-time event, so use one latch (or a 0-permit semaphore) per dependency and block on it."
+     ],
+     "hints": [
+      "A gate that opens once and stays open is `CountDownLatch(1)`.",
+      "second() waits on gate 1 and opens gate 2; third() waits on gate 2."
+     ],
+     "solution": {
+      "approach": [
+       "firstDone and secondDone are latches with count 1.",
+       "first(): print, then firstDone.countDown().",
+       "second(): firstDone.await(), print, secondDone.countDown().",
+       "third(): secondDone.await(), print."
+      ],
+      "code": "class Foo {\n    // Two one-shot gates: gate 1 opens after first(), gate 2 after second()\n    private final CountDownLatch firstDone = new CountDownLatch(1);\n    private final CountDownLatch secondDone = new CountDownLatch(1);\n\n    public Foo() {}\n\n    public void first(Runnable printFirst) throws InterruptedException {\n        printFirst.run();\n        firstDone.countDown();          // open gate 1\n    }\n\n    public void second(Runnable printSecond) throws InterruptedException {\n        firstDone.await();              // blocks (no CPU used) until gate 1 opens\n        printSecond.run();\n        secondDone.countDown();         // open gate 2\n    }\n\n    public void third(Runnable printThird) throws InterruptedException {\n        secondDone.await();             // blocks until gate 2 opens\n        printThird.run();\n    }\n}",
+      "time": "O(1) per call",
+      "space": "O(1)"
+     },
+     "alternatives": [
+      {
+       "name": "Two Semaphore(0)",
+       "time": "O(1)",
+       "space": "O(1)",
+       "note": "acquire() instead of await(); works the same, and the release is remembered if it comes first"
+      },
+      {
+       "name": "synchronized + stage + wait/notifyAll",
+       "time": "O(1)",
+       "space": "O(1)",
+       "note": "Most general; must use while, not if"
+      }
+     ],
+     "followups": [
+      {
+       "q": "Why `while (stage != 2) wait()` and not `if`?",
+       "a": "A thread can wake without a matching notify (a spurious wakeup), and with notifyAll several threads wake but only one condition is true. The while loop re-checks the state each time, so a thread only proceeds when its condition really holds."
+      },
+      {
+       "q": "What if first() can run again, say once per batch?",
+       "a": "A latch cannot be reset, so use semaphores (each release is one permit) or a monitor with a stage counter that wraps around. CyclicBarrier also resets, but it is for 'all N meet here', not 'A before B'."
+      }
+     ]
+    },
+    {
+     "num": 1115,
+     "title": "Print FooBar Alternately",
+     "url": "https://leetcode.com/problems/print-foobar-alternately/",
+     "difficulty": "Medium",
+     "statement": "`FooBar(n)` is shared by two threads: A calls `foo()`, which prints \"foo\" n times in a loop; B calls `bar()`, which prints \"bar\" n times. Change the class so the output is \"foobar\" repeated n times.",
+     "example": "n = 1 → \"foobar\". n = 2 → \"foobarfoobar\".",
+     "how_to_think": [
+      "Understand: strict alternation, repeated n times, and foo always goes first. That is a turn passed back and forth, not a one-time event.",
+      "Brute force: a volatile boolean flag and spinning with `Thread.yield()`. Works, but busy waits.",
+      "Improve: model the turn as a single permit. fooTurn starts with 1, barTurn with 0; each thread acquires its own and releases the other's."
+     ],
+     "hints": [
+      "Which thread may print right now? Make that a permit.",
+      "foo: acquire fooTurn, print, release barTurn. bar: the mirror image."
+     ],
+     "solution": {
+      "approach": [
+       "fooTurn = Semaphore(1), barTurn = Semaphore(0): foo may go first.",
+       "foo loop: fooTurn.acquire(), print, barTurn.release().",
+       "bar loop: barTurn.acquire(), print, fooTurn.release().",
+       "Exactly one permit exists between steps, so the threads strictly alternate and never both wait."
+      ],
+      "code": "class FooBar {\n    private final int n;\n    // One \"turn\" permit exists. It starts with foo and is passed back and forth.\n    private final Semaphore fooTurn = new Semaphore(1);\n    private final Semaphore barTurn = new Semaphore(0);\n\n    public FooBar(int n) { this.n = n; }\n\n    public void foo(Runnable printFoo) throws InterruptedException {\n        for (int i = 0; i < n; i++) {\n            fooTurn.acquire();          // wait for my turn\n            printFoo.run();\n            barTurn.release();          // hand the turn to bar\n        }\n    }\n\n    public void bar(Runnable printBar) throws InterruptedException {\n        for (int i = 0; i < n; i++) {\n            barTurn.acquire();\n            printBar.run();\n            fooTurn.release();          // hand the turn back to foo\n        }\n    }\n}",
+      "time": "O(n)",
+      "space": "O(1)"
+     },
+     "alternatives": [
+      {
+       "name": "synchronized + boolean fooTurn + wait/notifyAll",
+       "time": "O(n)",
+       "space": "O(1)",
+       "note": "Classic answer; the flag prevents lost signals"
+      },
+      {
+       "name": "ReentrantLock + two Conditions",
+       "time": "O(n)",
+       "space": "O(1)",
+       "note": "signal() the other side's condition: one waiter each, so no need for signalAll (Day 26)"
+      }
+     ],
+     "followups": [
+      {
+       "q": "What goes wrong with plain wait/notify and no flag?",
+       "a": "A lost signal: if foo calls notify before bar has started waiting, nobody hears it, and bar then waits forever while foo waits for bar. The boolean flag records whose turn it is, so a late waiter sees the state and does not wait at all."
+      },
+      {
+       "q": "How would you write the odd-even printer?",
+       "a": "The same template: oddTurn starts with 1 permit and evenTurn with 0. The odd thread prints 1, 3, 5 and releases evenTurn; the even thread prints 2, 4, 6 and releases oddTurn."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "Write code where two threads print odd and even numbers alternately up to N.",
+     "a": "I'd use two semaphores as a turn token: oddTurn starts with one permit, evenTurn with zero. The odd thread loops i = 1, 3, 5: acquire oddTurn, print, release evenTurn. The even thread mirrors it. Only one permit exists at any time, so they alternate, never busy wait and cannot deadlock. A synchronized version with a boolean flag and while-wait-notifyAll also works."
+    },
+    {
+     "q": "CountDownLatch, Semaphore and CyclicBarrier: what is the difference?",
+     "a": "A CountDownLatch is a one-shot gate: threads wait until the count reaches zero, and it cannot be reset; good for 'wait for these N tasks to finish'. A Semaphore holds permits: acquire takes one, release returns one; good for limits and turn-taking, and reusable. A CyclicBarrier makes N threads wait for each other at a point and then resets for the next round."
+    }
+   ],
+   "takeaways": [
+    "Read the signal: once → latch; turns → semaphores; any condition → monitor with a state variable.",
+    "Always wait in a `while` loop that re-checks state; never rely on a bare notify.",
+    "Turn-passing template: one semaphore per thread, exactly one permit in the system.",
+    "Test by starting threads in the worst order, many times, with join timeouts."
+   ],
+   "resources": [
+    {
+     "title": "LeetCode: Print in Order",
+     "url": "https://leetcode.com/problems/print-in-order/"
+    },
+    {
+     "title": "Java 21 API: Semaphore",
+     "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/Semaphore.html"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Morgan Stanley, UBS, Nomura and Indian bank tech centres (odd-even printer, ping-pong threads); Microsoft and Amazon occasionally as a warm-up; startups in Java rounds",
+    "how_it_comes_up": "\"Two threads, print 1 to 100 alternately\", \"Make these three methods run in order whatever the thread start order\", then \"What if I start the second thread first?\" or \"Why while and not if?\"",
+    "strong_answer": "Name the pattern (one-time event vs repeated turn), pick the primitive and say why, write it cleanly with InterruptedException handled, then explain why it cannot deadlock and how you would test it.",
+    "pitfalls": "Spinning on a non-volatile flag; `if` instead of `while` around wait(); notify without a state variable (lost signal); calling wait() outside synchronized (IllegalMonitorStateException); using a latch for repeated turns."
+   }
+  },
+  "java": {
+   "title": "Java I/O and NIO: files, buffers, channels",
+   "minutes": 15,
+   "level": "Interview level",
+   "why": "Banks run on files: end-of-day ledger extracts, reconciliation reports, payment batches. So UBS, Morgan Stanley and Nomura ask 'read a 10 GB file without running out of memory', 'IO vs NIO' and 'what does flip() do'. Big tech asks it inside performance follow-ups and LLD questions such as a log processor, and 'how does one server handle 10,000 connections?' leads straight to NIO selectors.",
+   "builds_on": "Day 13: exceptions and try-with-resources. Day 15: the Streams API (Files.lines returns a stream). Day 17: JVM memory areas and direct buffers off the heap. Day 30: virtual threads, which make blocking I/O cheap again. Day 40: profiling findings such as blocking reads and many tiny writes, which today's tools fix.",
+   "next": "Day 42: JSON and serialization with Jackson, and the pitfalls of Java serialization, plus the week 7 review.",
+   "subtopics": [
+    {
+     "id": "map",
+     "title": "Three generations of Java I/O",
+     "in_one_line": "java.io streams (1996), NIO buffers and channels (Java 1.4), NIO.2 Path and Files (Java 7): you use all three.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "**I/O** (input/output) is moving bytes between your program and files, sockets or the console. **java.io** gives blocking streams (`InputStream`, `Reader`, `BufferedReader`). **NIO** adds buffers, channels and non-blocking sockets. **NIO.2** adds `Path` and `Files` for everyday work, so new code starts there and drops to channels when speed or control matters."
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Bytes vs characters",
+       "text": "Streams move bytes; Readers and Writers move characters, so they need a **charset** (how characters map to bytes). Always pass `StandardCharsets.UTF_8`: files from older systems may be Latin-1, and a wrong charset silently corrupts accented names."
+      }
+     ]
+    },
+    {
+     "id": "files",
+     "title": "Reading big files without running out of memory",
+     "in_one_line": "Never load the whole file: stream it line by line, and always close what you open.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "// Stream a large CSV: memory stays flat whatever the file size\nstatic BigDecimal totalDebits(Path csv) throws IOException {\n    try (Stream<String> lines = Files.lines(csv, StandardCharsets.UTF_8)) {  // must be closed\n        return lines.skip(1)                                                 // header row\n                    .map(l -> l.split(\",\"))\n                    .filter(f -> f[1].equals(\"DEBIT\"))\n                    .map(f -> new BigDecimal(f[2]))\n                    .reduce(BigDecimal.ZERO, BigDecimal::add);\n    }\n}"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Call",
+        "Memory",
+        "Note"
+       ],
+       "rows": [
+        [
+         "`Files.readAllLines` / `readString`",
+         "Whole file on the heap",
+         "Fine for config; OutOfMemoryError on 10 GB"
+        ],
+        [
+         "`Files.lines` / `BufferedReader.readLine`",
+         "One line at a time",
+         "The default answer for big text files"
+        ],
+        [
+         "`FileChannel` + `ByteBuffer`",
+         "One buffer (e.g. 64 KB)",
+         "Binary formats, fixed-size records"
+        ],
+        [
+         "Memory-mapped file",
+         "OS pages, off the heap",
+         "Random access to huge files"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "The leak interviewers look for",
+       "text": "`Files.lines` keeps the file open until the stream is closed. Without try-with-resources, a job that processes thousands of files runs out of file descriptors ('Too many open files'). Same for `Files.list` and `Files.walk`."
+      }
+     ]
+    },
+    {
+     "id": "buffers",
+     "title": "ByteBuffer: position, limit, capacity, flip",
+     "in_one_line": "A buffer is a fixed array with two cursors; flip() switches it from being filled to being read.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "A `ByteBuffer` has a **capacity** (its size), a **position** (where the next read or write happens) and a **limit** (where reading or writing must stop). Channels fill buffers; your code drains them. Forgetting `flip()` is the classic bug: you read from the wrong end and get nothing or garbage. A **direct buffer** (`allocateDirect`, Day 17) lives off the heap and skips one copy per OS call; it is costly to create, so reuse it."
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "// Read a file through a ByteBuffer: fill, flip, drain, clear\ntry (FileChannel ch = FileChannel.open(path, StandardOpenOption.READ)) {\n    ByteBuffer buf = ByteBuffer.allocate(8192);\n    while (ch.read(buf) != -1) {   // the channel writes INTO the buffer\n        buf.flip();                // limit = position, position = 0: ready to read\n        process(buf);              // reads advance position up to limit\n        buf.clear();               // position = 0, limit = capacity: ready to fill\n    }\n}\n// put 3 bytes into an 8-byte buffer:  pos=3 lim=8\n// flip():                             pos=0 lim=3\n// get() one byte, then compact():     pos=2 lim=8  (unread bytes moved to the front)"
+      }
+     ]
+    },
+    {
+     "id": "channels",
+     "title": "Channels, zero-copy and memory mapping",
+     "in_one_line": "A channel moves whole buffers; the OS can then copy file to socket or map a file into memory without your code touching each byte.",
+     "blocks": [
+      {
+       "type": "list",
+       "items": [
+        "**FileChannel:** read and write at any position, `size()`, `force()` to flush to disk, and file locks.",
+        "**Zero-copy:** `in.transferTo(pos, count, out)` asks the OS to move bytes from a file to another channel inside the kernel, skipping your heap; call it in a loop, as it may move fewer bytes. Kafka brokers send log segments to consumers this way.",
+        "**Memory-mapped file:** `channel.map(READ_ONLY, 0, size)` returns a `MappedByteBuffer`; the OS loads pages on first touch and shares them through its page cache. Good for random reads of large files; one mapping is limited to 2 GB, so map big files in chunks."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If you handled general-ledger extracts or postings files, for the IA platform or the netting engine's SAP postings, say how you read them: 'streamed line by line in try-with-resources, BigDecimal for amounts, explicit UTF-8', and what size they were. A real number beats a textbook answer."
+      }
+     ]
+    },
+    {
+     "id": "nonblocking",
+     "title": "Blocking vs non-blocking: selectors and virtual threads",
+     "in_one_line": "A selector lets one thread serve thousands of sockets; since Java 21, virtual threads give the same scale with simple blocking code.",
+     "blocks": [
+      {
+       "type": "compare",
+       "items": [
+        {
+         "title": "Blocking (thread per connection)",
+         "points": [
+          "`read()` parks the thread until data arrives",
+          "Simple code, top to bottom",
+          "With platform threads, 10,000 connections need 10,000 threads (about 1 MB of stack each)"
+         ]
+        },
+        {
+         "title": "Non-blocking with a Selector",
+         "points": [
+          "Channels in non-blocking mode register with a `Selector`",
+          "One thread asks 'which channels are ready?' and handles only those",
+          "Used by Netty, the Tomcat NIO connector and Spring WebFlux; harder to write and debug"
+         ]
+        }
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "The 2026 answer",
+       "text": "Say both halves: 'NIO selectors are how servers such as Netty handle many connections with few threads. For application code on Java 21, I'd write plain blocking calls on virtual threads (Day 30): the JVM parks the virtual thread instead of an OS thread, so I get the scale without callback code.'"
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "How would you process a 10 GB file in Java without running out of memory?",
+     "a": "Stream it, never load it. For text, Files.lines or a BufferedReader with an explicit UTF-8 charset inside try-with-resources, handling one line at a time and keeping only running totals. For binary records, a FileChannel reading into a reused ByteBuffer, or a memory-mapped file for random access. If it is slow, split by byte ranges and process the chunks in parallel, aligning each chunk to the next newline."
+    },
+    {
+     "q": "What is the difference between java.io and java.nio?",
+     "a": "java.io is stream-based and blocking: you read bytes or characters one after another and the thread waits. NIO is buffer- and channel-based: you move blocks of bytes through ByteBuffers, can read or write at any position in a file, use zero-copy transfers and memory mapping, and put sockets in non-blocking mode with a Selector so one thread serves many connections. NIO.2 added Path and Files for everyday file work."
+    },
+    {
+     "q": "What does flip() do on a ByteBuffer?",
+     "a": "It switches the buffer from write mode to read mode: the limit is set to the current position, so you only read what was written, and the position goes back to zero. After draining you call clear() to refill from the start, or compact() to keep the unread bytes and fill after them."
+    }
+   ],
+   "takeaways": [
+    "Big files: stream line by line inside try-with-resources, with an explicit charset.",
+    "ByteBuffer: fill, flip, drain, clear (or compact); forgetting flip is the classic bug.",
+    "transferTo gives zero-copy; memory mapping gives fast random access off the heap.",
+    "Many connections: NIO selectors (Netty) or plain blocking code on virtual threads."
+   ],
+   "resources": [
+    {
+     "title": "Java 21 API: java.nio.file.Files",
+     "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/file/Files.html"
+    },
+    {
+     "title": "Java 21 API: java.nio (buffers)",
+     "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/package-summary.html"
+    },
+    {
+     "title": "Baeldung: Java IO vs NIO",
+     "url": "https://www.baeldung.com/java-io-vs-nio"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "UBS, Morgan Stanley, Nomura and other banks (file processing, IO vs NIO); Amazon and Microsoft inside performance or LLD follow-ups; startups building data or networking services",
+    "how_it_comes_up": "\"Read a huge transactions file and total it by account\", \"IO vs NIO?\", \"What is a ByteBuffer flip?\", \"How does Netty or Tomcat handle so many connections?\"",
+    "strong_answer": "Lead with streaming and try-with-resources, name the charset, then show you know when channels, buffers, zero-copy and memory mapping help, and finish with selectors vs virtual threads for connections.",
+    "pitfalls": "readAllLines on a huge file; not closing Files.lines; relying on the default charset; forgetting flip(); claiming NIO is always faster (for simple sequential reads a BufferedReader is just as good)."
+   }
+  },
+  "design": {
+   "title": "Full design: news feed",
+   "minutes": 30,
+   "level": "Interview level",
+   "why": "'Design the Facebook news feed' or 'design Twitter' is one of the most asked full designs at Meta, Google, Amazon and Microsoft. It looks simple but forces the key read-heavy trade-off: do the work when a post is written (fan-out on write) or when the feed is read (fan-out on read), and what to do about accounts with millions of followers.",
+   "builds_on": "Days 7 and 8: caching and cache-aside. Day 9: CDNs for media. Day 13: sharding by key. Day 16: Kafka. Day 18: cursor pagination. Day 19: estimation. Day 23: object storage and pre-signed URLs. Day 25: time-sortable IDs. Day 26: the outbox. Day 38 (AI): ranking with embeddings. Day 40: fan-out and per-user partitioning in the notification system.",
+   "next": "Day 42: Full design: an AI assistant over documents (RAG), a read path with retrieval and ranking instead of a timeline.",
+   "subtopics": [
+    {
+     "id": "reqs",
+     "title": "Requirements and estimates",
+     "in_one_line": "A feed is read far more than it is written; the numbers show that reads must be cheap and that fan-out writes dominate.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "**Clarify:** follow model (one-way, like Twitter/X) or friends (two-way, like Facebook)? Chronological or ranked? Text, images, video? How fresh: is a few seconds of delay fine? Do we need likes and comments counts on each item?",
+        "**Functional:** create a post; follow and unfollow; see a feed of followed accounts' posts, newest or best first, paged by scrolling.",
+        "**Non-functional:** feed load under 200 ms at p99; a new post visible to followers within ~5 s (eventual consistency is fine); your own post visible to you at once; highly available (a stale feed beats an error).",
+        "**Out of scope:** ads, search, direct messages, the ranking model's training."
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Estimate",
+        "Working",
+        "Result"
+       ],
+       "rows": [
+        [
+         "Feed reads",
+         "300M daily users × 10 loads",
+         "3B a day ≈ 35k/s, peak ~100k/s"
+        ],
+        [
+         "New posts",
+         "300M × 0.5 a day",
+         "150M a day ≈ 1,700/s, peak ~5k/s"
+        ],
+        [
+         "Fan-out writes",
+         "150M posts × 200 followers on average",
+         "30B timeline inserts a day ≈ 350k/s"
+        ],
+        [
+         "Timeline cache",
+         "300M users × 500 entries × ~16 B (post ID + score)",
+         "~2.4 TB: a sharded Redis cluster"
+        ],
+        [
+         "Post text",
+         "150M × ~1 KB",
+         "~150 GB a day; media goes to S3 behind a CDN"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "api",
+     "title": "API and data model",
+     "in_one_line": "Four small stores: posts, the follow graph, per-user timelines of post IDs, and a post cache for **hydration** (turning IDs into full posts at read time).",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "text",
+       "code": "POST /v1/posts                               {\"text\":\"...\",\"mediaIds\":[\"m_9\"]}\n  -> 201 {\"postId\":\"1850239847261184\"}        (time-sortable ID, Day 25)\nPOST /v1/media/upload-url                    -> pre-signed S3 URL (Day 23); client uploads directly\nGET  /v1/feed?limit=20&cursor=<lastPostId>   -> {\"items\":[...], \"nextCursor\":\"...\"}\nPOST /v1/users/{id}/follow                   DELETE /v1/users/{id}/follow\nGET  /v1/users/{id}/posts?cursor=...         (one author's own posts, newest first)"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Data",
+        "Store",
+        "Key / shape",
+        "Why"
+       ],
+       "rows": [
+        [
+         "Posts",
+         "Cassandra or DynamoDB",
+         "postId → author, text, media URLs, createdAt; plus authorId → postIds for author pages",
+         "Huge, append-mostly, read by key"
+        ],
+        [
+         "Follow graph",
+         "Sharded MySQL or Cassandra, two tables",
+         "followers(userId → followerId), following(userId → followeeId)",
+         "Fan-out needs 'who follows X?'; the read path needs 'whom do I follow?'"
+        ],
+        [
+         "Timeline",
+         "Redis sorted set per user",
+         "`feed:{userId}`: member postId, score = time; capped at ~500",
+         "The pre-computed feed: one read per page"
+        ],
+        [
+         "Post cache",
+         "Redis or Memcached",
+         "postId → rendered post object",
+         "Hydration: turn IDs into full posts with one multi-get"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "hld",
+     "title": "High-level design",
+     "in_one_line": "Write path: post service → Kafka → fan-out workers → follower timelines. Read path: feed service → timeline + celebrity merge → hydrate → rank.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Post service",
+         "note": "writes the post, adds it to the author's own timeline at once, emits PostCreated via the outbox (Day 26)"
+        },
+        {
+         "label": "Kafka: post-events",
+         "note": "partitioned by authorId; replayable if fan-out falls behind or a bug needs a re-run"
+        },
+        {
+         "label": "Fan-out workers",
+         "note": "page through the author's followers in batches of ~1,000; skip inactive users and celebrity authors; ZADD postId into each feed, then trim to 500"
+        },
+        {
+         "label": "Feed service (read)",
+         "note": "ZREVRANGE a page of IDs, merge recent posts from followed celebrities, drop deleted or blocked, multi-get the post cache"
+        },
+        {
+         "label": "Ranking (optional)",
+         "note": "score ~500 candidates on recency, affinity and engagement (Day 38), return the top 20 with a cursor"
+        }
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If you have run Kafka consumer groups that scale out on lag, such as in the netting engine, the fan-out workers are the same shape: 'stateless consumers on a partitioned topic; if lag grows I add consumers up to the partition count.' Say it in your own words with your own numbers."
+      }
+     ]
+    },
+    {
+     "id": "fanout",
+     "title": "Deep dive: push, pull or hybrid",
+     "in_one_line": "Push for normal accounts, pull for celebrities, merge at read time: the answer interviewers wait for.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Model",
+        "How it works",
+        "Wins",
+        "Loses"
+       ],
+       "rows": [
+        [
+         "Fan-out on write (push)",
+         "On each post, insert its ID into every follower's timeline",
+         "Reads are one cache lookup: fast and predictable",
+         "One post by a 50M-follower account means 50M writes; wasted work for users who never log in"
+        ],
+        [
+         "Fan-out on read (pull)",
+         "On each feed load, fetch recent posts of everyone you follow and merge",
+         "Writes are cheap; no wasted work",
+         "Following 500 accounts means 500 lookups per load: slow at 100k loads a second"
+        ],
+        [
+         "Hybrid",
+         "Push for normal authors; pull only for the few celebrities you follow, merged at read time",
+         "Bounded write cost and fast reads",
+         "Two code paths; the merge must be cheap"
+        ]
+       ]
+      },
+      {
+       "type": "list",
+       "items": [
+        "**The celebrity problem:** an account with millions of followers makes fan-out on write explode in time and creates hot Redis shards. Mark accounts above a threshold (say 100k followers) as celebrities; their posts are not pushed. Each reader fetches the latest posts of the handful of celebrities they follow and merges them in.",
+        "**Inactive users:** skip fan-out to anyone inactive for 30 days. When they return, build their timeline once by pull, then switch them back to push.",
+        "**Your own post:** the post service writes it into your timeline synchronously, so you see it at once even if fan-out lags (read-your-writes)."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "tradeoffs",
+     "title": "Read path details, trade-offs and failure modes",
+     "in_one_line": "Cursor paging, filtering at read time and rebuilding from the source of truth keep the feed correct when caches lag or fail.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Push from the interviewer",
+        "Answer"
+       ],
+       "rows": [
+        [
+         "Pagination",
+         "Cursor = last postId (or score) seen, not an offset: new posts arriving at the top would shift offsets and repeat items (Day 18)."
+        ],
+        [
+         "Delete or edit",
+         "Timelines hold IDs, so mark the post deleted in the post store; hydration drops it. No need to touch millions of timelines."
+        ],
+        [
+         "Redis node lost",
+         "Timelines are a cache. Rebuild a user's feed by pull from the follow graph and author post lists; meanwhile serve a pull-built feed."
+        ],
+        [
+         "Celebrity post goes viral",
+         "The post object is a hot key: replicate it across cache nodes or keep it in a short in-process cache on feed servers."
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Failure modes to name",
+       "text": "Fan-out lag in a spike (scale workers on consumer lag); thundering herd when thousands of requests rebuild one cold timeline (single-flight lock per user, Day 37); duplicate inserts after a retry are harmless, because ZADD with the same postId is idempotent."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "Design a news feed like Facebook's or Twitter's.",
+     "a": "Clarify follow model, ranking and freshness, then estimate: 300M daily users, about 100k feed loads a second at peak, 1,700 posts a second, each fanning out to about 200 followers. Posts go to a post store and an event on Kafka; fan-out workers push post IDs into each follower's Redis sorted set, capped at 500. The feed service reads a page of IDs, merges posts from followed celebrities, hydrates from a post cache, optionally ranks, and returns a cursor. Then the deep dive on push versus pull and the celebrity problem."
+    },
+    {
+     "q": "Fan-out on write or fan-out on read?",
+     "a": "Both, depending on the author. Push makes reads a single cache lookup, which matters because reads are about 20 times writes. But a celebrity with 50 million followers would need 50 million writes per post, so for accounts above a threshold I switch to pull: readers fetch those few celebrities' latest posts at read time and merge. I also skip fan-out to inactive users and rebuild their feed when they return."
+    },
+    {
+     "q": "How do you paginate a feed when new posts keep arriving?",
+     "a": "With a cursor, not an offset. The client sends the ID or score of the last item it saw, and the server returns items older than that, using ZREVRANGEBYSCORE on the sorted set. Offsets break because new posts at the top shift everything down, so the user sees repeats. Time-sortable IDs make the post ID itself a good cursor."
+    }
+   ],
+   "takeaways": [
+    "Reads dominate: pre-compute timelines of post IDs in Redis sorted sets, capped per user.",
+    "Hybrid fan-out: push for normal authors, pull and merge for celebrities, skip inactive users.",
+    "Store IDs in timelines and hydrate at read time; deletes and edits then touch one row.",
+    "Cursor pagination with time-sortable IDs; read-your-writes for the author's own post."
+   ],
+   "resources": [
+    {
+     "title": "System Design Primer: design the Twitter timeline and search",
+     "url": "https://github.com/donnemartin/system-design-primer/blob/master/solutions/system_design/twitter/README.md"
+    },
+    {
+     "title": "Redis docs: sorted sets",
+     "url": "https://redis.io/docs/latest/develop/data-types/sorted-sets/"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Meta (very often, as the news feed), Google, Amazon, Microsoft and LinkedIn-style startups; banks less often, but it appears as 'activity feed' or 'market news feed for traders'",
+    "how_it_comes_up": "\"Design Twitter's home timeline\", \"Design the Facebook news feed\", then \"What happens when someone with 50 million followers posts?\" or \"How do you paginate?\"",
+    "strong_answer": "Lead with the read-to-write ratio and fan-out maths, choose hybrid fan-out with a celebrity threshold, keep IDs in capped Redis timelines with hydration, use cursor paging, and show how every cache can be rebuilt.",
+    "pitfalls": "Pure push without addressing celebrities; pure pull at 100k reads a second; storing full posts in every timeline; offset pagination; forgetting the author's own post and deletes; no numbers."
+   }
+  },
+  "ai": {
+   "title": "Exploring design trade-offs with AI",
+   "minutes": 10,
+   "level": "Interview level",
+   "why": "Engineers now use assistants to explore design options, and interviewers ask about it: 'How do you use AI when you design?' at Amazon and Meta, and in banks' GenAI questions. A good answer shows you use AI to widen the options and attack your own design, while you own the numbers, the facts and the decision.",
+   "builds_on": "Day 7: hallucinations and verification. Day 21: spec-first prompting. Day 32: reviewing code that AI wrote. Day 34: your 'how I use GenAI' story. Day 37: model routing and fallbacks as a trade-off example.",
+   "next": "Day 42: AI in system design, the RAG design day, where the AI is a component of the system rather than your sparring partner.",
+   "subtopics": [
+    {
+     "id": "sparring",
+     "title": "A sparring partner, not an oracle",
+     "in_one_line": "Ask the AI for options, conditions and attacks on your design; never for 'the answer'.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "A design question has no single right answer, only trade-offs under constraints. An assistant is good at listing options and failure modes quickly. It is weak at your numbers, current product limits and knowing what your interviewer or team cares about."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Ask it for",
+        "Do not ask it for"
+       ],
+       "rows": [
+        [
+         "Three alternatives and **when each wins**",
+         "\"What is the best design?\""
+        ],
+        [
+         "The strongest case **against** your choice",
+         "\"Is my design good?\" (it will say yes)"
+        ],
+        [
+         "A pre-mortem: 'it is six months later and this failed; why?'",
+         "Final numbers you will not recompute"
+        ],
+        [
+         "Questions an interviewer would ask next",
+         "Facts about limits or prices you will not check"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Sycophancy",
+       "text": "Models tend to agree with the user. If you push back ('surely push is better?'), many will switch sides without new evidence. Tell it not to change its view unless you give a new fact, and treat a sudden flip as a warning sign, not a confirmation."
+      }
+     ]
+    },
+    {
+     "id": "method",
+     "title": "A five-step loop",
+     "in_one_line": "State constraints, widen, attack, verify, decide: then write the decision in your own words.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "**State:** give the requirements and your numbers (for the feed: 100k reads a second, 1,700 posts a second, 200 followers on average).",
+        "**Widen:** ask for 2-3 alternatives with the conditions under which each one wins.",
+        "**Attack:** ask for the strongest argument against your preferred option, and a pre-mortem.",
+        "**Verify:** recompute every number yourself; check product limits in official docs; mark anything you cannot confirm.",
+        "**Decide:** write a short decision record: context, options, decision, consequences. The decision is yours, not the model's."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Why verification matters: a real example",
+       "text": "Limits change. Amazon SQS raised its maximum message size from 256 KB to 1 MiB in 2025, so an assistant trained earlier may still quote 256 KB. Every limit, quota or price it gives goes into your 'check in the docs' list."
+      }
+     ]
+    },
+    {
+     "id": "exercise",
+     "title": "Hands-on: push vs pull for today's feed",
+     "in_one_line": "Let the AI argue both sides, catch at least one error or flip, and write a five-line decision record.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Paste today's feed numbers and ask for push, pull and hybrid with the conditions under which each wins.",
+        "Ask: 'At what follower count does push stop making sense for these numbers? Show the arithmetic.' Recompute it on paper.",
+        "Push back once without new facts ('I think pure push is fine'). Note whether it holds its position.",
+        "Ask for a pre-mortem of the hybrid design. Keep the two failure modes you had not thought of.",
+        "Write the decision record in five lines, in your own words, and compare it with today's Design track."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Today's exercise",
+       "text": "Use the prompt below in your Interview Coach chat, then type QUIZ JAVA for today's I/O and NIO topic."
+      }
+     ]
+    }
+   ],
+   "prompt": "Act as a staff engineer reviewing my design for a news feed. Numbers: 300M daily users, 100k feed loads a second at peak, 1,700 posts a second, 200 followers on average, a few accounts with 50M followers. 1) Ask me which fan-out model I chose and why, and let me answer. 2) Give the strongest case against my choice, with arithmetic I can check. 3) Do not change your position unless I give you a new fact; say so if I only push back. 4) Run a short pre-mortem: two ways my design fails in production. 5) Mark any product limit or number you are not sure of as 'verify'. 6) End by asking me to state my decision in a five-line decision record, then grade it weak / ok / strong on trade-offs, numbers and clarity. Keep replies short.",
+   "interview_qa": [
+    {
+     "q": "How do you use AI when making design decisions?",
+     "a": "As a sparring partner. I give it the constraints and my numbers, ask for alternatives and the conditions where each wins, then ask for the strongest case against my choice and a pre-mortem. I recompute the arithmetic myself and check any limits or prices in the official docs, because those change. Then I write the decision record myself. It widens my options; it does not make the call."
+    },
+    {
+     "q": "The assistant recommended a design. How do you know it is right?",
+     "a": "I do not take it as right. I check that it answered my constraints rather than a generic version, redo the numbers, verify product facts in documentation, and push back once to see whether it holds its view with reasons or just agrees with me. If it flips without new evidence, I discount that part. The final test is the same as for a colleague's proposal: does it meet the requirements, and what are the failure modes?"
+    }
+   ],
+   "takeaways": [
+    "Ask for options with conditions, attacks and pre-mortems, never 'the best design'.",
+    "Watch for sycophancy: a flip without new facts is a warning, not agreement.",
+    "Recompute every number and check every limit or price in official docs.",
+    "Own the decision: write a short decision record in your own words."
+   ],
+   "resources": [
+    {
+     "title": "Architecture decision records (adr.github.io)",
+     "url": "https://adr.github.io/"
+    },
+    {
+     "title": "Michael Nygard: Documenting Architecture Decisions",
+     "url": "https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon and Meta (GenAI fluency and AI-enabled rounds), Google, JPMorgan, Morgan Stanley and UBS (GenAI questions in senior loops), startups that build with AI daily",
+    "how_it_comes_up": "\"How do you use AI tools in your design work?\", \"Tell me about a time AI gave you a wrong answer\", or in an AI-enabled round: \"Use the assistant to compare two approaches\"",
+    "strong_answer": "Describe the loop (state, widen, attack, verify, decide), give one concrete example of catching an error or a flip, and make clear the decision and the numbers are yours.",
+    "pitfalls": "Presenting AI output as your design; accepting its numbers or limits unchecked; asking leading questions and treating agreement as validation; no example of verification."
+   }
+  },
+  "cloud": {
+   "title": "Messaging on AWS: SQS, SNS, EventBridge and MSK",
+   "minutes": 15,
+   "level": "Interview level",
+   "why": "Almost every AWS design answer needs a queue or a topic, and 'SQS vs SNS vs EventBridge vs Kafka' is a standard question at Amazon, at bank cloud teams (JPMorgan, Morgan Stanley, UBS run large AWS estates) and at startups. Interviewers listen for delivery guarantees, ordering, retries and dead-letter queues, not just service names.",
+   "builds_on": "Day 16 (Design): Kafka vs a classic queue. Day 17: idempotency. Day 22: Spring Kafka retries and dead-letter topics. Day 26 (Design): the outbox. Day 32: KEDA scaling on SQS depth. Day 38: IRSA and Pod Identity for AWS permissions. Day 40 (Design): the notification pipeline.",
+   "next": "Day 42: serverless with Lambda and API Gateway, including Lambda triggered by SQS, and when not to use them, plus the week 7 review.",
+   "subtopics": [
+    {
+     "id": "four",
+     "title": "Four services, four shapes, and how to choose",
+     "in_one_line": "SQS is a work queue, SNS a broadcast, EventBridge a content router, MSK a replayable log.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Analogy: **SQS** is a tray of tasks where each task is taken by one clerk. **SNS** is a public announcement that every subscriber hears. **EventBridge** is a mail room that reads each letter and sorts it by rules. **MSK** (Amazon Managed Streaming for Apache Kafka) is a logbook that anyone can re-read from any page."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Service",
+        "Model",
+        "Ordering and delivery",
+        "Keeps messages?",
+        "Use it for"
+       ],
+       "rows": [
+        [
+         "SQS standard",
+         "Queue; consumers poll; each message to one consumer",
+         "At-least-once; best-effort order",
+         "Until deleted, up to 14 days",
+         "Background jobs, buffering spikes"
+        ],
+        [
+         "SQS FIFO",
+         "Same, ordered",
+         "Order within a **message group ID**; deduplication over a 5-minute window",
+         "Same",
+         "Per-account order, such as a ledger's postings"
+        ],
+        [
+         "SNS",
+         "Topic; pushes to subscribers (SQS, Lambda, HTTP, SMS, mobile push)",
+         "At-least-once push; retries, then optional DLQ",
+         "No",
+         "One event to many receivers"
+        ],
+        [
+         "EventBridge",
+         "Event bus; rules match on event content",
+         "At-least-once; no order",
+         "Optional archive and replay",
+         "AWS service events, SaaS events, routing between teams, schedules"
+        ],
+        [
+         "MSK",
+         "Kafka cluster you size; partitions, consumer groups",
+         "Order per partition",
+         "Yes, by retention time",
+         "High-volume streams, replay, many independent readers"
+        ]
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "If you need",
+        "Pick",
+        "Because"
+       ],
+       "rows": [
+        [
+         "Work done once by any of N workers",
+         "SQS standard",
+         "Simple, scales without setup, DLQ built in"
+        ],
+        [
+         "Same event to several services",
+         "SNS → SQS per service",
+         "Isolation: each queue retries and scales alone"
+        ],
+        [
+         "Routing by content across teams or from AWS services",
+         "EventBridge",
+         "Rules on event fields; many built-in sources and targets"
+        ],
+        [
+         "Replay, many readers, very high volume",
+         "MSK (or Kinesis)",
+         "A retained log; consumers keep their own offsets"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "sqs",
+     "title": "SQS in depth: visibility timeout, long polling, DLQ",
+     "in_one_line": "A received message is hidden, not deleted; you delete it after success, or it comes back.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "A consumer receives a message. SQS hides it for the **visibility timeout** (default 30 s).",
+        "The consumer processes it and calls delete. Done.",
+        "If the consumer crashes or is too slow, the timeout expires and the message becomes visible again for another consumer: at-least-once.",
+        "Each receive increments a count. After `maxReceiveCount` the **redrive policy** moves it to a dead-letter queue (DLQ), so one bad message cannot loop forever."
+       ]
+      },
+      {
+       "type": "code",
+       "lang": "bash",
+       "code": "# Dead-letter queue first, then the main queue pointing at it\naws sqs create-queue --queue-name payment-events-dlq\naws sqs create-queue --queue-name payment-events --attributes '{\n  \"VisibilityTimeout\": \"60\",\n  \"ReceiveMessageWaitTimeSeconds\": \"20\",\n  \"RedrivePolicy\": \"{\\\"deadLetterTargetArn\\\":\\\"arn:aws:sqs:ap-south-1:123456789012:payment-events-dlq\\\",\\\"maxReceiveCount\\\":\\\"5\\\"}\"\n}'\n# VisibilityTimeout 60 s: longer than the slowest normal processing\n# WaitTimeSeconds 20: long polling, fewer empty receives\n# maxReceiveCount 5: after 5 failed receives the message moves to the DLQ"
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "// Spring Cloud AWS 3.x; credentials come from IRSA / Pod Identity (Day 38), never keys\n@Component\nclass PaymentEventsListener {\n    private final LedgerService ledger;\n    PaymentEventsListener(LedgerService ledger) { this.ledger = ledger; }\n\n    @SqsListener(\"payment-events\")\n    void onMessage(PaymentEvent event) {\n        // SQS standard queues are at-least-once: the same message can arrive twice\n        ledger.applyOnce(event.eventId(), event);\n    }   // returns normally -> message deleted; throws -> it reappears after the visibility timeout\n}"
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Failure modes",
+       "text": "Visibility timeout shorter than processing time gives duplicate processing: raise it or extend it while working. No DLQ means a poison message (one that always fails) loops until retention expires. A failing message in a FIFO group blocks every later message in that group."
+      }
+     ]
+    },
+    {
+     "id": "fanout",
+     "title": "Fan-out and routing: SNS + SQS, EventBridge",
+     "in_one_line": "Publish once; give each consumer its own queue, so each retries and scales on its own.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Payment service",
+         "note": "publishes PaymentSettled once (from the outbox, Day 26)"
+        },
+        {
+         "label": "SNS topic or EventBridge bus",
+         "note": "copies the event to every matching subscription"
+        },
+        {
+         "label": "One SQS queue per consumer",
+         "note": "ledger, notifications, fraud: each with its own DLQ"
+        },
+        {
+         "label": "Consumers on EKS or Lambda",
+         "note": "a slow fraud service builds up its own queue without slowing the others"
+        }
+       ]
+      },
+      {
+       "type": "code",
+       "lang": "bash",
+       "code": "# SNS topic -> several SQS queues; each subscriber gets its own copy\naws sns subscribe --topic-arn arn:aws:sns:ap-south-1:123456789012:payment-settled \\\n  --protocol sqs \\\n  --notification-endpoint arn:aws:sqs:ap-south-1:123456789012:fraud-checks \\\n  --attributes '{\"RawMessageDelivery\":\"true\",\"FilterPolicy\":\"{\\\"amount\\\":[{\\\"numeric\\\":[\\\">=\\\",10000]}]}\"}'\n# The queue's access policy must allow sns.amazonaws.com to SendMessage for this topic ARN\n\n# EventBridge rule: route by event content to any target\n{\"source\": [\"com.bank.payments\"],\n \"detail-type\": [\"PaymentSettled\"],\n \"detail\": {\"amount\": [{\"numeric\": [\">=\", 10000]}]}}"
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If the IA platform's pipeline was triggered from Kinesis, you already know the log model: shards like partitions, replay by position, multiple readers. Contrast it in one line: 'Kinesis or MSK when I need replay and many readers; SNS to SQS when each consumer just needs its own copy and retries.'"
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "SQS, SNS, EventBridge or Kafka: how do you choose?",
+     "a": "By the shape of the problem. SQS is a work queue: one consumer handles each message, with retries and a DLQ, and no capacity to manage. SNS broadcasts one message to many subscribers, usually one SQS queue per service. EventBridge routes events by their content and connects AWS services and SaaS sources. Kafka on MSK is a retained log: many independent readers, replay and per-partition order, but I size and run the cluster."
+    },
+    {
+     "q": "What is the SQS visibility timeout, and what happens if processing takes longer?",
+     "a": "When a consumer receives a message, SQS hides it for the visibility timeout instead of deleting it. The consumer deletes it after success. If processing takes longer than the timeout, the message becomes visible again and another consumer may process it too, so you get duplicates. Fix it by setting the timeout above the slowest normal processing time or extending it during long work, and make the consumer idempotent anyway."
+    },
+    {
+     "q": "How do you get ordering and avoid duplicates with SQS?",
+     "a": "A standard queue gives neither guarantee, so the consumer must be idempotent, for example by recording processed event IDs. For order, use a FIFO queue with the message group ID set to the entity whose order matters, such as accountId: order holds within a group and groups run in parallel. FIFO also deduplicates within five minutes, but downstream side effects should still be idempotent."
+    }
+   ],
+   "takeaways": [
+    "SQS = work queue, SNS = broadcast, EventBridge = content router, MSK = replayable log.",
+    "SQS hides, then deletes on success: tune the visibility timeout and always add a DLQ.",
+    "Standard queues are at-least-once and unordered: consumers must be idempotent.",
+    "Fan-out: publish once, one queue per consumer; FIFO with a group ID when per-entity order matters."
+   ],
+   "resources": [
+    {
+     "title": "Amazon SQS Developer Guide: visibility timeout",
+     "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html"
+    },
+    {
+     "title": "Amazon SNS: fan-out to Amazon SQS queues",
+     "url": "https://docs.aws.amazon.com/sns/latest/dg/sns-sqs-as-subscriber.html"
+    },
+    {
+     "title": "What is Amazon EventBridge?",
+     "url": "https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-what-is.html"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon (very often, in design and AWS-specific rounds), JPMorgan, Morgan Stanley, UBS and Nomura cloud teams, startups on AWS",
+    "how_it_comes_up": "\"Why SQS and not Kafka here?\", \"What happens if a consumer crashes mid-message?\", \"How do you send one event to three services?\", \"How do you keep per-account order?\"",
+    "strong_answer": "Name the shape (queue, broadcast, router, log), then guarantees: at-least-once, ordering scope, retention, DLQ, and idempotent consumers, with a concrete config such as visibility timeout and maxReceiveCount.",
+    "pitfalls": "Assuming SQS standard keeps order or delivers once; no DLQ; visibility timeout shorter than processing; one shared queue for several consumers instead of fan-out; choosing MSK when nothing needs replay."
+   }
+  }
+ },
+ "glossary": [
+  {
+   "term": "Semaphore",
+   "meaning": "A counter of permits: acquire() takes one or waits if none are left, release() gives one back. With 0 or 1 permits it works as a turn token between threads."
+  },
+  {
+   "term": "CountDownLatch",
+   "meaning": "A one-shot gate: threads calling await() block until countDown() has been called a set number of times; it cannot be reset."
+  },
+  {
+   "term": "Busy waiting",
+   "meaning": "Looping on a condition (while (!ready) {}) instead of blocking, which keeps a CPU core at 100% while doing no work."
+  },
+  {
+   "term": "Lost signal",
+   "meaning": "A notify sent before the other thread starts waiting, so nobody receives it and the waiter may block forever; avoided by checking a state variable."
+  },
+  {
+   "term": "ByteBuffer",
+   "meaning": "NIO's fixed-size block of bytes with a position, limit and capacity; channels fill it and your code reads it after flip()."
+  },
+  {
+   "term": "Zero-copy",
+   "meaning": "Moving bytes from a file to a socket inside the operating system without copying them through the application, e.g. FileChannel.transferTo."
+  },
+  {
+   "term": "Memory-mapped file",
+   "meaning": "A file mapped into memory with FileChannel.map, so reading it is like reading an array; the OS loads pages on demand, off the Java heap."
+  },
+  {
+   "term": "Selector (NIO)",
+   "meaning": "An NIO object that lets one thread watch many non-blocking channels and handle only those ready to read or write; the basis of Netty."
+  },
+  {
+   "term": "Hybrid fan-out",
+   "meaning": "A feed design that pushes posts of normal accounts into followers' timelines but pulls posts of very popular accounts at read time and merges them."
+  },
+  {
+   "term": "Celebrity problem",
+   "meaning": "An account with millions of followers makes fan-out on write cost millions of writes per post and creates hot shards."
+  },
+  {
+   "term": "Sycophancy (AI)",
+   "meaning": "A model's tendency to agree with the user or change its answer when pushed, even without new evidence."
+  },
+  {
+   "term": "Architecture decision record (ADR)",
+   "meaning": "A short note of one design decision: context, options considered, the decision and its consequences."
+  },
+  {
+   "term": "Visibility timeout",
+   "meaning": "How long SQS hides a received message; if it is not deleted in that time, it becomes visible again for another consumer."
+  },
+  {
+   "term": "Amazon EventBridge",
+   "meaning": "AWS's serverless event bus that routes events to targets using rules that match on the event's content."
+  },
+  {
+   "term": "SNS to SQS fan-out",
+   "meaning": "Publishing a message once to an SNS topic that delivers a copy to several SQS queues, one per consuming service."
+  }
+ ],
+ "checklist": [
+  "Solve Print in Order with two latches (no AI), then rewrite it with semaphores",
+  "Solve Print FooBar Alternately with semaphores, then with synchronized and a boolean flag",
+  "Write the odd-even printer from memory and test it 100 times with the bar thread started first",
+  "Explain flip(), clear() and compact() on a ByteBuffer, and how you would total a 10 GB file",
+  "Design the news feed on paper in 30 minutes, including the celebrity problem, then compare",
+  "Run the AI sparring prompt and write a five-line decision record for push vs pull",
+  "Spring & Cloud: say SQS vs SNS vs EventBridge vs MSK in 60 seconds, with visibility timeout and DLQ",
+  "Add one line to your mistake log"
+ ]
+}

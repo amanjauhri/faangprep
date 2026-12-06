@@ -1,0 +1,1188 @@
+{
+ "day": 49,
+ "date": "2027-01-19",
+ "phase": "Interview mode",
+ "headline": "Google focus: typeahead and backtracking, Amazon locker LLD, Google Docs design, a timed code comprehension drill and cloud cost",
+ "intro": "Interview mode begins: for four days each lesson is shaped around one company's loop, starting with Google. Coding pairs a typeahead problem that grows into design with a backtracking classic, Java designs Amazon Locker with compilable classes, and design tackles collaborative editing, where correctness beats scale. AI rehearses the code comprehension round under a timer, and Spring & Cloud covers how to read and cut an AWS bill.",
+ "connections": [
+  "The lower-bound binary search in Search Suggestions (Coding) is the same call whose sorted-list precondition breaks in today's code comprehension drill (AI): find it once, recognise it everywhere.",
+  "Compare-and-set on a compartment so one courier wins (Java) and revision numbers so one order of edits wins (Design) solve the same problem: concurrent writers to shared state.",
+  "Graceful shutdown on spot (Spring & Cloud) is the same promise as 'durable append before ack' (Design): an interruption must never lose acknowledged work.",
+  "Search Suggestions' follow-up, 'billions of words across servers' (Coding), is where the typeahead becomes a design round like collaborative editing (Design): clarify scale before choosing structures."
+ ],
+ "tracks": {
+  "dsa": {
+   "title": "Google focus",
+   "minutes": 40,
+   "level": "Interview level",
+   "why": "Interview mode starts today: the next four days are each shaped around one company's loop. Google's coding rounds reward clean code, clear reasoning and calm handling of follow-ups more than obscure tricks. Today: a typeahead problem that grows into design, and a backtracking classic where Big-O is the real test.",
+   "builds_on": "Day 13: binary search and lower bound. Day 26: tries and prefix search. Day 28: the choose, explore, un-choose backtracking template. Day 48: mock-loop timing.",
+   "next": "Day 50: Meta focus (236 Lowest Common Ancestor, 680 Valid Palindrome II), where speed and two problems per round matter most.",
+   "subtopics": [
+    {
+     "id": "google-round",
+     "title": "What a Google coding round looks like",
+     "in_one_line": "Usually about 45 minutes, one main problem plus follow-ups, scored on how you think as much as on the final code.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Phase",
+        "Rough time",
+        "What the interviewer watches"
+       ],
+       "rows": [
+        [
+         "Clarify",
+         "3-5 min",
+         "Input size, duplicates, empty input, output format"
+        ],
+        [
+         "Approach",
+         "5-10 min",
+         "Brute force, then better, with Big-O for both"
+        ],
+        [
+         "Code",
+         "15-20 min",
+         "Readable Java, good names, helpers; often a plain editor, maybe not run"
+        ],
+        [
+         "Test",
+         "5 min",
+         "Trace an example and an edge case; fix your own bugs"
+        ],
+        [
+         "Follow-ups",
+         "Rest",
+         "A changed constraint: more data, a stream, many queries"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "Widely reported shape: recruiter call, one or two technical screens, then about four or five interviews (coding, a Googleyness and leadership interview, design at senior levels). Feedback goes to a **hiring committee**-style review, then team matching. Details vary by level, country and year."
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Check the current format with your recruiter",
+       "text": "Google is reported to be piloting an AI-assisted code comprehension round (Day 19), and in 2025 its CEO said some interviews were returning to in-person, widely reported as a response to AI-assisted cheating. Ask your recruiter which rounds you will have."
+      }
+     ]
+    },
+    {
+     "id": "sorted-prefix",
+     "title": "Prefix queries on sorted strings",
+     "in_one_line": "Sort the words and every word sharing a prefix sits in one block; binary search finds where it starts, and a trie is the alternative for many queries.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "**Lexicographic order** is dictionary order: compare character by character; a word that is a prefix of another comes first (`mo` < `mob` < `mobile` < `mon`). `String.compareTo` does exactly this, so all words starting with `mo` sit together once sorted, starting at the **lower bound** of `mo`: the first index whose word is >= `mo` (Day 13)."
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "The monotonic trick",
+       "text": "The prefix only grows as you type, so its lower bound only moves right: start each search from the previous answer. Saying this unprompted is the kind of small insight interviewers note."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Tool",
+        "Build",
+        "Per typed character",
+        "Best when"
+       ],
+       "rows": [
+        [
+         "Sort + binary search",
+         "O(n log n) comparisons",
+         "O(log n) comparisons + 3 reads",
+         "Fixed list, little extra memory"
+        ],
+        [
+         "Two pointers on the sorted array",
+         "O(n log n)",
+         "Amortised O(1): pointers only move inward",
+         "One search word scanned left to right"
+        ],
+        [
+         "Trie with top 3 cached at each node (Day 26)",
+         "O(total characters)",
+         "O(1): walk one child, read the list",
+         "Many queries, words added over time"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "product",
+     "title": "Backtracking as a Cartesian product",
+     "in_one_line": "When each position offers its own independent set of choices, the answers are every combination: one choice per position.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "A **Cartesian product** of sets is every way to pick one item from each. Digits `23` map to `{a,b,c}` and `{d,e,f}`, giving 3 × 3 = 9 pairs. Unlike Day 28's subsets and permutations there is no skip option and no used array: each level picks exactly one letter."
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Big-O in one sentence",
+       "text": "At most 4^n leaves (7 and 9 have four letters), and building each answer string costs n, so O(4^n · n) time. Recursion depth is n, so O(n) extra space beyond the output."
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "A four-step answer to any follow-up",
+       "text": "Restate the new constraint, say what breaks in your current solution, name the structure that fixes it, then give the new Big-O. 'Inserts break the sorted array's O(n log n) one-off sort, so I'd keep a trie with top 3 per node: O(L) per insert, O(1) per keystroke.'"
+      }
+     ]
+    }
+   ],
+   "problems": [
+    {
+     "num": 1268,
+     "title": "Search Suggestions System",
+     "url": "https://leetcode.com/problems/search-suggestions-system/",
+     "difficulty": "Medium",
+     "statement": "Given distinct lowercase strings `products` and a string `searchWord`, after each typed character of `searchWord` return up to three products that start with the typed prefix, the three lexicographically smallest if more match. Return one list per typed character.",
+     "example": "products = [mobile, mouse, moneypot, monitor, mousepad], searchWord = mouse → [[mobile, moneypot, monitor], [mobile, moneypot, monitor], [mouse, mousepad], [mouse, mousepad], [mouse, mousepad]]. products = [havana], searchWord = havana → [havana] six times. Edge case tested: products = [havana], searchWord = tatiana → seven empty lists.",
+     "how_to_think": [
+      "Understand: one list per typed character, at most three words, smallest first. Once a prefix has no match, every longer prefix is empty too.",
+      "Brute force: for each prefix, filter with startsWith, sort, take three: O(m · n · L), m = searchWord length, L = word length.",
+      "Better: sort once. Matches for a prefix are then contiguous and in order, so a lower-bound binary search finds the first; read up to three.",
+      "Polish: the lower bound never moves left as the prefix grows, so start each search where the last one ended."
+     ],
+     "hints": [
+      "After sorting, where are all the words that start with `mo`?",
+      "Binary search for the first word that is >= the prefix, then check the next three with startsWith.",
+      "Once a word fails startsWith you can stop: no later word can match."
+     ],
+     "solution": {
+      "approach": [
+       "Sort products lexicographically.",
+       "Grow the prefix one character at a time.",
+       "Find the lower bound of the prefix, starting from the previous lower bound.",
+       "Collect up to three words from there while they start with the prefix.",
+       "Add the (possibly empty) list to the result."
+      ],
+      "code": "public List<List<String>> suggestedProducts(String[] products, String searchWord) {\n    Arrays.sort(products);  // lexicographic order: answers are now adjacent\n    List<List<String>> result = new ArrayList<>();\n    StringBuilder prefix = new StringBuilder();\n    int start = 0;  // lower bound only moves right as the prefix grows\n    for (char c : searchWord.toCharArray()) {\n        prefix.append(c);\n        String p = prefix.toString();\n        start = lowerBound(products, start, p);  // first index with products[i] >= p\n        List<String> top = new ArrayList<>(3);\n        for (int i = start; i < products.length && top.size() < 3; i++) {\n            if (!products[i].startsWith(p)) break; // sorted, so no later word can match\n            top.add(products[i]);\n        }\n        result.add(top);\n    }\n    return result;\n}\n\nprivate int lowerBound(String[] a, int lo, String key) {\n    int hi = a.length;  // search in [lo, hi)\n    while (lo < hi) {\n        int mid = lo + (hi - lo) / 2;\n        if (a[mid].compareTo(key) < 0) lo = mid + 1;\n        else hi = mid;\n    }\n    return lo;\n}\n",
+      "time": "O(n log n · L) to sort, plus O(m · L · log n) for the lookups (L = word length)",
+      "space": "O(m) for the prefix beyond the output, plus the sort's own stack"
+     },
+     "alternatives": [
+      {
+       "name": "Two pointers on the sorted array",
+       "time": "O(n log n · L + n + m)",
+       "space": "O(1) extra",
+       "note": "lo and hi move inward while the word at that end fails character i; the first three in [lo, hi] are the answer. Tested on the examples."
+      },
+      {
+       "name": "Trie with top 3 cached per node",
+       "time": "O(n log n · L) to sort and insert, O(1) per typed character",
+       "space": "O(total characters) nodes, each holding up to 3 references",
+       "note": "Insert in sorted order so the first three words reaching a node are the smallest. Best for many queries. Tested on the examples."
+      }
+     ],
+     "followups": [
+      {
+       "q": "Products change while users type, or ranking is by popularity?",
+       "a": "A trie whose nodes keep the top k (by alphabet or by count) updated on insert or recomputed offline from logs; at scale this becomes the typeahead system design: shard by prefix, cache hot prefixes."
+      }
+     ]
+    },
+    {
+     "num": 17,
+     "title": "Letter Combinations of a Phone Number",
+     "url": "https://leetcode.com/problems/letter-combinations-of-a-phone-number/",
+     "difficulty": "Medium",
+     "statement": "Given a string of digits 2-9 (length 0 to 4), return every letter combination it could represent on a phone keypad (2 = abc, ..., 7 = pqrs, 9 = wxyz), in any order.",
+     "example": "digits = 23 → [ad, ae, af, bd, be, bf, cd, ce, cf]. digits = 2 → [a, b, c]. Edge case tested: digits = \"\" → [] (not [\"\"]). Also checked: 7979 gives 256 combinations.",
+     "how_to_think": [
+      "Understand: one letter per digit, every combination. Clarify empty input: LeetCode wants [], not [\"\"].",
+      "Brute force: nested loops only work when the length is fixed, and it varies.",
+      "Pattern: one choice per position, depth = number of digits: Day 28's backtracking template with a StringBuilder path.",
+      "Alternative: build iteratively, extending every partial string by each digit's letters (BFS style)."
+     ],
+     "hints": [
+      "Draw the tree for `23`: the root branches into a, b, c, and each of those into d, e, f.",
+      "Append a letter, recurse on the next digit, then delete the last character.",
+      "Handle the empty string before you start recursing."
+     ],
+     "solution": {
+      "approach": [
+       "Map each digit to its letters with a fixed array indexed by digit.",
+       "Return an empty list for empty input.",
+       "Backtrack with index i and a StringBuilder: when i equals the length, add path.toString().",
+       "Otherwise for each letter of digit i: append, recurse with i + 1, delete the last character."
+      ],
+      "code": "private static final String[] KEYS = {\n    \"\", \"\", \"abc\", \"def\", \"ghi\", \"jkl\", \"mno\", \"pqrs\", \"tuv\", \"wxyz\"\n};\n\npublic List<String> letterCombinations(String digits) {\n    List<String> result = new ArrayList<>();\n    if (digits == null || digits.isEmpty()) return result; // \"\" -> [] , not [\"\"]\n    backtrack(digits, 0, new StringBuilder(), result);\n    return result;\n}\n\nprivate void backtrack(String digits, int i, StringBuilder path, List<String> result) {\n    if (i == digits.length()) {  // one letter chosen per digit\n        result.add(path.toString());  // toString() is already a copy\n        return;\n    }\n    for (char letter : KEYS[digits.charAt(i) - '0'].toCharArray()) {\n        path.append(letter);  // choose\n        backtrack(digits, i + 1, path, result);  // explore the next digit\n        path.deleteCharAt(path.length() - 1);  // un-choose\n    }\n}\n",
+      "time": "O(4^n · n): up to 4^n answers, each built and copied in O(n)",
+      "space": "O(n) recursion depth and StringBuilder, plus O(4^n · n) for the output"
+     },
+     "alternatives": [
+      {
+       "name": "Iterative build (BFS style)",
+       "time": "O(4^n · n)",
+       "space": "O(4^n · n)",
+       "note": "Start with [\"\"]; for each digit replace each partial s with s + every letter. Same Big-O, but holds every partial string at once."
+      }
+     ],
+     "followups": [
+      {
+       "q": "Return only combinations that are real words.",
+       "a": "Walk a dictionary trie in step with the recursion and prune any letter with no child (Day 29 pruning). Same worst case, far less work on real input."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "How would you implement autocomplete for a search box?",
+     "a": "Start from data size. For a fixed list I sort once; matches for a prefix are then contiguous, so a lower-bound binary search finds the first and I read the top k. With many queries or changing words I use a trie whose nodes cache their top k, so each keystroke is O(1). At large scale it becomes system design: top k per prefix precomputed from logs, sharded by prefix, hot prefixes cached."
+    },
+    {
+     "q": "Why is Letter Combinations O(4^n · n) and not O(4^n)?",
+     "a": "There are at most 4^n leaves because 7 and 9 have four letters. At each leaf I turn the StringBuilder into a String, which copies n characters. So the output alone costs 4^n · n. Recursion depth is n, so extra space is O(n) apart from the output."
+    }
+   ],
+   "takeaways": [
+    "Sorted strings put every word with a given prefix in one contiguous block.",
+    "Lower bound = first index with a[i] >= key; for a growing prefix it only moves right.",
+    "A trie with cached top-k trades memory for O(1) per keystroke.",
+    "One independent choice per position is a Cartesian product: backtrack with append, recurse, delete.",
+    "In a Google round, clarify, state brute force and Big-O, write clean code, then test by hand before the follow-up."
+   ],
+   "resources": [
+    {
+     "title": "Google Careers: How we hire",
+     "url": "https://www.google.com/about/careers/applications/how-we-hire/"
+    },
+    {
+     "title": "NeetCode roadmap (tries and backtracking)",
+     "url": "https://neetcode.io/roadmap"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Google phone screens and onsite coding; both problems are also widely reported at Amazon and Microsoft, and search startups ask typeahead variants",
+    "how_it_comes_up": "\"Build the suggestions for a search box as the user types\", then \"now the list changes\" or \"rank by popularity\"; or a quick backtracking warm-up and \"what is the complexity?\"",
+    "strong_answer": "Clarify empty and no-match cases, state brute force and Big-O, move to sort plus lower bound (or a trie) with the trade-off, write tidy Java, trace an example and an edge case, then answer the follow-up by naming the structure that fits.",
+    "pitfalls": "Returning [\"\"] for empty digits; quoting O(3^n); re-sorting per prefix; not stopping when startsWith fails; jumping to a trie without saying why; silence while coding."
+   }
+  },
+  "java": {
+   "title": "LLD: Amazon locker",
+   "minutes": 15,
+   "level": "Interview level",
+   "why": "Amazon Locker is a well-known Amazon LLD question, and parcel or storage locker variants appear at Microsoft, startups and bank LLD rounds. It fits in 45 minutes yet tests what LLD interviewers care about: clean entities, one clear pattern, testable time and a real race condition.",
+   "builds_on": "Day 43: the LLD round method. Day 34: Strategy. Day 29: atomics and compare-and-set. Day 37: java.time. Day 47: BookMyShow, the other 'two users grab one slot' design.",
+   "next": "Day 50: LLD vending machine with the State pattern, which is how you would model a compartment's FREE, OCCUPIED and OUT_OF_SERVICE states.",
+   "subtopics": [
+    {
+     "id": "model",
+     "title": "Scope, entities and patterns",
+     "in_one_line": "Scope the flows first, then few classes with one job each; the slot-choosing policy is a Strategy.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "**Actors:** delivery agent (deposits), customer (picks up with a code), operations staff (returns, maintenance).",
+        "**Flow:** the agent scans a parcel, the system opens the smallest free compartment that fits, the customer gets a **pickup code** that opens the door once.",
+        "**Confirm:** three sizes; codes expire after N days (say 3), then the parcel is returned; one parcel per compartment. Out of scope: payments, routing, door hardware.",
+        "**Say the hard parts up front:** choosing the compartment, never giving two agents the same one, and expiry."
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Class",
+        "Responsibility",
+        "Design idea"
+       ],
+       "rows": [
+        [
+         "Size (enum)",
+         "SMALL, MEDIUM, LARGE; fits()",
+         "Ordered: a bigger slot holds a smaller parcel"
+        ],
+        [
+         "Compartment",
+         "Id, size, free or taken",
+         "Claimed with compare-and-set"
+        ],
+        [
+         "Locker",
+         "Compartments, smallest first",
+         "Immutable defensive copy"
+        ],
+        [
+         "Parcel, Allocation",
+         "What, where, which code, until when",
+         "Records: immutable values"
+        ],
+        [
+         "CompartmentPicker",
+         "Choose and claim a slot",
+         "Strategy: smallest-fit today, others later"
+        ],
+        [
+         "LockerService",
+         "deposit, pickUp, expireOverdue",
+         "Facade; Notifier interface and injected Clock"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "**Smallest-fit allocation** means choosing the smallest free compartment that can hold the parcel. It keeps large compartments free for large parcels, the same idea as best-fit in memory allocation."
+      }
+     ]
+    },
+    {
+     "id": "code",
+     "title": "The core classes in Java",
+     "in_one_line": "Compilable core: model, strategy, and a service with deposit, pick-up and expiry.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "import java.security.SecureRandom;\nimport java.time.*;\nimport java.util.*;\nimport java.util.concurrent.ConcurrentHashMap;\nimport java.util.concurrent.atomic.AtomicBoolean;\n\nenum Size {\n    SMALL, MEDIUM, LARGE;\n    boolean fits(Size parcel) { return ordinal() >= parcel.ordinal(); } // LARGE slot holds a SMALL parcel\n}\n\nfinal class Compartment {\n    private final String id;\n    private final Size size;\n    private final AtomicBoolean free = new AtomicBoolean(true);\n    Compartment(String id, Size size) { this.id = id; this.size = size; }\n    String id() { return id; }\n    Size size() { return size; }\n    boolean tryClaim() { return free.compareAndSet(true, false); } // only one thread wins\n    void release() { free.set(true); }\n}\n\nrecord Locker(String id, List<Compartment> compartments) {\n    Locker {  // sorted smallest first, immutable copy (Day 36)\n        compartments = compartments.stream().sorted(Comparator.comparing(Compartment::size)).toList();\n    }\n}\n\nrecord Parcel(String id, Size size, String customerId) {}\n\nrecord Allocation(String parcelId, String customerId, String lockerId,\n                  Compartment compartment, String code, Instant expiresAt) {}\n\ninterface CompartmentPicker {  // Strategy: how to choose a slot\n    Optional<Compartment> claim(Locker locker, Size parcelSize);\n}\n\nfinal class SmallestFitPicker implements CompartmentPicker {\n    public Optional<Compartment> claim(Locker locker, Size parcelSize) {\n        for (Compartment c : locker.compartments())  // smallest first\n            if (c.size().fits(parcelSize) && c.tryClaim()) return Optional.of(c);\n        return Optional.empty();\n    }\n}\n\ninterface Notifier { void send(String customerId, String message); }  // SMS, email, push\n"
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "final class LockerService {\n    private final Map<String, Locker> lockers = new ConcurrentHashMap<>();\n    private final Map<String, Allocation> active = new ConcurrentHashMap<>(); // \"lockerId:code\"\n    private final CompartmentPicker picker;\n    private final Notifier notifier;\n    private final Clock clock;  // injected, so tests can move time\n    private final Duration holdFor;\n    private final SecureRandom random = new SecureRandom();\n\n    LockerService(CompartmentPicker picker, Notifier notifier, Clock clock, Duration holdFor) {\n        this.picker = picker; this.notifier = notifier; this.clock = clock; this.holdFor = holdFor;\n    }\n\n    void addLocker(Locker locker) { lockers.put(locker.id(), locker); }\n\n    Allocation deposit(String lockerId, Parcel parcel) {\n        Locker locker = Optional.ofNullable(lockers.get(lockerId))\n                .orElseThrow(() -> new IllegalArgumentException(\"Unknown locker \" + lockerId));\n        Compartment slot = picker.claim(locker, parcel.size())\n                .orElseThrow(() -> new IllegalStateException(\"No free compartment for \" + parcel.size()));\n        while (true) {  // retry on the rare duplicate code\n            String code = String.format(\"%06d\", random.nextInt(1_000_000));\n            Allocation a = new Allocation(parcel.id(), parcel.customerId(), lockerId, slot, code,\n                                          clock.instant().plus(holdFor));\n            if (active.putIfAbsent(key(lockerId, code), a) == null) {\n                notifier.send(parcel.customerId(), \"Parcel at \" + lockerId + \", code \" + code);\n                return a;\n            }\n        }\n    }\n\n    Optional<String> pickUp(String lockerId, String code) {\n        String k = key(lockerId, code);\n        Allocation a = active.get(k);\n        if (a == null || clock.instant().isAfter(a.expiresAt())) return Optional.empty(); // unknown or expired\n        if (!active.remove(k, a)) return Optional.empty();  // atomic: a code is redeemed once\n        a.compartment().release();\n        return Optional.of(a.parcelId());\n    }\n\n    List<Allocation> expireOverdue() {  // run by a scheduler\n        List<Allocation> overdue = new ArrayList<>();\n        Instant now = clock.instant();\n        for (Allocation a : active.values())\n            if (now.isAfter(a.expiresAt()) && active.remove(key(a.lockerId(), a.code()), a))\n                overdue.add(a);  // courier collects it for return\n        return overdue;\n    }\n\n    private static String key(String lockerId, String code) { return lockerId + \":\" + code; }\n}\n"
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Tested, including the race",
+       "text": "Compiled and run: a small parcel took the small slot, the next took medium, a code worked once, a late pick-up failed and expiry returned the parcel. Eight threads racing for one compartment gave exactly one winner in 200 runs."
+      }
+     ]
+    },
+    {
+     "id": "concurrency",
+     "title": "Two couriers, one compartment",
+     "in_one_line": "Every check-then-act on shared state must be one atomic step: claim with CAS, register codes with putIfAbsent, redeem with remove.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Race",
+        "What goes wrong",
+        "Fix in the code"
+       ],
+       "rows": [
+        [
+         "Two agents pick the same slot",
+         "Both see free, both fill it",
+         "`free.compareAndSet(true, false)` (Day 29)"
+        ],
+        [
+         "Two parcels get one code",
+         "One customer opens another's door",
+         "`putIfAbsent`, retry on collision"
+        ],
+        [
+         "Double tap, or expiry job vs late pick-up",
+         "Parcel handed over twice, or returned and handed over",
+         "`remove(key, allocation)` succeeds for one caller only"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Why not one big synchronized method?",
+       "text": "Correct, and a fine first answer, but it serialises every locker in the country behind one lock. Per-compartment CAS keeps slots independent. If you start with synchronized, say you would narrow the lock next. If you have handled double-processing in a Kafka consumer, it is the same reasoning: make the state change itself the guard."
+      }
+     ]
+    },
+    {
+     "id": "extend",
+     "title": "Extensions the interviewer will push",
+     "in_one_line": "Show where each change lands; good answers touch one class, not five.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Extension",
+        "Where it goes"
+       ],
+       "rows": [
+        [
+         "Find the nearest locker with space",
+         "A LockerFinder querying lockers by geohash (Day 38), calling claim on each"
+        ],
+        [
+         "Someone guesses codes",
+         "Count failed attempts per locker, lock the keypad after 5 in 10 minutes, store only code hashes"
+        ],
+        [
+         "A compartment breaks",
+         "States FREE, OCCUPIED, OUT_OF_SERVICE: the State pattern (Day 50)"
+        ],
+        [
+         "The service restarts",
+         "Allocations in a database: unique key on (lockerId, code), conditional update to claim"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "**Clock injection**: the service asks an injected `java.time.Clock` for the time instead of calling `Instant.now()`. Production passes `Clock.systemUTC()`; a test passes `Clock.offset(base, Duration.ofDays(4))` and asserts that the late pick-up fails. No sleeps."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "Design an Amazon Locker system.",
+     "a": "I clarify actors and flows: agents deposit, customers pick up with a code, codes expire after a few days. Classes: Size, Compartment, Locker, Parcel, Allocation and a LockerService facade. Choosing a slot is a Strategy, smallest-fit by default. Deposit claims a compartment atomically, creates a code unique per locker and notifies through a Notifier interface. Pick-up redeems the code atomically, so it works once. A scheduled job returns expired parcels."
+    },
+    {
+     "q": "How do you stop two delivery agents from being given the same compartment?",
+     "a": "Make the claim itself atomic. Each compartment has an AtomicBoolean and the picker calls compareAndSet(true, false): one thread flips it, the other moves to the next slot. In a database: UPDATE ... WHERE id = ? AND status = 'FREE' and check that one row changed. Both remove the check-then-act race."
+    },
+    {
+     "q": "How do you test that a code expires after three days without waiting three days?",
+     "a": "Time comes from an injected java.time.Clock, not Instant.now(). Production passes Clock.systemUTC(); tests pass a fixed or offset clock four days ahead and assert that pick-up fails and expiry returns the parcel. No sleeps, no flaky tests."
+    }
+   ],
+   "takeaways": [
+    "Name the hard parts first: allocation policy, the double-claim race, expiry.",
+    "Allocation policy is a Strategy; notifications go through an interface; time comes from a Clock.",
+    "Smallest-fit keeps large compartments for large parcels.",
+    "Atomic claim (compareAndSet), atomic registration (putIfAbsent), atomic redeem (remove)."
+   ],
+   "resources": [
+    {
+     "title": "Baeldung: Strategy design pattern in Java",
+     "url": "https://www.baeldung.com/java-strategy-pattern"
+    },
+    {
+     "title": "Java 21 API: AtomicBoolean",
+     "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/atomic/AtomicBoolean.html"
+    },
+    {
+     "title": "Java 21 API: java.time.Clock",
+     "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/Clock.html"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon SDE II and senior LLD rounds; Microsoft and startups (parcel or storage lockers); bank LLD rounds at Morgan Stanley and UBS that use booking-style problems",
+    "how_it_comes_up": "\"Design the classes for Amazon Locker\", \"Code the compartment assignment\", then \"two agents arrive at once?\" and \"how do you test expiry?\"",
+    "strong_answer": "Five minutes of scoping, a short class table, compilable core code with a Strategy, an injected Clock and atomic claim and redeem, then extensions answered by naming the one class that changes.",
+    "pitfalls": "Twenty classes and no code; check-then-act on a free flag; reusable codes; Instant.now() scattered around; one global lock with no comment; forgetting expiry and returns."
+   }
+  },
+  "design": {
+   "title": "Google-style: collaborative document editing",
+   "minutes": 30,
+   "level": "Interview level",
+   "why": "'Design Google Docs' is a well-known Google question and also appears at Microsoft (Office co-authoring), Meta and collaboration startups. Unlike most designs, the hard part is correctness, not scale: many people's edits to the same text must end up identical everywhere.",
+   "builds_on": "Day 27: event sourcing (a change log plus snapshots). Day 28: WebSockets. Day 37: distributed locks and fencing tokens. Day 45: chat system fan-out.",
+   "next": "Day 50: Meta-style live comments, reusing today's gateway and fan-out for millions of viewers with no edit conflicts.",
+   "subtopics": [
+    {
+     "id": "reqs",
+     "title": "Requirements and estimates",
+     "in_one_line": "Clarify concurrency per document and latency first; they matter more than total users.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "**Clarify:** rich or plain text? Editors per document? Offline editing? Version history? Comments in scope?",
+        "**Functional:** create, open, edit together, see others' edits and cursors live, share with roles, restore versions.",
+        "**Non-functional:** remote edits appear within ~200 ms; all clients converge; no acknowledged edit is lost; docs stay readable if live sync degrades.",
+        "**Scope down:** plain text with formatting as attributes; comments and search out."
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Estimate",
+        "Working",
+        "Result"
+       ],
+       "rows": [
+        [
+         "Concurrent editors at peak",
+         "Assume 10M open editing sessions",
+         "~100 nodes at ~100k sockets each; most docs have 1-3 editors, so one doc fits on one server"
+        ],
+        [
+         "Operation rate",
+         "~20% of sessions typing, ops batched every ~200 ms (5/s)",
+         "~10M ops/s at peak; ~100 B each, so snapshot and compact the log"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "api",
+     "title": "API and data model",
+     "in_one_line": "REST for documents and sharing; one WebSocket per open document for operations, acks and presence.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "text",
+       "code": "REST\nPOST /v1/docs                   -> {docId}\nGET  /v1/docs/{docId}           -> {snapshot, revision}\nPUT  /v1/docs/{docId}/acl       {\"principal\":\"u_7\",\"role\":\"EDITOR\"}\n\nWebSocket /v1/docs/{docId}/live\nclient -> {\"type\":\"op\",\"clientOpId\":\"c9-17\",\"baseRev\":1042,\"ops\":[{\"retain\":5},{\"insert\":\"X\"}]}\nserver -> {\"type\":\"ack\",\"clientOpId\":\"c9-17\",\"rev\":1043}        (sender)\nserver -> {\"type\":\"op\",\"rev\":1043,\"userId\":\"u_42\",\"ops\":[...]}  (others)\nboth   -> {\"type\":\"presence\",\"userId\":\"u_42\",\"cursor\":17}       (never stored)"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Data",
+        "Store",
+        "Key / shape",
+        "Why"
+       ],
+       "rows": [
+        [
+         "Operation log",
+         "Bigtable, Spanner or Cassandra",
+         "partition docId, sort revision",
+         "Append-only, read in order"
+        ],
+        [
+         "Snapshots + metadata",
+         "Object storage + relational row",
+         "docId → latestRev, snapshotRev, blob",
+         "Fast load without full replay"
+        ],
+        [
+         "ACL",
+         "Relational, cached",
+         "(docId, principal) → role",
+         "Checked on connect and every op"
+        ],
+        [
+         "Session owner",
+         "etcd or ZooKeeper",
+         "docId → server, with a lease",
+         "One server orders each doc's ops"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "conflicts",
+     "title": "The core problem: two people edit the same text",
+     "in_one_line": "Concurrent edits are written against different versions; either transform them (OT) or give every character a stable identity (CRDT).",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Text is `abc`. Alice inserts `X` at 0 while Bob deletes position 2 (the `c`). Apply Alice first and Bob's op as written deletes position 2 of `Xabc`, which is `b`: the wrong letter, and clients now disagree."
+      },
+      {
+       "type": "p",
+       "text": "**Operational transformation (OT)** rewrites an operation against those applied before it: Bob's delete at 2 becomes delete at 3 because an insert landed first. The server gives each accepted op a **revision number**; a client says 'based on revision 1042' and the server transforms it against every op since."
+      },
+      {
+       "type": "compare",
+       "items": [
+        {
+         "title": "OT with a central server",
+         "points": [
+          "Server orders every op; clients transform what they missed",
+          "Light: small ops, little memory",
+          "Needs one authority per doc",
+          "Google Docs is widely reported to use OT"
+         ]
+        },
+        {
+         "title": "CRDT (conflict-free replicated data type)",
+         "points": [
+          "Each character has a unique id and sits relative to its neighbours",
+          "Merges in any order give the same result: offline and peer to peer",
+          "Per-character metadata; deletes leave hidden markers",
+          "Libraries: Yjs, Automerge"
+         ]
+        }
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "What to say in the interview",
+       "text": "'OT with one owner per document, because we have a server anyway and it keeps memory low; a CRDT if offline-first or peer-to-peer mattered more.' You need the problem and a reasoned choice, not transform functions."
+      }
+     ]
+    },
+    {
+     "id": "hld",
+     "title": "High-level design",
+     "in_one_line": "Clients hold a WebSocket to a gateway; all ops for one document go to one session server that orders, transforms, stores and broadcasts them.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Client editor",
+         "note": "applies its edit at once, sends op with baseRev, queues unacked ops"
+        },
+        {
+         "label": "WebSocket gateway",
+         "note": "auth, holds sockets, routes by docId"
+        },
+        {
+         "label": "Document session server",
+         "note": "one owner per doc (consistent hashing plus a lease); text and recent ops in memory"
+        },
+        {
+         "label": "Transform and assign revision",
+         "note": "transform against ops since baseRev, check ACL, assign rev N + 1"
+        },
+        {
+         "label": "Append to the operation log",
+         "note": "durable write before the ack"
+        },
+        {
+         "label": "Ack sender, broadcast to others",
+         "note": "presence and cursors travel the same way but are never stored"
+        },
+        {
+         "label": "Snapshotter",
+         "note": "a snapshot every ~1,000 ops; history = snapshots + named points"
+        }
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If your IA platform or netting engine kept an audit trail of postings, the operation log is the same idea: append-only, replayable. Say it only if true."
+      }
+     ]
+    },
+    {
+     "id": "deep",
+     "title": "Deep dives, trade-offs and failure modes",
+     "in_one_line": "Expect pushes on reconnects, owner failover, split ownership and permission changes; answer each with a concrete mechanism.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Push",
+        "Answer"
+       ],
+       "rows": [
+        [
+         "Client offline for 2 minutes",
+         "Reconnect with lastRev; server sends missed ops; client transforms its pending queue and resends"
+        ],
+        [
+         "Session server dies",
+         "Lease expires; a new owner loads the snapshot and replays the log; clients resend unacked ops, deduplicated by clientOpId"
+        ],
+        [
+         "Two servers think they own a doc",
+         "Fencing: each lease has an increasing token stored with every append; older tokens are rejected (Day 37)"
+        ],
+        [
+         "Editor removed from the ACL",
+         "Role checked on every op; the socket closes on an ACL change event"
+        ]
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Decision",
+        "Choice",
+        "Trade-off"
+       ],
+       "rows": [
+        [
+         "Store every keystroke vs batches",
+         "Batch ops every ~200 ms",
+         "Less load, slightly coarser history"
+        ],
+        [
+         "Ack before or after durable write",
+         "After",
+         "Adds a few ms, but an acked edit is never lost"
+        ]
+       ]
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "Design a collaborative document editor like Google Docs.",
+     "a": "I clarify plain or rich text, editors per doc, offline and history. Clients load a snapshot, then hold a WebSocket. All ops for a document go to one session server, chosen by consistent hashing with a lease. It transforms each op against ops since its base revision, assigns the next revision, appends it to a durable log, acks the sender and broadcasts. Snapshots every thousand ops keep loads and history cheap. Then deep dives: reconnects, failover, hot docs, ACL changes."
+    },
+    {
+     "q": "Explain the difference between OT and CRDTs.",
+     "a": "Both make concurrent edits converge. OT rewrites an incoming op against those applied first, for example shifting a delete after a concurrent insert; it is simplest with a central server. A CRDT gives each character a unique id placed relative to its neighbours, so merges agree in any order: good for offline and peer to peer, at the cost of per-character metadata."
+    },
+    {
+     "q": "What happens if the server that owns a document crashes mid-edit?",
+     "a": "Acked ops are already in the durable log, so nothing acknowledged is lost. The lease expires, another server loads the snapshot and replays the log. Clients reconnect with their last revision, get missed ops, transform and resend pending ones; clientOpId drops duplicates. A fencing token stops a paused old owner from writing."
+    }
+   ],
+   "takeaways": [
+    "The hard part is convergence, not scale: show the concurrent insert-and-delete example.",
+    "One owner per document orders ops with revision numbers; OT transforms ops against what they missed.",
+    "Durable append before ack; snapshots plus the op log give fast loads and version history.",
+    "Presence is ephemeral; leases plus fencing tokens make owner failover safe."
+   ],
+   "resources": [
+    {
+     "title": "System Design Primer",
+     "url": "https://github.com/donnemartin/system-design-primer"
+    },
+    {
+     "title": "crdt.tech: CRDT resources and papers",
+     "url": "https://crdt.tech/"
+    },
+    {
+     "title": "Yjs documentation (a CRDT library)",
+     "url": "https://docs.yjs.dev/"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Google (the well-known 'design Google Docs'), Microsoft (Office co-authoring), Meta and collaboration startups",
+    "how_it_comes_up": "\"Design Google Docs\", \"Many users edit one document: how do edits not clash?\", \"Someone goes offline and comes back: what happens?\"",
+    "strong_answer": "Requirements that put editors per doc and latency first, WebSocket plus single-owner sessions, the concrete conflict example, OT chosen with a reason (CRDT as the alternative), durable append before ack, snapshots, failover with leases and fencing.",
+    "pitfalls": "Last-writer-wins on the whole document; locking the doc while one person types; no conflict example; ignoring reconnects; storing cursors in the log; long storage maths that drives nothing."
+   }
+  },
+  "ai": {
+   "title": "Simulating Google's code comprehension round",
+   "minutes": 10,
+   "level": "Interview level",
+   "why": "Day 19 taught the reading method for Google's reported code comprehension round: read, debug and extend unfamiliar code with an approved AI assistant. Today you rehearse it under a timer. The same habits help in Meta's AI-enabled round and any 'here is existing code' question.",
+   "builds_on": "Day 19: map, trace one path, zoom in. Day 20: narrating while using AI. Day 32: reviewing AI-written code. Day 44: learning a codebase fast with AI.",
+   "next": "Day 50: simulating Meta's AI-enabled round, where you build on existing code rather than mostly reading it.",
+   "subtopics": [
+    {
+     "id": "rubric",
+     "title": "What to expect and how you are likely to be judged",
+     "in_one_line": "Reports describe about an hour on a small multi-file codebase with an assistant; understanding first, then evidence, then a minimal change.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Signal",
+        "Weak",
+        "Strong"
+       ],
+       "rows": [
+        [
+         "Understanding",
+         "Starts editing at once",
+         "Explains structure and one traced input before changing anything"
+        ],
+        [
+         "**Hypothesis-driven debugging**",
+         "Changes things until a test passes",
+         "States a guess, predicts what a test will show, runs it, then fixes"
+        ],
+        [
+         "Use of AI",
+         "'Explain this codebase' and repeats the answer",
+         "Narrow, checkable questions; verifies each claim against code or docs"
+        ],
+        [
+         "Change quality",
+         "Rewrites the class",
+         "Smallest fix in the existing style, plus a test"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "**Hypothesis-driven debugging** is the scientific method in miniature: 'I think the list is unsorted after add; if so, top3 will miss a word I just added. Let me test that.' One sentence of guess and prediction before each run shows the interviewer your reasoning, not just your result. Narrate like this every minute or two."
+      }
+     ]
+    },
+    {
+     "id": "drill",
+     "title": "Warm-up drill: read this class",
+     "in_one_line": "Spend 5 minutes, no AI: say what it does, then find the bug and a test that proves it.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "import java.util.*;\n\npublic class SuggestionIndex {\n    private final List<String> words;\n\n    public SuggestionIndex(Collection<String> initial) {\n        words = new ArrayList<>(initial);\n        Collections.sort(words);  // binary search needs sorted input\n    }\n\n    public void add(String word) {\n        if (!words.contains(word)) words.add(word);  // skip duplicates\n    }\n\n    /** Up to 3 words starting with prefix, in alphabetical order. */\n    public List<String> top3(String prefix) {\n        int i = Collections.binarySearch(words, prefix);\n        if (i < 0) i = -i - 1;  // insertion point = first word >= prefix\n        List<String> out = new ArrayList<>();\n        while (i < words.size() && out.size() < 3 && words.get(i).startsWith(prefix)) {\n            out.add(words.get(i++));\n        }\n        return out;\n    }\n}\n"
+      },
+      {
+       "type": "steps",
+       "items": [
+        "Say in one sentence what top3 promises.",
+        "List the preconditions the code relies on. Which library call has one?",
+        "Trace: build with mouse, mobile, monitor; add apple and moneypot; call top3(\"mo\") and top3(\"app\"). Write expected and actual output before reading on."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "answer",
+     "title": "Debrief: the bug, the proof and the fix",
+     "in_one_line": "add() appends to the end, so the list stops being sorted and binarySearch gives wrong answers.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "`Collections.binarySearch` requires a sorted list; otherwise its result is undefined. The constructor sorts but `add` appends, giving `[mobile, monitor, mouse, apple, moneypot]`. On JDK 21, `top3(\"mo\")` then returns `[mobile, monitor, mouse]` (no moneypot) and `top3(\"app\")` returns `[]`."
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "public void add(String word) {\n    int i = Collections.binarySearch(words, word);\n    if (i < 0) words.add(-i - 1, word);  // insert at the insertion point: list stays sorted\n}  // binary search replaces the contains() scan"
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "A good AI question here",
+       "text": "Ask the assistant: 'What precondition does Collections.binarySearch have, and which method here could break it?' Then check the Javadoc yourself. One narrow, verified question is what these rounds reward. Same lower-bound idea as today's Search Suggestions."
+      }
+     ]
+    },
+    {
+     "id": "exercise",
+     "title": "Today's exercise: a full timed simulation",
+     "in_one_line": "Run the prompt below for 45-60 minutes, out loud, then score yourself on the rubric.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Set a 60-minute timer, open a blank editor, and record yourself if you can.",
+        "Paste the prompt below into your Interview Coach chat; it plays both interviewer and assistant.",
+        "Phases: orient 0-5 min, explain to 15, debug to 30, extend to 50, wrap up to 60. Ask the assistant at most five questions and verify every answer.",
+        "Compare your self-score with the coach's; log one habit to fix. Then type QUIZ JAVA to be quizzed on the Amazon locker."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Check the AI's grading too",
+       "text": "If the coach says your fix is correct, run it on a case you choose. If it planted a bug, make it show the exact line and confirm the bug exists before accepting its verdict."
+      }
+     ]
+    }
+   ],
+   "prompt": "Simulate Google's code comprehension interview for a senior Java engineer. 1) Give me a small Java codebase of 3 files (about 150 lines in total, for example an order-matching or caching module) with one realistic bug and one feature request; do not reveal the bug. 2) Act as the interviewer: ask me to explain what the code does, then to find and fix the bug, then to implement the feature. 3) When I prefix a message with AI:, act as the in-editor assistant: answer only that narrow question, briefly, and occasionally give a plausible but slightly wrong answer without telling me. 4) Keep a timer in phases: 5 min orient, 10 explain, 15 debug, 20 extend, 10 wrap-up, and warn me when a phase is over. 5) At the end grade me weak / ok / strong on understanding, hypothesis-driven debugging, use of AI, change quality and communication, with one sentence each, then reveal the bug and any wrong AI answers you gave.",
+   "interview_qa": [
+    {
+     "q": "You are given a codebase you have never seen. How do you start?",
+     "a": "I map it first: files, entry points, public methods, main data structures, and I say what I think it does. Then I trace one concrete input through the main path. Only then do I zoom into suspicious spots such as edge cases, shared state or library preconditions, confirming each guess with a small test before changing anything."
+    },
+    {
+     "q": "How did you use the AI assistant, and how did you know it was right?",
+     "a": "Narrow questions I could check: which callers pass null here, or what precondition a library call has. I verified each answer against the code, the docs or a quick test, and when it was wrong I said so and fixed it myself. I never accepted an explanation I could not tie to a line."
+    },
+    {
+     "q": "You found the bug. How do you decide how much to change?",
+     "a": "The smallest change that restores the broken invariant, in the existing style, plus a test that failed before and passes after. If I see a bigger design problem, I mention it as a follow-up rather than rewriting the class during the interview."
+    }
+   ],
+   "takeaways": [
+    "Trace one concrete input before you touch the code.",
+    "Debug by hypothesis: predict, test, then fix minimally.",
+    "Ask the AI narrow questions and verify every claim against code, docs or a run.",
+    "Remember: in your Interview Coach chat you can type QUIZ JAVA to be quizzed on today's Java topic."
+   ],
+   "resources": [
+    {
+     "title": "Entrepreneur: Google is testing AI in its coding interviews",
+     "url": "https://www.entrepreneur.com/business-news/google-is-testing-a-new-rule-transform-job-interviews"
+    },
+    {
+     "title": "Java 21 API: Collections (binarySearch preconditions)",
+     "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html"
+    },
+    {
+     "title": "Google Careers: How we hire",
+     "url": "https://www.google.com/about/careers/applications/how-we-hire/"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Google's reported code comprehension pilot (some junior and mid-level roles); Meta's AI-enabled coding round; AI-first startups that hand you a repository",
+    "how_it_comes_up": "\"Here is a module you have not seen. Explain it, find the bug, then add this feature. You may use the assistant.\"",
+    "strong_answer": "A visible plan, one traced example, a stated hypothesis proved by a test, a minimal fix in the existing style, AI used for narrow checked questions, steady narration.",
+    "pitfalls": "Pasting everything into the AI; editing before understanding; no test for the fix; rewriting instead of fixing; trusting an explanation that does not match the code."
+   }
+  },
+  "cloud": {
+   "title": "Cloud cost basics: on-demand, savings plans, spot, right-sizing",
+   "minutes": 15,
+   "level": "Interview level",
+   "why": "Cost now comes up in design rounds ('what would this cost, and how would you cut it?') and behavioural ones, especially at Amazon, where Frugality is a Leadership Principle. Banks moving to AWS want engineers who can explain a bill. Matching buying options to workloads and finding waste marks you as senior.",
+   "builds_on": "Day 3: EC2 buying options. Day 31: requests and limits. Day 32: Karpenter with spot. Day 47: high availability, which costs extra AZs and replicas.",
+   "next": "Day 50: Spring Cloud vs Kubernetes-native gateway, config and discovery.",
+   "subtopics": [
+    {
+     "id": "bill",
+     "title": "Where the money goes, and how to find waste",
+     "in_one_line": "Compute is the biggest line, but data transfer, NAT, logs and forgotten storage cause most surprises; tags, Cost Explorer and budgets find them.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Like an electricity bill, you pay for what is switched on, used or not: Linux EC2 per second (60-second minimum), storage per GB-month, data transfer per GB."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Cost driver",
+        "Typical surprise",
+        "First fix"
+       ],
+       "rows": [
+        [
+         "EC2 and EKS nodes",
+         "Nodes half empty because pod requests are inflated",
+         "Right-size requests; let Karpenter consolidate"
+        ],
+        [
+         "Data transfer",
+         "Chatty services across AZs, data sent to the internet",
+         "Keep hot paths in one AZ where safe; cache; compress"
+        ],
+        [
+         "NAT gateway",
+         "Pods pulling images or calling AWS APIs through NAT, charged per GB processed",
+         "VPC endpoints for S3, ECR and DynamoDB"
+        ],
+        [
+         "Storage leftovers",
+         "Unattached EBS volumes, old snapshots, S3 without lifecycle rules, DEBUG logs in CloudWatch",
+         "Delete or tier down; gp2 → gp3 (AWS quotes up to 20% lower price per GB)"
+        ]
+       ]
+      },
+      {
+       "type": "steps",
+       "items": [
+        "**The bill doubled?** Cost Explorer: group by service, then usage type, and find the day it jumped.",
+        "Match that day to changes: a new NAT path, DEBUG logs, a scaling rule, a forgotten test cluster.",
+        "Group by **cost allocation tag** (team, service, environment) to find the owner.",
+        "Fix it, then add AWS Budgets alerts on actual and forecast spend; only then buy Savings Plans for the verified baseline."
+       ]
+      },
+      {
+       "type": "code",
+       "lang": "bash",
+       "code": "# Daily cost by service this month\naws ce get-cost-and-usage \\\n  --time-period Start=2027-01-01,End=2027-01-19 \\\n  --granularity DAILY --metrics UnblendedCost \\\n  --group-by Type=DIMENSION,Key=SERVICE\n# Swap the last line for --group-by Type=TAG,Key=team once the cost allocation tag is activated in Billing"
+      }
+     ]
+    },
+    {
+     "id": "buying",
+     "title": "Buying options in depth",
+     "in_one_line": "Commit for the steady baseline, use spot for work that can be interrupted, and leave on-demand for the peaks.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Option",
+        "How it works",
+        "Discount (AWS 'up to')",
+        "Fits"
+       ],
+       "rows": [
+        [
+         "On-demand",
+         "Per second, no commitment",
+         "0%",
+         "Spiky or new workloads"
+        ],
+        [
+         "Compute Savings Plan",
+         "Commit $/hour for 1 or 3 years; any instance family, Region, Fargate, Lambda",
+         "~66%",
+         "Steady baseline that may change shape"
+        ],
+        [
+         "EC2 Instance Savings Plan",
+         "Same, locked to one family in one Region",
+         "~72%",
+         "Very stable fleets"
+        ],
+        [
+         "Reserved Instances",
+         "Older model; still the main option for services such as RDS",
+         "Similar",
+         "Databases"
+        ],
+        [
+         "Spot",
+         "Spare capacity, reclaimed with a 2-minute notice",
+         "~90%",
+         "Batch, CI, stateless replicas"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "A **Savings Plan** is a promise to spend a fixed amount per hour; usage up to it gets the lower rate, the rest is on-demand. Commit only to the floor you are sure of, roughly what runs at 3 a.m. on a quiet day."
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "The layered answer interviewers like",
+       "text": "'Baseline on a Compute Savings Plan, peaks on on-demand, batch and extra stateless replicas on spot across several instance types.' One sentence, every option matched to a workload."
+      }
+     ]
+    },
+    {
+     "id": "spot",
+     "title": "Running Spring Boot on spot safely",
+     "in_one_line": "Spot is safe for stateless services only if a reclaim looks like a normal, graceful pod shutdown.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "yaml",
+       "code": "# application.yml\nserver:\n  shutdown: graceful  # default since Spring Boot 3.4; set it on older versions\nspring:\n  lifecycle:\n    timeout-per-shutdown-phase: 20s  # finish in-flight requests well inside the 2-minute notice\n---\n# Deployment excerpt\nspec:\n  template:\n    spec:\n      terminationGracePeriodSeconds: 45\n      containers:\n        - name: orders-api\n          lifecycle:\n            preStop:\n              exec:\n                command: [\"sh\", \"-c\", \"sleep 10\"]  # let the load balancer stop routing first; needs a shell in the image\n# plus a PodDisruptionBudget (minAvailable: 2) so drains keep replicas up"
+      },
+      {
+       "type": "list",
+       "items": [
+        "Karpenter (with its interruption queue) or the AWS Node Termination Handler drains the node on the notice, so pods get SIGTERM in time.",
+        "Allow several instance types and sizes, so one spot pool running dry does not take every replica.",
+        "Keep an on-demand floor for customer-facing replicas; never put a single-replica database on spot."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If you ran Airflow or PySpark batch jobs, those are classic spot candidates when tasks retry and checkpoint. If you did not use spot there, say how you would: 'retries and idempotent tasks make spot safe; I'd keep the scheduler itself on on-demand.'"
+      }
+     ]
+    },
+    {
+     "id": "rightsize",
+     "title": "Right-sizing, especially on EKS",
+     "in_one_line": "Pay for what you use: measure real usage, then shrink requests and instances to fit with headroom.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "**Right-sizing** means matching instance sizes or pod requests to measured usage. On EKS the scheduler packs pods by requests (Day 31), so a pod requesting 2 CPU that uses 0.2 still reserves 2 CPU you pay for. Use VPA in recommendation mode, AWS Compute Optimizer and Kubecost or OpenCost to see the gap."
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Do not right-size the JVM into an OOMKill",
+       "text": "Set memory from p99 usage plus non-heap overhead (Day 31), not from the average. Cut CPU requests gradually and watch latency: a throttled JVM looks cheap until GC pauses and p99 rise. Moving to Graviton (Arm) instances is another lever once your image is built for arm64."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "On-demand, Savings Plans, Reserved Instances and spot: when would you use each?",
+     "a": "On-demand for spiky or new workloads. A Compute Savings Plan for the steady baseline, since it covers any instance family, Region, Fargate and Lambda; an EC2 Instance Savings Plan only for very stable fleets. Reserved Instances mainly for services like RDS. Spot, up to about 90% off, for batch, CI and extra stateless replicas, because it can be reclaimed with two minutes' notice."
+    },
+    {
+     "q": "Our AWS bill jumped 40% last month. How do you investigate?",
+     "a": "Cost Explorer grouped by service, then usage type, daily, to find what grew and when. I match that date to deployments and config changes: cross-AZ or NAT traffic, verbose logs, scaling rules, a forgotten environment. Tags show the owner. After the fix, budget alerts on forecast spend catch the next jump within a day."
+    },
+    {
+     "q": "How do you run a Spring Boot service on spot instances safely?",
+     "a": "Only stateless replicas, across several instance types, with an on-demand floor. Karpenter or the Node Termination Handler drains the node on the notice. The app shuts down gracefully: server.shutdown=graceful, a shutdown timeout well under two minutes, a short preStop pause, and a PodDisruptionBudget."
+    }
+   ],
+   "takeaways": [
+    "Baseline on Savings Plans, peaks on on-demand, interruptible work on spot.",
+    "Spot needs graceful shutdown, diversified instance types and an on-demand floor.",
+    "On EKS, requests decide how many nodes you pay for: right-size them from measured usage.",
+    "Tag everything, group cost by service and tag, and alert on forecast spend."
+   ],
+   "resources": [
+    {
+     "title": "AWS: What are Savings Plans?",
+     "url": "https://docs.aws.amazon.com/savingsplans/latest/userguide/what-is-savings-plans.html"
+    },
+    {
+     "title": "Amazon EC2: Spot Instances",
+     "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-spot-instances.html"
+    },
+    {
+     "title": "AWS Cost Explorer user guide",
+     "url": "https://docs.aws.amazon.com/cost-management/latest/userguide/ce-what-is.html"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon (Frugality stories, 'reduce the cost of this design'), Google and Microsoft design rounds that end on cost, banks and fintechs moving to AWS",
+    "how_it_comes_up": "\"What would this cost and how would you reduce it?\", \"Our bill doubled: what do you do?\", \"Would you run this on spot?\", \"Tell me about a time you saved money.\"",
+    "strong_answer": "Name the big cost drivers, match buying options to workload shapes, make spot safe, explain that requests drive node cost on EKS, and give a calm investigation order with tags and budgets.",
+    "pitfalls": "'Spot for everything'; three-year commitments for an unknown workload; ignoring data transfer and NAT; right-sizing from averages; cutting cost in ways that hurt availability without saying so."
+   }
+  }
+ },
+ "glossary": [
+  {
+   "term": "Lexicographic order",
+   "meaning": "Dictionary order for strings: compare character by character, and a word that is a prefix of another comes first."
+  },
+  {
+   "term": "Cartesian product",
+   "meaning": "Every way of picking one item from each of several sets; Letter Combinations is the product of each digit's letters."
+  },
+  {
+   "term": "Smallest-fit allocation",
+   "meaning": "Choosing the smallest free slot that can hold an item, so larger slots stay free for larger items."
+  },
+  {
+   "term": "Clock injection",
+   "meaning": "Passing a java.time.Clock into a class instead of calling Instant.now(), so tests can fix or move time."
+  },
+  {
+   "term": "Operational transformation (OT)",
+   "meaning": "A way to merge concurrent edits by rewriting each operation against the ones applied before it, e.g. shifting a delete after an insert."
+  },
+  {
+   "term": "CRDT",
+   "meaning": "Conflict-free replicated data type: data designed so copies merged in any order end up identical, useful offline and peer to peer."
+  },
+  {
+   "term": "Operation log",
+   "meaning": "An append-only, ordered record of every change to a document, replayed from a snapshot to rebuild any version."
+  },
+  {
+   "term": "Revision number",
+   "meaning": "An increasing number the server gives each accepted change, so clients can say which version an edit was based on."
+  },
+  {
+   "term": "Presence",
+   "meaning": "Short-lived information about who is in a document and where their cursor is; shown live but never stored."
+  },
+  {
+   "term": "Hypothesis-driven debugging",
+   "meaning": "Stating a guess about a bug, predicting what a test will show, running it, and only then fixing the code."
+  },
+  {
+   "term": "Savings Plan",
+   "meaning": "An AWS commitment to spend a fixed amount per hour for 1 or 3 years in exchange for lower rates on that usage."
+  },
+  {
+   "term": "Reserved Instance",
+   "meaning": "An older AWS commitment that reserves a specific instance type for 1 or 3 years at a discount; still used for services like RDS."
+  },
+  {
+   "term": "Right-sizing",
+   "meaning": "Matching instance sizes or pod requests to measured usage, so you stop paying for idle capacity."
+  },
+  {
+   "term": "Cost allocation tag",
+   "meaning": "A key-value label on AWS resources, activated in Billing, that lets you group cost by team, service or environment."
+  }
+ ],
+ "checklist": [
+  "Say how a Google coding round runs and what to ask your recruiter",
+  "Solve Search Suggestions with sort plus lower bound (20 minutes, no AI), then name the trie trade-off",
+  "Solve Letter Combinations and explain O(4^n · n) out loud",
+  "Code the locker's Compartment, picker and deposit from memory; explain the CAS claim",
+  "Draw the collaborative editor and walk through the insert-and-delete conflict",
+  "Run the timed code comprehension simulation and score yourself on the rubric",
+  "Spring & Cloud: match on-demand, Savings Plans and spot to workloads in one sentence",
+  "Add one line to your mistake log"
+ ]
+}

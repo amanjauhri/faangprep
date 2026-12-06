@@ -1,0 +1,1390 @@
+{
+ "day": 46,
+ "date": "2027-01-15",
+ "phase": "Design & depth",
+ "headline": "Greedy proofs, an elevator LLD, an LLM chatbot on GPUs, AI governance in banks and EKS security",
+ "intro": "Coding practises two greedy patterns you must defend out loud: the forced smallest card and the earliest end. Java designs an elevator system with core classes you can compile, and design scales an LLM chatbot where GPUs, not databases, are the bottleneck. AI covers how banks govern AI use, and Spring & Cloud locks down a service on EKS layer by layer.",
+ "connections": [
+  "Sorting balloons by end and acting at the earliest end (Coding) is the same greedy instinct as LOOK, which always serves the nearest stop ahead before turning (Java); both need a one-sentence argument for why nothing is starved or missed.",
+  "The elevator's cost function behind a DispatchStrategy (Java) is what the inference gateway does when it picks a GPU replica by load and cached prefix (Design): assignment with a cost function, swappable without touching callers.",
+  "Pinning a model version and re-running evals before an upgrade (AI) is why the chatbot's router keeps a known fallback model behind a circuit breaker (Design).",
+  "A default-deny NetworkPolicy and private subnets (Spring & Cloud) are the infrastructure half of AI governance: a bank's model servers may only reach approved endpoints, and client data never leaves the VPC (AI)."
+ ],
+ "tracks": {
+  "dsa": {
+   "title": "Greedy practice",
+   "minutes": 40,
+   "level": "Interview level",
+   "why": "Greedy questions are short to code and hard to defend, so interviewers use them to test reasoning, not typing. Hand of Straights is a Google favourite, and Minimum Number of Arrows is a common Amazon and Meta medium. Both reward the same habit: sort or order the input, commit to one safe choice, and say in one sentence why that choice can never hurt.",
+   "builds_on": "Day 11: TreeMap and firstKey. Day 27: intervals, where Non-overlapping Intervals (435) kept the interval that ends first. Day 37: when greedy is safe, and the exchange argument.",
+   "next": "Day 47: string practice (Reverse Words in a String, Top K Frequent Words, Reorder Data in Log Files), where custom comparators return and today's Integer.compare habit matters again.",
+   "subtopics": [
+    {
+     "id": "proof",
+     "title": "Greedy in one minute, and two ways to defend it",
+     "in_one_line": "A greedy algorithm makes one locally best choice at a time; you must be able to say why that choice never blocks the best answer.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "A **greedy** algorithm picks the choice that looks best right now and never undoes it. It is only correct if you can defend that choice. Day 37 gave you the **exchange argument** (swap the greedy choice into any optimal answer; it stays optimal). Today adds two more: **stays ahead** (after every step, greedy has done at least as well as any other plan) and **forced choice** (an item has only one possible place, so put it there)."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Signal in the problem",
+        "Greedy move to try"
+       ],
+       "rows": [
+        [
+         "Split everything into fixed-size runs or groups",
+         "Start from the smallest remaining item; it must begin a group"
+        ],
+        [
+         "Cover, stab or schedule intervals",
+         "Sort by **end**; act at the earliest end"
+        ],
+        [
+         "Greedy fails on one tiny counterexample",
+         "Switch to DP and say so"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Interview line",
+       "text": "'My rule is X. It is safe because the smallest card has no other place to go' (forced choice), or 'because after each balloon I have used as few arrows as any plan could' (stays ahead). This one sentence is worth more than the code."
+      }
+     ]
+    },
+    {
+     "id": "grouping",
+     "title": "Grouping greedily: the smallest item is forced",
+     "in_one_line": "When items must form runs of consecutive values, the smallest remaining value has to start a run, so build that run first.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Take the smallest card left, say 1. It cannot sit in the middle or end of a run, because that would need a 0 or lower, and none is left. So it **must** start a run: 1, 2, 3. Remove those cards and repeat. If any card of the run is missing, the answer is false at once."
+      },
+      {
+       "type": "steps",
+       "items": [
+        "Count each value (a map from value to copies left).",
+        "Find the smallest value with copies left: a **TreeMap** gives it with firstKey() in O(log n).",
+        "Take one copy each of start, start+1, ..., start+k-1; a missing value means false.",
+        "Repeat until no cards are left; then true."
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Step",
+        "Smallest left",
+        "Run taken",
+        "Counts after"
+       ],
+       "rows": [
+        [
+         "Start",
+         "-",
+         "-",
+         "1:1 2:2 3:2 4:1 6:1 7:1 8:1"
+        ],
+        [
+         "1",
+         "1",
+         "1, 2, 3",
+         "2:1 3:1 4:1 6:1 7:1 8:1"
+        ],
+        [
+         "2",
+         "2",
+         "2, 3, 4",
+         "6:1 7:1 8:1"
+        ],
+        [
+         "3",
+         "6",
+         "6, 7, 8",
+         "empty: true"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "intervals",
+     "title": "Interval greedy: sort by end, act at the end",
+     "in_one_line": "To stab every interval with the fewest points, sort by end and place each point at the earliest end not yet covered.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Each balloon is an interval [start, end]; an arrow at x bursts every balloon with start <= x <= end. Sort by end. The first balloon needs an arrow at or before its end, and shooting exactly at its end also catches the most later balloons. That is **stays ahead**: no plan bursts the first k balloons (in end order) with fewer arrows."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Balloon (sorted by end)",
+        "Start > arrow?",
+        "Action",
+        "Arrows"
+       ],
+       "rows": [
+        [
+         "[1,6]",
+         "first",
+         "shoot at 6",
+         "1"
+        ],
+        [
+         "[2,8]",
+         "2 > 6? no",
+         "already burst",
+         "1"
+        ],
+        [
+         "[7,12]",
+         "7 > 6? yes",
+         "shoot at 12",
+         "2"
+        ],
+        [
+         "[10,16]",
+         "10 > 12? no",
+         "already burst",
+         "2"
+        ]
+       ]
+      },
+      {
+       "type": "compare",
+       "items": [
+        {
+         "title": "435 Non-overlapping Intervals (Day 27)",
+         "points": [
+          "Question: fewest intervals to remove",
+          "Sort by end, keep the one that ends first",
+          "Touching [1,2],[2,3] do NOT overlap: next.start >= lastEnd is fine",
+          "Answer: n minus the intervals kept"
+         ]
+        },
+        {
+         "title": "452 Minimum Arrows (today)",
+         "points": [
+          "Question: fewest points that stab all",
+          "Sort by end, shoot at the earliest end",
+          "Touching [1,2],[2,3] share point 2: one arrow",
+          "New arrow only when start > arrowAt (strict)"
+         ]
+        }
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Traps the hidden tests catch",
+       "text": "Touching ends: 435 allows start >= lastEnd, 452 needs start > arrowAt. Comparators: (a, b) -> a[1] - b[1] **overflows** near the int limits and silently mis-sorts; use Integer.compare. Tested: on [[-2147483646,-2147483645],[2147483646,2147483647]] subtraction gives 1 arrow, Integer.compare gives the correct 2."
+      }
+     ]
+    }
+   ],
+   "problems": [
+    {
+     "num": 846,
+     "title": "Hand of Straights",
+     "url": "https://leetcode.com/problems/hand-of-straights/",
+     "difficulty": "Medium",
+     "statement": "Given an integer array hand (card values) and an integer groupSize, return true if the cards can be rearranged into groups of groupSize consecutive values, using every card. (1 <= hand.length <= 10^4, 0 <= hand[i] <= 10^9; same as 1296.)",
+     "example": "hand = [1,2,3,6,2,3,4,7,8], groupSize = 3 -> true ([1,2,3], [2,3,4], [6,7,8]). hand = [1,2,3,4,5], groupSize = 4 -> false. Edge cases tested: [1], k = 1 -> true; [1,1,2,3,3,4], k = 3 -> false.",
+     "how_to_think": [
+      "Brute force: try every way to pick the first group, recurse on the rest. Exponential; no.",
+      "Observation: the smallest card left can only be the first card of its group (there is nothing smaller to put before it). That choice is forced, so it is safe.",
+      "So: count cards, repeatedly take the smallest value, and consume start..start+k-1. A TreeMap keeps values sorted and gives the smallest in O(log n)."
+     ],
+     "hints": [
+      "Which card can you place with no choice at all?",
+      "The smallest remaining card must start a group. Count copies of each value.",
+      "TreeMap<Integer, Integer>: firstKey() is the start; decrement or remove each value in the run; a missing value means false."
+     ],
+     "solution": {
+      "approach": [
+       "If hand.length % groupSize != 0, return false.",
+       "Count copies of each value in a TreeMap.",
+       "While the map is not empty: start = firstKey(); for each v in start..start+groupSize-1, decrement its count (remove at zero); if v is absent, return false.",
+       "Return true when every card has been used."
+      ],
+      "lang": "java",
+      "code": "class Solution {\n    public boolean isNStraightHand(int[] hand, int groupSize) {\n        if (hand.length % groupSize != 0) return false;      // cards must split evenly\n        TreeMap<Integer, Integer> count = new TreeMap<>();   // card value -> copies left\n        for (int c : hand) count.merge(c, 1, Integer::sum);\n\n        while (!count.isEmpty()) {\n            int start = count.firstKey();                    // smallest card must START a group\n            for (int v = start; v < start + groupSize; v++) {\n                Integer left = count.get(v);\n                if (left == null) return false;              // gap: v is missing\n                if (left == 1) count.remove(v);              // last copy used\n                else count.put(v, left - 1);\n            }\n        }\n        return true;\n    }\n}",
+      "time": "O(n log n): each card is decremented once, each TreeMap operation is O(log n)",
+      "space": "O(n) for the counts"
+     },
+     "alternatives": [
+      {
+       "name": "Sort + HashMap, consume whole batches",
+       "time": "O(n log n)",
+       "space": "O(n)",
+       "note": "Walk sorted cards; if value c still has need copies, every value c..c+k-1 must have at least need copies; subtract need from each. Tested on the same cases."
+      }
+     ],
+     "followups": [
+      {
+       "q": "Can you do better than O(n log n)?",
+       "a": "Yes, about O(n) expected: put counts in a HashMap; for any value, walk down while value-1 exists to find the start of its run, then consume runs from there. In an interview, the TreeMap version plus this remark is usually enough."
+      }
+     ]
+    },
+    {
+     "num": 452,
+     "title": "Minimum Number of Arrows to Burst Balloons",
+     "url": "https://leetcode.com/problems/minimum-number-of-arrows-to-burst-balloons/",
+     "difficulty": "Medium",
+     "statement": "Balloons are spans points[i] = [xstart, xend]. An arrow shot at x bursts every balloon with xstart <= x <= xend. Return the minimum number of arrows to burst all balloons. (1 <= n <= 10^5, values span the full int range.)",
+     "example": "[[10,16],[2,8],[1,6],[7,12]] -> 2 (arrows at 6 and 12). [[1,2],[2,3],[3,4],[4,5]] -> 2 (touching ends share an arrow). Edge cases tested: one balloon -> 1; values at the int limits -> 2.",
+     "how_to_think": [
+      "Brute force: try arrow positions at every endpoint and search combinations. Far too slow.",
+      "Reframe: this is 'stab all intervals with the fewest points'. The balloon that ends first must be hit at or before its end; shooting at its end hits the most later balloons.",
+      "Sort by end, shoot at the first end, skip every balloon that starts at or before the arrow, and shoot again at the end of the first one that starts after it."
+     ],
+     "hints": [
+      "Which balloon is the most urgent to burst?",
+      "Sort by end. Where should the arrow for the first balloon go?",
+      "New arrow only when points[i][0] > arrowAt. Use Integer.compare in the comparator."
+     ],
+     "solution": {
+      "approach": [
+       "Sort by end with Integer.compare (subtraction overflows).",
+       "arrows = 1, arrowAt = end of the first balloon.",
+       "For each next balloon: if its start > arrowAt, it is not burst, so arrows++ and arrowAt = its end; otherwise it is already burst.",
+       "Return arrows."
+      ],
+      "lang": "java",
+      "code": "class Solution {\n    public int findMinArrowShots(int[][] points) {\n        // Sort by END. Integer.compare, never a[1] - b[1]: that overflows on extreme values.\n        Arrays.sort(points, (a, b) -> Integer.compare(a[1], b[1]));\n        int arrows = 1;\n        int arrowAt = points[0][1];          // shoot at the first balloon's end\n        for (int i = 1; i < points.length; i++) {\n            if (points[i][0] > arrowAt) {    // starts after the arrow: not burst\n                arrows++;\n                arrowAt = points[i][1];      // new arrow at this balloon's end\n            }                                // else: start <= arrowAt <= end, already burst\n        }\n        return arrows;\n    }\n}",
+      "time": "O(n log n) for the sort; the scan is O(n)",
+      "space": "O(n) worst case for sorting an object array (TimSort buffer)"
+     },
+     "alternatives": [
+      {
+       "name": "Sort by start, shrink the shared end",
+       "time": "O(n log n)",
+       "space": "O(n)",
+       "note": "Keep arrowAt = min(arrowAt, end) while balloons overlap; new arrow when start > arrowAt. Correct but easier to get wrong."
+      }
+     ],
+     "followups": [
+      {
+       "q": "Your comparator is a[1] - b[1]. Is that fine?",
+       "a": "No. With values near the int limits, the subtraction overflows and flips the sign, so the sort is wrong; I tested it and it returns 1 instead of 2 on extreme values. Integer.compare(a[1], b[1]) or Comparator.comparingInt(p -> p[1]) is safe."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "How do you know a greedy solution is correct?",
+     "a": "I state the greedy rule, then defend it in one of three ways. Exchange argument: any optimal answer can swap in my choice without getting worse. Stays ahead: after each step my partial answer is at least as good as any other. Forced choice: the item has only one possible place. If I cannot defend it and a tiny counterexample breaks it, like coins 1, 3, 4 for amount 6, I switch to DP."
+    },
+    {
+     "q": "Non-overlapping Intervals and Minimum Arrows look the same. What is the difference?",
+     "a": "Same skeleton: sort by end and sweep. 435 asks how many intervals to remove so none overlap, and touching ends are compatible, so the check is start >= lastEnd. 452 asks for the fewest stabbing points, and touching balloons share a point, so a new arrow is needed only when start > arrowAt. I always confirm the boundary rule first."
+    }
+   ],
+   "takeaways": [
+    "Greedy = one safe local choice at a time; defend it with exchange, stays ahead or forced choice.",
+    "Grouping into consecutive runs: the smallest remaining value must start a run (TreeMap firstKey).",
+    "Interval stabbing: sort by end, act at the earliest end; new action only when start > last point.",
+    "435 vs 452 differ only in whether touching ends overlap: >= versus >.",
+    "Comparators: Integer.compare, never subtraction."
+   ],
+   "resources": [
+    {
+     "title": "NeetCode roadmap (Greedy and Intervals sections)",
+     "url": "https://neetcode.io/roadmap"
+    },
+    {
+     "title": "Baeldung: A Guide to TreeMap in Java",
+     "url": "https://www.baeldung.com/java-treemap"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Google (Hand of Straights is a long-standing favourite), Amazon and Meta (arrows and interval variants), Microsoft, and bank online tests that include one greedy medium",
+    "how_it_comes_up": "\"Can these cards be split into straights of size k?\", \"Fewest arrows, meeting rooms or servers to cover these intervals\", then \"Prove your greedy is correct\" or \"What if the values are near Integer.MAX_VALUE?\"",
+    "strong_answer": "Say the brute force in one line, name the greedy rule, give the one-sentence proof (forced smallest card; earliest end stays ahead), code it with a TreeMap or a sort by end, and test touching intervals and extreme values out loud.",
+    "pitfalls": "Starting a group from an arbitrary card; sorting intervals by start without shrinking the end; mixing up > and >= for touching ends; a - b comparators; no proof, just 'it feels greedy'."
+   }
+  },
+  "java": {
+   "title": "LLD: elevator system",
+   "minutes": 15,
+   "level": "Interview level",
+   "why": "The elevator is one of the most asked low-level design questions because it hides a real algorithm (which floor next?) and real concurrency (many buttons, shared state) inside a familiar object. Amazon, Microsoft, Uber-style startups and bank LLD rounds use it to see whether you clarify scope, split responsibilities cleanly and pick a pattern for a reason.",
+   "builds_on": "Day 11: TreeSet (higher, lower). Day 26 and 27: locks and BlockingQueue. Day 31 and 34: SOLID, Strategy and Observer. Day 43: how to run an LLD round. Day 44 and 45: the LRU cache and Splitwise designs.",
+   "next": "Day 47: LLD of BookMyShow, where the concurrency question gets harder: two users must never book the same seat.",
+   "subtopics": [
+    {
+     "id": "scope",
+     "title": "Clarify before you draw",
+     "in_one_line": "Spend the first five minutes fixing scope: how many cars and floors, which buttons, and what 'good' scheduling means.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "An LLD round (low-level design: classes, methods and how they interact, rather than servers and databases) is graded on structure, not on a perfect simulation. The elevator is open-ended, so narrow it first and write the answers down."
+      },
+      {
+       "type": "steps",
+       "items": [
+        "**Size:** one building, N floors, M cars (say 10 to 50 floors, 2 to 8 cars).",
+        "**Buttons:** a **hall call** is the UP or DOWN button on a landing; a **car call** is a floor button inside the car.",
+        "**Goal:** short waits, and no starvation: every call is served eventually.",
+        "**Out of scope (say so):** weight sensors, fire mode, motor hardware. Offer them as extensions."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Say this first",
+       "text": "'I'll design a controller for M cars and N floors with hall calls and car calls. The two core questions are which car answers a hall call, and in what order one car visits its stops. Time moves in discrete ticks so the logic is testable.'"
+      }
+     ]
+    },
+    {
+     "id": "classes",
+     "title": "Classes and responsibilities",
+     "in_one_line": "Each car schedules its own stops; one controller assigns hall calls to cars through a swappable dispatch strategy.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Class",
+        "Owns",
+        "Key methods"
+       ],
+       "rows": [
+        [
+         "Direction (enum)",
+         "UP, DOWN, IDLE",
+         "-"
+        ],
+        [
+         "HallCall (record)",
+         "floor and wanted direction",
+         "immutable value"
+        ],
+        [
+         "Elevator",
+         "current floor, direction, doors, sorted set of stops",
+         "addStop(floor), step()"
+        ],
+        [
+         "DispatchStrategy (interface)",
+         "the rule for picking a car",
+         "choose(cars, call)"
+        ],
+        [
+         "NearestCarStrategy",
+         "a cost function: distance plus a wrong-way penalty",
+         "choose(...)"
+        ],
+        [
+         "ElevatorController",
+         "all cars, the strategy, input validation, the lock",
+         "hallCall, carCall, tick"
+        ]
+       ]
+      },
+      {
+       "type": "list",
+       "items": [
+        "**Single responsibility (Day 31):** the car knows how to move; the controller knows which car to ask.",
+        "**Strategy (Day 34):** a new dispatch rule (zoning, peak-hour mode) is a new class, not an edit to the controller. **Observer** fits floor displays later."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "look",
+     "title": "Scheduling one car: from FCFS to LOOK",
+     "in_one_line": "Serve stops in the current direction until none are left ahead, then turn round: the LOOK algorithm.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Policy",
+        "How it moves",
+        "Problem"
+       ],
+       "rows": [
+        [
+         "FCFS (first come, first served)",
+         "Visits stops in press order",
+         "Zig-zags: 1 -> 9 -> 2 -> 8; terrible waits"
+        ],
+        [
+         "Nearest stop first",
+         "Always the closest pending stop",
+         "Starvation: a far floor can wait forever"
+        ],
+        [
+         "SCAN",
+         "Sweeps to the top floor, then to the bottom",
+         "Travels to the ends even with no one there"
+        ],
+        [
+         "**LOOK**",
+         "Sweeps only as far as the last stop ahead, then reverses",
+         "Little waste; no starvation. Use this"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "Keep the stops in a TreeSet (a sorted set). Going up, stops.higher(floor) is the next stop above; going down, stops.lower(floor) is the next below. If nothing lies ahead, reverse. Each lookup is O(log s) for s pending stops, and a TreeSet ignores a second press of the same button for free."
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Why not a PriorityQueue?",
+       "text": "A heap gives only the minimum. LOOK needs 'next stop above my floor' and 'next stop below', which a sorted set answers directly. Saying this unprompted shows you chose the structure for the algorithm."
+      }
+     ]
+    },
+    {
+     "id": "code",
+     "title": "The core classes (compiled and run)",
+     "in_one_line": "About 120 lines: the car runs LOOK on a TreeSet, the strategy scores cars, and the controller is the thread-safe front door.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "import java.util.*;\n\nenum Direction { UP, DOWN, IDLE }\n\nrecord HallCall(int floor, Direction direction) {}      // button on a landing: \"I want to go UP\"\n\nfinal class Elevator {\n    private final int id;\n    private int floor = 0;\n    private Direction direction = Direction.IDLE;\n    private boolean doorsOpen = false;\n    private boolean inService = true;\n    private final TreeSet<Integer> stops = new TreeSet<>(); // sorted: ceiling/floor give the next stop\n\n    Elevator(int id) { this.id = id; }\n\n    int id() { return id; }\n    int floor() { return floor; }\n    Direction direction() { return direction; }\n    boolean inService() { return inService; }\n    boolean doorsOpen() { return doorsOpen; }\n    int pendingStops() { return stops.size(); }\n\n    void addStop(int target) { stops.add(target); }     // TreeSet ignores duplicates\n    void setInService(boolean v) { inService = v; }\n\n    /** One time unit: close doors, or open at a stop, or move one floor (LOOK). */\n    void step() {\n        if (!inService) return;\n        if (doorsOpen) { doorsOpen = false; return; }    // doors take a tick to close\n        if (stops.remove(floor)) { doorsOpen = true; return; } // a stop right here\n        if (stops.isEmpty()) { direction = Direction.IDLE; return; }\n        direction = nextDirection();\n        floor += (direction == Direction.UP) ? 1 : -1;\n        if (stops.remove(floor)) doorsOpen = true;       // arrived at a stop\n    }\n\n    /** LOOK: keep going while stops lie ahead; otherwise turn round. */\n    private Direction nextDirection() {\n        if (direction == Direction.UP && stops.higher(floor) != null) return Direction.UP;\n        if (direction == Direction.DOWN && stops.lower(floor) != null) return Direction.DOWN;\n        Integer up = stops.higher(floor), down = stops.lower(floor);\n        if (up == null) return Direction.DOWN;\n        if (down == null) return Direction.UP;\n        return (up - floor <= floor - down) ? Direction.UP : Direction.DOWN; // idle: nearest first\n    }\n\n    @Override public String toString() {\n        return \"E\" + id + \"@\" + floor + \" \" + direction + (doorsOpen ? \" [open]\" : \"\") + \" stops=\" + stops;\n    }\n}"
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "interface DispatchStrategy {                             // Strategy pattern (Day 34)\n    Elevator choose(List<Elevator> cars, HallCall call);\n}\n\nfinal class NearestCarStrategy implements DispatchStrategy {\n    private final int floors;\n    NearestCarStrategy(int floors) { this.floors = floors; }\n\n    @Override public Elevator choose(List<Elevator> cars, HallCall call) {\n        return cars.stream()\n                .filter(Elevator::inService)\n                .min(Comparator.comparingInt((Elevator e) -> cost(e, call))\n                               .thenComparingInt(Elevator::pendingStops))\n                .orElseThrow(() -> new IllegalStateException(\"no elevator in service\"));\n    }\n\n    private int cost(Elevator e, HallCall call) {\n        int distance = Math.abs(e.floor() - call.floor());\n        if (e.direction() == Direction.IDLE) return distance;\n        boolean ahead = (e.direction() == Direction.UP && call.floor() >= e.floor())\n                     || (e.direction() == Direction.DOWN && call.floor() <= e.floor());\n        if (ahead && e.direction() == call.direction()) return distance; // on its way\n        return distance + 2 * floors;                    // must finish its sweep first\n    }\n}"
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "final class ElevatorController {\n    private final int floors;\n    private final List<Elevator> cars = new ArrayList<>();\n    private final DispatchStrategy strategy;\n\n    ElevatorController(int floors, int carCount, DispatchStrategy strategy) {\n        this.floors = floors;\n        this.strategy = strategy;\n        for (int i = 0; i < carCount; i++) cars.add(new Elevator(i));\n    }\n\n    /** Landing button. synchronized: many buttons, one shared state. */\n    synchronized int hallCall(int floor, Direction dir) {\n        checkFloor(floor);\n        if (dir == Direction.IDLE) throw new IllegalArgumentException(\"hall call needs UP or DOWN\");\n        Elevator car = strategy.choose(cars, new HallCall(floor, dir));\n        car.addStop(floor);\n        return car.id();                                  // which car the display shows\n    }\n\n    /** Button inside a car. */\n    synchronized void carCall(int carId, int floor) {\n        checkFloor(floor);\n        cars.get(carId).addStop(floor);\n    }\n\n    synchronized void tick() { cars.forEach(Elevator::step); }\n\n    synchronized String status() { return cars.toString(); }\n\n    private void checkFloor(int f) {\n        if (f < 0 || f >= floors) throw new IllegalArgumentException(\"no floor \" + f);\n    }\n}\n\npublic class ElevatorDemo {\n    public static void main(String[] args) {\n        ElevatorController c = new ElevatorController(10, 2, new NearestCarStrategy(10));\n        c.carCall(0, 7);                         // passenger in car 0 presses 7\n        c.tick(); c.tick();                      // car 0 is now at floor 2, going UP\n        System.out.println(c.hallCall(5, Direction.UP));   // 0: car 0 passes 5 on its way up\n        System.out.println(c.hallCall(6, Direction.DOWN)); // 1: car 0 would arrive going the wrong way\n        for (int t = 0; t < 7; t++) c.tick();\n        System.out.println(c.status());          // [E0@7 UP stops=[], E1@6 UP stops=[]]\n    }\n}"
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "What the run showed",
+       "text": "Compiled and run: hall call (5, UP) goes to car 0, already climbing past 5; (6, DOWN) goes to idle car 1, because car 0 would reach 6 going the wrong way. A stress test with 8 threads pressing 4,000 random hall calls while ticking drained every stop set, on repeated runs."
+      }
+     ]
+    },
+    {
+     "id": "dispatch",
+     "title": "Many cars, many threads, and the extensions",
+     "in_one_line": "Score cars with a cost function, guard shared state with one lock or one event loop, and grow features through State and Strategy.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Car's situation",
+        "Cost of a hall call at floor f",
+        "Why"
+       ],
+       "rows": [
+        [
+         "Idle",
+         "|floor - f|",
+         "Can go straight there"
+        ],
+        [
+         "Moving towards f, same direction as the call",
+         "|floor - f|",
+         "Picks it up on the way"
+        ],
+        [
+         "Moving away, or would arrive going the wrong way",
+         "|floor - f| + 2N",
+         "Must finish its sweep first (rough penalty)"
+        ],
+        [
+         "Tie",
+         "fewer pending stops wins",
+         "Spreads load"
+        ]
+       ]
+      },
+      {
+       "type": "list",
+       "items": [
+        "**State pattern (Day 50 goes deeper):** when door, maintenance and emergency rules grow, replace the if-chain in step() with IdleState, MovingState, DoorsOpenState and MaintenanceState objects.",
+        "**Maintenance:** setInService(false) makes the strategy skip the car; its pending hall calls are reassigned to other cars."
+       ]
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "Design an elevator system. Walk me through your classes.",
+     "a": "I clarify first: M cars, N floors, hall calls and car calls, no starvation. Then Direction and a HallCall record as values; an Elevator that owns its floor, direction, doors and a TreeSet of stops and moves one tick at a time; a DispatchStrategy interface with a NearestCarStrategy that scores cars; and an ElevatorController as the single entry point, holding the cars and validating input. Each car runs LOOK; the controller only decides which car gets a hall call."
+    },
+    {
+     "q": "How do you choose which elevator answers a hall call?",
+     "a": "A cost function per car: the distance if it is idle or already heading towards the floor in the call's direction; distance plus a penalty of about two full sweeps if it is moving away or would arrive the wrong way; ties go to the car with fewer stops. It sits behind a DispatchStrategy interface, so zoning or peak-hour rules are new classes."
+    },
+    {
+     "q": "Buttons are pressed from many threads. How do you keep it correct?",
+     "a": "Either one lock around the controller's public methods, which is what I wrote and is enough for a building's event rate, or a single-threaded event loop where button presses become commands on a BlockingQueue and one thread applies them and ticks the clock. The second removes locks from the domain classes and makes replays and tests easy."
+    }
+   ],
+   "takeaways": [
+    "Clarify first: hall calls vs car calls, cars and floors, no starvation, states.",
+    "Each car runs LOOK on a TreeSet of stops: higher() and lower() give the next stop.",
+    "Dispatch is a cost function behind a Strategy interface.",
+    "Thread safety: one lock on the controller, or a single event loop fed by a BlockingQueue.",
+    "Grow with State (car modes), Observer (displays) and new strategies, not if-chains."
+   ],
+   "resources": [
+    {
+     "title": "Java 21 API: TreeSet (higher, lower, ceiling, floor)",
+     "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/TreeSet.html"
+    },
+    {
+     "title": "Baeldung: Strategy Design Pattern in Java",
+     "url": "https://www.baeldung.com/java-strategy-pattern"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon and Microsoft LLD rounds, Uber-style and Indian product startups (Flipkart-style machine-coding rounds), and bank LLD interviews at Morgan Stanley, UBS and Nomura",
+    "how_it_comes_up": "\"Design an elevator system for a 20-floor building with 4 lifts\", sometimes as 60 to 90 minutes of machine coding (runnable code), then \"How do you pick the lift?\" and \"What if two people press at once?\"",
+    "strong_answer": "Clarify scope in two minutes, list classes with one responsibility each, explain LOOK with a TreeSet and the cost-based dispatcher behind a Strategy, write the core classes, then cover thread safety and two extensions (maintenance, State pattern).",
+    "pitfalls": "Jumping into code with no requirements; one god class; FCFS or nearest-first scheduling; a PriorityQueue that cannot answer 'next stop above'; real Thread.sleep timers instead of ticks; ignoring concurrency."
+   }
+  },
+  "design": {
+   "title": "Full design: LLM chatbot at scale",
+   "minutes": 30,
+   "level": "Interview level",
+   "why": "'Design ChatGPT' (or 'an internal assistant for 200,000 staff') is now a standard question at Google, Meta, Microsoft and Amazon, and banks ask it about their own assistants. It looks like the Day 45 chat system, but the cost moves from storing messages to running GPUs: streaming tokens, managing context and keeping a scarce fleet fair and up.",
+   "builds_on": "Day 20 and 30: rate limiting. Day 25: caching in LLM apps. Day 26: LLM serving (prefill, decode, KV cache, continuous batching). Day 28: server-sent events. Day 37: model routing. Day 42: the RAG assistant. Day 45: the chat system.",
+   "next": "Day 47: presenting your own project's design, using the same requirements-to-trade-offs structure on the IA platform or the netting engine.",
+   "subtopics": [
+    {
+     "id": "reqs",
+     "title": "Requirements and estimates",
+     "in_one_line": "Pin down who uses it, how long answers are and how fast the first word must appear; output tokens per second sizes the GPU fleet.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "**Clarify:** consumer app or staff assistant? Text only? Our model or a provider's? Free and paid tiers? Must chats be kept and deletable?",
+        "**Functional:** send a message and see the reply stream; stop; regenerate; list and reopen past chats.",
+        "**Non-functional:** first token under 1 s at p95; 30 to 60 tokens/s per stream; 99.9% availability; fair sharing; no cross-user leaks; cost per chat under control.",
+        "**Out of scope:** training; the UI; a full RAG pipeline (Day 42 plugs in as a tool)."
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Estimate",
+        "Working (illustrative)",
+        "Result"
+       ],
+       "rows": [
+        [
+         "Messages",
+         "10M daily users x 15 messages",
+         "150M a day = ~1,700/s; peak x3 = ~5,000/s"
+        ],
+        [
+         "Tokens per turn",
+         "~3,000 in (system prompt + history), ~500 out",
+         "Output dominates latency and price (Day 26)"
+        ],
+        [
+         "Output rate at peak",
+         "5,000/s x 500 tokens",
+         "~2.5M output tokens per second"
+        ],
+        [
+         "GPU fleet",
+         "Assume ~5,000 output tokens/s per 8-GPU server with batching (benchmark yours)",
+         "~500 servers, ~4,000 GPUs at peak"
+        ],
+        [
+         "Open streams",
+         "Each reply streams ~10 s; 5,000/s x 10 s",
+         "~50,000 concurrent SSE connections: easy for the web tier"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "The number to say",
+       "text": "'The web tier is the easy part: 50k open streams. The GPU fleet is the bottleneck and the bill: about 2.5 million output tokens a second at peak, so every design choice is judged by GPU-seconds per answer.'"
+      }
+     ]
+    },
+    {
+     "id": "api",
+     "title": "API and data model",
+     "in_one_line": "A POST that answers with a server-sent event stream, plus resume and cancel; messages partitioned by conversation.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "text",
+       "code": "POST /v1/conversations                          -> {\"conversationId\":\"c_9f2\"}\n\nPOST /v1/conversations/{cid}/messages           Accept: text/event-stream\n  Idempotency-Key: 3b1e-...                     (a retried POST never generates twice)\n  {\"content\":\"Summarise this policy in 3 bullets\",\"model\":\"auto\"}\n  <- 200 Content-Type: text/event-stream\n     id: m_77:1\n     event: token\n     data: {\"text\":\"Here\"}\n\n     id: m_77:2\n     event: token\n     data: {\"text\":\" are\"}\n     ...\n     event: done\n     data: {\"messageId\":\"m_77\",\"finish\":\"stop\",\"usage\":{\"in\":2911,\"out\":143}}\n\nGET  /v1/conversations/{cid}/messages/{mid}/stream   Last-Event-ID: m_77:41  (resume)\nPOST /v1/conversations/{cid}/messages/{mid}/cancel                          (stop)\nGET  /v1/conversations?cursor=...                                           (sidebar)"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Data",
+        "Store",
+        "Key / shape",
+        "Why"
+       ],
+       "rows": [
+        [
+         "Messages",
+         "Cassandra or DynamoDB",
+         "partition conversationId, sort seq; role, text, model, token counts, safety flags",
+         "Append-heavy, read as one conversation"
+        ],
+        [
+         "Conversations",
+         "Same store",
+         "partition userId, sort updatedAt; title, rolling summary",
+         "Sidebar list, newest first"
+        ],
+        [
+         "Live stream buffer",
+         "Redis Streams",
+         "messageId -> token chunks, TTL ~10 min",
+         "Any chat server can resume a dropped stream"
+        ],
+        [
+         "Usage counters",
+         "Redis, then Kafka to the warehouse",
+         "userId + day -> tokens in and out",
+         "Quotas now, billing later"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "hld",
+     "title": "High-level design",
+     "in_one_line": "Stateless chat servers hold the stream; an orchestrator builds the prompt and checks safety and quota; an inference gateway schedules GPUs.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Client",
+         "note": "POST, then reads the SSE stream; reconnects with Last-Event-ID"
+        },
+        {
+         "label": "API gateway",
+         "note": "TLS, auth, coarse per-user request limit (Day 30)"
+        },
+        {
+         "label": "Chat service (stateless)",
+         "note": "saves the user message, holds the stream, forwards tokens"
+        },
+        {
+         "label": "Orchestrator",
+         "note": "token quota check, input safety check, context builder, model router (Day 37), tools and RAG (Day 42)"
+        },
+        {
+         "label": "Inference gateway",
+         "note": "per-model queues, admission control, picks a replica by load and cached prefix"
+        },
+        {
+         "label": "Model servers on GPUs",
+         "note": "continuous batching and KV cache (Day 26), e.g. vLLM; stream tokens back"
+        },
+        {
+         "label": "Output checks, then client",
+         "note": "moderation on chunks; tokens also appended to the Redis stream"
+        },
+        {
+         "label": "On done (async)",
+         "note": "persist reply, usage event to Kafka, title and summary jobs, sampled evals (Day 16)"
+        }
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If your bank runs an internal LLM assistant, you know the constraints from the user side. Say: 'For a bank I'd keep the model inside our VPC or behind a private endpoint such as Bedrock (Day 28, AI), log prompts and answers for audit, and redact client identifiers before the call.' Claim only what you have seen."
+      }
+     ]
+    },
+    {
+     "id": "context",
+     "title": "Deep dive: the context window and memory",
+     "in_one_line": "The model is stateless; every turn you rebuild the prompt within a token budget, stable parts first so the prefix cache hits.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "The model remembers nothing between calls. 'Memory' is your context builder choosing what to resend each turn. Long chats outgrow the context window and cost more per turn (every resent token is prefilled again), so you need a budget."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Prompt part (in this order)",
+        "Budget in a 32k window",
+        "Changes"
+       ],
+       "rows": [
+        [
+         "System prompt and tool definitions",
+         "~1.5k",
+         "Rarely: cache it (Day 25)"
+        ],
+        [
+         "Rolling summary of older turns",
+         "~1k",
+         "Every few turns"
+        ],
+        [
+         "Retrieved documents or memories",
+         "up to ~6k",
+         "Per question"
+        ],
+        [
+         "Recent turns, newest kept",
+         "up to ~8k",
+         "Every turn"
+        ],
+        [
+         "New user message",
+         "as sent (cap it)",
+         "Every turn"
+        ],
+        [
+         "Reserved for the answer",
+         "~2k max tokens",
+         "-"
+        ]
+       ]
+      },
+      {
+       "type": "list",
+       "items": [
+        "**Context compaction:** when history passes its budget, a small model folds the oldest turns into the rolling summary, asynchronously after a reply, never on the hot path.",
+        "**Stable first:** providers and vLLM reuse the KV cache for an identical prefix, so put the fixed system prompt first and the changing parts last.",
+        "**Trade-off:** summaries lose detail; keep full messages stored and retrieve an old turn by search when the user refers back."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "gpu",
+     "title": "Deep dive: a scarce GPU fleet under load",
+     "in_one_line": "Admit only what fits in GPU memory, share fairly with token quotas, shed load gracefully, and scale on queue time with warm spare capacity.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "A replica can run only as many streams as fit in its GPU memory, and new GPUs take minutes to arrive. So the inference gateway decides what runs now, what waits and what degrades."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Push from the interviewer",
+        "Answer"
+       ],
+       "rows": [
+        [
+         "What limits a replica?",
+         "KV cache memory, not CPU. Each running stream holds its context in GPU memory, so the gateway uses **admission control**: start a request only if its prompt plus max output fits; queue it otherwise."
+        ],
+        [
+         "How do you stay fair?",
+         "**Token quotas**: a token bucket (Day 20) per user and tier counted in tokens, not requests, since one request can be 100 or 30,000 tokens. Paid tiers get a priority queue."
+        ],
+        [
+         "Traffic doubles at 9 a.m.",
+         "**Load shedding** in steps: shorter max output, route free tier to a smaller model (Day 37), queue with a 'busy' message, reject free tier last. Never let queues grow until every request times out."
+        ],
+        [
+         "How do you autoscale?",
+         "On queue wait and KV cache use, not CPU. A GPU node takes minutes to start and load weights, so keep warm headroom and scale ahead of the daily curve."
+        ],
+        [
+         "User presses Stop",
+         "Cancel travels to the model server and frees the batch slot at once. A client retry carries the same Idempotency-Key and resumes the running stream, so a timeout never doubles GPU work."
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "tradeoffs",
+     "title": "Trade-offs and failure modes",
+     "in_one_line": "State your choice and the reason; most choices trade GPU cost against latency or answer quality.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Decision",
+        "Option A",
+        "Option B",
+        "Pick"
+       ],
+       "rows": [
+        [
+         "Streaming transport",
+         "SSE over HTTP",
+         "WebSocket",
+         "SSE: one-way is enough, works through proxies; WebSocket for voice or live collaboration"
+        ],
+        [
+         "Where the model runs",
+         "Hosted API",
+         "Own GPUs (vLLM)",
+         "API for modest or spiky load; own fleet for steady huge volume or strict data control"
+        ],
+        [
+         "History",
+         "Resend everything",
+         "Window + summary + retrieval",
+         "B: bounded cost and latency per turn"
+        ]
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Failure",
+        "Mitigation"
+       ],
+       "rows": [
+        [
+         "GPU replica dies mid-answer",
+         "Gateway retries on another replica from the original prompt; client gets a 'regenerating' event"
+        ],
+        [
+         "Model or provider outage",
+         "Fallback model with a circuit breaker (Day 37); tell the user the answer may be shorter"
+        ]
+       ]
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "Design a ChatGPT-style chatbot for 10 million daily users.",
+     "a": "Clarify: text chat, streaming, history, free and paid tiers. Estimate: about 5,000 messages a second at peak and 2.5 million output tokens a second, so GPUs are the bottleneck. The client POSTs and reads a server-sent event stream from stateless chat servers. An orchestrator checks quota and safety, builds the prompt from a summary, retrieved context and recent turns, and routes to a model. An inference gateway admits requests onto GPU servers that batch continuously. Messages go to Cassandra by conversation, usage to Kafka. Then deep dives: context budget, and overload."
+    },
+    {
+     "q": "How do you handle conversations longer than the context window?",
+     "a": "The model is stateless, so each turn I rebuild the prompt within a budget: system prompt first, then a rolling summary of old turns, retrieved items, as many recent turns as fit, the new message, and room for the answer. A small model compacts old turns into the summary asynchronously. Full messages stay in storage, so if the user refers back I retrieve the exact turn. Keeping the stable part first also gives prefix-cache hits."
+    },
+    {
+     "q": "Traffic spikes beyond GPU capacity. What happens?",
+     "a": "Admission control stops overcommitting: a request starts only when its tokens fit in KV cache memory, otherwise it waits in a priority queue. Token quotas keep heavy users from starving others. As queues grow I shed in steps: cap output length, route free users to a smaller model, show a busy message, then reject the lowest tier. I autoscale on queue time with warm headroom, because GPU nodes take minutes to start."
+    }
+   ],
+   "takeaways": [
+    "GPUs are the bottleneck and the bill: size the fleet from output tokens per second.",
+    "POST returns an SSE stream; buffer tokens in Redis so any server can resume; cancel frees the GPU slot.",
+    "Every turn rebuilds the prompt within a token budget: stable prefix first, rolling summary, recent turns.",
+    "Admission control on KV cache memory, token quotas per tier, stepwise load shedding, scale on queue time."
+   ],
+   "resources": [
+    {
+     "title": "System Design Primer",
+     "url": "https://github.com/donnemartin/system-design-primer"
+    },
+    {
+     "title": "vLLM documentation",
+     "url": "https://docs.vllm.ai/"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Google, Meta, Microsoft and Amazon (as 'design ChatGPT' or 'design an AI assistant'), AI startups, and banks such as Morgan Stanley, UBS and Nomura framed as an internal staff assistant",
+    "how_it_comes_up": "\"Design a chatbot like ChatGPT for millions of users\", \"Our assistant gets slow at 9 a.m.: fix it\", \"How do you remember long conversations?\", \"How do you stream the answer?\"",
+    "strong_answer": "Requirements plus token maths that show the GPU fleet is the bottleneck, an SSE API with resume and cancel, a clear split between chat servers, orchestrator, inference gateway and GPU servers, then deep dives on context budget and on admission control, quotas and load shedding, closing with trade-offs.",
+    "pitfalls": "Treating it as a plain chat app and ignoring GPUs; counting requests instead of tokens; autoscaling on CPU; resending the whole history forever; summarising on the hot path; no plan for cancel, retries or overload."
+   }
+  },
+  "ai": {
+   "title": "How banks govern AI use",
+   "minutes": 10,
+   "level": "Interview level",
+   "why": "Day 31 covered what makes one AI feature responsible; today is the machinery around it: who approves, which tools staff may use, what happens when a vendor changes the model. Bank interviewers ask 'How did you use AI tools in a regulated environment?' to check you will not paste client data into a chatbot, and big tech asks the same in trust and responsible-AI questions.",
+   "builds_on": "Day 16: evals. Day 18: guardrails. Day 22 and 32: AI coding agents and reviewing their code. Day 31: responsible AI in regulated finance (SR 11-7, model inventory). Day 34: your 'how I use GenAI' story.",
+   "next": "Day 47: how you would add AI to your IA platform, where today's approval path becomes part of your answer.",
+   "subtopics": [
+    {
+     "id": "model",
+     "title": "The operating model: who decides what",
+     "in_one_line": "Governance is a policy, a register of every AI use, risk tiers, and three independent lines that build, challenge and audit.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Governance means rules plus people with the authority to say no. Banks already run this for credit and pricing models (Day 31's model risk management) and extend it to GenAI. The organising idea is the **three lines of defence**."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Line",
+        "Who",
+        "Job in AI"
+       ],
+       "rows": [
+        [
+         "1st",
+         "The business and tech team that builds or uses the AI (you)",
+         "Owns the risk: documents the use case, runs evals, monitors, fixes"
+        ],
+        [
+         "2nd",
+         "Model risk, compliance, data privacy, information security",
+         "Sets policy, independently validates, can block launch"
+        ],
+        [
+         "3rd",
+         "Internal audit",
+         "Checks that lines 1 and 2 actually did what the policy says"
+        ]
+       ]
+      },
+      {
+       "type": "list",
+       "items": [
+        "**AI register (inventory):** every model, vendor tool and GenAI use case, with an owner and a risk tier.",
+        "**Risk tiers:** an internal code helper is low; a customer chatbot is high; anything deciding credit is highest. The tier sets the depth of review, and high tiers go to an AI committee."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "staff",
+     "title": "Governing how staff use AI tools",
+     "in_one_line": "Approved tools only, data classification decides what may go in, and a person stays accountable for every output.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "The most common risk is not a model going rogue; it is an employee pasting a client file into a public chatbot. An **acceptable use policy** says which tools are approved and for what. Use of unapproved tools is called **shadow AI**, and many banks block public chatbot sites and offer an internal, approved assistant instead."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Data class (typical)",
+        "Example",
+        "Into an approved internal assistant?",
+        "Into a public chatbot?"
+       ],
+       "rows": [
+        [
+         "Internal",
+         "Team wiki, non-sensitive code",
+         "Yes",
+         "No"
+        ],
+        [
+         "Confidential",
+         "Client names, trades, P&L",
+         "Only if the tool is approved for it",
+         "Never"
+        ],
+        [
+         "Restricted",
+         "Account numbers, credentials, MNPI (inside information)",
+         "Usually not, or only masked",
+         "Never"
+        ]
+       ]
+      },
+      {
+       "type": "list",
+       "items": [
+        "**Coding assistants (Day 22):** approved tool and model only; never paste secrets or production data; AI-written code gets normal review and tests (Day 32).",
+        "**Accountability:** 'the AI wrote it' is never an excuse. The person who sends, merges or signs off owns it."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If your team used an approved internal assistant or coding tool, say how: 'I used the bank's approved assistant for boilerplate, tests and explaining unfamiliar code, never with client data, and every suggestion went through normal review.' If not, say you followed policy and how you would use one safely. Do not claim tools you did not have."
+      }
+     ]
+    },
+    {
+     "id": "lifecycle",
+     "title": "Governing an AI feature from idea to retirement",
+     "in_one_line": "Intake, tiering, validation, approval, monitoring and change control; a model version change is a change that needs re-testing.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Intake",
+         "note": "use case, data used, users, owner; added to the AI register"
+        },
+        {
+         "label": "Tiering",
+         "note": "staff help vs customer-facing vs decision-making"
+        },
+        {
+         "label": "Vendor and data review",
+         "note": "contract says no training on our data, data location, security review"
+        },
+        {
+         "label": "Validation",
+         "note": "independent evals (Day 16), red-team for injection and leakage (Day 18), fairness where people are affected"
+        },
+        {
+         "label": "Approval",
+         "note": "second line signs off; high tier goes to the AI committee"
+        },
+        {
+         "label": "Run and monitor",
+         "note": "quality and drift metrics, incident process, kill switch"
+        },
+        {
+         "label": "Change and retire",
+         "note": "pin the model version; a new version means re-running evals before switching"
+        }
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Name to know",
+        "Where",
+        "One line"
+       ],
+       "rows": [
+        [
+         "PRA SS1/23 model risk principles",
+         "UK banks (in force since May 2024)",
+         "Model risk management across the bank, explicitly including AI models"
+        ],
+        [
+         "EU AI Act",
+         "EU",
+         "Risk-based duties; general-purpose model rules started 2025, high-risk duties phase in after; some dates are under review, so verify"
+        ],
+        [
+         "DORA",
+         "EU financial firms, since January 2025",
+         "Operational resilience, including oversight of ICT and cloud vendors such as model providers"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "The silent-upgrade risk",
+       "text": "A provider can retire or update a model behind the same name. Pin an exact version, keep a golden eval set, and treat a version change like a code release: re-run the evals, compare, get sign-off. This one point impresses bank interviewers."
+      }
+     ]
+    },
+    {
+     "id": "exercise",
+     "title": "Today's exercise and your interview answer",
+     "in_one_line": "Write a one-page AI intake for a feature, let the coach play the committee, then check its claims yourself.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Pick a feature: an 'explain this variance' assistant for finance controllers, or a coding-assistant rollout for your team.",
+        "Write half a page: purpose, users, data class, model and where it runs, risk tier, controls, owner, how you would spot failure.",
+        "Paste the prompt below into your Interview Coach chat and answer its questions.",
+        "Check its output yourself: open the regulator's own page for any rule or date it names (assistants invent them), and confirm every risk has a control and an owner.",
+        "Then type QUIZ JAVA in the coach chat for the elevator LLD."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "A 30-second answer to keep",
+       "text": "'In a bank, AI is governed like any model risk. Staff use only approved tools, and data classification decides what may go in, so client data never reaches a public chatbot. New features go through intake, a risk tier, independent validation and sign-off; after launch we monitor them, pin model versions and re-test before upgrades. Whoever ships the output stays accountable.'"
+      }
+     ]
+    }
+   ],
+   "prompt": "Act as a member of a bank's AI governance committee. I will submit a one-page intake for a GenAI feature: [paste it]. 1) Ask me 5 questions, one at a time, covering data classification, vendor terms and model versioning, validation and evals, human oversight, and monitoring with a kill switch. 2) After each answer, say what a second-line reviewer would still worry about. 3) Then give a decision (approve, approve with conditions, reject) with the top 3 conditions. 4) Mark every regulation or date you mention as 'verify' and do not invent clause numbers. Keep replies short.",
+   "interview_qa": [
+    {
+     "q": "How did you use AI tools in your last role, given it was a regulated bank?",
+     "a": "Honestly and within policy. If you used an approved tool: 'We had an approved internal assistant and coding tool. I used them for boilerplate, tests and understanding unfamiliar code, never with client or production data, and everything went through the normal review and tests. Data classification decided what could go in.' If not: 'Public tools were blocked, so I followed policy, and here is how I'd use an approved one safely.' Then one concrete example."
+    },
+    {
+     "q": "How would you get an LLM feature approved in a bank?",
+     "a": "Register it with an owner and a risk tier: staff help is low, customer-facing is high. Do the vendor and data review: no training on our data, data location, security. Build evals and red-team tests, and let the second line validate independently. High-tier uses go to the AI committee. After launch I monitor quality, have a kill switch and an incident path, and pin the model version so upgrades are re-tested first."
+    }
+   ],
+   "takeaways": [
+    "Three lines of defence: builders own the risk, risk and compliance challenge it, audit checks both.",
+    "Every AI use goes in a register with an owner and a risk tier that sets the review depth.",
+    "Staff: approved tools only; data classification decides what may go in; shadow AI is the big everyday risk.",
+    "Pin model versions; a version change is re-tested like a release.",
+    "Remember: in your Interview Coach chat you can type QUIZ JAVA to be quizzed on today's Java topic."
+   ],
+   "resources": [
+    {
+     "title": "NIST AI Risk Management Framework",
+     "url": "https://www.nist.gov/itl/ai-risk-management-framework"
+    },
+    {
+     "title": "ISO/IEC 42001:2023 AI management systems",
+     "url": "https://www.iso.org/standard/81230.html"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "UBS, Morgan Stanley, Nomura and other banks (hiring manager and behavioural rounds), Amazon ('Earn Trust'), Microsoft and Google responsible-AI questions, and fintech startups selling to banks",
+    "how_it_comes_up": "\"How do you use AI tools day to day?\", \"Have you used GenAI with sensitive data?\", \"How would you roll out Copilot to a team of 50 in a bank?\", \"Who signs off an AI feature?\"",
+    "strong_answer": "Show the system: approved tools, data classification, accountability, then the feature lifecycle (register, tier, validate, approve, monitor, version control), with one honest example of your own.",
+    "pitfalls": "Admitting to pasting confidential data into public tools; 'governance slows us down'; inventing regulation details; forgetting monitoring and model version changes; claiming tools or results you did not have."
+   }
+  },
+  "cloud": {
+   "title": "Security for AWS and Kubernetes: private subnets, network policies, Pod Security",
+   "minutes": 15,
+   "level": "Interview level",
+   "why": "'How would you secure a service running on EKS?' is a standard question in bank platform interviews (UBS, Morgan Stanley, Nomura) and at Amazon, because one weak layer can expose client data. Interviewers want layers, not one magic setting: no public route in, pods that can only talk to what they need, containers that cannot become root, and short-lived credentials.",
+   "builds_on": "Day 2: IAM and least privilege. Day 5: VPC, subnets, security groups and NAT. Day 27 and 28: Services, Ingress and the AWS Load Balancer Controller. Day 37: EKS endpoint access. Day 38: IRSA and Pod Identity. Day 43: Secrets Manager and KMS.",
+   "next": "Day 47: high availability and disaster recovery on AWS: multi-AZ, backups, RPO and RTO, and what fails over when a region has a bad day.",
+   "subtopics": [
+    {
+     "id": "layers",
+     "title": "Defence in depth: the layers around one pod",
+     "in_one_line": "Stack independent controls so one mistake does not expose the service: network, cluster API, pod-to-pod, pod, identity, data.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "**Defence in depth** means several independent locks, so a single misconfiguration is not a breach. Think of a bank branch: the street door, a badge for each floor, a locked vault, and staff who never carry the master key home."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Layer",
+        "Control",
+        "Stops"
+       ],
+       "rows": [
+        [
+         "VPC",
+         "Nodes and databases in **private subnets**; only the load balancer is public",
+         "Direct attacks on nodes from the internet"
+        ],
+        [
+         "Cluster API",
+         "Private EKS endpoint, or public restricted to office CIDRs (Day 37)",
+         "Strangers reaching kubectl"
+        ],
+        [
+         "Pod to pod",
+         "**NetworkPolicy**: default deny, allow by label",
+         "A hacked pod scanning the whole cluster (lateral movement)"
+        ],
+        [
+         "The pod itself",
+         "**Pod Security Admission** + securityContext: non-root, no privilege escalation",
+         "A container break-out taking over the node"
+        ],
+        [
+         "Identity",
+         "IRSA or Pod Identity (Day 38); IMDSv2 with hop limit 1",
+         "Pods borrowing the node's broad IAM role"
+        ],
+        [
+         "Data",
+         "TLS, KMS encryption, secrets from Secrets Manager (Day 43)",
+         "Reading data in transit or at rest"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "subnets",
+     "title": "Private subnets and a private cluster",
+     "in_one_line": "Nothing but the load balancer gets a public address; outbound traffic goes through NAT or VPC endpoints.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "A **private subnet** has no route from an internet gateway, so its instances cannot be reached from outside even if a security group is too open. Put worker nodes, RDS and MSK there. The ALB sits in public subnets (or private ones for an internal app), and forwards to pods."
+      },
+      {
+       "type": "code",
+       "lang": "yaml",
+       "code": "# eksctl ClusterConfig (excerpt)\napiVersion: eksctl.io/v1alpha5\nkind: ClusterConfig\nmetadata: { name: payments, region: eu-west-2 }\nvpc:\n  clusterEndpoints:\n    privateAccess: true     # kubectl works from inside the VPC (VPN, bastion, CI runners)\n    publicAccess: false     # no public API endpoint\nmanagedNodeGroups:\n  - name: apps\n    privateNetworking: true # nodes get no public IPs\n    disableIMDSv1: true     # IMDSv2 only"
+      },
+      {
+       "type": "list",
+       "items": [
+        "**Outbound:** pods pulling images or calling AWS go through a NAT gateway, or through **VPC endpoints** (ECR, S3, STS, CloudWatch Logs) for a cluster with no internet route at all.",
+        "**Instance metadata:** with IMDSv2 and a hop limit of 1, a normal pod cannot fetch the node role's credentials, so it must use its own IRSA or Pod Identity role."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "netpol",
+     "title": "NetworkPolicy: a firewall between pods",
+     "in_one_line": "By default every pod can reach every pod; a NetworkPolicy selects pods by label and allows only listed traffic.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Kubernetes networking is flat: any pod can call any pod in any namespace. A **NetworkPolicy** picks pods by label and lists the allowed ingress (incoming) and egress (outgoing) traffic; once a pod is selected, everything else is dropped. It only works if the network plugin enforces it: on EKS, enable network policy in the Amazon VPC CNI add-on, or run Calico or Cilium."
+      },
+      {
+       "type": "code",
+       "lang": "yaml",
+       "code": "apiVersion: networking.k8s.io/v1\nkind: NetworkPolicy\nmetadata: { name: default-deny, namespace: payments }\nspec:\n  podSelector: {}                 # every pod in the namespace\n  policyTypes: [Ingress, Egress]  # no rules listed = nothing allowed\n---\napiVersion: networking.k8s.io/v1\nkind: NetworkPolicy\nmetadata: { name: payments-api, namespace: payments }\nspec:\n  podSelector: { matchLabels: { app: payments-api } }\n  policyTypes: [Ingress, Egress]\n  ingress:\n    - from:\n        - ipBlock: { cidr: 10.20.0.0/16 }   # ALB in IP mode sends from VPC addresses\n      ports: [{ port: 8080, protocol: TCP }]\n  egress:\n    - to:\n        - podSelector: { matchLabels: { app: ledger } }\n      ports: [{ port: 8080, protocol: TCP }]\n    - to:                                    # DNS, or nothing resolves\n        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: kube-system } }\n          podSelector: { matchLabels: { k8s-app: kube-dns } }\n      ports: [{ port: 53, protocol: UDP }, { port: 53, protocol: TCP }]"
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Two classic outages",
+       "text": "Default deny on egress without the DNS rule breaks every service call, because names stop resolving. And a policy applied on a cluster whose CNI does not enforce it does nothing at all, silently. Test with a throwaway pod: `kubectl run t --rm -it --image=busybox:1.36 -n payments -- wget -qO- -T 2 http://ledger:8080`."
+      }
+     ]
+    },
+    {
+     "id": "podsec",
+     "title": "Pod Security: non-root, no escalation, enforced per namespace",
+     "in_one_line": "Pod Security Admission rejects pods that break the baseline or restricted standard; securityContext is how your pod meets it.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "The **Pod Security Standards** define three levels: privileged (anything goes), baseline (blocks obvious escalations such as host networking or privileged containers) and restricted (non-root, no privilege escalation, all Linux capabilities dropped, a seccomp profile). **Pod Security Admission** is the built-in check that enforces a level per namespace through labels. It replaced PodSecurityPolicy, which was removed in Kubernetes 1.25."
+      },
+      {
+       "type": "code",
+       "lang": "yaml",
+       "code": "apiVersion: v1\nkind: Namespace\nmetadata:\n  name: payments\n  labels:\n    pod-security.kubernetes.io/enforce: restricted   # reject violators\n    pod-security.kubernetes.io/warn: restricted      # warn on kubectl apply\n---\n# Deployment pod template (excerpt): a Spring Boot pod that passes 'restricted'\nspec:\n  securityContext:\n    runAsNonRoot: true\n    runAsUser: 10001\n    seccompProfile: { type: RuntimeDefault }\n  containers:\n    - name: app\n      image: 123456789012.dkr.ecr.eu-west-2.amazonaws.com/payments-api:1.4.2\n      securityContext:\n        allowPrivilegeEscalation: false\n        readOnlyRootFilesystem: true\n        capabilities: { drop: [\"ALL\"] }\n      volumeMounts:\n        - { name: tmp, mountPath: /tmp }   # Tomcat and the JVM need a writable temp dir\n  volumes:\n    - { name: tmp, emptyDir: {} }"
+      },
+      {
+       "type": "list",
+       "items": [
+        "Roll out safely: label namespaces with warn and audit first, fix the warnings, then enforce.",
+        "Need rules PSA cannot express (only images from our ECR, required labels)? Use a policy engine such as Kyverno or OPA Gatekeeper."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If your Spring Boot services ran on EKS, a platform team probably set private subnets and namespace policies. Say what you saw and what you checked yourself: 'Our pods ran as non-root in private subnets; I made sure the app worked with a read-only filesystem and an emptyDir for /tmp.' Claim only what you did."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "How would you secure a Spring Boot service running on EKS?",
+     "a": "In layers. Network: nodes and the database in private subnets, only the ALB public, the cluster API endpoint private. Inside the cluster: a default-deny NetworkPolicy per namespace, then allow only the calls the service needs, plus DNS. The pod: the restricted Pod Security level, so it runs as non-root with no privilege escalation and dropped capabilities. Identity: its own IAM role through IRSA or Pod Identity, with IMDSv2 so it cannot borrow the node's role. Data: TLS, KMS encryption and secrets from Secrets Manager. Then audit logs on the control plane."
+    },
+    {
+     "q": "Any pod can call any other pod. How do you stop that?",
+     "a": "With NetworkPolicies. I add a default-deny policy for ingress and egress in each namespace, then allow-list traffic by pod and namespace labels and ports, and always allow DNS to kube-dns. I check the CNI actually enforces policies, on EKS by enabling it in the VPC CNI add-on or using Calico or Cilium, and I test with a temporary pod that a forbidden call times out."
+    },
+    {
+     "q": "What replaced PodSecurityPolicy?",
+     "a": "Pod Security Admission, built into Kubernetes, which enforces the Pod Security Standards: privileged, baseline and restricted. You set a level per namespace with labels, in enforce, warn or audit mode. I roll out with warn and audit first, fix the pods, then enforce restricted for application namespaces. For custom rules, such as allowed registries, I add Kyverno or Gatekeeper."
+    }
+   ],
+   "takeaways": [
+    "Security is layers: private network, private API endpoint, NetworkPolicy, Pod Security, pod IAM roles, encryption.",
+    "Only the load balancer is public; nodes and data stores live in private subnets with NAT or VPC endpoints for egress.",
+    "NetworkPolicy: default deny, allow by label, never forget DNS, and confirm the CNI enforces it.",
+    "Pod Security Admission enforces restricted per namespace; your securityContext makes the pod non-root and read-only."
+   ],
+   "resources": [
+    {
+     "title": "Kubernetes docs: Network Policies",
+     "url": "https://kubernetes.io/docs/concepts/services-networking/network-policies/"
+    },
+    {
+     "title": "Kubernetes docs: Pod Security Standards",
+     "url": "https://kubernetes.io/docs/concepts/security/pod-security-standards/"
+    },
+    {
+     "title": "Amazon EKS: limit pod traffic with network policies",
+     "url": "https://docs.aws.amazon.com/eks/latest/userguide/cni-network-policy.html"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Banks (UBS, Morgan Stanley, Nomura, platform and SRE roles), Amazon and Microsoft cloud-heavy teams, and fintech startups handling card or client data",
+    "how_it_comes_up": "\"How would you secure this service on Kubernetes?\", \"A pod was compromised: how far can the attacker get?\", \"What do you put in a pod's securityContext?\"",
+    "strong_answer": "Walk the layers from the outside in, naming one concrete control each (private subnets, private endpoint, default-deny NetworkPolicy, restricted Pod Security, IRSA plus IMDSv2, KMS), and finish with how you roll changes out safely (warn and audit before enforce).",
+    "pitfalls": "One layer only ('we use security groups'); forgetting DNS in egress policies; assuming policies are enforced without a supporting CNI; mentioning PodSecurityPolicy as current; running containers as root."
+   }
+  }
+ },
+ "glossary": [
+  {
+   "term": "Stays ahead",
+   "meaning": "A way to prove a greedy algorithm correct: show that after every step the greedy partial answer is at least as good as any other plan's."
+  },
+  {
+   "term": "Interval stabbing",
+   "meaning": "Choosing the fewest points so that every interval contains at least one; solved by sorting by end and placing a point at each uncovered end."
+  },
+  {
+   "term": "Integer overflow",
+   "meaning": "When an int calculation passes the largest or smallest int value and silently wraps round to a wrong value, often with the wrong sign."
+  },
+  {
+   "term": "Hall call",
+   "meaning": "The UP or DOWN button on a floor's landing; the system must choose which elevator answers it. A car call is a floor button pressed inside the car."
+  },
+  {
+   "term": "LOOK algorithm",
+   "meaning": "A scheduling rule for elevators and disks: keep moving in the current direction while stops lie ahead, then reverse."
+  },
+  {
+   "term": "Admission control",
+   "meaning": "Starting a request only when the server has room for it (for an LLM, GPU memory for its tokens) and queuing or rejecting it otherwise."
+  },
+  {
+   "term": "Load shedding",
+   "meaning": "Deliberately degrading or dropping lower-priority work during overload so that the rest is still served."
+  },
+  {
+   "term": "Context compaction",
+   "meaning": "Folding older turns of a conversation into a short summary so that a long chat fits the model's context window and token budget."
+  },
+  {
+   "term": "Three lines of defence",
+   "meaning": "A bank risk model: the team that builds or uses something owns its risk, an independent risk and compliance function challenges it, and internal audit checks both."
+  },
+  {
+   "term": "Shadow AI",
+   "meaning": "Staff using AI tools the company has not approved, often by pasting work data into public chatbots."
+  },
+  {
+   "term": "Model version pinning",
+   "meaning": "Calling an exact model version instead of a moving alias, so behaviour changes only when you choose to switch and have re-tested."
+  },
+  {
+   "term": "Defence in depth",
+   "meaning": "Stacking several independent security controls so that one mistake does not become a breach."
+  },
+  {
+   "term": "NetworkPolicy",
+   "meaning": "A Kubernetes rule that selects pods by label and allows only the listed incoming and outgoing traffic; everything else to or from those pods is dropped."
+  },
+  {
+   "term": "Pod Security Admission",
+   "meaning": "The built-in Kubernetes check that enforces the Pod Security Standards (privileged, baseline, restricted) per namespace through labels."
+  }
+ ],
+ "checklist": [
+  "Say the forced-choice proof for Hand of Straights and the stays-ahead proof for arrows, one sentence each",
+  "Solve Hand of Straights (no AI) with a TreeMap, then Minimum Number of Arrows with Integer.compare",
+  "Draw the elevator classes and write Elevator.step() with LOOK from memory",
+  "Design the LLM chatbot on paper in 30 minutes: token maths, SSE API, GPU deep dive",
+  "Write a one-page AI intake and run it past the governance-committee prompt",
+  "Spring & Cloud: write a default-deny NetworkPolicy with the DNS rule and a restricted securityContext",
+  "Add one line to your mistake log"
+ ]
+}
