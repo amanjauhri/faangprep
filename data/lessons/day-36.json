@@ -1,0 +1,1606 @@
+{
+ "day": 36,
+ "date": "2027-01-04",
+ "phase": "Going deeper",
+ "headline": "2D dynamic programming, immutable objects, a full payments and ledger design, an AI concepts quiz and Helm vs Kustomize, plus week 6 review",
+ "intro": "Today closes the 'Going deeper' phase. Coding moves DP into two dimensions (grid paths, LCS, LIS), Java makes objects that cannot change, and Design builds a payment system where idempotency, double-entry and reconciliation keep money correct. The AI track is a scored concepts quiz, Spring & Cloud packages deployments with Helm and Kustomize, and every track ends with a week 6 review.",
+ "connections": [
+  "Ledger lines are never edited, only reversed by new entries (Design), the same rule as an immutable object whose 'changes' return a new object (Java).",
+  "LCS (Coding) is the idea behind line diffs, which is what `helm template` plus `kubectl diff` show you before an upgrade (Spring & Cloud).",
+  "Checking an AI's journal entries line by line (AI) is the same audit the reconciliation job runs every night against the PSP and bank (Design).",
+  "A Kustomize overlay patches a base without touching it (Spring & Cloud), just as a defensive copy protects an object from its caller's later edits (Java)."
+ ],
+ "tracks": {
+  "dsa": {
+   "title": "Dynamic programming 2D + week 6 review",
+   "minutes": 50,
+   "level": "Interview level",
+   "why": "Unique Paths, LCS and LIS are the three most common 'second-level' DP questions at Google, Amazon, Meta and Microsoft, and LCS is the base of every diff tool. Once you can name the state and fill a 2D table in the right order, edit distance, knapsack (Day 37) and most grid problems use the same five steps.",
+   "builds_on": "Day 34: what DP is, recursion then memo then table. Day 35: 1D DP over an amount or a prefix (Coin Change, Word Break). Day 13: binary search for the lower bound, used in LIS. Day 30: walking a grid.",
+   "next": "Day 37: 0/1 knapsack (a 2D table squeezed into one row, as in Unique Paths), Kadane's algorithm and when greedy is safe instead of DP.",
+   "subtopics": [
+    {
+     "id": "grid",
+     "title": "Grid DP: the state is a cell",
+     "in_one_line": "When moves only go right or down, the answer for a cell comes from the cell above and the cell to its left.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "In 1D DP (Days 34–35) the state was one number: a step, a house, an amount. In **2D DP** the state is two numbers, usually a cell (r, c) or a pair of prefix lengths (i, j). The table has one entry per state."
+      },
+      {
+       "type": "steps",
+       "items": [
+        "**State:** dp[r][c] = ways (or best cost) to reach cell (r, c).",
+        "**Recurrence:** you arrive only from above or the left: dp[r][c] = dp[r-1][c] + dp[r][c-1].",
+        "**Base:** row 0 and column 0 are 1; a blocked cell is 0.",
+        "**Order:** row by row, left to right, so both inputs are ready.",
+        "**Answer:** dp[m-1][n-1]. Time = states × work per state = O(m·n)."
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "3 × 4 grid",
+        "c0",
+        "c1",
+        "c2",
+        "c3"
+       ],
+       "rows": [
+        [
+         "r0",
+         "1",
+         "1",
+         "1",
+         "1"
+        ],
+        [
+         "r1",
+         "1",
+         "2",
+         "3",
+         "4"
+        ],
+        [
+         "r2",
+         "1",
+         "3",
+         "6",
+         "10"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Rolling array: O(n) space",
+       "text": "Each row reads only the row above. In one array, dp[c] still holds 'above' before you update it and dp[c-1] already holds the new 'left', so `dp[c] += dp[c-1]` is the whole recurrence. A favourite follow-up."
+      }
+     ]
+    },
+    {
+     "id": "lcs",
+     "title": "Two strings: the prefix table",
+     "in_one_line": "dp[i][j] answers the question for the first i characters of one string and the first j of the other.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "A **subsequence** keeps order but may skip characters ('ace' in 'abcde'); a substring must be contiguous. For two strings the state is a pair of prefix lengths (i, j), in an (m+1) × (n+1) table whose row and column 0 are zero (empty prefix). If the last characters match, dp[i][j] = diagonal + 1; otherwise max(up, left), because one of them is not in the answer."
+      },
+      {
+       "type": "table",
+       "head": [
+        "",
+        "''",
+        "a",
+        "b",
+        "c",
+        "d",
+        "e"
+       ],
+       "rows": [
+        [
+         "''",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0",
+         "0"
+        ],
+        [
+         "a",
+         "0",
+         "1",
+         "1",
+         "1",
+         "1",
+         "1"
+        ],
+        [
+         "c",
+         "0",
+         "1",
+         "1",
+         "2",
+         "2",
+         "2"
+        ],
+        [
+         "e",
+         "0",
+         "1",
+         "1",
+         "2",
+         "2",
+         "3"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "The same table solves a family",
+       "text": "Edit Distance (72) adds a third move. **Line diffs** (git diff, `kubectl diff`) build on the same idea: kept lines are the common subsequence, the rest are adds and deletes."
+      }
+     ]
+    },
+    {
+     "id": "lis",
+     "title": "Longest increasing subsequence: two answers",
+     "in_one_line": "Say the O(n²) 'ending at i' DP first, then improve to O(n log n) with a tails array and binary search.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "**O(n²):** dp[i] = longest increasing run ending exactly at i, from every j < i with nums[j] < nums[i]. The answer is the max over all i, not dp[n-1]. **O(n log n):** for each length keep only the smallest possible tail; tails stay sorted, so binary search places each number."
+      },
+      {
+       "type": "table",
+       "head": [
+        "x",
+        "tails after x",
+        "What happened"
+       ],
+       "rows": [
+        [
+         "10",
+         "[10]",
+         "New length 1"
+        ],
+        [
+         "9",
+         "[9]",
+         "9 is a better (smaller) tail for length 1"
+        ],
+        [
+         "2",
+         "[2]",
+         "Better again"
+        ],
+        [
+         "5",
+         "[2, 5]",
+         "Extends: new length 2"
+        ],
+        [
+         "3",
+         "[2, 3]",
+         "3 replaces 5: a smaller tail for length 2"
+        ],
+        [
+         "7",
+         "[2, 3, 7]",
+         "Extends"
+        ],
+        [
+         "101",
+         "[2, 3, 7, 101]",
+         "Extends: length 4"
+        ],
+        [
+         "18",
+         "[2, 3, 7, 18]",
+         "Replaces 101; length stays 4"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "tails is not the subsequence",
+       "text": "Only its length is right. To print one, store a parent index per element. For non-decreasing runs, search for the first tail > x (upper bound) instead."
+      }
+     ]
+    },
+    {
+     "id": "review",
+     "title": "Week 6 review: which pattern?",
+     "in_one_line": "Going deeper, week 6: more graphs, then the start of DP.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Problem says…",
+        "Pattern",
+        "Day"
+       ],
+       "rows": [
+        [
+         "Spreads from many starts at once; minutes until all rot",
+         "Multi-source BFS",
+         "31"
+        ],
+        [
+         "Copy a graph that has cycles",
+         "DFS or BFS with an old → new map",
+         "31"
+        ],
+        [
+         "Cells that can reach both edges",
+         "Search inwards from the borders",
+         "31"
+        ],
+        [
+         "Order with prerequisites; is it possible?",
+         "Topological sort (Kahn's, in-degrees)",
+         "32"
+        ],
+        [
+         "The one extra edge that makes a cycle",
+         "Union-find",
+         "33"
+        ],
+        [
+         "Shortest time, weighted edges",
+         "Dijkstra with a min-heap",
+         "33"
+        ],
+        [
+         "Cheapest way to connect every point",
+         "Minimum spanning tree (Prim or Kruskal)",
+         "33"
+        ],
+        [
+         "Count ways; best total with no two adjacent",
+         "1D DP",
+         "34"
+        ],
+        [
+         "Fewest coins; can the string be split",
+         "1D DP over the amount or prefix",
+         "35"
+        ],
+        [
+         "Paths in a grid; two strings; best subsequence",
+         "2D DP; LIS",
+         "36"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Self-quiz",
+       "text": "Cover the middle column and name each pattern. Why does Dijkstra fail with negative edges? How does Kahn's algorithm detect a cycle? Re-solve one problem from each of Days 31–35 in 15 minutes."
+      }
+     ]
+    }
+   ],
+   "problems": [
+    {
+     "num": 62,
+     "title": "Unique Paths",
+     "url": "https://leetcode.com/problems/unique-paths/",
+     "difficulty": "Medium",
+     "statement": "A robot starts at the top-left of an m × n grid and wants to reach the bottom-right. It can only move right or down. Return the number of distinct paths.",
+     "example": "m = 3, n = 7 → 28. m = 3, n = 2 → 3 (right-down-down, down-right-down, down-down-right).",
+     "how_to_think": [
+      "Understand: every path is (m−1) downs and (n−1) rights in some order; one row or column has 1 path.",
+      "Brute force: paths(r, c) = paths(r+1, c) + paths(r, c+1), exponential because cells repeat.",
+      "Improve: store 'ways to reach (r, c)' once per cell: O(m·n) time, and one row of memory."
+     ],
+     "hints": [
+      "How many ways reach any cell in the top row?",
+      "A cell is entered only from above or the left; you only read the row above."
+     ],
+     "solution": {
+      "approach": [
+       "dp has n entries, all 1 (the top row).",
+       "For each later row, keep dp[0] = 1 and, for c from 1, add dp[c-1] to dp[c].",
+       "Before the update dp[c] is the value from above; dp[c-1] is already the new value from the left.",
+       "Return dp[n-1]."
+      ],
+      "code": "public int uniquePaths(int m, int n) {\n    int[] dp = new int[n];              // dp[c] = ways to reach (current row, column c)\n    Arrays.fill(dp, 1);                 // row 0: one way to each cell (only moves right)\n    for (int r = 1; r < m; r++) {\n        for (int c = 1; c < n; c++) {   // column 0 stays 1 (only moves down)\n            dp[c] += dp[c - 1];         // old dp[c] = from above, dp[c-1] = from the left\n        }\n    }\n    return dp[n - 1];\n}",
+      "time": "O(m · n)",
+      "space": "O(n), one row"
+     },
+     "alternatives": [
+      {
+       "name": "Combinatorics: C(m+n−2, m−1)",
+       "time": "O(min(m, n))",
+       "space": "O(1)",
+       "note": "Choose which moves are downs; multiply step by step in long to avoid overflow"
+      }
+     ],
+     "followups": [
+      {
+       "q": "Some cells are obstacles (63), or each cell has a cost (64).",
+       "a": "Obstacles are 0, so fill the first row and column with the recurrence too. For cost, dp = cost + min(above, left): counting adds, optimising takes min."
+      }
+     ]
+    },
+    {
+     "num": 1143,
+     "title": "Longest Common Subsequence",
+     "url": "https://leetcode.com/problems/longest-common-subsequence/",
+     "difficulty": "Medium",
+     "statement": "Given two strings text1 and text2, return the length of their longest common subsequence, or 0 if there is none. A subsequence keeps the original order but may delete characters.",
+     "example": "text1 = \"abcde\", text2 = \"ace\" → 3 (\"ace\"). \"abc\", \"abc\" → 3. \"abc\", \"def\" → 0.",
+     "how_to_think": [
+      "Understand: order matters, gaps allowed; lengths up to 1,000, so O(m·n) is fine.",
+      "Brute force: every subsequence of one string (2ᵐ) checked against the other.",
+      "Improve: compare the last characters. Match: 1 + LCS of both shorter prefixes. No match: best of dropping either. 'LCS of two prefixes' repeats, so table it."
+     ],
+     "hints": [
+      "Define dp[i][j] on the first i and first j characters.",
+      "Add a zero row and column so i-1 and j-1 never go negative."
+     ],
+     "solution": {
+      "approach": [
+       "Make an (m+1) × (n+1) table of zeros.",
+       "For each i from 1 to m and j from 1 to n: if the characters match, take the diagonal + 1; otherwise take the max of up and left.",
+       "Return dp[m][n]."
+      ],
+      "code": "public int longestCommonSubsequence(String text1, String text2) {\n    int m = text1.length(), n = text2.length();\n    int[][] dp = new int[m + 1][n + 1];   // dp[i][j] = LCS of text1[0..i) and text2[0..j)\n    for (int i = 1; i <= m; i++) {        // row 0 and column 0 stay 0: empty prefix\n        for (int j = 1; j <= n; j++) {\n            if (text1.charAt(i - 1) == text2.charAt(j - 1)) {\n                dp[i][j] = dp[i - 1][j - 1] + 1;                   // match: extend the diagonal\n            } else {\n                dp[i][j] = Math.max(dp[i - 1][j], dp[i][j - 1]);   // skip a char from one side\n            }\n        }\n    }\n    return dp[m][n];\n}",
+      "time": "O(m · n)",
+      "space": "O(m · n); O(min(m, n)) with two rows"
+     },
+     "alternatives": [
+      {
+       "name": "Top-down recursion with a memo, or two rolling rows",
+       "time": "O(m · n)",
+       "space": "O(m · n) or O(n)",
+       "note": "Memo is natural to write first; rows save space"
+      }
+     ],
+     "followups": [
+      {
+       "q": "Minimum insert, delete and replace operations to turn one word into the other (Edit Distance, 72).",
+       "a": "Same prefix table; on a match copy the diagonal, otherwise 1 + min(insert, delete, replace). Base row and column are 0..n and 0..m."
+      }
+     ]
+    },
+    {
+     "num": 300,
+     "title": "Longest Increasing Subsequence",
+     "url": "https://leetcode.com/problems/longest-increasing-subsequence/",
+     "difficulty": "Medium",
+     "statement": "Given an integer array nums, return the length of the longest strictly increasing subsequence.",
+     "example": "[10,9,2,5,3,7,101,18] → 4 ([2,3,7,101]). [0,1,0,3,2,3] → 4. [7,7,7,7,7,7,7] → 1.",
+     "how_to_think": [
+      "Understand: strictly increasing, gaps allowed; the follow-up asks for O(n log n).",
+      "Brute force: every subset, 2ⁿ. Better: dp[i] = longest run ending at i, O(n²).",
+      "Best: keep the smallest tail for each length; tails stay sorted, so binary search: O(n log n)."
+     ],
+     "hints": [
+      "What is the longest run that ends exactly at index i?",
+      "Two runs of equal length: which tail is more useful? Replace the first tail ≥ x."
+     ],
+     "solution": {
+      "approach": [
+       "Give the O(n²) DP first (second method), then improve.",
+       "Keep tails and its size; for each x, binary search the first tail ≥ x.",
+       "Replace it with x; if x beats every tail, size grows by 1.",
+       "Return size."
+      ],
+      "code": "// O(n log n): tails[k] = smallest last value of any increasing run of length k + 1\npublic int lengthOfLIS(int[] nums) {\n    int[] tails = new int[nums.length];\n    int size = 0;\n    for (int x : nums) {\n        int lo = 0, hi = size;            // first tail >= x (lower bound, Day 13)\n        while (lo < hi) {\n            int mid = lo + (hi - lo) / 2;\n            if (tails[mid] < x) lo = mid + 1;\n            else hi = mid;\n        }\n        tails[lo] = x;                    // smaller tail for that length, or a new length\n        if (lo == size) size++;\n    }\n    return size;\n}\n\n// O(n^2): say this first in the interview\npublic int lengthOfLISQuadratic(int[] nums) {\n    int[] dp = new int[nums.length];      // dp[i] = longest increasing run ending at i\n    int best = 0;\n    for (int i = 0; i < nums.length; i++) {\n        dp[i] = 1;\n        for (int j = 0; j < i; j++)\n            if (nums[j] < nums[i]) dp[i] = Math.max(dp[i], dp[j] + 1);\n        best = Math.max(best, dp[i]);\n    }\n    return best;\n}",
+      "time": "O(n log n); O(n²) for the simple DP",
+      "space": "O(n)"
+     },
+     "alternatives": [
+      {
+       "name": "Fenwick tree over compressed values",
+       "time": "O(n log n)",
+       "space": "O(n)",
+       "note": "Generalises to counting LIS or weighted versions"
+      }
+     ],
+     "followups": [
+      {
+       "q": "Envelopes that fit inside each other (Russian Doll, 354).",
+       "a": "Sort by width ascending and height descending for equal widths, then LIS on heights. The descending tie-break stops two equal widths nesting."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "How do you approach a dynamic programming problem?",
+     "a": "Write the brute-force recursion, spot the sub-question that repeats and make it the state. Then answer five things: state, recurrence, base cases, fill order, where the answer sits. Memoise or build the table, give time as states × work per state, then shrink space if each row reads only the one before."
+    },
+    {
+     "q": "Explain the LCS recurrence and its complexity.",
+     "a": "dp[i][j] is the LCS of the first i characters of one string and the first j of the other. If the last characters match, it is the diagonal plus one; otherwise the max of dropping a character from either side. The base row and column are zero. That is m·n states with O(1) work, so O(m·n) time, and two rows are enough for the length."
+    },
+    {
+     "q": "How do you get LIS in O(n log n)?",
+     "a": "Keep tails, where tails[k] is the smallest last value of any increasing run of length k+1. It stays sorted, so for each number I binary search the first tail at least as big and replace it, or append. The final size is the answer; tails itself is not a valid subsequence."
+    }
+   ],
+   "takeaways": [
+    "2D DP: the state is a cell or a pair of prefixes; fill so inputs are ready first.",
+    "Grid paths: above + left; one rolling row gives O(n) space.",
+    "LCS: match → diagonal + 1, else max(up, left); the same table solves edit distance and diff.",
+    "LIS: O(n²) 'ending at i' first, then tails + lower bound for O(n log n).",
+    "Say the repeated sub-question out loud before you write any code."
+   ],
+   "resources": [
+    {
+     "title": "LeetCode: Longest Common Subsequence",
+     "url": "https://leetcode.com/problems/longest-common-subsequence/"
+    },
+    {
+     "title": "NeetCode roadmap: 2-D Dynamic Programming",
+     "url": "https://neetcode.io/roadmap"
+    },
+    {
+     "title": "Wikipedia: Longest increasing subsequence (the patience method)",
+     "url": "https://en.wikipedia.org/wiki/Longest_increasing_subsequence"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Google and Meta (LIS with the O(n log n) follow-up), Amazon (Unique Paths and LCS in online assessments), Microsoft; Morgan Stanley and Nomura ask LCS or edit distance as the 'one DP question'",
+    "how_it_comes_up": "\"Count paths in a grid\", \"How similar are these two strings?\", \"Longest increasing run in this price series\", then \"Can you do better on space?\" or \"in n log n?\"",
+    "strong_answer": "Name the brute force and why it repeats work, state the five DP answers, fill a tiny table by hand on the example, write clean code, give the complexity, then volunteer the space optimisation or the faster LIS.",
+    "pitfalls": "Off-by-one between dp indices and string indices; returning dp[n-1] for LIS instead of the max; confusing subsequence with substring; claiming tails is the actual subsequence; integer overflow in the combinatorics shortcut."
+   }
+  },
+  "java": {
+   "title": "Immutability and defensive copying + week 6 review",
+   "minutes": 15,
+   "level": "Interview level",
+   "why": "'How do you make a class immutable?' is a top-five core-Java question at Morgan Stanley, UBS, Nomura and Amazon, and the follow-ups (records, unmodifiable vs copy, thread safety) separate senior answers from textbook ones. In payments code, immutable value objects stop a shared amount or list being changed under you.",
+   "builds_on": "Day 3: why String is immutable. Day 16: records and compact constructors. Days 21–22: race conditions and the Java Memory Model. Day 28 (Coding): the defensive copy new ArrayList<>(path). Day 33: the Builder pattern.",
+   "next": "Day 37: money and time in Java. BigDecimal and java.time are immutable value types, so the classic bug is calling amount.add(fee) and ignoring the result.",
+   "subtopics": [
+    {
+     "id": "what",
+     "title": "What immutable means, and why it pays",
+     "in_one_line": "An immutable object's state is fixed at construction; to 'change' it you create a new one.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "**Immutable** means no method can change the object's state after the constructor finishes. String, Integer, LocalDate, BigDecimal and records with immutable fields are examples. 'Changing' one returns a new object, which is why `s.toUpperCase();` on its own does nothing."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Benefit",
+        "Why",
+        "Where you meet it"
+       ],
+       "rows": [
+        [
+         "Thread-safe for free",
+         "Nothing changes, so no race (Day 21) and no lock needed",
+         "Sharing config or reference data between threads"
+        ],
+        [
+         "Safe map and set keys",
+         "hashCode cannot drift after insert (Days 7, 10)",
+         "A mutable key changed after put() is 'lost' in its bucket"
+        ],
+        [
+         "Easy to cache and share",
+         "One instance can serve everyone",
+         "Integer cache, String pool (Day 3)"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "recipe",
+     "title": "The recipe: five rules and the leak they stop",
+     "in_one_line": "final class, private final fields, no setters, copy mutable inputs in, never hand mutable internals out.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "// Broken: final fields, no setters, still mutable from outside\nfinal class LeakyTrade {\n    private final List<String> tags;\n    LeakyTrade(List<String> tags) { this.tags = tags; }  // keeps the CALLER's list\n    List<String> tags() { return tags; }                // hands out OUR list\n}\n\npublic final class Trade {                       // 1. final: no mutable subclass\n    private final String id;                     // 2. private final fields\n    private final long amountMinor;\n    private final List<String> tags;\n\n    public Trade(String id, long amountMinor, List<String> tags) {\n        this.id = Objects.requireNonNull(id);\n        this.amountMinor = amountMinor;\n        this.tags = List.copyOf(tags);           // 3. defensive copy IN\n    }\n    public List<String> tags() { return tags; }  // 4. unmodifiable: safe to hand out\n    public Trade withAmount(long newAmount) {    // 5. no setters: return a new object\n        return new Trade(id, newAmount, tags);\n    }\n}"
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Checked today (Java 21)",
+       "text": "With LeakyTrade, the caller added 'HACKED' to its own list and 'ALSO' through the getter: tags became [FX, HACKED, ALSO]. The fixed Trade stayed [FX], and add() on its tags threw UnsupportedOperationException."
+      }
+     ]
+    },
+    {
+     "id": "copies",
+     "title": "Shallow vs deep, views vs copies, and records",
+     "in_one_line": "final stops reassignment, not mutation; a read-only view still shows changes to what it wraps.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "A **shallow copy** copies the container but shares the elements; a **deep copy** copies them too. List.copyOf(trades) is shallow: if Trade is mutable, callers can still change each trade, so immutability must go all the way down."
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "record Posting(String account, long amountMinor, List<String> refs) {\n    Posting {                                    // compact constructor (Day 16)\n        Objects.requireNonNull(account);\n        refs = List.copyOf(refs);                // copy before the field is set\n    }\n}\n// Checked today: backing.add(\"b\") after wrapping -> view = [a, b], List.copyOf = [a]"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Call",
+        "What you get",
+        "Watch out"
+       ],
+       "rows": [
+        [
+         "Collections.unmodifiableList(x)",
+         "A read-only view over x",
+         "Changes to x show through"
+        ],
+        [
+         "List.copyOf(x) / Set.copyOf / Map.copyOf",
+         "A true unmodifiable copy (Java 10+)",
+         "Throws on null elements; returns x itself if already unmodifiable"
+        ],
+        [
+         "Record component of type List or array",
+         "Shallow: the record holds a reference",
+         "Copy in the compact constructor; arrays also break equals"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Checked today: arrays in records",
+       "text": "A record holding int[] changed when the caller wrote arr[0] = 99, and two records with equal arrays were not equals(): records compare arrays by reference. Use List.copyOf, or clone in and out."
+      }
+     ]
+    },
+    {
+     "id": "jmm",
+     "title": "Thread safety and final fields",
+     "in_one_line": "Final fields are safely visible to other threads once the constructor ends, as long as this does not escape.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "The Java Memory Model (Day 22) gives **final fields** a guarantee: any thread that sees a reference to a properly constructed object sees its final fields' values, with no lock or volatile. This is **safe publication**. 'Properly constructed' means `this` did not escape the constructor (for example, registering a listener there). Note **final is not immutable**: a final List can still be add()-ed to. Cost is low: short-lived copies die cheaply in the young generation (Day 18)."
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If you have passed trade, posting or position objects between Kafka consumers, Spring beans and threads, say: 'I make messages and value objects immutable, records with copied collections, so no consumer can change a posting another is still using, and sharing needs no locks.' Claim it only if you did; otherwise present it as what you would do."
+      }
+     ]
+    },
+    {
+     "id": "review",
+     "title": "Week 6 Java review: SOLID and patterns",
+     "in_one_line": "Answer each in under 60 seconds, out loud, with one example.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Day",
+        "Question to answer cold"
+       ],
+       "rows": [
+        [
+         "31",
+         "Single Responsibility (one reason to change) and Open/Closed (extend without editing): show a PaymentProcessor split"
+        ],
+        [
+         "32",
+         "Liskov (a subtype must keep the parent's promises), Interface Segregation, Dependency Inversion: how Spring DI helps"
+        ],
+        [
+         "33",
+         "Thread-safe Singleton (enum or holder class); Factory vs Builder; why Builder suits immutable objects"
+        ],
+        [
+         "34",
+         "Strategy (swap an algorithm), Observer (notify listeners), Template Method (fixed steps, hooks)"
+        ],
+        [
+         "35",
+         "Adapter (convert an interface), Decorator (add behaviour by wrapping), Chain of Responsibility (pass along a chain)"
+        ],
+        [
+         "36",
+         "Make a class immutable; unmodifiableList vs List.copyOf; are records immutable?"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Self-quiz",
+       "text": "Write an immutable Money(long amountMinor, String currency) record with a validating compact constructor and a plus() method, then a Builder for Trade. Then type QUIZ JAVA in your Interview Coach chat for a mixed quiz on Days 31–36."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "How do you make a class immutable in Java?",
+     "a": "Make the class final and every field private and final, with no setters. Validate in the constructor, defensively copy mutable inputs such as lists, and never return a mutable internal: return an unmodifiable copy. For 'changes', return a new object from a withX method. With final fields it is safely shareable between threads without locks."
+    },
+    {
+     "q": "Is a record immutable?",
+     "a": "Shallowly. Its fields are private and final with no setters, but a List or array component is a reference, so the caller can still change it. I copy in the compact constructor with List.copyOf. Arrays are worse: they also break equals, because records compare them by reference."
+    },
+    {
+     "q": "Collections.unmodifiableList vs List.copyOf?",
+     "a": "unmodifiableList is a read-only view: you cannot change it through the view, but changes to the underlying list show through. List.copyOf makes an independent unmodifiable copy, rejects nulls, and returns the same object if it is already unmodifiable. For a defensive copy I use List.copyOf."
+    }
+   ],
+   "takeaways": [
+    "Five rules: final class, private final fields, no setters, copy in, never leak out.",
+    "List.copyOf is a copy; unmodifiableList is a view that shows later changes.",
+    "Records are shallowly immutable: copy collections in the compact constructor; avoid arrays.",
+    "final fields give safe publication if this does not escape the constructor.",
+    "Immutable value objects make shared money and posting data safe without locks."
+   ],
+   "resources": [
+    {
+     "title": "Oracle Java tutorial: A strategy for defining immutable objects",
+     "url": "https://docs.oracle.com/javase/tutorial/essential/concurrency/imstrat.html"
+    },
+    {
+     "title": "Java 21 API: List (unmodifiable lists, List.copyOf)",
+     "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/List.html"
+    },
+    {
+     "title": "Baeldung: Immutable objects in Java",
+     "url": "https://www.baeldung.com/java-immutable-object"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Core-Java rounds at Morgan Stanley, UBS and Nomura (nearly always), Amazon and Microsoft senior Java screens, Spring Boot startups",
+    "how_it_comes_up": "\"How would you make this class immutable?\" with a class holding a List or Date, then \"Is a record enough?\" or \"Why is String immutable?\"",
+    "strong_answer": "Give the five rules in order, show the defensive copy in and the unmodifiable copy out, mention withX for changes, then the senior points: records are shallow, views vs copies, final-field safe publication.",
+    "pitfalls": "Saying final makes it immutable; copying only in the constructor but returning the internal list; using unmodifiableList over a list the caller still holds; forgetting subclasses; arrays inside records."
+   }
+  },
+  "design": {
+   "title": "Full design: payments and ledger + week 6 review",
+   "minutes": 30,
+   "level": "Interview level",
+   "why": "'Design a payment system' (or 'a wallet', 'a ledger') is asked at Stripe, Amazon, Google, Uber and every bank, and it is the design question closest to your own background. Scale is modest; the marks come from correctness: never charge twice, never lose money, and prove the books balance with double-entry and reconciliation.",
+   "builds_on": "Day 17: idempotency and exactly-once effect. Day 18: SELECT FOR UPDATE and isolation. Day 25: Snowflake IDs. Day 26: sagas and the transactional outbox. Day 27: event sourcing. Day 30: the rate limiter in front of POST /payments. Days 31–35: this week's tools, used in the review below.",
+   "next": "Day 37: distributed locks, and when a fencing token or a database constraint is safer than a lock, the same question as two refunds racing on one payment.",
+   "subtopics": [
+    {
+     "id": "reqs",
+     "title": "Requirements and estimates",
+     "in_one_line": "Clarify what kind of payments, then let the numbers show that correctness, not scale, is the hard part.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "**Clarify:** merchant card payments (Stripe-like) or bank transfers? Pick merchants: customers pay, we collect through a **PSP** (payment service provider, which talks to card networks and banks), then pay merchants out.",
+        "**Functional:** create a payment, refund (full or partial), status, merchant balance, webhooks, daily payouts, reconciliation.",
+        "**Non-functional:** never charge twice or lose a payment; strongly consistent ledger; audit trail kept 7+ years; 99.95% available; p99 under 300 ms excluding the PSP; we never store card numbers (small PCI scope).",
+        "**Out of scope:** card-network internals, FX pricing, fraud models."
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Estimate",
+        "Working",
+        "Result"
+       ],
+       "rows": [
+        [
+         "Payments",
+         "10M a day ÷ 86,400 s; peak × 10 on sale days",
+         "~120/s average, ~1,200/s peak"
+        ],
+        [
+         "Ledger lines",
+         "~5 lines per payment's life (capture, settlement, payout share)",
+         "~50M a day, ~6,000 inserts/s peak"
+        ],
+        [
+         "Storage",
+         "50M × ~150 B (row + index) a day; 7-year retention",
+         "~2.7 TB a year, ~20 TB in total"
+        ],
+        [
+         "Verdict",
+         "One tuned relational primary handles thousands of writes/s",
+         "Start on one ACID database, partition by month; shard by account later"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "api",
+     "title": "API and data model",
+     "in_one_line": "Every money-moving call carries an idempotency key; money is integers in minor units with a currency; the ledger is append-only.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "text",
+       "code": "POST /v1/payments\nIdempotency-Key: 6f1c2b7e-0d4a-4c1e-9f3b-2a7d5e8c1b90      (client UUID, required)\n{ \"merchant_id\": \"m_42\", \"amount\": 100000, \"currency\": \"INR\",  // minor units = Rs 1,000.00\n  \"payment_method\": \"pm_tok_9x\", \"reference\": \"order-8812\" }\n-> 201 { \"id\": \"pay_7Hq2\", \"status\": \"SUCCEEDED\" | \"PENDING\" | \"FAILED\" }\n\nGET  /v1/payments/{id}                                  -> status, amounts, refunds\nPOST /v1/payments/{id}/refunds   Idempotency-Key: ...   { \"amount\": 40000 }\nGET  /v1/accounts/{id}/balance                          -> { \"available\": ..., \"pending\": ... }\n\nInbound : POST /internal/psp/webhooks      (HMAC-signed by the PSP; verify first)\nOutbound: POST <merchant URL>  payment.succeeded   (signed, retried with backoff)"
+      },
+      {
+       "type": "code",
+       "lang": "sql",
+       "code": "CREATE TABLE ledger_txn (\n  txn_id     BIGINT PRIMARY KEY,               -- Snowflake ID (Day 25)\n  source_ref VARCHAR(64) NOT NULL UNIQUE,      -- 'pay_7Hq2:capture', 'ref_91': no double posting\n  created_at TIMESTAMP NOT NULL\n);\nCREATE TABLE ledger_line (                     -- append-only: no UPDATE or DELETE grants\n  txn_id       BIGINT  NOT NULL REFERENCES ledger_txn (txn_id),\n  account_id   BIGINT  NOT NULL,\n  side         CHAR(1) NOT NULL CHECK (side IN ('D', 'C')),\n  amount_minor BIGINT  NOT NULL CHECK (amount_minor > 0),\n  currency     CHAR(3) NOT NULL\n);\n-- Invariant check: must return zero rows\nSELECT txn_id, currency FROM ledger_line GROUP BY txn_id, currency\nHAVING SUM(CASE side WHEN 'D' THEN amount_minor ELSE -amount_minor END) <> 0;"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Table",
+        "Role",
+        "Key rule"
+       ],
+       "rows": [
+        [
+         "payments",
+         "amount, currency, status, psp_reference, version",
+         "Status only moves forward (state machine)"
+        ],
+        [
+         "idempotency_keys",
+         "PK (merchant, key), request hash, status, stored response, expiry",
+         "The PK makes the claim atomic"
+        ],
+        [
+         "ledger_txn + ledger_line",
+         "The books",
+         "Debits = credits; never updated"
+        ],
+        [
+         "account_balance + outbox",
+         "Cached balance (versioned); events for Kafka",
+         "Written in the same DB transaction"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Never a double for money",
+       "text": "0.1 + 0.2 is not 0.3 in floating point. Store **minor units** in a long, or BigDecimal with a fixed scale (Day 37), always with the currency."
+      }
+     ]
+    },
+    {
+     "id": "hld",
+     "title": "High-level design",
+     "in_one_line": "Claim the key, record intent, call the PSP once, record the result and the journal, then fan out events.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Client → API gateway",
+         "note": "auth, then the Day 30 rate limiter, fail-closed"
+        },
+        {
+         "label": "Claim the idempotency key",
+         "note": "duplicate → replay the stored response"
+        },
+        {
+         "label": "DB transaction 1",
+         "note": "payment CREATED → PROCESSING"
+        },
+        {
+         "label": "Call the PSP with a timeout",
+         "note": "our payment ID is the PSP's idempotency key"
+        },
+        {
+         "label": "DB transaction 2",
+         "note": "SUCCEEDED or FAILED + balanced journal + balances + outbox + stored response"
+        },
+        {
+         "label": "No answer in time",
+         "note": "UNKNOWN: a worker queries the PSP by payment ID; signed webhooks also arrive"
+        },
+        {
+         "label": "Outbox → Kafka",
+         "note": "merchant webhooks, search index, fraud stream, payouts"
+        },
+        {
+         "label": "Nightly reconciliation",
+         "note": "ledger vs PSP file vs bank statement; breaks to ops"
+        }
+       ]
+      },
+      {
+       "type": "compare",
+       "items": [
+        {
+         "title": "Ledger in the same database",
+         "points": [
+          "Status and journal in one ACID transaction",
+          "Simplest and strongest"
+         ]
+        },
+        {
+         "title": "Ledger as its own service",
+         "points": [
+          "Consumes outbox events; dedupes on source_ref",
+          "Owned and scaled separately; common at large firms"
+         ]
+        }
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Say why there is no 2PC",
+       "text": "The PSP is an external company: you cannot hold a distributed transaction open across it (Day 26). So you make each local step atomic, make every external call idempotent, and let reconciliation catch the rest."
+      }
+     ]
+    },
+    {
+     "id": "deep",
+     "title": "Deep dives: idempotency and double-entry",
+     "in_one_line": "The two questions every payments interviewer pushes on, with the exact answers.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Push",
+        "Answer"
+       ],
+       "rows": [
+        [
+         "Client retries after a timeout",
+         "Same key + same body hash: replay the response. IN_PROGRESS: 409. Different body: 422. Keys expire in 1–7 days."
+        ],
+        [
+         "Our PSP call times out",
+         "Never charge again with a new key: retry with the same one or query status. Until then it is UNKNOWN, not FAILED."
+        ],
+        [
+         "Webhook duplicated or out of order",
+         "Verify the HMAC signature, dedupe on event ID; the state machine only moves forward."
+        ],
+        [
+         "Crash after commit, before publishing",
+         "Transactional outbox (Day 26)."
+        ],
+        [
+         "Ledger sees an event twice",
+         "UNIQUE(source_ref). Exactly-once effect = at-least-once + idempotent write (Day 17)."
+        ],
+        [
+         "Two partial refunds race",
+         "SELECT FOR UPDATE on the payment, or its version column; check refunded + amount ≤ captured."
+        ]
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Event (Rs 1,000 card payment, 2% fee)",
+        "Debit",
+        "Credit"
+       ],
+       "rows": [
+        [
+         "Capture",
+         "PSP receivable 1,000",
+         "Merchant payable 980; Fee revenue 20"
+        ],
+        [
+         "PSP settles next day",
+         "Bank cash 1,000",
+         "PSP receivable 1,000"
+        ],
+        [
+         "Payout to merchant",
+         "Merchant payable 980",
+         "Bank cash 980"
+        ],
+        [
+         "Full refund before payout",
+         "Merchant payable 980; Fee revenue 20",
+         "PSP receivable 1,000"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "**Double-entry**: every transaction debits and credits equal totals, so each row above sums to zero. Assets (cash, receivables) grow with debits; liabilities (owed to merchants) and revenue grow with credits. A balance is the sum of an account's lines; mistakes are fixed by a new reversing transaction, never an edit."
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Hot accounts",
+       "text": "Fee revenue is touched by every payment, so one balance row becomes a lock bottleneck. Split it into N sub-accounts summed on read, or update it asynchronously from the lines."
+      }
+     ]
+    },
+    {
+     "id": "recon",
+     "title": "Reconciliation, and your netting engine",
+     "in_one_line": "Prove that your books, the PSP's report and the bank agree, every day, and park what doesn't in a suspense account.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "**Ingest** the PSP settlement file and bank statement (for example ISO 20022 camt.053) from S3 or SFTP.",
+        "**Match** on psp_reference, then fallback rules (amount, date window).",
+        "**Classify breaks:** at the PSP but not ours (often an UNKNOWN that succeeded), ours only, amount mismatch, duplicate.",
+        "**Resolve:** auto-fix known patterns, route the rest to ops with ageing; unexplained money sits in a **suspense account** so the books balance.",
+        "**Run it** as a T+1 batch (Day 33): Airflow with Spark or SQL; report match rate and breaks by age."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "**Netting** offsets what parties owe each other so only the difference moves (A owes B 100, B owes A 70: one payment of 30). If your netting engine posted net amounts to SAP, say: 'Payouts are netted the same way: sales minus refunds minus fees. What mattered for our SAP postings matters here: every posting balanced, a unique reference so a retry can't book twice, and a check that what we sent matches what SAP booked.' Say only what you built; if another team owned retries or reconciliation, say you worked with them. If the IA platform ran on general-ledger refreshes, add that you know why downstream numbers must tie out."
+      }
+     ]
+    },
+    {
+     "id": "tradeoffs",
+     "title": "Trade-offs and failure modes",
+     "in_one_line": "For money, choose consistency over availability and say so.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Decision",
+        "Option A",
+        "Option B",
+        "Pick"
+       ],
+       "rows": [
+        [
+         "Ledger store",
+         "Relational ACID (Postgres, Aurora, Oracle)",
+         "Wide-column NoSQL (Cassandra)",
+         "Relational: multi-line atomic writes and constraints beat raw write scale"
+        ],
+        [
+         "Balance",
+         "Stored, updated with each posting",
+         "Computed from lines on read",
+         "Stored for fast reads; lines are the truth and can rebuild it"
+        ],
+        [
+         "Scaling writes",
+         "One primary",
+         "Shard by account",
+         "One primary until the numbers force it; then keep both legs on one shard or go through a clearing account"
+        ],
+        [
+         "Failover",
+         "Accept writes in two regions",
+         "Active-passive ledger",
+         "Active-passive: refuse briefly rather than risk spending money twice"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "review",
+     "title": "Week 6 design review: the same payments system",
+     "in_one_line": "Place each of Days 31–35 in today's design, one sentence each.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Day",
+        "Topic",
+        "Where it fits in payments"
+       ],
+       "rows": [
+        [
+         "31",
+         "Bloom filter",
+         "Fast 'is this card or device on the blocklist?' pre-check; a 'maybe' goes to the exact lookup; it never misses a listed one"
+        ],
+        [
+         "32",
+         "Inverted index",
+         "Ops console search by merchant, reference or amount in OpenSearch, fed from the outbox; never the source of truth"
+        ],
+        [
+         "33",
+         "Batch vs stream",
+         "Fraud scoring and balance alerts stream; settlement, reconciliation and reports run as batch"
+        ],
+        [
+         "34",
+         "Security",
+         "Tokenise cards (small PCI scope), mTLS or OAuth2 between services, KMS encryption at rest, signed webhooks"
+        ],
+        [
+         "35",
+         "DR and multi-region",
+         "Ledger RPO near 0: synchronous replica in another AZ, async to the DR region, active-passive"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Self-quiz",
+       "text": "What can a Bloom filter never say? (A false 'no'.) RPO vs RTO? (Data you may lose vs time to recover.) Why is the read API active-active but the ledger active-passive? Then draw today's flow from memory in 10 minutes."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "Design a payment system.",
+     "a": "Clarify merchant payments through a PSP and make correctness the top requirement. ~1,200 payments/s at peak fits one ACID database. Claim an idempotency key, record the payment, call the PSP with our payment ID as its key, then in one transaction store the result, a balanced journal and an outbox event. Kafka fans out to webhooks and payouts; nightly reconciliation catches the rest."
+    },
+    {
+     "q": "How do you make sure a customer is never charged twice?",
+     "a": "Idempotency at every hop. The client sends an Idempotency-Key that we claim with a unique constraint and answer by replaying the stored response. We pass our payment ID to the PSP as its idempotency key. A timeout becomes UNKNOWN and we query status, never charge again with a new key. Downstream, the ledger's unique source_ref makes duplicate events harmless."
+    },
+    {
+     "q": "What is double-entry and why does a ledger use it?",
+     "a": "Every transaction has at least two lines, debits equal to credits, so money is always moved from somewhere to somewhere. For a Rs 1,000 payment with a 2% fee: debit PSP receivable 1,000, credit merchant payable 980 and fee revenue 20. Because every transaction sums to zero, a simple query proves the books balance, and corrections are new reversing entries, so the history is auditable."
+    }
+   ],
+   "takeaways": [
+    "Payments are low scale, high correctness: say this early and design for it.",
+    "Idempotency at every hop: client key, PSP key, unique source_ref; a timeout is UNKNOWN, not FAILED.",
+    "Double-entry: every transaction sums to zero; append-only lines; fix with reversals.",
+    "Local ACID transactions plus outbox, no 2PC with an external PSP.",
+    "Reconciliation against the PSP and bank is part of the design, not an afterthought."
+   ],
+   "resources": [
+    {
+     "title": "Stripe docs: Idempotent requests",
+     "url": "https://docs.stripe.com/api/idempotent_requests"
+    },
+    {
+     "title": "Martin Fowler: Accounting patterns (Account, Accounting Entry)",
+     "url": "https://martinfowler.com/eaaDev/AccountingNarrative.html"
+    },
+    {
+     "title": "System Design Primer",
+     "url": "https://github.com/donnemartin/system-design-primer"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Stripe, Amazon (Pay), Google (Pay), Uber and Meta as a full design; Morgan Stanley, UBS, Nomura and fintech startups as 'design a ledger' or 'design money transfers'",
+    "how_it_comes_up": "\"Design a payment system\", \"Design a wallet\", \"How do you avoid double charging?\", \"The PSP call timed out: what now?\"",
+    "strong_answer": "Requirements with correctness first, small numbers, the idempotency-key flow, a double-entry table worked out on a real amount, outbox instead of 2PC, the UNKNOWN state, then reconciliation and failover choices, ending with trade-offs.",
+    "pitfalls": "Floats for money; one balance column with no ledger lines; marking a timeout FAILED or retrying it with a new key; publishing to Kafka inside the DB transaction; skipping reconciliation; active-active ledger writes."
+   }
+  },
+  "ai": {
+   "title": "Week 6 review: AI concepts quiz",
+   "minutes": 15,
+   "level": "Interview level",
+   "why": "AI questions now arrive as quick checks inside other rounds: Amazon's GenAI fluency probes, a bank asking how you'd control an LLM feature, a startup asking what RAG is. You need 20-second answers on six weeks of concepts, and this week's regulated-finance topics (responsible AI, text-to-SQL, where GenAI fits) are exactly what UBS, Morgan Stanley and Nomura ask.",
+   "builds_on": "Days 2–18: tokens, temperature, verification, embeddings, RAG, tools, agents, evals, structured output, prompt injection. Days 25–29: caching, serving cost, fine-tuning vs RAG. Days 31–35: responsible AI in finance, reviewing AI code, text-to-SQL, your GenAI story, GenAI in fintech.",
+   "next": "Day 37: model routing and fallbacks, sending each request to the cheapest model that can handle it and failing over safely.",
+   "subtopics": [
+    {
+     "id": "how",
+     "title": "How to run today's quiz",
+     "in_one_line": "Answer out loud in about 20 seconds; score each answer on three marks.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Mark",
+        "You earn it when you…",
+        "Example (temperature)"
+       ],
+       "rows": [
+        [
+         "Name",
+         "Define it in plain words",
+         "'How random the sampling of the next token is'"
+        ],
+        [
+         "Mechanism",
+         "Say how it works or why",
+         "'It reshapes the probability spread before sampling'"
+        ],
+        [
+         "Use or risk",
+         "Give when you'd use it or what goes wrong",
+         "'Low for extraction and code; even 0 isn't fully deterministic'"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "3 marks: interview ready. 2: one more pass. 0–1: gap log, with the day number. 14 questions × 3 = 42; 36+ is ready, under 25 means one concept a day before Day 42's RAG design. Answer each round cold before reading the right-hand column."
+      }
+     ]
+    },
+    {
+     "id": "core",
+     "title": "Round 1: the core concepts",
+     "in_one_line": "Nine questions from weeks 1–5 that come up again and again.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Day",
+        "Question",
+        "Hit these points"
+       ],
+       "rows": [
+        [
+         "2–3",
+         "Token and context window?",
+         "~¾ of an English word; billed per token; input + output must fit; long prompts cost and slow"
+        ],
+        [
+         "7",
+         "How do you check AI output?",
+         "Run it, test edges, check facts against a source, never trust confidence"
+        ],
+        [
+         "10–11",
+         "Embedding?",
+         "Vector for meaning; close = similar; cosine similarity; vector index (HNSW)"
+        ],
+        [
+         "12–13",
+         "RAG, and what makes it good?",
+         "Retrieve chunks, add to prompt, cite; chunking, hybrid search, re-ranking"
+        ],
+        [
+         "14–15",
+         "Tool calling, agents, MCP?",
+         "Model asks your code to call a function; agent loops plan → call → observe; MCP standardises tools"
+        ],
+        [
+         "16",
+         "Evals?",
+         "Fixed test set + scoring, rerun on every change; LLM-as-judge spot-checked"
+        ],
+        [
+         "17",
+         "Reliable JSON?",
+         "Structured output with a schema; still validate and retry"
+        ],
+        [
+         "18",
+         "Prompt injection?",
+         "Instructions hidden in input or documents; least-privilege tools, human approval"
+        ],
+        [
+         "27",
+         "Fine-tune, RAG or prompt?",
+         "Prompt first; RAG for fresh or private facts; fine-tune for style, not facts"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "week6",
+     "title": "Round 2: this week's regulated-finance topics",
+     "in_one_line": "The questions banks ask: controls, code review, text-to-SQL, your story and where GenAI belongs.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Day",
+        "Question",
+        "Hit these points"
+       ],
+       "rows": [
+        [
+         "31",
+         "What does a bank need before an AI feature goes live?",
+         "Model risk management (inventory, independent validation; SR 11-7 in the US), explainability, human decision, data residency, logged prompts and outputs, bias tests"
+        ],
+        [
+         "32",
+         "How do you review AI-written code?",
+         "Every line: edges, concurrency, leaks, injection, secrets, invented APIs; a test that fails on the bug"
+        ],
+        [
+         "33",
+         "Text-to-SQL risks?",
+         "Plausible but wrong joins, data leaks, destructive SQL; read-only role, allow-listed views, SELECT only, limits, show the SQL, evals"
+        ],
+        [
+         "34",
+         "How have you used GenAI?",
+         "STAR, a measured result, how you verified, one limit"
+        ],
+        [
+         "35",
+         "Where does GenAI fit in fintech?",
+         "Assisting people (ops summaries, break triage, KYC extraction, support RAG); not deciding money or credit"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "The line that matters in a bank",
+       "text": "'The model drafts, a person or a deterministic rule decides.' Say it whenever money, credit or a customer outcome is involved; it answers half of the responsible-AI follow-ups before they are asked."
+      }
+     ]
+    },
+    {
+     "id": "exercise",
+     "title": "Hands-on: check an AI's ledger entries yourself",
+     "in_one_line": "Ask an assistant for today's journal entries, then audit them line by line.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Ask: 'Write double-entry journal entries in paise for a Rs 1,000 card payment with a 2% fee: capture, PSP settlement, payout, then a Rs 400 refund after payout.'",
+        "Check each transaction sums to zero, and the sides: assets up = debit; merchant payable and fee revenue up = credit.",
+        "Check the refund is a new reversing transaction, and whether the AI silently chose a fee policy (refund Rs 8 of fee or not?) instead of asking.",
+        "Check it noticed the merchant was already paid: the 400 is recovered from the next payout."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Then type QUIZ JAVA",
+       "text": "After this exercise, type QUIZ JAVA in your Interview Coach chat for immutability and records, then run the prompt below for the full AI quiz."
+      }
+     ]
+    }
+   ],
+   "prompt": "Act as an interviewer running a rapid AI concepts quiz for a senior Java backend engineer interviewing at banks and big tech. Ask 15 questions, one at a time, and wait for my spoken-style answer before the next. Mix: tokens and context windows, temperature, embeddings, RAG quality, tool calling and agents, evals, structured output, prompt injection, fine-tuning vs RAG, responsible AI controls in a bank, reviewing AI-written code, text-to-SQL risks and mitigations, and where GenAI fits in a payments platform. Include one question where you show me double-entry journal entries for a payment and refund that contain exactly one mistake, and I must find it. Score each answer 0-3 (name, mechanism, use or risk) with one line of feedback. At the end, list my three weakest topics with a model 30-second answer for each. Keep your turns short.",
+   "interview_qa": [
+    {
+     "q": "How would you make a text-to-SQL feature safe for internal finance users?",
+     "a": "Assume the SQL can be wrong or hostile. It runs as a read-only database role against allow-listed views, so it cannot see or change anything else; I parse it and accept a single SELECT; I add row limits and a timeout; and I show the generated SQL with the result so the user can sanity-check it. Before launch, an eval set of questions with known answers measures accuracy, rerun on every prompt or model change."
+    },
+    {
+     "q": "Where would you use GenAI in a payments platform, and where not?",
+     "a": "Where it helps people work faster on text: triaging reconciliation breaks, summarising incidents, extracting fields from KYC documents, answering support questions with RAG over policies. Not as the component that authorises a payment, posts to the ledger or approves credit: those stay deterministic and auditable, with the model at most drafting a suggestion."
+    }
+   ],
+   "takeaways": [
+    "Score answers on name, mechanism and use or risk; aim for 20 seconds each.",
+    "RAG quality is retrieval quality: chunking, hybrid search, re-ranking, citations.",
+    "Text-to-SQL: read-only role, allow-listed views, SELECT-only, limits, show the SQL, evals.",
+    "In a bank: the model drafts, a person or rule decides; log everything.",
+    "Remember: in your Interview Coach chat you can type QUIZ JAVA to be quizzed on today's Java topic."
+   ],
+   "resources": [
+    {
+     "title": "OWASP Top 10 for Large Language Model Applications",
+     "url": "https://owasp.org/www-project-top-10-for-large-language-model-applications/"
+    },
+    {
+     "title": "Federal Reserve SR 11-7: Guidance on Model Risk Management",
+     "url": "https://www.federalreserve.gov/supervisionreg/srletters/sr1107.htm"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon (GenAI fluency checks in many loops), Google and Microsoft backend roles, UBS, Morgan Stanley and Nomura (controls and text-to-SQL), AI-first startups",
+    "how_it_comes_up": "A quick \"What's RAG?\" or \"How would you stop prompt injection?\" inside a design or behavioural round, or \"We want analysts to query data in English: what are the risks?\"",
+    "strong_answer": "Short plain definition, the mechanism in one sentence, then a concrete risk and control, ideally tied to finance: read-only roles, human decision on money, logged prompts, evals.",
+    "pitfalls": "Long lectures; buzzwords without mechanism; saying temperature 0 is deterministic; claiming fine-tuning adds fresh facts; letting the model take actions on money."
+   }
+  },
+  "cloud": {
+   "title": "Helm and Kustomize + week 6 review",
+   "minutes": 15,
+   "level": "Intermediate",
+   "why": "Nobody applies hand-written YAML to prod for long: teams template it with Helm or patch it with Kustomize, and interviewers ask 'How do you deploy the same service to dev, UAT and prod?' and 'How do you roll back?'. It also explains what you will see on day one in any EKS team.",
+   "builds_on": "Days 26–30: Deployments, Services, Ingress, ConfigMaps and Secrets (Day 29's Helm checksum annotation), probes. Days 31–35: resources, autoscaling, rollouts, StatefulSets, Jobs. Day 13: Spring profiles per environment.",
+   "next": "Day 37: Amazon EKS itself: the managed control plane, node groups and Fargate that these charts deploy onto.",
+   "subtopics": [
+    {
+     "id": "why",
+     "title": "The problem: one service, many environments",
+     "in_one_line": "The same Deployment differs per environment in a handful of values; copy-pasted YAML drifts.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "payments-api needs 1 replica in dev and 6 in prod, a different image tag, bigger memory, a different Spring profile. Copying the YAML per environment means a fix lands in one copy and not the others. Two tools solve it in opposite ways."
+      },
+      {
+       "type": "compare",
+       "items": [
+        {
+         "title": "Helm: a form",
+         "points": [
+          "Templates with blanks: {{ .Values.replicaCount }}",
+          "Fill the blanks per environment with values files",
+          "Also a package manager: install, upgrade, roll back a 'release'"
+         ]
+        },
+        {
+         "title": "Kustomize: a base plus patches",
+         "points": [
+          "Plain, valid YAML in base/",
+          "Each overlay patches only what differs",
+          "Built into kubectl: kubectl apply -k"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "helm",
+     "title": "Helm: charts, values and releases",
+     "in_one_line": "A chart is a folder of templates and default values; installing it creates a release with numbered revisions.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "A **chart** is a folder: Chart.yaml (chart version and app version), values.yaml (defaults), optional values.schema.json (rejects mistyped values) and templates/. A values-prod.yaml holds only what differs in prod."
+      },
+      {
+       "type": "code",
+       "lang": "yaml",
+       "code": "# templates/deployment.yaml (excerpt)\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: {{ .Release.Name }}-api\nspec:\n  replicas: {{ .Values.replicaCount }}\n  template:\n    metadata:\n      annotations:   # config change -> new hash -> rolling restart (Day 29)\n        checksum/config: {{ include (print $.Template.BasePath \"/configmap.yaml\") . | sha256sum }}\n    spec:\n      containers:\n        - name: app\n          image: \"{{ .Values.image.repository }}:{{ .Values.image.tag }}\"\n          resources:\n            {{- toYaml .Values.resources | nindent 12 }}\n---\n# values-prod.yaml\nreplicaCount: 6\nimage: { repository: 123456789012.dkr.ecr.ap-south-1.amazonaws.com/payments-api, tag: 1.4.2 }\nresources: { requests: { cpu: \"1\", memory: 2Gi }, limits: { memory: 2Gi } }"
+      },
+      {
+       "type": "code",
+       "lang": "bash",
+       "code": "helm lint charts/payments\nhelm template payments charts/payments -f charts/payments/values-prod.yaml   # render locally, no cluster\nhelm upgrade --install payments charts/payments -n payments \\\n  -f charts/payments/values-prod.yaml --set image.tag=1.4.3 --atomic --timeout 5m\nhelm history payments -n payments      # revisions 1..N\nhelm rollback payments 6 -n payments   # back to revision 6"
+      },
+      {
+       "type": "p",
+       "text": "Each install or upgrade is a new **revision** of the **release**, stored as a Secret in its namespace, so `helm rollback` works. `--atomic` waits for readiness and rolls back on failure (Helm 4 renames it `--rollback-on-failure`). Charts are shared via repositories or OCI registries such as ECR."
+      }
+     ]
+    },
+    {
+     "id": "kustomize",
+     "title": "Kustomize: base and overlays",
+     "in_one_line": "Keep valid YAML in base/; each overlay lists resources, images, replicas, patches and generated config.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "yaml",
+       "code": "# overlays/prod/kustomization.yaml  (base/ holds plain deployment.yaml + service.yaml)\napiVersion: kustomize.config.k8s.io/v1beta1\nkind: Kustomization\nnamespace: payments-prod\nresources:\n  - ../../base\nimages:\n  - name: payments-api                  # image name as written in the base\n    newName: 123456789012.dkr.ecr.ap-south-1.amazonaws.com/payments-api\n    newTag: 1.4.2\nreplicas:\n  - name: payments-api\n    count: 6\npatches:\n  - path: resources-patch.yaml          # only the fields that change\nconfigMapGenerator:\n  - name: payments-config\n    literals:\n      - SPRING_PROFILES_ACTIVE=prod     # name gets a content hash suffix\n---\n# overlays/prod/resources-patch.yaml (strategic merge patch)\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: payments-api\nspec:\n  template:\n    spec:\n      containers:\n        - name: app\n          resources:\n            requests: { cpu: \"1\", memory: 2Gi }\n            limits: { memory: 2Gi }"
+      },
+      {
+       "type": "p",
+       "text": "`kubectl kustomize overlays/prod` prints the final YAML, `kubectl diff -k overlays/prod` shows what would change, and `kubectl apply -k overlays/prod` applies it."
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Why configMapGenerator matters",
+       "text": "The generated ConfigMap's name includes a hash of its content, and Kustomize rewrites the Deployment's reference to it. Change a value and the name changes, so the pod template changes and pods roll: the same effect as Helm's checksum annotation."
+      }
+     ]
+    },
+    {
+     "id": "choose",
+     "title": "Which one, and what goes wrong",
+     "in_one_line": "Helm for third-party software and shared charts; Kustomize for your own services' differences; many teams use both.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "",
+        "Helm",
+        "Kustomize"
+       ],
+       "rows": [
+        [
+         "Style",
+         "Go templates + values",
+         "Plain YAML + patches"
+        ],
+        [
+         "Rollback",
+         "helm rollback to a revision",
+         "None built in: git revert, or Argo CD"
+        ],
+        [
+         "Typical use",
+         "AWS Load Balancer Controller, Prometheus, External Secrets",
+         "Your own Spring Boot services per environment"
+        ]
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Failure",
+        "Fix"
+       ],
+       "rows": [
+        [
+         "Mistyped values key is silently ignored",
+         "values.schema.json, helm lint, render in CI"
+        ],
+        [
+         "Upgrade interrupted: 'another operation is in progress'",
+         "Inspect helm history; helm rollback to the last good revision"
+        ],
+        [
+         "CRDs not upgraded",
+         "Helm installs crds/ only on first install; apply CRD changes separately"
+        ],
+        [
+         "Tag 'latest' or a reused tag",
+         "Immutable tags or digests per release"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If your services (the netting engine, say) were deployed with Helm or Kustomize, say which, what differed per environment and how you rolled back. If a platform team owned the charts, say so: 'they owned the chart; we supplied values per environment and promoted the image tag'."
+      }
+     ]
+    },
+    {
+     "id": "review",
+     "title": "Week 6 Kubernetes review",
+     "in_one_line": "Answer each in under 60 seconds.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Day",
+        "Question to answer cold"
+       ],
+       "rows": [
+        [
+         "31",
+         "Requests vs limits; why a JVM pod is OOMKilled (heap + metaspace + threads > limit); MaxRAMPercentage"
+        ],
+        [
+         "32",
+         "HPA on CPU or custom metrics; Cluster Autoscaler vs Karpenter"
+        ],
+        [
+         "33",
+         "maxSurge and maxUnavailable; kubectl rollout undo; blue-green vs canary"
+        ],
+        [
+         "34",
+         "StatefulSet: stable names and one PVC per pod; why databases need it"
+        ],
+        [
+         "35",
+         "Job vs CronJob; concurrencyPolicy: Forbid; backoffLimit; why the job must be idempotent"
+        ],
+        [
+         "36",
+         "Helm vs Kustomize; what a release revision is; how rollback works"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Self-quiz",
+       "text": "Write a prod overlay from memory that changes replicas, image tag and memory. Then explain how today's nightly reconciliation (Design) would run as a CronJob with concurrencyPolicy: Forbid, deployed by the same chart."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "Helm vs Kustomize: what's the difference and when would you use each?",
+     "a": "Helm templates YAML with values and manages releases, so it can install, upgrade and roll back a versioned package; it is the norm for third-party software. Kustomize keeps plain YAML in a base and applies per-environment patches, built into kubectl, with no templating. I'd use Helm for things like the AWS Load Balancer Controller and either for our own services, often Kustomize overlays under GitOps."
+    },
+    {
+     "q": "How do you manage per-environment config for a Spring Boot service on Kubernetes?",
+     "a": "One image for every environment. Differences live outside it: replicas, resources and tag in Helm values or Kustomize overlays; Spring settings in a ConfigMap, picked up through profiles and relaxed binding; secrets from Secrets Manager via External Secrets. Config changes trigger a rollout through a checksum annotation or a hashed ConfigMap name."
+    },
+    {
+     "q": "A helm upgrade failed halfway. What happens and how do you recover?",
+     "a": "Each upgrade is a revision. With --atomic Helm waits for readiness and rolls back by itself. Without it the release is marked failed, or stuck pending if the process died, and further upgrades may refuse to run. I check helm history and helm status, then helm rollback to the last good revision, and fix the cause, often a failing readiness probe or a bad value."
+    }
+   ],
+   "takeaways": [
+    "Helm = templates + values + releases with revisions and rollback.",
+    "Kustomize = plain base YAML + overlays of patches, built into kubectl.",
+    "Render (helm template, kubectl kustomize) and diff in CI before applying.",
+    "Hashing config into the pod template is what makes config changes roll pods.",
+    "Secrets stay out of values files; pin image tags."
+   ],
+   "resources": [
+    {
+     "title": "Helm docs: Charts",
+     "url": "https://helm.sh/docs/topics/charts/"
+    },
+    {
+     "title": "Kubernetes docs: Declarative management with Kustomize",
+     "url": "https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/"
+    },
+    {
+     "title": "Helm docs: Chart template guide",
+     "url": "https://helm.sh/docs/chart_template_guide/"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon and Microsoft backend roles on Kubernetes, UBS, Morgan Stanley and Nomura platform discussions, startups on EKS",
+    "how_it_comes_up": "\"How is your service deployed to each environment?\", \"Helm or Kustomize?\", \"How do you roll back a bad release?\"",
+    "strong_answer": "One image, environment differences in values or overlays, render and diff in CI, helm rollback or Git revert for rollback, secrets from Secrets Manager, and an honest note on who owned the charts.",
+    "pitfalls": "Building a different image per environment; secrets in values files; not knowing what a release revision is; using 'latest'; editing live objects with kubectl edit so Git drifts."
+   }
+  }
+ },
+ "glossary": [
+  {
+   "term": "Grid DP",
+   "meaning": "Dynamic programming where the state is a grid cell and each cell's answer comes from neighbouring cells already filled, such as above and left."
+  },
+  {
+   "term": "Longest common subsequence (LCS)",
+   "meaning": "The longest sequence of characters that appears in the same order in two strings, gaps allowed; solved with a 2D prefix table."
+  },
+  {
+   "term": "Longest increasing subsequence (LIS)",
+   "meaning": "The longest strictly increasing run you can pick from an array, keeping order but skipping elements; O(n²) DP or O(n log n) with a tails array."
+  },
+  {
+   "term": "Rolling array",
+   "meaning": "Keeping only the last row (or two) of a DP table because each row reads just the one before, cutting space from O(m·n) to O(n)."
+  },
+  {
+   "term": "Wither method",
+   "meaning": "A method such as withAmount() on an immutable object that returns a new copy with one field changed, instead of a setter."
+  },
+  {
+   "term": "Unmodifiable view",
+   "meaning": "A read-only wrapper such as Collections.unmodifiableList: you cannot change it through the wrapper, but changes to the underlying collection still show."
+  },
+  {
+   "term": "Safe publication",
+   "meaning": "Making an object visible to other threads so they see its fully constructed state; final fields set in a constructor are safely published if this does not escape."
+  },
+  {
+   "term": "Payment service provider (PSP)",
+   "meaning": "A company that connects merchants to card networks and banks to take payments, such as Stripe, Adyen or Razorpay."
+  },
+  {
+   "term": "Minor units",
+   "meaning": "Storing money as a whole number of the smallest unit (paise, cents), e.g. Rs 1,000.00 as 100000, so there are no floating-point errors."
+  },
+  {
+   "term": "Suspense account",
+   "meaning": "A temporary ledger account that holds money not yet explained or matched, so the books still balance while it is investigated."
+  },
+  {
+   "term": "Netting",
+   "meaning": "Offsetting amounts parties owe each other so only the net difference is paid: A owes B 100, B owes A 70, so A pays 30."
+  },
+  {
+   "term": "Helm chart",
+   "meaning": "A package of Kubernetes YAML templates plus default values that Helm renders and installs."
+  },
+  {
+   "term": "Helm release",
+   "meaning": "One installed instance of a chart in a cluster, with numbered revisions that Helm can roll back to."
+  },
+  {
+   "term": "Kustomize overlay",
+   "meaning": "A folder that reuses a base set of plain Kubernetes YAML and applies environment-specific patches, images and replica counts on top."
+  }
+ ],
+ "checklist": [
+  "Fill the 3 × 4 Unique Paths table by hand, then code it with one rolling row",
+  "Solve LCS (20 minutes, no AI) and walk back the table to print the subsequence",
+  "Solve LIS in O(n²), then explain the tails array on [10,9,2,5,3,7,101,18]",
+  "Week 6 coding review: re-solve one problem each from Days 31–35",
+  "Make Trade immutable from memory and explain unmodifiableList vs List.copyOf",
+  "Design payments on paper in 30 minutes, including the journal for a Rs 1,000 payment and its refund",
+  "Run the AI concepts quiz and log every 0–1 answer",
+  "Spring & Cloud: write a prod Kustomize overlay and the helm upgrade and rollback commands"
+ ]
+}

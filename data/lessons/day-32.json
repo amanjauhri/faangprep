@@ -1,0 +1,1300 @@
+{
+ "day": 32,
+ "date": "2026-12-30",
+ "phase": "Going deeper",
+ "headline": "Topological sort, SOLID part 2, search with inverted indexes, reviewing AI-written code and Kubernetes autoscaling",
+ "intro": "Coding puts direction on graph edges: order tasks so every prerequisite comes first, and spot a circular dependency. Java finishes SOLID with Liskov, Interface Segregation and Dependency Inversion, design builds search on an inverted index, AI trains you to catch bugs in plausible assistant code, and Spring & Cloud scales pods and nodes on EKS.",
+ "connections": [
+  "Kahn's algorithm (Coding) is how dependency-driven systems decide order: Airflow runs a task when its upstream tasks finish, and Spring creates beans after the beans they depend on and fails on a circular constructor dependency, which is why Dependency Inversion through constructor injection matters (Java).",
+  "An AND search intersects two sorted postings lists (Design) with the same two-pointer walk you use for merging sorted arrays (Coding).",
+  "Assistants often write Kubernetes and Karpenter YAML with outdated apiVersions or invented fields (AI); validate it with kubectl apply --dry-run=server before trusting an autoscaling change (Spring & Cloud).",
+  "The HPA can add stateless search API pods in seconds (Spring & Cloud), but a search index's shard count is fixed when it is created, so scaling the index itself needs a planned reindex behind an alias (Design)."
+ ],
+ "tracks": {
+  "dsa": {
+   "title": "Topological sort",
+   "minutes": 45,
+   "level": "Intermediate",
+   "why": "Course Schedule I and II are among the most repeated graph questions at Amazon, Google, Meta and Microsoft, and the idea behind them (order tasks so every dependency comes first, and spot a circular dependency) appears in design rounds as build systems, workflow schedulers and Spring bean wiring. Day 30 and Day 31 gave you graph traversal; today the edges have a direction and the order matters.",
+   "builds_on": "Day 30: graph vocabulary, adjacency lists and the O(V + E) cost of a traversal. Day 21: BFS with a queue, which Kahn's algorithm reuses. Day 31: BFS from many starting points at once (Rotting Oranges), the same as starting Kahn's queue with every course that has no prerequisite.",
+   "next": "Day 33: union-find, Dijkstra's shortest paths and minimum spanning trees. Union-find is the other common way to find a cycle, for undirected graphs.",
+   "subtopics": [
+    {
+     "id": "deps",
+     "title": "Dependencies as a graph",
+     "in_one_line": "Draw an arrow from each task to the tasks that need it; a **topological order** lists every node before all the nodes its arrows point to.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Many problems are really 'what can I do first?'. Courses with prerequisites, build modules, Airflow tasks, spreadsheet cells. Turn each thing into a node and each 'A must happen before B' into a **directed edge** A → B."
+      },
+      {
+       "type": "p",
+       "text": "A **topological order** (topological sort) is a list of all nodes where every edge points forward: A appears before B for every A → B. It exists only if the graph is a **DAG** (directed acyclic graph: arrows, no loop back to where you started). There can be many valid orders."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Signal in the problem",
+        "What it means"
+       ],
+       "rows": [
+        [
+         "'prerequisite', 'depends on', 'must come before'",
+         "Directed edges; think topological sort"
+        ],
+        [
+         "'Is it possible to finish all?'",
+         "Does a cycle exist? (Course Schedule)"
+        ],
+        [
+         "'Return an order'",
+         "Output the topological order (Course Schedule II)"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Get the arrow right first",
+       "text": "LeetCode gives [course, prereq], meaning prereq → course. Say the direction out loud before writing the loop. Reversing it is the most common bug, and it still compiles."
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If you have built Airflow DAGs (for example for the netting engine), you already use this: the scheduler runs a task only when all its upstream tasks are done, and it refuses to load a DAG with a cycle. Saying so connects the coding answer to real systems."
+      }
+     ]
+    },
+    {
+     "id": "kahn",
+     "title": "Kahn's algorithm: BFS by in-degree",
+     "in_one_line": "Repeatedly take a node with no unmet dependencies, output it, and remove its outgoing edges.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "The **in-degree** of a node is the number of arrows coming into it: how many prerequisites are still not done. A node with in-degree 0 is ready now. **Kahn's algorithm** keeps a queue of ready nodes."
+      },
+      {
+       "type": "steps",
+       "items": [
+        "Build the adjacency list and count in-degrees.",
+        "Put every node with in-degree 0 in the queue (many sources at once, like Day 31's multi-source BFS).",
+        "Poll a node, append it to the order.",
+        "For each neighbour, decrement its in-degree; if it reaches 0, it is ready: offer it.",
+        "At the end, if the order has all n nodes, it is valid. If not, the leftover nodes sit on or behind a cycle."
+       ]
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "List<Integer> topoSort(int n, List<List<Integer>> graph) {\n    int[] indegree = new int[n];\n    for (int u = 0; u < n; u++) for (int v : graph.get(u)) indegree[v]++;\n    Deque<Integer> queue = new ArrayDeque<>();\n    for (int u = 0; u < n; u++) if (indegree[u] == 0) queue.offer(u);\n    List<Integer> order = new ArrayList<>();\n    while (!queue.isEmpty()) {\n        int u = queue.poll();\n        order.add(u);\n        for (int v : graph.get(u)) if (--indegree[v] == 0) queue.offer(v);\n    }\n    return order.size() == n ? order : List.of();   // empty = a cycle exists\n}"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Step",
+        "Queue",
+        "Order",
+        "In-degree of 1, 2, 3"
+       ],
+       "rows": [
+        [
+         "Start (0→1, 0→2, 1→3, 2→3)",
+         "[0]",
+         "[]",
+         "1, 1, 2"
+        ],
+        [
+         "Poll 0",
+         "[1, 2]",
+         "[0]",
+         "0, 0, 2"
+        ],
+        [
+         "Poll 1",
+         "[2]",
+         "[0, 1]",
+         "0, 0, 1"
+        ],
+        [
+         "Poll 2",
+         "[3]",
+         "[0, 1, 2]",
+         "0, 0, 0"
+        ],
+        [
+         "Poll 3",
+         "[]",
+         "[0, 1, 2, 3]",
+         "done: 4 of 4"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Big-O",
+       "text": "Each node enters the queue once and each edge is looked at once when its source is polled: **O(V + E)** time, **O(V + E)** space for the graph plus O(V) for in-degrees and the queue."
+      }
+     ]
+    },
+    {
+     "id": "cycles",
+     "title": "Detecting cycles: two ways",
+     "in_one_line": "Kahn's finds a cycle when it stalls before n nodes; DFS finds one when it meets a node still on its own path.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "In a cycle, every node waits for another node in the same cycle, so none ever reaches in-degree 0. Kahn's simply stops early. That is the whole cycle check: compare the count with n."
+      },
+      {
+       "type": "p",
+       "text": "With DFS you need **three colours**, not a boolean. White = not visited. Grey = on the current recursion path. Black = finished and known safe. Meeting a grey node means a **back edge**: an arrow back to your own path, which is a cycle. Meeting a black node is fine; it was reached by another route."
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "boolean hasCycle(List<List<Integer>> graph, int v, int[] colour) {  // 0 white, 1 grey, 2 black\n    colour[v] = 1;\n    for (int next : graph.get(v)) {\n        if (colour[next] == 1) return true;                       // back edge\n        if (colour[next] == 0 && hasCycle(graph, next, colour)) return true;\n    }\n    colour[v] = 2;\n    return false;\n}\n// For an order with DFS: add v to a list when it turns black, then reverse the list."
+      },
+      {
+       "type": "compare",
+       "items": [
+        {
+         "title": "Kahn's (BFS)",
+         "points": [
+          "Iterative: no stack overflow on 10^5 nodes",
+          "Order comes out directly",
+          "Easy variant: a PriorityQueue gives the smallest valid order",
+          "Cycle = processed < n"
+         ]
+        },
+        {
+         "title": "DFS three-colour",
+         "points": [
+          "Short recursive code",
+          "Order = reverse of finish order",
+          "Can report the cycle itself by walking grey nodes",
+          "Deep graphs may need an explicit stack"
+         ]
+        }
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Why a plain visited set fails",
+       "text": "In a directed graph, 0→1, 0→2, 1→2 has no cycle, yet DFS from 0 meets 2 twice. A boolean visited cannot tell 'on my path' (cycle) from 'finished earlier' (fine). That is the reason for grey vs black."
+      },
+      {
+       "type": "list",
+       "items": [
+        "**Classic bugs**: edge drawn course → prereq; lists built only for nodes that have edges, so isolated courses vanish; no final count check, so a cyclic input returns a partial order.",
+        "**Variants**: a PriorityQueue gives the smallest valid order; processing Kahn's level by level (Day 21) counts the minimum number of semesters."
+       ]
+      }
+     ]
+    }
+   ],
+   "problems": [
+    {
+     "num": 207,
+     "title": "Course Schedule",
+     "url": "https://leetcode.com/problems/course-schedule/",
+     "difficulty": "Medium",
+     "statement": "There are numCourses courses labelled 0 to numCourses − 1. prerequisites[i] = [a, b] means you must take course b before course a. Return true if you can finish all courses, otherwise false.",
+     "example": "numCourses = 2, prerequisites = [[1,0]] → true (take 0, then 1). numCourses = 2, prerequisites = [[1,0],[0,1]] → false (each waits for the other).",
+     "how_to_think": [
+      "Understand: 'can I finish all' means 'is there no cycle in the prerequisite graph'.",
+      "Brute force: repeatedly scan all courses for one whose prerequisites are all taken; O(V · (V + E)).",
+      "Improve: keep the count of unmet prerequisites (in-degree) and a queue of ready courses, so each course and edge is touched once: Kahn's algorithm, O(V + E)."
+     ],
+     "hints": [
+      "Draw an edge from b to a for [a, b]. Which courses can you take on day one?",
+      "When you take a course, which courses get one step closer to ready?",
+      "If you took fewer than numCourses courses when the queue empties, what does that prove?"
+     ],
+     "solution": {
+      "approach": [
+       "Build an adjacency list prereq → course and an in-degree array.",
+       "Queue every course with in-degree 0.",
+       "Poll, count it as taken, decrement each neighbour's in-degree, and queue any that reach 0.",
+       "Return taken == numCourses."
+      ],
+      "code": "public boolean canFinish(int numCourses, int[][] prerequisites) {\n    List<List<Integer>> graph = new ArrayList<>();\n    for (int i = 0; i < numCourses; i++) graph.add(new ArrayList<>());\n    int[] indegree = new int[numCourses];\n    for (int[] p : prerequisites) {          // p = [course, prereq]: edge prereq -> course\n        graph.get(p[1]).add(p[0]);\n        indegree[p[0]]++;\n    }\n    Deque<Integer> queue = new ArrayDeque<>();\n    for (int c = 0; c < numCourses; c++) if (indegree[c] == 0) queue.offer(c);\n    int taken = 0;\n    while (!queue.isEmpty()) {\n        int c = queue.poll();\n        taken++;\n        for (int next : graph.get(c)) {\n            if (--indegree[next] == 0) queue.offer(next);   // last prerequisite done\n        }\n    }\n    return taken == numCourses;                // fewer means a cycle blocked some courses\n}",
+      "time": "O(V + E), where V = numCourses and E = prerequisites.length",
+      "space": "O(V + E)"
+     },
+     "alternatives": [
+      {
+       "name": "DFS with three colours",
+       "time": "O(V + E)",
+       "space": "O(V + E)",
+       "note": "Equally good; return false on a back edge (code below)"
+      },
+      {
+       "name": "Kahn's algorithm",
+       "time": "O(V + E)",
+       "space": "O(V + E)",
+       "note": "Expected answer; iterative and gives the order for free"
+      }
+     ],
+     "followups": [
+      {
+       "q": "How would the DFS version work?",
+       "a": "Colour every course white. For each white course, run DFS: mark it grey, visit each neighbour, return false if a neighbour is grey (a back edge), and mark the course black when done. If no DFS meets a grey node, return true. Same O(V + E); the code is in the cycles subtopic above."
+      }
+     ]
+    },
+    {
+     "num": 210,
+     "title": "Course Schedule II",
+     "url": "https://leetcode.com/problems/course-schedule-ii/",
+     "difficulty": "Medium",
+     "statement": "Same input as Course Schedule. Return an ordering of courses you can take to finish all of them. If there are several valid answers, return any. If it is impossible, return an empty array.",
+     "example": "numCourses = 2, prerequisites = [[1,0]] → [0,1]. numCourses = 4, prerequisites = [[1,0],[2,0],[3,1],[3,2]] → [0,1,2,3] or [0,2,1,3]. numCourses = 1, prerequisites = [] → [0].",
+     "how_to_think": [
+      "Understand: same graph, but now output the topological order itself, or [] if there is a cycle.",
+      "Brute force: try permutations and check each; O(V! · E). Never write it, only say why not.",
+      "Improve: Kahn's already polls courses in a valid order; record them in an array and check the count at the end."
+     ],
+     "hints": [
+      "Start from your Course Schedule code. What extra thing do you store when you poll a course?",
+      "Why is a course safe to add to the answer at the moment it is polled?",
+      "What should you return if the answer array is not full?"
+     ],
+     "solution": {
+      "approach": [
+       "Build the graph and in-degrees as in 207.",
+       "Queue all in-degree-0 courses.",
+       "Each polled course goes into order[idx++]; decrement neighbours, queue those that reach 0.",
+       "Return order if idx == numCourses, else an empty array."
+      ],
+      "code": "public int[] findOrder(int numCourses, int[][] prerequisites) {\n    List<List<Integer>> graph = new ArrayList<>();\n    for (int i = 0; i < numCourses; i++) graph.add(new ArrayList<>());\n    int[] indegree = new int[numCourses];\n    for (int[] p : prerequisites) {\n        graph.get(p[1]).add(p[0]);\n        indegree[p[0]]++;\n    }\n    Deque<Integer> queue = new ArrayDeque<>();\n    for (int c = 0; c < numCourses; c++) if (indegree[c] == 0) queue.offer(c);\n    int[] order = new int[numCourses];\n    int idx = 0;\n    while (!queue.isEmpty()) {\n        int c = queue.poll();\n        order[idx++] = c;                      // every prerequisite of c is already in order\n        for (int next : graph.get(c)) {\n            if (--indegree[next] == 0) queue.offer(next);\n        }\n    }\n    return idx == numCourses ? order : new int[0];\n}",
+      "time": "O(V + E)",
+      "space": "O(V + E)"
+     },
+     "alternatives": [
+      {
+       "name": "DFS, reverse postorder",
+       "time": "O(V + E)",
+       "space": "O(V + E)",
+       "note": "Add a node when it turns black, reverse at the end; return [] on a back edge"
+      }
+     ],
+     "followups": [
+      {
+       "q": "How would you check your output is valid?",
+       "a": "Record each course's position in the answer, then confirm pos[b] < pos[a] for every [a, b] and that all n courses appear once. That is how I tested today's code, including a cyclic case that must return []."
+      },
+      {
+       "q": "Courses can run in parallel. What is the minimum number of semesters?",
+       "a": "Run Kahn's level by level: everything in the queue now is one semester. Count the levels. If not all courses are processed, return −1."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "What is a topological sort and when does one exist?",
+     "a": "An ordering of the nodes of a directed graph where every edge points forward: each node comes before everything that depends on it. It exists exactly when the graph has no directed cycle, a DAG. I compute it with Kahn's algorithm: queue nodes with in-degree zero, output them, decrement their neighbours. O(V + E). If I output fewer than n nodes, there is a cycle."
+    },
+    {
+     "q": "How do you detect a cycle in a directed graph?",
+     "a": "Two ways. Kahn's algorithm stalls: nodes on a cycle never reach in-degree zero, so the processed count is below n. Or DFS with three states, not visited, on the current path and finished; reaching a node that is on the current path is a back edge, which means a cycle. A plain visited boolean is not enough in a directed graph."
+    },
+    {
+     "q": "Kahn's or DFS: which do you pick?",
+     "a": "Kahn's by default: it is iterative so deep inputs don't overflow the stack, the order comes out directly, and the cycle check is one comparison. DFS is shorter to write and can name the actual cycle. Both are O(V + E)."
+    }
+   ],
+   "takeaways": [
+    "Dependencies → directed edges prereq → course; say the direction before coding.",
+    "Kahn's: queue in-degree-0 nodes, poll, decrement neighbours, queue new zeros; O(V + E).",
+    "Cycle check with Kahn's: processed < n. With DFS: meeting a grey node (back edge).",
+    "Directed DFS needs three colours; a boolean visited gives false cycles.",
+    "Create lists for all n nodes so isolated courses still appear in the order."
+   ],
+   "resources": [
+    {
+     "title": "NeetCode roadmap: Graphs (Course Schedule, Course Schedule II)",
+     "url": "https://neetcode.io/roadmap"
+    },
+    {
+     "title": "LeetCode 210: Course Schedule II",
+     "url": "https://leetcode.com/problems/course-schedule-ii/"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon (Course Schedule is a classic phone-screen and online-assessment question), Google, Meta, Microsoft; banks and startups as build-order or job-scheduling problems",
+    "how_it_comes_up": "\"Can you finish all courses?\", \"Return a valid build order for these modules\", \"These jobs depend on each other: in what order do we run them?\", then \"What if there is a circular dependency?\"",
+    "strong_answer": "Model it as a directed graph and state the edge direction, name topological sort, write Kahn's with the in-degree array, explain that a count below n means a cycle, give O(V + E), and test with a cycle and an isolated node.",
+    "pitfalls": "Reversing the edge; forgetting nodes with no edges; returning a partial order on a cycle; using a boolean visited in directed DFS; claiming union-find works for directed cycles."
+   }
+  },
+  "java": {
+   "title": "SOLID part 2: Liskov, Interface Segregation, Dependency Inversion",
+   "minutes": 15,
+   "level": "Intermediate",
+   "why": "LLD rounds at Amazon, Microsoft, Uber and the banks end with 'which principles did you follow?', and the follow-up is often 'is a square a rectangle?' or 'why inject an interface?'. Day 31 covered the S and O; today's L, I and D are the ones that decide whether your class hierarchy and your Spring wiring hold up.",
+   "builds_on": "Day 31: Single Responsibility and Open/Closed. Day 4: polymorphism and inheritance. Day 5: interfaces and composition over inheritance. Day 10 (Spring & Cloud): IoC and constructor injection.",
+   "next": "Day 33: design patterns part 1 (Singleton, Factory, Builder). A Factory is a common way to hand out the abstractions that Dependency Inversion asks for.",
+   "subtopics": [
+    {
+     "id": "lsp",
+     "title": "Liskov Substitution: a subtype must keep the parent's promises",
+     "in_one_line": "Any code written against the parent must still work, unchanged, when given a child.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "The **Liskov Substitution Principle** (LSP) says: if code works with a `Account`, it must also work with every subclass of `Account`, without checking which one it got. 'Is-a' in English is not enough; the child must **behave** like the parent."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Rule",
+        "Plain meaning",
+        "Broken by"
+       ],
+       "rows": [
+        [
+         "No stronger **preconditions**",
+         "Child must accept every input the parent accepts",
+         "Override that rejects amounts the parent allowed"
+        ],
+        [
+         "No weaker **postconditions**",
+         "Child must deliver at least what the parent promised",
+         "Override that returns null where the parent never did"
+        ],
+        [
+         "Keep the **invariants**",
+         "Rules that are always true stay true",
+         "Square whose setWidth also changes height"
+        ],
+        [
+         "No surprise exceptions",
+         "Callers must not need new catch blocks",
+         "Override that throws UnsupportedOperationException"
+        ]
+       ]
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "// Violation: callers of Account.withdraw now break on some accounts\nclass Account {\n    protected BigDecimal balance;\n    void withdraw(BigDecimal amount) { balance = balance.subtract(amount); }\n}\nclass FixedDeposit extends Account {\n    @Override void withdraw(BigDecimal amount) {\n        throw new UnsupportedOperationException(\"locked until maturity\");\n    }\n}\n\n// Fix: only promise withdraw() where it is true\ninterface Account { String id(); BigDecimal balance(); }\ninterface Withdrawable extends Account { void withdraw(BigDecimal amount); }\nfinal class SavingsAccount implements Withdrawable { /* real withdraw */ }\nfinal class FixedDeposit implements Account { /* no withdraw at all */ }"
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "What Java checks for you, and what it can't",
+       "text": "The compiler blocks a narrower visibility, a broader checked exception and an incompatible return type (covariant returns are allowed). It cannot check behaviour: an override that throws an unchecked exception or ignores a rule compiles fine. LSP is about behaviour."
+      }
+     ]
+    },
+    {
+     "id": "isp",
+     "title": "Interface Segregation: small interfaces shaped by the caller",
+     "in_one_line": "No class should be forced to implement, or depend on, methods it does not use.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "A **fat interface** has methods for many different callers. Every implementer must fill them all (often with 'throw new UnsupportedOperationException'), and every caller is coupled to methods it never calls. The **Interface Segregation Principle** (ISP) says: split it into **role interfaces**, each named after what one kind of caller needs."
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "// Fat: the dashboard only reads, the batch job only writes, the auditor only exports\ninterface ReportStore {\n    Report load(String id);\n    void save(Report r);\n    void exportToS3(String id);\n}\n\n// Segregated by role\ninterface ReportReader   { Report load(String id); }\ninterface ReportWriter   { void save(Report r); }\ninterface ReportExporter { void exportToS3(String id); }\n\nclass PivotController {\n    private final ReportReader reports;          // depends only on what it uses\n    PivotController(ReportReader reports) { this.reports = reports; }\n}"
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "The JDK's own example",
+       "text": "`List.of(1, 2).add(3)` throws UnsupportedOperationException. List promises add(), but immutable lists cannot keep that promise. It is a known trade-off in the Collections design (one interface instead of separate read-only and mutable ones), and a good answer when asked for a real LSP or ISP violation."
+      }
+     ]
+    },
+    {
+     "id": "dip",
+     "title": "Dependency Inversion: depend on abstractions you own",
+     "in_one_line": "High-level business code defines the interface it needs; low-level details (SAP, Kafka, JDBC) implement it.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Without DIP, the business class news up the detail: `new SapClient()` inside `SettlementService`. Now the rules cannot be tested without SAP, and changing the target means editing business code. The **Dependency Inversion Principle** (DIP) flips the arrow: both sides depend on an interface, and that interface belongs to the high-level module."
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "// Owned by the settlement module: phrased in business words, not SAP words\npublic interface LedgerPoster { void post(String accountId, BigDecimal amount); }\n\n@Service\npublic class SettlementService {\n    private final LedgerPoster poster;                    // abstraction only\n    public SettlementService(LedgerPoster poster) { this.poster = poster; }\n\n    public void settle(Map<String, BigDecimal> netByAccount) {\n        netByAccount.forEach((acct, amt) -> {\n            if (amt.signum() != 0) poster.post(acct, amt);\n        });\n    }\n}\n\n@Component\nclass SapLedgerPoster implements LedgerPoster { /* SAP calls live here */ }\n\n// In a unit test: new SettlementService(new InMemoryPoster()) - no Spring, no SAP"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Term",
+        "What it is",
+        "Example"
+       ],
+       "rows": [
+        [
+         "Dependency Inversion",
+         "A design principle: which way the dependency arrow points",
+         "SettlementService → LedgerPoster ← SapLedgerPoster"
+        ],
+        [
+         "Dependency Injection",
+         "A technique: pass dependencies in, usually by constructor",
+         "new SettlementService(poster)"
+        ],
+        [
+         "Inversion of Control",
+         "A framework calls your code and creates your objects",
+         "The Spring container (Day 10)"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If the netting engine posted to SAP through an interface, or you swapped a real client for a fake in tests, that is DIP. Say it as: 'the netting rules depended on a posting interface we owned; SAP was one implementation, and tests used an in-memory one.' Only say it if it is true."
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Interview line for LLD rounds",
+       "text": "'PaymentProcessor is an interface the checkout owns (D); card and UPI are separate classes, so adding wallets adds a class (O); no subclass throws on a method it inherited (L).' Name a principle only when you can point to the decision it shaped."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "Explain the Liskov Substitution Principle with an example.",
+     "a": "Any code that works with a type must keep working with every subtype, with no special cases. The classic break is Square extends Rectangle: setWidth on a square also changes the height, so code that sets width 5 and height 4 and expects area 20 fails. In finance, a FixedDeposit that overrides withdraw to throw breaks callers of Account. The fix is to stop promising what some subtypes can't do: a Withdrawable interface only for accounts that allow it."
+    },
+    {
+     "q": "Dependency Inversion vs Dependency Injection: what is the difference?",
+     "a": "Inversion is the principle: high-level business code and low-level details both depend on an abstraction, and the business side owns it. Injection is one technique to supply the implementation, usually through the constructor. Spring's IoC container does the injecting. You can inject a concrete class and still break inversion, and you can follow inversion without Spring by passing the interface in by hand."
+    },
+    {
+     "q": "What is the Interface Segregation Principle and when do you split an interface?",
+     "a": "Callers shouldn't depend on methods they don't use, and implementers shouldn't have to stub them. I split when distinct groups of callers use different methods, or when implementations start throwing UnsupportedOperationException. A reader and writer interface for a store is typical. I don't go to one method per interface; that just adds noise."
+    }
+   ],
+   "takeaways": [
+    "LSP: subtypes accept at least the same inputs, deliver at least the same outputs, keep invariants, throw no surprises.",
+    "An override that throws UnsupportedOperationException is a sign of both an LSP and an ISP problem.",
+    "ISP: role interfaces shaped by callers; split when callers use different halves.",
+    "DIP is the principle, DI the technique, IoC the container; the business module owns the interface.",
+    "In LLD rounds, tie each principle you name to a specific design decision."
+   ],
+   "resources": [
+    {
+     "title": "Baeldung: A Solid Guide to SOLID Principles",
+     "url": "https://www.baeldung.com/solid-principles"
+    },
+    {
+     "title": "Baeldung: Liskov Substitution Principle in Java",
+     "url": "https://www.baeldung.com/java-liskov-substitution-principle"
+    },
+    {
+     "title": "Martin Fowler: Inversion of Control Containers and the Dependency Injection pattern",
+     "url": "https://martinfowler.com/articles/injection.html"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "LLD rounds at Amazon, Microsoft, Uber, Flipkart and startups; core-Java and design rounds at UBS, Morgan Stanley, Nomura and other banks",
+    "how_it_comes_up": "\"Which SOLID principles does your design follow?\", \"Is a square a rectangle?\", \"Why do you inject an interface instead of the class?\", \"What's wrong with this hierarchy?\" (a subclass that throws)",
+    "strong_answer": "Define each principle in one sentence, show the violation and the fix in a small hierarchy, separate inversion from injection, and point at the exact class in your own LLD where each principle shaped a decision.",
+    "pitfalls": "Reciting the acronym without examples; calling DIP and DI the same thing; using inheritance for code reuse and then overriding with throw; splitting interfaces to one method each."
+   }
+  },
+  "design": {
+   "title": "Search and inverted indexes",
+   "minutes": 15,
+   "level": "Intermediate",
+   "why": "Almost every product design has a search box: 'search transactions', 'search products', 'search tweets'. Interviewers at Amazon, Google, Meta and Microsoft want to hear that you would not run LIKE '%term%' on the main database, that you know what an inverted index is, and how you keep it in sync and scale it.",
+   "builds_on": "Day 11: database indexes (B-trees help prefix lookups, not 'contains'). Day 13: sharding. Day 12: replication. Day 26: the transactional outbox. Day 27: CQRS read models, which a search index is. Day 26 (Coding): tries, for autocomplete.",
+   "next": "Day 33: batch vs stream processing, which covers the two ways to build and refresh an index: a nightly rebuild or a live stream of changes.",
+   "subtopics": [
+    {
+     "id": "why",
+     "title": "Why the database alone is not enough",
+     "in_one_line": "A B-tree index finds rows by a value's prefix; full-text search needs 'which documents contain this word?', which is the reverse.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "WHERE description LIKE '%refund%' cannot use a normal index, because the word can sit anywhere in the text. The database scans every row. At millions of rows that is seconds per query, and it still cannot rank results or match 'refunded' to 'refund'."
+      },
+      {
+       "type": "p",
+       "text": "An **inverted index** flips the data: instead of document → words, it stores word → list of documents. It is the index at the back of a book. Look up 'refund' and you get the page numbers at once. Three documents: 'payment' → [1, 2, 3], 'failed' → [1, 2], 'refund' → [2]."
+      }
+     ]
+    },
+    {
+     "id": "build",
+     "title": "Building and querying an inverted index",
+     "in_one_line": "Text goes through an analyzer into terms; each term keeps a sorted postings list; AND queries intersect the lists.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Document",
+         "note": "'Refunds issued for FAILED payments'"
+        },
+        {
+         "label": "Tokenise",
+         "note": "split into words: Refunds, issued, for, FAILED, payments"
+        },
+        {
+         "label": "Normalise",
+         "note": "lowercase; drop stop words like 'for'"
+        },
+        {
+         "label": "Stem",
+         "note": "refunds → refund, payments → payment"
+        },
+        {
+         "label": "Postings",
+         "note": "append doc id (and positions, counts) to each term's list"
+        }
+       ]
+      },
+      {
+       "type": "p",
+       "text": "That pipeline is the **analyzer**. The same analyzer must run on the query, or 'Refunds' in a search will not match 'refund' in the index. Each term's **postings list** is kept sorted by document id, so an AND query is a merge of sorted lists: the two-pointer walk from Day 7."
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "Map<String, List<Integer>> index = new HashMap<>();   // term -> sorted doc ids\n\nList<Integer> and(String a, String b) {\n    List<Integer> x = index.getOrDefault(a, List.of()), y = index.getOrDefault(b, List.of());\n    List<Integer> out = new ArrayList<>();\n    int i = 0, j = 0;\n    while (i < x.size() && j < y.size()) {\n        int cmp = Integer.compare(x.get(i), y.get(j));\n        if (cmp == 0) { out.add(x.get(i)); i++; j++; }\n        else if (cmp < 0) i++;\n        else j++;\n    }\n    return out;   // run today: and(\"failed\", \"payment\") -> [1, 2]\n}"
+      },
+      {
+       "type": "list",
+       "items": [
+        "**Phrase search** ('card declined'): store word positions in the postings and require consecutive positions.",
+        "**Prefix and typeahead**: a sorted term dictionary or a trie (Day 26) finds all terms starting with 'refu'."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "rank",
+     "title": "Ranking: which matches come first",
+     "in_one_line": "Score a document higher when the query word is frequent in it but rare across all documents.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Idea",
+        "Plain meaning",
+        "Effect"
+       ],
+       "rows": [
+        [
+         "Term frequency (TF)",
+         "How often the word appears in this document",
+         "More mentions, more relevant, with diminishing returns"
+        ],
+        [
+         "Inverse document frequency (IDF)",
+         "How rare the word is across all documents",
+         "'chargeback' counts more than 'payment'"
+        ],
+        [
+         "Length normalisation",
+         "Short documents with the word beat long ones",
+         "A title match beats a passing mention"
+        ],
+        [
+         "**BM25**",
+         "The standard formula combining all three, with TF saturation",
+         "Default scoring in Elasticsearch, OpenSearch and Lucene"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "Real systems add business signals on top: recency, popularity, the user's own data first. Many now combine BM25 with vector similarity (Day 11 AI: vector search) and merge the two lists. This is **hybrid search**, and the same idea makes RAG retrieval better (Day 13 AI)."
+      }
+     ]
+    },
+    {
+     "id": "scale",
+     "title": "Running search at scale",
+     "in_one_line": "Shard the index by document, query every shard in parallel, merge the top results, and feed changes in from the database through a stream.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Write to the database",
+         "note": "source of truth (Postgres, Oracle, DynamoDB)"
+        },
+        {
+         "label": "Outbox or change data capture",
+         "note": "every change becomes an event (Day 26)"
+        },
+        {
+         "label": "Kafka",
+         "note": "ordered per document id; replayable"
+        },
+        {
+         "label": "Indexer",
+         "note": "idempotent upsert by doc id (Day 17); skips older versions"
+        },
+        {
+         "label": "Search cluster",
+         "note": "Elasticsearch / OpenSearch: shards plus replicas"
+        },
+        {
+         "label": "Query",
+         "note": "**scatter-gather**: send to every shard, each returns its top k, coordinator merges"
+        }
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Decision",
+        "Choice",
+        "Trade-off"
+       ],
+       "rows": [
+        [
+         "How to split the index",
+         "By document (each shard holds whole docs)",
+         "Writes are local; every query touches every shard"
+        ],
+        [
+         "Freshness",
+         "Refresh about every 1 s (near real-time)",
+         "Faster refresh costs indexing throughput"
+        ],
+        [
+         "Consistency with the DB",
+         "Asynchronous via Kafka",
+         "Seconds of lag: a just-saved item may not appear yet"
+        ],
+        [
+         "Changing the mapping or analyzer",
+         "Build a new index, switch an alias",
+         "Needs a full reindex; plan for it"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If your Spring Boot app let finance controllers filter and search IA results, you can say where search would sit: the database stays the source of truth, a Kafka-fed index serves free-text search, and the UI accepts a second of lag. Phrase it as a design you would propose, not one you shipped, unless you did."
+      }
+     ]
+    },
+    {
+     "id": "fail",
+     "title": "Failure modes the interviewer will probe",
+     "in_one_line": "Stale results, hot shards, deep pagination and reindexing are the four standard follow-ups.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Problem",
+        "Why it happens",
+        "Answer"
+       ],
+       "rows": [
+        [
+         "Search shows stale or deleted items",
+         "Index lags the database",
+         "Version check in the indexer; filter by a live flag; re-check permissions on read"
+        ],
+        [
+         "Deep pagination is slow",
+         "Page 1,000 needs every shard to return 10,000 hits",
+         "Cursor-style 'search after' paging; cap the page depth"
+        ],
+        [
+         "One shard is hot",
+         "A huge tenant or a routing key skew",
+         "More shards, or a dedicated index per large tenant"
+        ],
+        [
+         "Index corrupted or mapping wrong",
+         "Bad deploy or analyzer change",
+         "Rebuild from the database or replay Kafka into a new index, then flip the alias"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Interview line",
+       "text": "'The search index is a read model, not the source of truth. If it breaks, I rebuild it from the database or by replaying the change stream.' That one sentence answers most durability questions."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "What is an inverted index?",
+     "a": "A map from each term to the sorted list of documents that contain it, often with positions and counts. Text is run through an analyzer (tokenise, lowercase, remove stop words, stem) before indexing, and the same analyzer runs on queries. A query looks up each term's postings list; AND intersects the sorted lists, OR merges them, and the matches are ranked, usually with BM25."
+    },
+    {
+     "q": "How would you add search to an existing service backed by Postgres?",
+     "a": "Keep Postgres as the source of truth. Publish every change through an outbox or change data capture into Kafka, keyed by document id. An idempotent indexer upserts into Elasticsearch or OpenSearch and ignores older versions. Queries go to the search cluster; details are read from Postgres. I accept about a second of lag, and I can rebuild the index any time by replaying."
+    },
+    {
+     "q": "How does a search cluster answer a query across many shards?",
+     "a": "Scatter-gather. A coordinating node sends the query to one copy of every shard; each returns its top k hits with scores; the coordinator merges them and fetches the documents. Latency is set by the slowest shard, so replicas help with load, and deep pagination is expensive because each shard must return many hits."
+    }
+   ],
+   "takeaways": [
+    "LIKE '%word%' scans the table; an inverted index maps term → sorted document ids.",
+    "The analyzer (tokenise, normalise, stem) must be the same at index time and query time.",
+    "AND = intersect sorted postings lists; rank with BM25 plus business signals.",
+    "Shard by document, query by scatter-gather, feed changes through outbox or CDC into Kafka.",
+    "The index is a rebuildable read model: version checks, alias switch, replay to recover."
+   ],
+   "resources": [
+    {
+     "title": "Elasticsearch docs: Text analysis",
+     "url": "https://www.elastic.co/guide/en/elasticsearch/reference/current/analysis.html"
+    },
+    {
+     "title": "System Design Primer",
+     "url": "https://github.com/donnemartin/system-design-primer"
+    },
+    {
+     "title": "Amazon OpenSearch Service: sizing domains",
+     "url": "https://docs.aws.amazon.com/opensearch-service/latest/developerguide/sizing-domains.html"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon (product search, order search), Google and Meta (search features inside larger designs), Microsoft; banks for transaction and document search; startups building marketplaces",
+    "how_it_comes_up": "\"Add search to this design\", \"Design typeahead\", \"Users must search their transactions by merchant name\", \"Why not just use a LIKE query?\"",
+    "strong_answer": "Explain the inverted index and analyzer, keep the database as the source of truth, sync via outbox or CDC through Kafka with idempotent upserts, shard by document with scatter-gather queries, rank with BM25, and name the lag and the rebuild plan.",
+    "pitfalls": "Using LIKE on the primary database; treating the search index as the source of truth; forgetting the same analyzer at query time; no plan for reindexing; ignoring deep-pagination cost."
+   }
+  },
+  "ai": {
+   "title": "Reviewing code that AI wrote",
+   "minutes": 10,
+   "level": "Intermediate",
+   "why": "Much of the code in big tech is now drafted by assistants, so the scarce skill is judging it. AI-enabled rounds at Meta and others, Google's code-comprehension style questions and Amazon's GenAI fluency questions all test the same thing: can you find the bug in plausible code and explain how you would catch it before it ships?",
+   "builds_on": "Day 7: hallucinations and verifying output. Day 8: AI-generated tests and checking expected values. Day 19: a method for reading unfamiliar code. Day 22: where coding agents go wrong. Day 30: the six-bug checklist from the rate-limiter mock.",
+   "next": "Day 33: text-to-SQL and its risks, where reviewing generated code meets data access and injection.",
+   "subtopics": [
+    {
+     "id": "mindset",
+     "title": "You own it once you accept it",
+     "in_one_line": "AI code fails differently from human code: it looks finished, compiles, and is confidently wrong in the details.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "A junior's bug usually looks like a bug. An assistant's bug hides in clean, well-named code with a confident comment. So review it **more** strictly than a colleague's, not less. Once you merge it, it is your code."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Defect typical of AI code",
+        "What it looks like"
+       ],
+       "rows": [
+        [
+         "Invented or outdated API",
+         "A method that does not exist, javax.* instead of jakarta.* in Spring Boot 3, an old Karpenter or Kubernetes apiVersion"
+        ],
+        [
+         "**Package hallucination**",
+         "A dependency name that does not exist; attackers register such names (**slopsquatting**)"
+        ],
+        [
+         "Wrong edge cases",
+         "Empty input, a cycle, duplicates, integer overflow, time zones"
+        ],
+        [
+         "Security gaps",
+         "SQL built by string concatenation, secrets in code, missing authorisation check"
+        ],
+        [
+         "Tests that prove nothing",
+         "Assertions copied from the code's own output, so they pass on the bug"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "order",
+     "title": "A review order that catches the expensive bugs first",
+     "in_one_line": "Intent, then correctness on edge cases, then failure and safety, then style: never start with naming.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "**Intent**: restate in one sentence what the code must do. Does the diff do that, and only that?",
+        "**Contract**: inputs, outputs, what happens on empty, null, huge or invalid input.",
+        "**Trace one small case by hand**, then one edge case (Day 19's reading method).",
+        "**Failure paths**: exceptions, retries, timeouts, resources closed, partial writes.",
+        "**Concurrency and state**: shared mutable data, check-then-act, thread safety (Days 20-30).",
+        "**Security and dependencies**: injection, authorisation, secrets, every new library checked to exist and be maintained.",
+        "**Tests**: would each test fail if the bug you fear were present? Then style and naming last."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Let tools do the boring part",
+       "text": "Compile, run the tests, run static analysis (SpotBugs, Sonar) and a dependency check before reading line by line. **Mutation testing** (for Java, PIT) changes the code on purpose and checks your tests notice; it is the quickest way to expose AI tests that assert nothing useful."
+      }
+     ]
+    },
+    {
+     "id": "exercise",
+     "title": "Today's exercise: review an assistant's Course Schedule II",
+     "in_one_line": "Find the bugs, then write the one test that proves each one; run them before believing your own review.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "// \"Course Schedule II, written by an assistant\". Find what is wrong before reading on.\nstatic int[] findOrder(int numCourses, int[][] prerequisites) {\n    Map<Integer, List<Integer>> graph = new HashMap<>();\n    int[] indegree = new int[numCourses];\n    for (int[] p : prerequisites) {\n        graph.computeIfAbsent(p[0], k -> new ArrayList<>()).add(p[1]);\n        indegree[p[0]]++;\n    }\n    Queue<Integer> queue = new LinkedList<>();\n    for (int c = 0; c < numCourses; c++) if (indegree[c] == 0) queue.add(c);\n    List<Integer> order = new ArrayList<>();\n    while (!queue.isEmpty()) {\n        int c = queue.poll();\n        order.add(c);\n        for (int next : graph.getOrDefault(c, List.of())) {\n            indegree[next]--;\n            if (indegree[next] == 0) queue.add(next);\n        }\n    }\n    return order.stream().mapToInt(Integer::intValue).toArray();\n}"
+      },
+      {
+       "type": "steps",
+       "items": [
+        "Give yourself 5 minutes. Write down each bug and the smallest input that exposes it, then compare with the key below.",
+        "Run the code and your tests (today's DSA harness works): each test must fail on this version and pass on your fix.",
+        "Paste the snippet into your Interview Coach chat with the prompt below, and check every claim it makes by running it."
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Bug",
+        "Test that exposes it",
+        "Fix"
+       ],
+       "rows": [
+        [
+         "Edge stored course → prereq, but in-degree counts the course",
+         "n = 2, [[1,0]] returns [0] instead of [0,1] (run today)",
+         "graph prereq → course: add p[0] to p[1]'s list"
+        ],
+        [
+         "No check that all courses were output",
+         "n = 3, [[1,0],[1,2],[2,1]] returns [0] instead of [] (run today)",
+         "Return new int[0] if order.size() < numCourses"
+        ],
+        [
+         "Passes the plain cycle test by luck",
+         "n = 2, [[1,0],[0,1]] returns [] (run today)",
+         "Lesson: one passing cycle test proves little"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "The trap",
+       "text": "The obvious cycle test passes, so a quick reviewer approves it. Only a test with a cycle plus a free course, or a simple chain, exposes the bugs. Always ask: which input would make this code wrong?"
+      },
+      {
+       "type": "p",
+       "text": "In the interview, say before accepting: 'I'll check the edge direction, the cycle case and an isolated node', then trace one case aloud. Interviewers grade the checks, not the typing."
+      }
+     ]
+    }
+   ],
+   "prompt": "Act as a senior engineer pairing with me in an AI-enabled interview. 1) I will paste code an AI assistant wrote and say what it should do. 2) Don't tell me the bugs. Ask me what I would check first, and push on edge cases, error handling, concurrency, security and tests. 3) When I list bugs, tell me which are real, which I missed, and for each one the smallest input that exposes it. 4) Grade my review on intent, edge cases, tests and communication (weak / ok / strong) with one tip each. Keep replies short. After that, I may type QUIZ JAVA for a Java quiz.",
+   "interview_qa": [
+    {
+     "q": "How do you review code an AI assistant generated?",
+     "a": "More strictly than a colleague's, because it looks finished. I restate the intent, trace a small case and an edge case by hand, then check failure paths, concurrency and security, and verify every API and new dependency actually exists. I make sure each test would fail on the bug I'm worried about. I let the compiler, tests and static analysis go first so my attention goes to logic."
+    },
+    {
+     "q": "The assistant's code passes all its own tests. Is it ready to merge?",
+     "a": "Not yet. Tests written by the same assistant often check what the code does, not what it should do. I would add tests from the spec, especially edge cases, and confirm they fail on a deliberately broken version. Mutation testing with a tool like PIT measures that. Today's example passed its cycle test by luck and was still wrong."
+    },
+    {
+     "q": "What risks are specific to AI-written code?",
+     "a": "Invented or outdated APIs, plausible but wrong edge cases, swallowed exceptions, insecure patterns like concatenated SQL, scope creep in a 'small' change, and hallucinated package names that attackers can register. In a bank I'd add licence and data-handling checks and keep a human approver on every merge."
+    }
+   ],
+   "takeaways": [
+    "AI bugs hide in clean, confident code; review it more strictly than human code.",
+    "Order: intent, contract, hand trace, failure paths, concurrency, security and dependencies, tests, style last.",
+    "Verify every API and every new dependency exists; beware slopsquatting.",
+    "A test only counts if it fails on the bug; mutation testing checks that.",
+    "In the interview, say what you will check before accepting, then trace one case aloud."
+   ],
+   "resources": [
+    {
+     "title": "Google Engineering Practices: What to look for in a code review",
+     "url": "https://google.github.io/eng-practices/review/reviewer/looking-for.html"
+    },
+    {
+     "title": "PIT mutation testing for Java",
+     "url": "https://pitest.org/"
+    },
+    {
+     "title": "OWASP Top 10 for Large Language Model Applications",
+     "url": "https://owasp.org/www-project-top-10-for-large-language-model-applications/"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Meta and other AI-enabled coding rounds; Google code-reading questions; Amazon GenAI fluency and bar-raiser questions; banks (UBS, Morgan Stanley, Nomura) asking how you control AI-written code; startups that ship with coding agents",
+    "how_it_comes_up": "\"Here is code the assistant produced: is it correct?\", \"How do you make sure AI code is safe to merge?\", \"Tell me about a time an AI tool gave you wrong code\"",
+    "strong_answer": "Give a review order, find bugs by naming the input that breaks them, insist on tests that fail on the bug, check dependencies and security, and describe accountability: you own what you merge.",
+    "pitfalls": "Trusting tests the assistant wrote; reviewing style first; approving after one passing case; accepting unknown dependencies; claiming you never use AI."
+   }
+  },
+  "cloud": {
+   "title": "Autoscaling: HPA, Cluster Autoscaler and Karpenter",
+   "minutes": 15,
+   "level": "Intermediate",
+   "why": "'How does your service handle a traffic spike?' is asked in every backend loop, and on EKS the honest answer has two layers: more pods, then more nodes. Banks and Amazon ask how you sized the scaling rules, why scaling flapped, and why pods sat Pending. Day 31's requests and limits are the input to all of it.",
+   "builds_on": "Day 3: EC2 Auto Scaling groups and scaling policies. Day 26: Deployments and ReplicaSets. Day 30: readiness and startup probes and graceful shutdown. Day 31: CPU and memory requests and limits, and JVM memory in pods.",
+   "next": "Day 33: rollouts (rolling updates, rollbacks, blue-green and canary), which add and remove pods for a release the way autoscaling does for load.",
+   "subtopics": [
+    {
+     "id": "layers",
+     "title": "Two layers: more pods, then more machines",
+     "in_one_line": "The HPA changes how many pods run; the Cluster Autoscaler or Karpenter changes how many nodes they run on.",
+     "blocks": [
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Analogy",
+       "text": "A restaurant at lunch. The HPA hires more waiters (pods). When there is no room for them to stand, Karpenter opens another dining room (a node). At closing time both send people home, carefully."
+      },
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Load rises",
+         "note": "CPU per pod goes above the target"
+        },
+        {
+         "label": "HPA",
+         "note": "raises the Deployment's replica count"
+        },
+        {
+         "label": "New pods Pending",
+         "note": "the scheduler finds no node with enough requested CPU or memory free"
+        },
+        {
+         "label": "Cluster Autoscaler or Karpenter",
+         "note": "sees unschedulable pods and launches EC2 nodes"
+        },
+        {
+         "label": "Pods start",
+         "note": "pass the startup and readiness probes (Day 30), then get traffic"
+        }
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Tool",
+        "Scales",
+        "Based on"
+       ],
+       "rows": [
+        [
+         "Horizontal Pod Autoscaler (HPA)",
+         "Number of pods",
+         "CPU, memory or custom metrics"
+        ],
+        [
+         "KEDA",
+         "Pods, including to zero",
+         "Event sources such as Kafka consumer lag or SQS depth"
+        ],
+        [
+         "Cluster Autoscaler",
+         "Nodes, by resizing node groups (ASGs)",
+         "Pending pods; idle nodes"
+        ],
+        [
+         "Karpenter",
+         "Nodes, by launching right-sized EC2 directly",
+         "Pending pods; consolidation"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "hpa",
+     "title": "The Horizontal Pod Autoscaler",
+     "in_one_line": "Every 15 seconds it compares a metric with your target and sets replicas = ceil(current × actual / target).",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "The HPA reads pod CPU and memory from **metrics-server**. CPU utilisation is measured **against the pod's request**, not the node. 4 pods at 140% of a 70% target gives ceil(4 × 140 / 70) = 8 pods. No CPU request set means the HPA shows <unknown> and does nothing."
+      },
+      {
+       "type": "code",
+       "lang": "yaml",
+       "code": "apiVersion: autoscaling/v2\nkind: HorizontalPodAutoscaler\nmetadata:\n  name: orders-api\nspec:\n  scaleTargetRef:\n    apiVersion: apps/v1\n    kind: Deployment\n    name: orders-api            # remove spec.replicas from this Deployment's manifest\n  minReplicas: 3                # one per availability zone\n  maxReplicas: 20\n  metrics:\n    - type: Resource\n      resource:\n        name: cpu\n        target:\n          type: Utilization\n          averageUtilization: 70  # 70% of the CPU *request*, averaged over pods\n  behavior:\n    scaleUp:\n      stabilizationWindowSeconds: 0\n      policies:\n        - type: Percent\n          value: 100              # at most double every minute\n          periodSeconds: 60\n    scaleDown:\n      stabilizationWindowSeconds: 300   # wait 5 minutes of lower load (the default)\n      policies:\n        - type: Pods\n          value: 2                # then remove at most 2 pods a minute\n          periodSeconds: 60"
+      },
+      {
+       "type": "p",
+       "text": "The **stabilisation window** stops flapping: for scale-down the HPA uses the highest recommendation of the last 5 minutes, so a brief dip does not remove pods. There is also a 10% tolerance: small differences from the target cause no change."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Spring Boot on the JVM",
+        "Why it matters",
+        "What to do"
+       ],
+       "rows": [
+        [
+         "CPU spike at startup (class loading, JIT compiling)",
+         "New pods look busy and trigger more scaling",
+         "Startup probe; the HPA largely ignores CPU from pods that are not yet Ready"
+        ],
+        [
+         "Mostly waiting on I/O",
+         "CPU stays low while latency climbs",
+         "Custom metric: requests per second or p95 latency (Prometheus adapter)"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "ca",
+     "title": "Cluster Autoscaler: resize the node groups",
+     "in_one_line": "When pods cannot be scheduled it grows a node group's Auto Scaling group; when nodes sit mostly idle it drains and removes them.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Watches for pods the scheduler marked unschedulable.",
+        "Simulates which node group (an EC2 Auto Scaling group from Day 3) could fit them.",
+        "Raises that group's desired capacity; EC2 launches an instance of the group's type; it joins the cluster.",
+        "Scale-down: a node whose requested resources are under 50% for 10 minutes (defaults), and whose pods can move elsewhere, is drained and terminated."
+       ]
+      },
+      {
+       "type": "list",
+       "items": [
+        "It scales on **requests**, not real usage. Requests far above usage waste nodes; requests far below cause OOMKilled and CPU throttling (Day 31).",
+        "Pods with local storage, a PodDisruptionBudget that allows no evictions, or no other place to go block scale-down."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "karpenter",
+     "title": "Karpenter: pick the right node for the waiting pods",
+     "in_one_line": "Karpenter reads pending pods' needs and launches the cheapest EC2 instance that fits, then keeps packing pods onto fewer nodes.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "**Karpenter** is an open-source node autoscaler that AWS started. It skips node groups: it looks at the pending pods' CPU, memory, architecture and zone needs, and calls EC2 directly for a fitting instance from a wide list of types. A **NodePool** says what is allowed; an **EC2NodeClass** says how to launch (AMI, subnets, security groups)."
+      },
+      {
+       "type": "code",
+       "lang": "yaml",
+       "code": "apiVersion: karpenter.sh/v1\nkind: NodePool\nmetadata:\n  name: general\nspec:\n  template:\n    spec:\n      requirements:\n        - key: karpenter.sh/capacity-type\n          operator: In\n          values: [\"spot\", \"on-demand\"]\n        - key: karpenter.k8s.aws/instance-category\n          operator: In\n          values: [\"c\", \"m\", \"r\"]\n      nodeClassRef:\n        group: karpenter.k8s.aws\n        kind: EC2NodeClass\n        name: default                 # AMI, subnets, security groups, IAM role\n      expireAfter: 720h               # replace nodes every 30 days\n  limits:\n    cpu: \"200\"                        # stop adding nodes past 200 vCPU\n  disruption:\n    consolidationPolicy: WhenEmptyOrUnderutilized\n    consolidateAfter: 1m"
+      },
+      {
+       "type": "compare",
+       "items": [
+        {
+         "title": "Cluster Autoscaler",
+         "points": [
+          "Resizes predefined ASGs",
+          "One instance type per group",
+          "Mature, works on any cloud",
+          "Slower: ASG round trip, typically minutes"
+         ]
+        },
+        {
+         "title": "Karpenter",
+         "points": [
+          "Launches instances directly",
+          "Chooses across many types and spot or on-demand",
+          "Consolidation replaces underused nodes with cheaper ones",
+          "AWS-first; now the default choice for many EKS teams"
+         ]
+        }
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Consolidation moves your pods",
+       "text": "Karpenter (and spot interruptions) will evict pods to pack nodes. Protect the service with a **PodDisruptionBudget** (for example minAvailable: 2), at least two replicas across zones, and Day 30's graceful shutdown so in-flight requests finish."
+      }
+     ]
+    },
+    {
+     "id": "fail",
+     "title": "Failure modes and how to debug them",
+     "in_one_line": "Start with kubectl describe hpa, then the Pending pods' events, then the autoscaler's logs.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Symptom",
+        "Likely cause",
+        "Fix"
+       ],
+       "rows": [
+        [
+         "HPA targets show <unknown>",
+         "No CPU request on the container, or metrics-server missing",
+         "Set requests; install metrics-server"
+        ],
+        [
+         "Stuck at maxReplicas, latency still high",
+         "The bottleneck is downstream (database pool, Kafka partitions)",
+         "Fix the bottleneck; more pods make it worse"
+        ],
+        [
+         "Pods Pending, no new nodes",
+         "NodePool limits or ASG max reached, no subnet IPs left, IAM permissions",
+         "Check events and autoscaler logs; raise limits; larger subnets or prefix delegation"
+        ],
+        [
+         "Spike passes before nodes arrive",
+         "Node launch plus JVM start takes minutes",
+         "Higher minReplicas, a schedule for known peaks, or low-priority placeholder pods that keep spare room"
+        ]
+       ]
+      },
+      {
+       "type": "code",
+       "lang": "bash",
+       "code": "kubectl get hpa orders-api            # TARGETS column: current/target, e.g. 92%/70%\nkubectl describe hpa orders-api       # events: why it scaled, or why it could not\nkubectl get pods --field-selector=status.phase=Pending\nkubectl describe pod <pending-pod>    # FailedScheduling: Insufficient cpu, no IPs, taints\nkubectl logs -n kube-system deploy/karpenter   # or the cluster-autoscaler deployment"
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If your Spring Boot services on EKS had an HPA, know its target and min and max, and what limited scaling in practice (often the database connection pool). If a platform team owned node scaling, say that and describe what you saw from the service side. Do not claim settings you did not own."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "How does your service scale on Kubernetes during a traffic spike?",
+     "a": "Two layers. The Horizontal Pod Autoscaler watches CPU against each pod's request, or a custom metric like requests per second, and raises the replica count. If the new pods don't fit, they go Pending and Karpenter or the Cluster Autoscaler adds nodes. Readiness and startup probes keep traffic off pods until they're warm, and a PodDisruptionBudget plus graceful shutdown protect us when it scales back down."
+    },
+    {
+     "q": "How does the HPA decide how many replicas to run?",
+     "a": "Roughly every 15 seconds it computes desired = ceil(current replicas × current metric / target). CPU utilisation is relative to the CPU request, so requests must be set. A 10% tolerance avoids tiny changes, and the scale-down stabilisation window, 5 minutes by default, uses the highest recent recommendation so it doesn't flap. Behaviour policies cap how fast it adds or removes pods."
+    },
+    {
+     "q": "Cluster Autoscaler or Karpenter?",
+     "a": "Cluster Autoscaler resizes predefined Auto Scaling groups, so each group is one instance shape and scale-up goes through the ASG. Karpenter looks at pending pods and launches a fitting instance directly from a wide set of types, mixes spot and on-demand, and consolidates underused nodes. On EKS I'd pick Karpenter for flexibility and cost, with PodDisruptionBudgets because consolidation evicts pods."
+    }
+   ],
+   "takeaways": [
+    "Two layers: HPA for pods, Cluster Autoscaler or Karpenter for nodes; Pending pods connect them.",
+    "HPA: desired = ceil(current × actual / target); CPU utilisation is relative to requests.",
+    "Use stabilisation windows and startup probes so JVM warm-up does not cause flapping.",
+    "Karpenter launches right-sized EC2 directly and consolidates; protect pods with PDBs and graceful shutdown.",
+    "At maxReplicas with bad latency, fix the downstream bottleneck instead of adding pods."
+   ],
+   "resources": [
+    {
+     "title": "Kubernetes docs: Horizontal Pod Autoscaling",
+     "url": "https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/"
+    },
+    {
+     "title": "Amazon EKS User Guide: Scale cluster compute with Karpenter and Cluster Autoscaler",
+     "url": "https://docs.aws.amazon.com/eks/latest/userguide/autoscaling.html"
+    },
+    {
+     "title": "Karpenter documentation",
+     "url": "https://karpenter.sh/docs/"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon and Microsoft backend roles; banks (UBS, Morgan Stanley, Nomura) running Spring Boot on Kubernetes; startups on EKS asked about cost",
+    "how_it_comes_up": "\"How does your service handle a spike?\", \"What metric would you scale on?\", \"Pods are Pending: what now?\", \"Why did our replicas keep going up and down?\"",
+    "strong_answer": "Describe both layers and how Pending pods link them, give the HPA formula and why requests matter, explain stabilisation and JVM warm-up, compare Cluster Autoscaler with Karpenter, and finish with the downstream bottleneck and PodDisruptionBudgets.",
+    "pitfalls": "Thinking HPA adds nodes; no CPU requests; scaling a JVM on memory; ignoring node launch time; keeping spec.replicas in Git; forgetting that scale-down evicts pods."
+   }
+  }
+ },
+ "glossary": [
+  {
+   "term": "Three-colour DFS",
+   "meaning": "DFS that marks nodes white (unseen), grey (on the current path) or black (finished), so it can tell a real cycle from a node reached twice."
+  },
+  {
+   "term": "Back edge",
+   "meaning": "In DFS, an edge from the current node to a node still on the current path (grey). In a directed graph it means a cycle."
+  },
+  {
+   "term": "Preconditions and postconditions",
+   "meaning": "What a method requires before it runs and what it promises after. A subclass may not demand more or promise less (Liskov)."
+  },
+  {
+   "term": "Role interface",
+   "meaning": "A small interface named after what one kind of caller needs, such as ReportReader, instead of one large interface that serves everyone."
+  },
+  {
+   "term": "Postings list",
+   "meaning": "In an inverted index, the sorted list of document ids (often with positions and counts) that contain a given term."
+  },
+  {
+   "term": "Analyzer (search)",
+   "meaning": "The pipeline that turns text into index terms: split into words, lowercase, drop stop words, reduce words to their stem. The same analyzer must run on queries."
+  },
+  {
+   "term": "BM25",
+   "meaning": "The standard relevance score in Lucene, Elasticsearch and OpenSearch: rewards words frequent in a document but rare overall, adjusted for length."
+  },
+  {
+   "term": "Scatter-gather",
+   "meaning": "Sending one query to every shard in parallel, then merging each shard's top results into one answer. Latency depends on the slowest shard."
+  },
+  {
+   "term": "Package hallucination",
+   "meaning": "An AI assistant naming a library that does not exist; attackers may publish malware under such names (slopsquatting)."
+  },
+  {
+   "term": "Mutation testing",
+   "meaning": "Automatically introducing small bugs into code and checking that the tests fail. Surviving changes show weak tests; PIT is the common Java tool."
+  },
+  {
+   "term": "Horizontal Pod Autoscaler (HPA)",
+   "meaning": "The Kubernetes controller that changes a Deployment's number of pods to keep a metric, such as CPU as a percentage of the request, near a target."
+  },
+  {
+   "term": "Cluster Autoscaler",
+   "meaning": "A Kubernetes add-on that grows node groups (AWS Auto Scaling groups) when pods cannot be scheduled and removes underused nodes."
+  },
+  {
+   "term": "Karpenter",
+   "meaning": "An open-source node autoscaler, started by AWS, that launches right-sized EC2 instances for pending pods and consolidates underused nodes."
+  },
+  {
+   "term": "Stabilisation window",
+   "meaning": "How far back the HPA looks before changing replicas; for scale-down it uses the highest recent recommendation (5 minutes by default)."
+  }
+ ],
+ "checklist": [
+  "Say the edge direction for [course, prereq] out loud, then trace Kahn's on a four-node example",
+  "Solve Course Schedule (20 minutes, no AI), then Course Schedule II; test a cycle and an isolated course",
+  "Explain why directed DFS needs three colours, not a visited boolean",
+  "Fix a subclass that throws UnsupportedOperationException, then explain DIP vs DI in 30 seconds",
+  "Draw document → analyzer → postings list, and the outbox → Kafka → indexer pipeline",
+  "Do the AI review exercise: find both bugs and run a test that fails on each",
+  "Spring & Cloud: write an autoscaling/v2 HPA from memory and compare Cluster Autoscaler with Karpenter",
+  "Add one line to your mistake log"
+ ]
+}

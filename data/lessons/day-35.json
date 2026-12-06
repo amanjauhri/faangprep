@@ -1,0 +1,1528 @@
+{
+ "day": 35,
+ "date": "2027-01-02",
+ "phase": "Going deeper",
+ "headline": "1D dynamic programming, three wrapper patterns, disaster recovery across regions, where GenAI fits in fintech, and batch with Kubernetes Jobs",
+ "intro": "Today takes Day 34's DP basics to three classic interview problems: Coin Change, Word Break and Longest Palindromic Substring. Java finishes the patterns run with Adapter, Decorator and Chain of Responsibility, which Java and Spring already use everywhere, and Design asks what happens when a whole region fails. AI places GenAI around a bank's deterministic core, and Spring & Cloud runs batch work with Jobs and CronJobs.",
+ "connections": [
+  "Chain of Responsibility (Java) is the shape of a safe GenAI feature: redaction, entitlement-filtered retrieval, the model, output checks and human approval, where any step can stop the request (AI).",
+  "A CronJob's reconciliation must be idempotent per business date (Spring & Cloud); the same property lets you re-run it safely in the DR region after a failover with an RPO gap (Design).",
+  "Wrapping each model provider behind your own interface with an Adapter (Java) makes moving to a second region's endpoint or another model a configuration change (AI).",
+  "Coin Change stores answers for smaller amounts so nothing is recomputed (Coding); Spring Batch stores committed chunks so a retried Job pod resumes instead of starting over (Spring & Cloud)."
+ ],
+ "tracks": {
+  "dsa": {
+   "title": "Dynamic programming 1D",
+   "minutes": 45,
+   "level": "Interview level",
+   "why": "Coin Change and Word Break are two of the most asked DP questions at Amazon, Google, Meta and Microsoft, and Longest Palindromic Substring is a favourite at Microsoft and the banks. All three test the same skill: say what dp[i] means, write how it is built from smaller answers, and explain why greedy or plain backtracking is not enough.",
+   "builds_on": "Day 34: what DP is, and recursion, then memo, then table (Climbing Stairs, House Robber). Days 28–29: backtracking, the brute force that DP speeds up. Day 7: two pointers moving outwards. Day 26: tries, a speed-up for Word Break.",
+   "next": "Day 36: 2D DP, where the state needs two indices: Unique Paths, Longest Common Subsequence and Longest Increasing Subsequence, plus the week 6 review.",
+   "subtopics": [
+    {
+     "id": "recipe",
+     "title": "The 1D DP recipe",
+     "in_one_line": "Five decisions: what dp[i] means, how it is built, the base case, the fill order and where the answer sits.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Day 34 showed DP as **recursion that remembers**. Today the state is still one number, but the **transition** (how dp[i] is built from smaller states) loops over several choices instead of looking back one or two steps."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Decision",
+        "Coin Change",
+        "Word Break",
+        "Longest Palindrome"
+       ],
+       "rows": [
+        [
+         "State: dp[i] means",
+         "Fewest coins to make amount i",
+         "Prefix s[0..i) can be split into words",
+         "No dp array: best window around centre i"
+        ],
+        [
+         "Transition",
+         "min over coins c of dp[i − c] + 1",
+         "OR over j of dp[j] and s[j..i) is a word",
+         "Expand while s[l] == s[r]"
+        ],
+        [
+         "Base case",
+         "dp[0] = 0",
+         "dp[0] = true",
+         "Each single character"
+        ],
+        [
+         "Order",
+         "i from 1 to amount",
+         "i from 1 to n",
+         "Each of 2n − 1 centres"
+        ],
+        [
+         "Answer",
+         "dp[amount], or −1",
+         "dp[n]",
+         "Longest window seen"
+        ]
+       ]
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "// 1D DP template: \"best value for target t, built from smaller targets\"\nint[] dp = new int[target + 1];\nArrays.fill(dp, INF);              // or false / 0, depending on the question\ndp[0] = BASE;                      // the smallest subproblem you can answer directly\nfor (int t = 1; t <= target; t++) {          // order: every dp[t - x] is ready before dp[t]\n    for (int choice : choices) {\n        if (choice <= t) dp[t] = combine(dp[t], dp[t - choice]);   // min, max, OR, or +\n    }\n}\nreturn dp[target];"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Signal in the question",
+        "Likely state"
+       ],
+       "rows": [
+        [
+         "Fewest steps or coins to reach a target",
+         "dp[target] = min over moves"
+        ],
+        [
+         "Can the string be built or split",
+         "dp[i] = boolean for prefix i"
+        ],
+        [
+         "Number of ways to reach i",
+         "dp[i] = sum over moves"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Say the state first",
+       "text": "Open with one sentence: 'dp[a] is the fewest coins that make amount a.' Interviewers grade that sentence heavily; the code follows from it. The transition is the **recurrence relation** in words."
+      }
+     ]
+    },
+    {
+     "id": "coin",
+     "title": "Coin change: when greedy fails",
+     "in_one_line": "Unlimited coins of each kind make it an unbounded knapsack: dp[a] = min over coins of dp[a − coin] + 1.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Greedy (always take the biggest coin) works for rupee notes but not for every coin set. Try coins [1, 3, 4] and amount 6: greedy takes 4 + 1 + 1 = 3 coins; the best is 3 + 3 = 2 coins. DP tries every last coin, so it cannot be fooled."
+      },
+      {
+       "type": "table",
+       "head": [
+        "a",
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+       ],
+       "rows": [
+        [
+         "dp[a] for coins [1, 3, 4]",
+         "0",
+         "1",
+         "2",
+         "1",
+         "1",
+         "2",
+         "2"
+        ]
+       ]
+      },
+      {
+       "type": "list",
+       "items": [
+        "Each coin can be reused, so this is an **unbounded knapsack**: dp[a − coin] may itself have used the same coin.",
+        "Fill with amount + 1, not Integer.MAX_VALUE: MAX_VALUE + 1 overflows to a negative number and wins every min.",
+        "Loop order matters for the counting version (Coin Change II, LeetCode 518): coins outside and amounts inside counts **combinations**; amounts outside counts **orderings**."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Common slip",
+       "text": "Returning dp[amount] without the impossible check returns amount + 1 for coins [2], amount 3. Always map 'infinity' back to −1."
+      }
+     ]
+    },
+    {
+     "id": "segment",
+     "title": "Word break: can the prefix be split?",
+     "in_one_line": "dp[i] is true if some earlier split point j is true and s[j..i) is a dictionary word.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Plain backtracking tries every split and can take exponential time: on 'aaaa…ab' with words a, aa, aaa it explores the same suffix again and again. The fix is to remember, for each prefix length, whether it can be split."
+      },
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "dp[0] = true",
+         "note": "the empty prefix"
+        },
+        {
+         "label": "dp[4] = true",
+         "note": "dp[0] and 'leet' is a word"
+        },
+        {
+         "label": "dp[5..7] = false",
+         "note": "no word ends there from a true point"
+        },
+        {
+         "label": "dp[8] = true",
+         "note": "dp[4] and 'code' is a word: answer true"
+        }
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Speed-up",
+        "Effect"
+       ],
+       "rows": [
+        [
+         "Words in a HashSet",
+         "O(1) average lookup instead of scanning the list"
+        ],
+        [
+         "Only try lengths up to the longest word",
+         "Inner loop is O(maxLen), not O(n)"
+        ],
+        [
+         "Walk a trie (Day 26) from j forwards",
+         "Stops as soon as no word has that prefix; no substring copies"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "pal",
+     "title": "Palindromes: expand around the centre",
+     "in_one_line": "Every palindrome mirrors around a centre; there are 2n − 1 centres, so try each and grow outwards.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "A **palindrome** reads the same both ways. Odd ones ('aba') have a character in the middle; even ones ('abba') have a gap. So there are n character centres plus n − 1 gap centres. Grow two pointers out from each while the ends match: O(n²) time, O(1) space."
+      },
+      {
+       "type": "compare",
+       "items": [
+        {
+         "title": "Expand around centre",
+         "points": [
+          "O(n²) time, O(1) space",
+          "Short and hard to get wrong",
+          "The answer to write in interviews"
+         ]
+        },
+        {
+         "title": "DP table pal[i][j]",
+         "points": [
+          "pal[i][j] = s[i] == s[j] and pal[i+1][j−1]",
+          "O(n²) time and O(n²) space",
+          "Fill i from the end so pal[i+1] is ready; good bridge to Day 36"
+         ]
+        }
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Index maths, checked",
+       "text": "expand returns length len. For centre i, start = i − (len − 1) / 2 and end = i + len / 2. Check aloud on 'abba' with i = 1, len = 4: start 0, end 3."
+      }
+     ]
+    }
+   ],
+   "problems": [
+    {
+     "num": 322,
+     "title": "Coin Change",
+     "url": "https://leetcode.com/problems/coin-change/",
+     "difficulty": "Medium",
+     "statement": "Given coin values coins and a total amount, return the fewest coins needed to make exactly that amount, using each coin value as many times as you like. Return −1 if the amount cannot be made.",
+     "example": "coins = [1, 2, 5], amount = 11 → 3 (5 + 5 + 1). coins = [2], amount = 3 → −1. coins = [1], amount = 0 → 0.",
+     "how_to_think": [
+      "Understand: unlimited use of each coin; exact amount; fewest coins; amount up to 10⁴.",
+      "Brute force: recursion that tries every coin as the next one: exponential, because the same remaining amount is solved many times.",
+      "Greedy check: biggest coin first fails on [1, 3, 4] for 6. Say this out loud; it is why DP is needed.",
+      "Improve: dp[a] = min over coins of dp[a − coin] + 1, filled from a = 1 upwards: O(amount · coins)."
+     ],
+     "hints": [
+      "What is the last coin in the best answer? If it is c, the rest is the best answer for amount − c.",
+      "Start every dp value at amount + 1 so 'impossible' never wins a min and never overflows."
+     ],
+     "solution": {
+      "approach": [
+       "Create dp of size amount + 1, filled with amount + 1 (infinity).",
+       "Set dp[0] = 0.",
+       "For each amount a from 1 up, for each coin ≤ a, set dp[a] = min(dp[a], dp[a − coin] + 1).",
+       "Return −1 if dp[amount] is still above amount, else dp[amount]."
+      ],
+      "code": "public int coinChange(int[] coins, int amount) {\n    int[] dp = new int[amount + 1];          // dp[a] = fewest coins that make amount a\n    Arrays.fill(dp, amount + 1);             // amount + 1 means \"unreachable\" (safe from overflow)\n    dp[0] = 0;                               // base case: 0 coins make 0\n    for (int a = 1; a <= amount; a++) {\n        for (int coin : coins) {\n            if (coin <= a) {\n                dp[a] = Math.min(dp[a], dp[a - coin] + 1);   // try this coin as the last one\n            }\n        }\n    }\n    return dp[amount] > amount ? -1 : dp[amount];           // still \"infinity\": impossible\n}",
+      "time": "O(amount · number of coins)",
+      "space": "O(amount)"
+     },
+     "alternatives": [
+      {
+       "name": "Top-down memoised recursion",
+       "time": "O(amount · coins)",
+       "space": "O(amount) memo plus recursion stack",
+       "note": "Same states; natural if you start from the brute force"
+      }
+     ],
+     "followups": [
+      {
+       "q": "Count the number of ways to make the amount instead (LeetCode 518).",
+       "a": "Replace min with sum and set dp[0] = 1. Put coins in the outer loop so each combination is counted once, not once per ordering."
+      }
+     ]
+    },
+    {
+     "num": 139,
+     "title": "Word Break",
+     "url": "https://leetcode.com/problems/word-break/",
+     "difficulty": "Medium",
+     "statement": "Given a string s and a list of dictionary words, return true if s can be split into a sequence of one or more dictionary words. Words may be reused.",
+     "example": "s = \"leetcode\", words = [\"leet\", \"code\"] → true. s = \"applepenapple\", words = [\"apple\", \"pen\"] → true. s = \"catsandog\", words = [\"cats\", \"dog\", \"sand\", \"and\", \"cat\"] → false.",
+     "how_to_think": [
+      "Understand: words can repeat; we only need yes or no, not the split itself.",
+      "Brute force: backtracking that tries every word at every position: exponential on inputs like 'aaaa…ab'.",
+      "Notice the overlap: whether the rest of the string from position j can be split does not depend on how you got to j.",
+      "Improve: dp[i] = true if some j < i has dp[j] true and s[j..i) in the set. O(n · maxLen) checks."
+     ],
+     "hints": [
+      "Think about the last word: dp[i] answers 'can the first i characters be split?'",
+      "Put the words in a HashSet and limit j to the longest word length."
+     ],
+     "solution": {
+      "approach": [
+       "Put the words in a HashSet and record the longest word length.",
+       "dp[0] = true for the empty prefix.",
+       "For each i from 1 to n, try j from i − 1 down to i − maxLen: if dp[j] and s[j..i) is a word, set dp[i] = true and stop.",
+       "Return dp[n]."
+      ],
+      "code": "public boolean wordBreak(String s, List<String> wordDict) {\n    Set<String> words = new HashSet<>(wordDict);   // O(1) average lookups\n    int maxLen = 0;\n    for (String w : wordDict) maxLen = Math.max(maxLen, w.length());\n    int n = s.length();\n    boolean[] dp = new boolean[n + 1];             // dp[i]: the prefix s[0..i) can be split\n    dp[0] = true;                                  // base case: the empty prefix\n    for (int i = 1; i <= n; i++) {\n        // try every possible last word s[j..i); no word is longer than maxLen\n        for (int j = i - 1; j >= Math.max(0, i - maxLen); j--) {\n            if (dp[j] && words.contains(s.substring(j, i))) {\n                dp[i] = true;\n                break;                             // one valid split is enough\n            }\n        }\n    }\n    return dp[n];\n}",
+      "time": "O(n · maxLen²): n end points, up to maxLen starts, each substring and hash O(maxLen)",
+      "space": "O(n + total dictionary size)"
+     },
+     "alternatives": [
+      {
+       "name": "Memoised recursion from the front",
+       "time": "O(n · maxLen²)",
+       "space": "O(n)",
+       "note": "canBreak(start) cached in a Boolean[]"
+      },
+      {
+       "name": "Trie walk from each true dp[j]",
+       "time": "O(n · maxLen)",
+       "space": "Trie of the dictionary",
+       "note": "No substring copies; stops early when no word matches"
+      }
+     ],
+     "followups": [
+      {
+       "q": "Return all possible sentences (LeetCode 140).",
+       "a": "Backtracking with memo of start index → list of sentences. Output can be exponential, so say the cost depends on the answer size."
+      }
+     ]
+    },
+    {
+     "num": 5,
+     "title": "Longest Palindromic Substring",
+     "url": "https://leetcode.com/problems/longest-palindromic-substring/",
+     "difficulty": "Medium",
+     "statement": "Given a string s, return the longest substring of s that is a palindrome (reads the same forwards and backwards). If several have the same length, any one is accepted.",
+     "example": "\"babad\" → \"bab\" (\"aba\" is also accepted). \"cbbd\" → \"bb\". \"a\" → \"a\".",
+     "how_to_think": [
+      "Understand: substring means contiguous; length up to 1000; one answer is enough.",
+      "Brute force: check all O(n²) substrings, each in O(n): O(n³).",
+      "Observe: a palindrome is defined by its centre; if s[l..r] is a palindrome and s[l−1] == s[r+1], so is the bigger one.",
+      "Improve: expand from each of the 2n − 1 centres: O(n²) time, O(1) space. Mention the DP table as the textbook DP version."
+     ],
+     "hints": [
+      "Instead of choosing two ends, choose a middle; even lengths need centre (i, i + 1) too.",
+      "Write expand(l, r) once and call it twice per index."
+     ],
+     "solution": {
+      "approach": [
+       "For each index i, expand around (i, i) for odd lengths and (i, i + 1) for even lengths.",
+       "expand moves left and right outwards while in bounds and characters match, then returns right − left − 1.",
+       "If the longer of the two beats the best, recompute start and end from i and the length.",
+       "Return s.substring(start, end + 1)."
+      ],
+      "code": "public String longestPalindrome(String s) {\n    int start = 0, end = 0;                        // best palindrome so far is s[start..end]\n    for (int i = 0; i < s.length(); i++) {\n        int odd = expand(s, i, i);                 // centre on a character, e.g. \"aba\"\n        int even = expand(s, i, i + 1);            // centre between two characters, e.g. \"abba\"\n        int len = Math.max(odd, even);\n        if (len > end - start + 1) {\n            start = i - (len - 1) / 2;\n            end = i + len / 2;\n        }\n    }\n    return s.substring(start, end + 1);\n}\n\n// Grow outwards while both ends match; return the palindrome's length.\nprivate int expand(String s, int left, int right) {\n    while (left >= 0 && right < s.length() && s.charAt(left) == s.charAt(right)) {\n        left--;\n        right++;\n    }\n    return right - left - 1;                       // both pointers stopped one step too far\n}",
+      "time": "O(n²)",
+      "space": "O(1) extra (the answer substring aside)"
+     },
+     "alternatives": [
+      {
+       "name": "DP table pal[i][j]",
+       "time": "O(n²)",
+       "space": "O(n²)",
+       "note": "pal[i][j] = s[i] == s[j] and (j − i < 3 or pal[i+1][j−1]); fill i from n − 1 down"
+      },
+      {
+       "name": "Manacher's algorithm",
+       "time": "O(n)",
+       "space": "O(n)",
+       "note": "Name only; reuses mirrored radii"
+      }
+     ],
+     "followups": [
+      {
+       "q": "Count all palindromic substrings (LeetCode 647).",
+       "a": "Same expansion; add 1 for every successful step instead of tracking the longest. O(n²)."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "Solve Coin Change. Why not greedy, and what is the complexity?",
+     "a": "Greedy picks the biggest coin first, which fails for coins 1, 3, 4 and amount 6: greedy gives three coins, the best is two. So I define dp[a] as the fewest coins for amount a, with dp[0] = 0, and dp[a] = min over coins of dp[a − coin] + 1, filled from 1 upwards. Unreachable stays at amount + 1, mapped to −1. Time O(amount × coins), space O(amount)."
+    },
+    {
+     "q": "How do you decide between memoisation and a bottom-up table?",
+     "a": "Both solve each state once. Top-down is quicker to derive from the brute force and only visits needed states, but deep recursion can overflow the stack. Bottom-up needs a fill order but has no recursion and often lets me keep only the last few values. In an interview I often say the recursion, add a memo, then convert if asked."
+    },
+    {
+     "q": "Why is Word Break DP and not just backtracking?",
+     "a": "Whether the suffix from position j can be split is the same question however I reached j, so backtracking repeats it exponentially often. Caching it per index makes it O(n × maxLen) checks. dp[i] = true if some j has dp[j] true and s[j..i) in the dictionary."
+    }
+   ],
+   "takeaways": [
+    "Say the state in one sentence before any code: 'dp[i] means …'.",
+    "Coin Change: min over choices; infinity = amount + 1; greedy fails on [1, 3, 4].",
+    "Word Break: boolean prefix DP; HashSet and a maxLen bound; a trie removes substring cost.",
+    "Palindromes: 2n − 1 centres, expand outwards, O(n²) time and O(1) space.",
+    "Combinations vs orderings depends on which loop is outside."
+   ],
+   "resources": [
+    {
+     "title": "LeetCode: Coin Change",
+     "url": "https://leetcode.com/problems/coin-change/"
+    },
+    {
+     "title": "LeetCode: Word Break",
+     "url": "https://leetcode.com/problems/word-break/"
+    },
+    {
+     "title": "NeetCode roadmap: 1-D Dynamic Programming",
+     "url": "https://neetcode.io/roadmap"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon (online assessments and loops), Google, Meta and Microsoft phone screens; Morgan Stanley, UBS and Nomura as the 'one DP question'; startups that use LeetCode-style screens",
+    "how_it_comes_up": "\"Fewest coins to make this amount\", \"Can this string be split into these words?\", \"Longest palindrome in this string\", often with \"Can you do better than brute force?\" and \"Now count the ways\"",
+    "strong_answer": "Start with the brute force and why it repeats work (or why greedy fails), state dp[i] in one sentence, give the transition and base case, fill in a clear order, dry-run a tiny example, then give time and space and one follow-up such as counting ways.",
+    "pitfalls": "Using Integer.MAX_VALUE and overflowing on + 1; forgetting the −1 case; backtracking Word Break with no memo; missing even-length palindrome centres; off-by-one in start and end; claiming greedy works without a proof."
+   }
+  },
+  "java": {
+   "title": "Design patterns 3: Adapter, Decorator, Chain of Responsibility",
+   "minutes": 15,
+   "level": "Intermediate",
+   "why": "LLD rounds at Amazon, Microsoft and the banks ask 'which patterns have you used?', then probe the difference between Adapter, Decorator and Proxy. These three are the ones Java and Spring use everywhere: I/O streams, Spring's DispatcherServlet and the Spring Security filter chain. Naming them in real code shows depth, not memorisation.",
+   "builds_on": "Day 5: composition over inheritance. Day 19: Spring AOP proxies. Day 20: the Spring Security filter chain. Days 31–32: SOLID, especially Open/Closed and Dependency Inversion. Day 33: creational patterns (Singleton, Factory, Builder). Day 34: Strategy, Observer and Template Method.",
+   "next": "Day 36: immutability and defensive copying, plus the week 6 review quiz across SOLID and all nine patterns.",
+   "subtopics": [
+    {
+     "id": "family",
+     "title": "Three wrappers, three intents",
+     "in_one_line": "All three wrap another object; what differs is why: to fit, to add, or to pass along.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Adapter and Decorator are **structural patterns** (about how objects are composed). Chain of Responsibility is a **behavioural pattern** (about how objects share work). All three rely on composition: hold a reference, delegate to it."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Pattern",
+        "Intent",
+        "Interface after wrapping",
+        "Everyday picture"
+       ],
+       "rows": [
+        [
+         "Adapter",
+         "Make an existing class fit the interface the client expects",
+         "Changes it (theirs → ours)",
+         "A travel plug adapter"
+        ],
+        [
+         "Decorator",
+         "Add behaviour without changing the class or its callers",
+         "Same interface",
+         "A phone case: still a phone, now tougher"
+        ],
+        [
+         "Chain of Responsibility",
+         "Let several handlers try a request in turn, each may stop it",
+         "Same handler interface for all",
+         "Support desk: L1, then L2, then L3"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Interview habit",
+       "text": "Name the **intent** before the class diagram: 'I need to plug a vendor SDK into our PaymentGateway interface, so that is an Adapter.' Intent is what separates these patterns; the code shapes look alike."
+      }
+     ]
+    },
+    {
+     "id": "adapter",
+     "title": "Adapter: make a foreign interface fit",
+     "in_one_line": "Wrap a class you cannot change so it implements the interface your code already uses.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "// What our code wants to call\ninterface PaymentGateway {\n    String pay(String accountId, BigDecimal amount);   // returns a payment reference\n}\n\n// Vendor SDK we cannot change: paise not rupees, error codes not exceptions\nclass LegacyBankClient {\n    int submitTransfer(String acct, long amountInPaise) {\n        return amountInPaise <= 0 ? -1 : 4711;          // -1 = rejected, else a transfer id\n    }\n}\n\n// The adapter: implements OUR interface and wraps THEIR object (composition)\nclass LegacyBankAdapter implements PaymentGateway {\n    private final LegacyBankClient client;\n\n    LegacyBankAdapter(LegacyBankClient client) { this.client = client; }\n\n    @Override\n    public String pay(String accountId, BigDecimal amount) {\n        long paise = amount.movePointRight(2).longValueExact();   // translate units\n        int id = client.submitTransfer(accountId, paise);          // translate the call\n        if (id < 0) throw new IllegalStateException(\"Transfer rejected, code \" + id);  // translate errors\n        return \"LB-\" + id;\n    }\n}\n// PaymentGateway gw = new LegacyBankAdapter(new LegacyBankClient());  -> \"LB-4711\""
+      },
+      {
+       "type": "table",
+       "head": [
+        "Where you have seen it",
+        "What it adapts"
+       ],
+       "rows": [
+        [
+         "InputStreamReader",
+         "A byte InputStream into a character Reader"
+        ],
+        [
+         "Arrays.asList(array)",
+         "An array into the List interface"
+        ],
+        [
+         "Spring MVC HandlerAdapter",
+         "Lets DispatcherServlet call any handler type the same way"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If the netting engine posted to SAP through a client class that translated your domain objects into SAP's format and its error codes into exceptions, that boundary class is an Adapter. Say so: it kept SAP's quirks out of the business logic and made it easy to fake in tests."
+      }
+     ]
+    },
+    {
+     "id": "decorator",
+     "title": "Decorator: add behaviour, keep the interface",
+     "in_one_line": "Wrap an object in another of the same type that adds something before or after delegating.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "interface Notifier { void send(String to, String msg); }\n\nclass EmailNotifier implements Notifier {\n    public void send(String to, String msg) { System.out.println(\"email to \" + to + \": \" + msg); }\n}\n\n// Base decorator: SAME interface, holds the wrapped Notifier\nabstract class NotifierDecorator implements Notifier {\n    protected final Notifier inner;\n    NotifierDecorator(Notifier inner) { this.inner = inner; }\n}\n\nclass MaskingNotifier extends NotifierDecorator {\n    MaskingNotifier(Notifier inner) { super(inner); }\n    public void send(String to, String msg) {\n        inner.send(to, msg.replaceAll(\"\\\\d{12}\", \"XXXX-MASKED\"));   // add behaviour, then delegate\n    }\n}\n\nclass RetryingNotifier extends NotifierDecorator {\n    private final int attempts;\n    RetryingNotifier(Notifier inner, int attempts) { super(inner); this.attempts = attempts; }\n    public void send(String to, String msg) {\n        for (int i = 1; ; i++) {\n            try { inner.send(to, msg); return; }\n            catch (RuntimeException e) { if (i == attempts) throw e; }\n        }\n    }\n}\n\n// Stack them in any order at runtime:\n// Notifier n = new RetryingNotifier(new MaskingNotifier(new EmailNotifier()), 3);\n// n.send(\"ops@bank\", \"Debit from 123456789012 done\");  -> \"... Debit from XXXX-MASKED done\""
+      },
+      {
+       "type": "list",
+       "items": [
+        "Why not subclasses? Three optional features (masking, retry, logging) would need up to 2³ = 8 subclasses; decorators combine at runtime.",
+        "Order matters: Retrying(Masking(Email)) masks on every attempt; Masking(Retrying(Email)) masks once. Say which order you want and why.",
+        "JDK examples: new BufferedReader(new InputStreamReader(new FileInputStream(f))); Collections.unmodifiableList(list) and synchronizedList(list).",
+        "Spring world: Resilience4j's Decorators stack retry and circuit breaker around a call (Day 23); ContentCachingRequestWrapper decorates a request."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Gotcha",
+       "text": "A decorator breaks identity: instanceof or equals() checks on the concrete class fail. Code against the interface."
+      }
+     ]
+    },
+    {
+     "id": "chain",
+     "title": "Chain of Responsibility: pass it along",
+     "in_one_line": "Line up handlers with one interface; each handles, rejects or passes the request to the next.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "record Payment(String from, String to, BigDecimal amount, String country) {}\n\ninterface PaymentCheck {\n    Optional<String> check(Payment p);        // empty = pass; otherwise the rejection reason\n}\n\nfinal class CheckChain {\n    private final List<PaymentCheck> checks;\n    CheckChain(List<PaymentCheck> checks) { this.checks = List.copyOf(checks); }\n\n    Optional<String> run(Payment p) {\n        for (PaymentCheck c : checks) {\n            Optional<String> reason = c.check(p);\n            if (reason.isPresent()) return reason;   // stop at the first handler that rejects\n        }\n        return Optional.empty();                     // everyone passed it on\n    }\n}\n\nclass PositiveAmount implements PaymentCheck {\n    public Optional<String> check(Payment p) {\n        return p.amount().signum() > 0 ? Optional.empty() : Optional.of(\"amount must be positive\");\n    }\n}\nclass DailyLimit implements PaymentCheck {\n    private final BigDecimal limit;\n    DailyLimit(BigDecimal limit) { this.limit = limit; }\n    public Optional<String> check(Payment p) {\n        return p.amount().compareTo(limit) <= 0 ? Optional.empty() : Optional.of(\"over daily limit\");\n    }\n}\n// SanctionsScreen, DuplicateCheck ... : one class per rule\n// new CheckChain(List.of(new PositiveAmount(), new DailyLimit(new BigDecimal(\"100000\")))).run(payment)\n// In Spring: inject List<PaymentCheck> and order the beans with @Order."
+      },
+      {
+       "type": "compare",
+       "items": [
+        {
+         "title": "Stop at the first handler",
+         "points": [
+          "Classic form: one handler owns the request",
+          "Support escalation, exception handler lookup",
+          "Order decides who wins"
+         ]
+        },
+        {
+         "title": "Every handler runs (pipeline)",
+         "points": [
+          "Each adds or checks something and calls next",
+          "Servlet filters, Spring Security filter chain (Day 20), HandlerInterceptor",
+          "Any filter can short-circuit, e.g. return 401"
+         ]
+        }
+       ]
+      },
+      {
+       "type": "p",
+       "text": "Two ways to build it: a **linked** form where each handler holds next (the textbook diagram), or a **list** form where a small runner loops over handlers (simpler, and natural with Spring injecting a List of beans). Adding a check is a new class, not an edit: Open/Closed from Day 31."
+      }
+     ]
+    },
+    {
+     "id": "confuse",
+     "title": "Adapter vs Decorator vs Proxy vs Facade",
+     "in_one_line": "Four wrappers that look alike in code; the interview tests whether you can tell them apart by purpose.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Pattern",
+        "Interface",
+        "Purpose",
+        "Java or Spring example"
+       ],
+       "rows": [
+        [
+         "Adapter",
+         "Different from the wrapped one",
+         "Make it fit",
+         "InputStreamReader"
+        ],
+        [
+         "Decorator",
+         "Same",
+         "Add behaviour, stackable",
+         "BufferedInputStream"
+        ],
+        [
+         "Proxy",
+         "Same",
+         "Control access: lazy load, security, transactions, remote",
+         "Spring's @Transactional proxy (Day 19), Hibernate lazy proxies"
+        ],
+        [
+         "Facade",
+         "New, simpler one over many classes",
+         "Hide a subsystem",
+         "SLF4J over logging back ends"
+        ]
+       ]
+      },
+      {
+       "type": "list",
+       "items": [
+        "Mistake: calling every wrapper a Decorator. A Spring AOP proxy adds behaviour too, but its job is controlling access to the target, and the client does not choose to wrap it.",
+        "Mistake: a chain with no end case, so an unhandled request silently disappears. Return a clear 'unhandled' result or throw."
+       ]
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "What is the Decorator pattern and where have you seen it in Java?",
+     "a": "A decorator implements the same interface as the object it wraps, adds behaviour before or after delegating, and can be stacked at runtime. java.io is the classic: BufferedInputStream wraps a FileInputStream and adds buffering without changing callers. It beats subclassing when features combine freely, because you avoid one subclass per combination."
+    },
+    {
+     "q": "Adapter vs Decorator vs Proxy: what is the difference?",
+     "a": "All wrap an object. An Adapter changes the interface so a class fits what the client expects. A Decorator keeps the interface and adds behaviour, and decorators stack. A Proxy keeps the interface but controls access: lazy loading, security, transactions or a remote call, like Spring's @Transactional proxy. I tell them apart by intent, not by shape."
+    },
+    {
+     "q": "Design a payment validation step that is easy to extend with new checks.",
+     "a": "Chain of Responsibility: a PaymentCheck interface returning pass or a reason, one class per rule (amount, limit, sanctions), and a runner that stops at the first rejection. In Spring I inject List<PaymentCheck> ordered with @Order. A new rule is a new bean, not an edit to an if-else block, which is Open/Closed, and each rule is unit-tested alone."
+    }
+   ],
+   "takeaways": [
+    "Adapter changes the interface; Decorator keeps it and adds; Proxy keeps it and controls access.",
+    "Decorators stack at runtime and avoid a subclass per combination; order matters.",
+    "Chain of Responsibility: one handler interface, each handles, rejects or passes on; new rule = new class.",
+    "Real examples: InputStreamReader, BufferedInputStream, Spring Security filter chain, HandlerAdapter.",
+    "Remember: in your Interview Coach chat you can type QUIZ JAVA to be quizzed on today's patterns."
+   ],
+   "resources": [
+    {
+     "title": "Refactoring.Guru: Design patterns catalog",
+     "url": "https://refactoring.guru/design-patterns/catalog"
+    },
+    {
+     "title": "Baeldung: The Decorator pattern in Java",
+     "url": "https://www.baeldung.com/java-decorator-pattern"
+    },
+    {
+     "title": "Baeldung: Chain of Responsibility design pattern in Java",
+     "url": "https://www.baeldung.com/chain-of-responsibility-pattern"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "LLD rounds at Amazon and Microsoft; core-Java rounds at Morgan Stanley, UBS, Nomura and Goldman Sachs; Google as follow-ups in design discussions; startups reviewing your code samples",
+    "how_it_comes_up": "\"Which design patterns have you used?\", \"Decorator vs Proxy?\", \"How is java.io designed?\", or an LLD prompt like \"design a request validation pipeline\" or \"integrate a third-party payment provider\"",
+    "strong_answer": "State the intent, sketch the interface and the wrapping class, give one JDK and one Spring example, say the trade-off (more small objects, order sensitivity), and tie it to a real use such as a vendor adapter or a validation chain.",
+    "pitfalls": "Reciting the GoF definition with no example; confusing Decorator and Proxy; inheritance where composition was the point; a chain with no end case; forgetting that decorator order changes behaviour."
+   }
+  },
+  "design": {
+   "title": "Disaster recovery and multi-region",
+   "minutes": 15,
+   "level": "Interview level",
+   "why": "Every bank system design ends with 'what if the region goes down?', because regulators expect tested disaster recovery with stated targets. Amazon and Google ask the same as a deep dive. A strong answer gives RPO and RTO numbers, picks a strategy by cost, and knows that the data layer, not the compute, is the hard part.",
+   "builds_on": "Day 1: regions and availability zones. Day 12: replication, synchronous vs asynchronous. Day 15: CAP and consistency models. Day 17: idempotency. Day 29: consensus, leader election, split brain and fencing tokens.",
+   "next": "Day 36: full design of payments and a ledger, where today's 'RPO of zero for money' becomes a hard requirement, plus the week 6 design review.",
+   "subtopics": [
+    {
+     "id": "terms",
+     "title": "DR from zero: what fails, RPO and RTO",
+     "in_one_line": "High availability survives a failed machine or AZ; disaster recovery survives losing a whole region or your data.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "**Disaster recovery (DR)** is the plan and setup to bring a system back after a large failure. **RPO** (recovery point objective) is how much recent data you may lose, measured in time. **RTO** (recovery time objective) is how long you may be down."
+      },
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Last good copy of data",
+         "note": "RPO is the gap from here …"
+        },
+        {
+         "label": "Disaster at 10:00",
+         "note": "… to here: writes in this gap may be lost"
+        },
+        {
+         "label": "Detect, decide, fail over",
+         "note": "RTO runs from the disaster …"
+        },
+        {
+         "label": "Serving again",
+         "note": "… to here"
+        }
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Failure scope",
+        "Covered by",
+        "Note"
+       ],
+       "rows": [
+        [
+         "One instance or pod",
+         "Auto scaling, Kubernetes restarts",
+         "Seconds; not DR"
+        ],
+        [
+         "One availability zone",
+         "Multi-AZ deployment (high availability)",
+         "Synchronous replication is affordable within a region"
+        ],
+        [
+         "Whole region",
+         "Multi-region DR",
+         "Rare but real; asynchronous replication, so RPO > 0"
+        ],
+        [
+         "Bad deploy, corruption, ransomware",
+         "Backups, point-in-time restore, immutable copies",
+         "Replication copies the damage instantly"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "strategies",
+     "title": "Four DR strategies, cheapest to fastest",
+     "in_one_line": "Backup and restore, pilot light, warm standby, active-active: each step buys a lower RPO and RTO for more money.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Strategy",
+        "What runs in the second region",
+        "Typical RPO / RTO",
+        "Cost"
+       ],
+       "rows": [
+        [
+         "Backup and restore",
+         "Only backups (snapshots copied cross-region)",
+         "Hours / hours",
+         "Lowest"
+        ],
+        [
+         "Pilot light",
+         "Data replicated live; compute defined but off or tiny",
+         "Seconds to minutes / tens of minutes",
+         "Low"
+        ],
+        [
+         "Warm standby",
+         "A scaled-down full copy, already serving health checks",
+         "Seconds / minutes",
+         "Medium"
+        ],
+        [
+         "Multi-site active-active",
+         "Full capacity, serving real traffic in both",
+         "Near zero / near zero",
+         "Highest, plus complexity"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Interview line",
+       "text": "'I'd tier it: payments and the ledger get warm standby or active-active with an RPO of seconds; reporting and batch get backup and restore with an RPO of hours. Not everything deserves the expensive option.' Tiering shows cost judgement."
+      }
+     ]
+    },
+    {
+     "id": "active",
+     "title": "Active-passive vs active-active, and the failover runbook",
+     "in_one_line": "Active-passive has one writer and a standby; active-active writes in both regions and must resolve conflicts.",
+     "blocks": [
+      {
+       "type": "compare",
+       "items": [
+        {
+         "title": "Active-passive",
+         "points": [
+          "One region writes; the other replicates asynchronously",
+          "One leader, simple consistency; minutes to fail over",
+          "Risk: split brain if the old primary returns"
+         ]
+        },
+        {
+         "title": "Active-active",
+         "points": [
+          "Both regions serve reads and writes",
+          "Near-zero RTO, low latency for global users",
+          "Writes conflict; fix: a home region per account"
+         ]
+        }
+       ]
+      },
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Detect",
+         "note": "health checks and alarms across regions, not from inside the failed one"
+        },
+        {
+         "label": "Decide",
+         "note": "a human or a controlled switch; avoid flapping on a blip"
+        },
+        {
+         "label": "Fence the old primary",
+         "note": "stop its writes so you never have two leaders (Day 29)"
+        },
+        {
+         "label": "Promote the replica",
+         "note": "e.g. Aurora Global Database failover"
+        },
+        {
+         "label": "Shift traffic",
+         "note": "Route 53 failover records or Application Recovery Controller"
+        },
+        {
+         "label": "Reconcile and fail back later",
+         "note": "replay or repair writes lost in the RPO gap"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "data",
+     "title": "The hard part is data",
+     "in_one_line": "Stateless services redeploy in minutes; databases, queues and object stores decide your real RPO.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Data",
+        "Cross-region option on AWS",
+        "What to say"
+       ],
+       "rows": [
+        [
+         "Relational (Postgres, MySQL)",
+         "Aurora Global Database",
+         "Async storage replication, typically under a second of lag; managed promotion in the other region"
+        ],
+        [
+         "Key-value",
+         "DynamoDB global tables",
+         "Multi-active; concurrent writes resolved last writer wins by default"
+        ],
+        [
+         "Objects and files",
+         "S3 Cross-Region Replication",
+         "Asynchronous; Replication Time Control targets 99.99% of objects in 15 minutes"
+        ],
+        [
+         "Kafka topics",
+         "MSK Replicator or MirrorMaker 2",
+         "Offsets differ between clusters; consumers must handle replays"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Replication is not a backup",
+       "text": "A bad migration or a DELETE without WHERE replicates to every region in a second. Keep point-in-time and immutable backups (AWS Backup cross-region copies with Vault Lock) and test restores."
+      }
+     ]
+    },
+    {
+     "id": "fail",
+     "title": "Failure modes and DR drills",
+     "in_one_line": "DR plans usually fail on forgotten dependencies, stale DNS and never having been tested.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Failure mode",
+        "Fix"
+       ],
+       "rows": [
+        [
+         "Hidden single-region dependency (images, secrets, config, a shared auth service)",
+         "Replicate ECR images and secrets; list every dependency per region"
+        ],
+        [
+         "No capacity or service quota in the DR region",
+         "Pre-raise quotas; keep warm capacity for the critical tier"
+        ],
+        [
+         "Clients cache DNS well past the TTL",
+         "Short TTLs on failover records; test from real client networks"
+        ],
+        [
+         "Split brain after the old region recovers",
+         "Fence writes; one controlled switch, not automatic flapping"
+        ],
+        [
+         "Runbook never exercised",
+         "Regular **DR drills** (game days) with measured RPO and RTO"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "Banks run regular DR tests. If you took part in one for the IA platform or the netting engine, say what the stated RPO and RTO were, what was switched (database, Kafka, batch schedules) and what you checked afterwards, such as reconciling postings. If you did not, say how you would test it."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "What are RPO and RTO, and how do they shape the design?",
+     "a": "RPO is how much recent data we can afford to lose, measured in time; RTO is how long we can be down. An RPO of seconds needs continuous cross-region replication; hours means backups are enough. An RTO of minutes needs warm infrastructure in the second region. I ask the business for both per tier, because each step down costs a lot more."
+    },
+    {
+     "q": "How would you make this service survive a region outage?",
+     "a": "Tier it first. For the critical path I'd run warm standby: stateless services deployed in both regions, the database on Aurora Global Database, images and secrets replicated. On failure: detect from outside the region, fence the old primary, promote the replica, switch Route 53 records, then reconcile writes lost in the RPO gap. Reporting gets backup and restore. Then I'd say how we drill it."
+    },
+    {
+     "q": "Active-active or active-passive?",
+     "a": "Active-passive is simpler: one writer, no conflicts, minutes of RTO, a small RPO from async lag. Active-active gives near-zero RTO and lower latency for global users but concurrent writes conflict, so I'd shard by home region so each account has one writer, and accept last-writer-wins only for data where that is safe. For a ledger I'd keep a single writer per account."
+    }
+   ],
+   "takeaways": [
+    "Multi-AZ is high availability; multi-region is disaster recovery.",
+    "RPO = data you may lose; RTO = time you may be down; get both per tier.",
+    "Backup and restore → pilot light → warm standby → active-active: faster recovery, higher cost.",
+    "Data decides the real RPO; cross-region replication is asynchronous.",
+    "Replication is not a backup; untested DR is not DR."
+   ],
+   "resources": [
+    {
+     "title": "AWS whitepaper: Disaster recovery options in the cloud",
+     "url": "https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html"
+    },
+    {
+     "title": "Amazon Aurora docs: Using Aurora Global Database",
+     "url": "https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-global-database.html"
+    },
+    {
+     "title": "System Design Primer: availability patterns (fail-over, replication)",
+     "url": "https://github.com/donnemartin/system-design-primer"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "UBS, Morgan Stanley, Nomura and JPMorgan peers in every system design round; Amazon and Google as a deep dive; fintech startups handling payments",
+    "how_it_comes_up": "\"What happens if us-east-1 goes down?\", \"What are your RPO and RTO?\", \"How would you design for multi-region?\", \"Someone dropped a table; how do you recover?\"",
+    "strong_answer": "Separate HA from DR, ask for RPO and RTO per tier, pick a strategy with cost reasoning, focus on how each data store replicates, walk the failover steps including fencing, and finish with backups and drills.",
+    "pitfalls": "Saying 'multi-AZ' when asked about a region; promising active-active everywhere; ignoring conflicts and split brain; treating replication as backup; forgetting DNS caching and dependencies left in the failed region."
+   }
+  },
+  "ai": {
+   "title": "Where GenAI fits in fintech systems",
+   "minutes": 10,
+   "level": "Intermediate",
+   "why": "Banks and fintechs now ask 'Where would you use GenAI in our platform, and where would you not?' They are testing judgement: can you add value without putting a probabilistic model in the money path? A clear 'deterministic core, GenAI around it' answer, with guardrails and audit, is what UBS, Morgan Stanley, Nomura and payment startups want to hear.",
+   "builds_on": "Days 12–13: RAG. Days 14–15: tool calling and agents. Day 17: structured outputs. Day 18: guardrails and prompt injection. Day 31: responsible AI in regulated finance. Day 33: text-to-SQL risks. Day 34: your 'how I use GenAI' story.",
+   "next": "Day 36: the week 6 review, a quiz across all the AI concepts so far.",
+   "subtopics": [
+    {
+     "id": "rule",
+     "title": "The rule: GenAI around the core, never in it",
+     "in_one_line": "Code computes and moves money; the model reads, drafts, summarises and routes, and a person or a rule decides.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "A bank's **deterministic core** (ledger, balances, payment execution, limits, pricing) must give the same answer every time and be auditable. An LLM is probabilistic. So GenAI sits at the edges: turning messy text into structured data, drafting explanations, finding documents, and helping staff work faster."
+      },
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Unstructured input",
+         "note": "email, PDF, chat message, alert"
+        },
+        {
+         "label": "LLM extracts or drafts",
+         "note": "structured output against a schema (Day 17)"
+        },
+        {
+         "label": "Deterministic checks",
+         "note": "schema valid, numbers match source, rules pass"
+        },
+        {
+         "label": "Human or core system acts",
+         "note": "approve, post, reply; the model never moves money"
+        },
+        {
+         "label": "Audit log and evals",
+         "note": "prompt, sources, output, reviewer, outcome"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "map",
+     "title": "A map of good fits",
+     "in_one_line": "The strongest uses save expert time on reading and writing, with a clear human owner of the decision.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Use case",
+        "What GenAI does",
+        "Guardrail",
+        "Who decides"
+       ],
+       "rows": [
+        [
+         "KYC and onboarding documents",
+         "**Intelligent document processing**: pull names, dates, addresses from IDs and statements",
+         "Confidence thresholds; low confidence goes to a person",
+         "Operations analyst"
+        ],
+        [
+         "Customer service assistant",
+         "RAG over product and policy documents",
+         "Answers cite sources; no account actions without login and confirmation",
+         "Customer, then core systems"
+        ],
+        [
+         "Finance commentary",
+         "Drafts why income or P&L moved, from numbers already computed",
+         "Every number checked against the source table",
+         "Controller signs off"
+        ],
+        [
+         "AML alert triage",
+         "Summarises transactions and past cases for an investigator",
+         "Never closes an alert alone",
+         "Investigator"
+        ],
+        [
+         "Engineering",
+         "Code assistants, test generation, log summaries",
+         "Reviews and tests as usual (Day 32)",
+         "Engineer"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "nofit",
+     "title": "Where not to use it",
+     "in_one_line": "Anything that must be exact, repeatable, explainable to a regulator or fast to the microsecond stays out.",
+     "blocks": [
+      {
+       "type": "list",
+       "items": [
+        "**Calculations** (balances, interest, FX, P&L): LLMs are unreliable at arithmetic; compute in code, let the model describe.",
+        "**Credit or fraud decisions on its own**: lenders must explain decisions (adverse action reasons in the US), and the EU AI Act treats credit scoring of individuals as high-risk.",
+        "**Executing payments from free text** without a structured confirmation step: one prompt injection could move money.",
+        "**Unscoped data access**: a chatbot that can query any table bypasses entitlements (Day 33's text-to-SQL risks)."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Model risk",
+       "text": "Banks govern models under **model risk management** (in the US, the Fed's SR 11-7 guidance): inventory, validation, monitoring, and limits on use. An LLM feature is a model; expect to show evals, known failure modes and a fallback."
+      }
+     ]
+    },
+    {
+     "id": "arch",
+     "title": "Architecture of a safe fintech GenAI feature",
+     "in_one_line": "Layers before and after the model do most of the safety work.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Layer",
+        "Job"
+       ],
+       "rows": [
+        [
+         "Gateway",
+         "Authentication, rate limits, PII redaction before the prompt leaves your boundary"
+        ],
+        [
+         "Retrieval with entitlements",
+         "Only fetch documents the user is allowed to see; filter in the vector search, not after"
+        ],
+        [
+         "Model hosting",
+         "Private endpoints in your cloud account (for example Bedrock through a VPC endpoint); no training on your data"
+        ],
+        [
+         "Output checks",
+         "Schema validation, numbers matched to the source, guardrails for leakage and tone (Day 18)"
+        ],
+        [
+         "Human in the loop",
+         "Approval for anything customer-facing or money-related"
+        ],
+        [
+         "Audit and evals",
+         "Log prompt, sources, output and reviewer; run an eval set on every prompt or model change (Day 16)"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If you built pivot views for finance controllers on the IA platform, a strong proposal is: the pipeline computes income by desk as today, an LLM drafts the 'why it moved' commentary from those numbers, a check confirms every figure, and the controller edits and signs off. Present it as a design you would propose, not something you shipped."
+      }
+     ]
+    },
+    {
+     "id": "exercise",
+     "title": "Today's exercise",
+     "in_one_line": "Place GenAI in three flows, then check the AI's version of the same answer for money-path mistakes.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Pick three rows from the map. For each, draw the five-step flow: input, LLM step, checks, decider, audit.",
+        "Paste the prompt below into your Interview Coach chat and answer its questions out loud, 60 seconds each.",
+        "Ask the coach for its own model answer, then check it yourself: does any step let the model compute a number or move money? Is retrieval filtered by entitlement? Is there a fallback when the model is down?",
+        "Write one sentence for the use you would refuse and why.",
+        "Then type QUIZ JAVA in the same chat for today's Adapter, Decorator and Chain of Responsibility."
+       ]
+      }
+     ]
+    }
+   ],
+   "prompt": "Act as a senior engineering interviewer at a global bank. Ask me, one at a time: 1) Where would you use GenAI in a payments platform, and where would you refuse to? 2) Design a KYC document-extraction feature: flow, checks and who decides. 3) How do you stop an internal assistant from showing a user documents they are not entitled to? 4) The model drafts P&L commentary; how do you guarantee the numbers are right? After each answer, score me weak / ok / strong on judgement, guardrails and clarity, name anything I put in the money path, and give one sharper sentence. Keep replies short.",
+   "interview_qa": [
+    {
+     "q": "Where would you use GenAI in a banking or payments platform, and where would you not?",
+     "a": "Around the deterministic core, not inside it. Good fits: extracting data from KYC documents with low-confidence cases going to a person, a policy assistant that cites sources, drafting commentary from numbers our pipeline already computed, and summarising alerts for investigators. Not for computing balances or P&L, not for making credit or fraud decisions alone, and never executing payments from free text. A person or a rule owns every decision, and everything is logged."
+    },
+    {
+     "q": "How do you stop an LLM assistant from leaking data a user should not see?",
+     "a": "Enforce entitlements before the model sees anything: retrieval filters by the user's permissions inside the search, so forbidden documents never enter the prompt. Add PII redaction at the gateway, private model endpoints, output guardrails, and audit logs. Asking the model to keep secrets is not a control, because prompt injection can override it."
+    },
+    {
+     "q": "An LLM writes the explanation of a P&L move. How do you make sure the numbers are right?",
+     "a": "The model never calculates. Code computes the figures; the model gets them as structured input and must reference them. After generation, a check extracts every number in the text and matches it to the source within rounding; any mismatch blocks the draft. A controller reviews and signs off, and we track mismatch rate on an eval set."
+    }
+   ],
+   "takeaways": [
+    "Deterministic core, GenAI at the edges: read, draft, summarise, route.",
+    "Code computes numbers and moves money; the model only describes and suggests.",
+    "Entitlements at retrieval time, PII redaction, private endpoints, output checks, audit.",
+    "Name the refusals: calculations, solo credit decisions, payments from free text, low-latency paths.",
+    "Remember: in your Interview Coach chat you can type QUIZ JAVA to be quizzed on today's Java topic."
+   ],
+   "resources": [
+    {
+     "title": "Federal Reserve SR 11-7: Guidance on model risk management",
+     "url": "https://www.federalreserve.gov/supervisionreg/srletters/sr1107.htm"
+    },
+    {
+     "title": "Amazon Bedrock docs: Guardrails",
+     "url": "https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "UBS, Morgan Stanley, Nomura, Goldman Sachs and other banks in hiring-manager and design rounds; Amazon for fintech teams; payments and lending startups",
+    "how_it_comes_up": "\"How would you use GenAI in our product?\", \"Where is it too risky?\", \"Design an AI assistant for our operations team\", \"How do you keep customer data safe with an LLM?\"",
+    "strong_answer": "State the rule (deterministic core, GenAI around it), give two or three concrete fits with the guardrail and the human owner, name what you would refuse and why, then cover entitlements, audit and model risk governance.",
+    "pitfalls": "Putting the LLM in the money path; letting it calculate; filtering documents after retrieval; relying on the system prompt for security; no fallback or eval plan; hype with no named decision owner."
+   }
+  },
+  "cloud": {
+   "title": "Jobs, CronJobs and batch on Kubernetes",
+   "minutes": 15,
+   "level": "Intermediate",
+   "why": "Banks run a lot of batch: end-of-day reconciliations, reports, file transfers, ledger postings. Kubernetes interviews ask 'How do you run a nightly job on Kubernetes?' and 'Why did it run twice?' Knowing Job retries, CronJob concurrency and idempotent design separates people who have run batch in production from people who have read about it.",
+   "builds_on": "Day 17: idempotency. Day 26: Pods and Deployments. Day 29: ConfigMaps and Secrets, and ShedLock for @Scheduled. Day 30: graceful shutdown. Day 31: requests, limits and OOMKilled.",
+   "next": "Day 36: Helm and Kustomize to package these manifests per environment, plus the week 6 Kubernetes review.",
+   "subtopics": [
+    {
+     "id": "why",
+     "title": "Run forever vs run to completion",
+     "in_one_line": "A Deployment keeps pods running; a Job runs pods until they succeed, then stops; a CronJob creates Jobs on a schedule.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "A Deployment is a shop that stays open: if a pod exits, it is replaced. A **Job** is a delivery run: it starts pods, retries failures, and is finished when enough pods exit with code 0. A **CronJob** is the delivery timetable: it creates a new Job at each scheduled time."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Object",
+        "Use for",
+        "Pod restartPolicy",
+        "Done when"
+       ],
+       "rows": [
+        [
+         "Deployment",
+         "APIs, Kafka consumers",
+         "Always",
+         "Never; runs until scaled down"
+        ],
+        [
+         "Job",
+         "One-off work: a migration, a backfill, one day's recon",
+         "Never or OnFailure",
+         "completions pods succeeded"
+        ],
+        [
+         "CronJob",
+         "Recurring work: nightly recon, hourly report",
+         "Set in its Job template",
+         "Each Job ends; the CronJob lives on"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "job",
+     "title": "A Job in YAML",
+     "in_one_line": "backoffLimit caps retries, activeDeadlineSeconds caps time, ttlSecondsAfterFinished cleans up.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "A Job's spec holds a pod template plus retry and time limits. The CronJob below shows them inside its jobTemplate; a one-off Job has the same spec with kind: Job."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Field",
+        "Plain meaning"
+       ],
+       "rows": [
+        [
+         "backoffLimit",
+         "Retries before the Job is marked Failed; waits grow 10 s, 20 s, 40 s … up to 6 minutes"
+        ],
+        [
+         "activeDeadlineSeconds",
+         "Overall time limit; wins over backoffLimit"
+        ],
+        [
+         "ttlSecondsAfterFinished",
+         "Auto-delete finished Jobs so old pods do not pile up"
+        ],
+        [
+         "completions / parallelism",
+         "Split work across pods; with completionMode: Indexed each pod gets JOB_COMPLETION_INDEX, e.g. one shard of accounts each"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "cron",
+     "title": "CronJob: Jobs on a schedule",
+     "in_one_line": "A cron expression plus a time zone and a concurrency policy; design every run to be safe if it happens twice.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "yaml",
+       "code": "apiVersion: batch/v1\nkind: CronJob\nmetadata:\n  name: eod-recon\nspec:\n  schedule: \"30 23 * * 1-5\"          # 23:30, Monday to Friday\n  timeZone: \"Asia/Kolkata\"           # stable since Kubernetes 1.27; otherwise the controller's zone\n  concurrencyPolicy: Forbid          # skip a run if the last one is still going (default Allow)\n  startingDeadlineSeconds: 600       # if it cannot start within 10 min, count it as missed\n  successfulJobsHistoryLimit: 3      # keep the last 3 finished Jobs (default 3)\n  failedJobsHistoryLimit: 5          # keep more failures for debugging (default 1)\n  suspend: false                     # true pauses future runs, e.g. during a DR switch\n  jobTemplate:\n    spec:\n      backoffLimit: 2                # retries before the Job is Failed (default 6)\n      activeDeadlineSeconds: 3600    # hard stop after 1 hour, whatever the retries\n      ttlSecondsAfterFinished: 86400 # delete the Job and its pods a day later\n      template:\n        spec:\n          restartPolicy: Never       # Jobs allow only Never or OnFailure\n          containers:\n            - name: recon\n              image: <account>.dkr.ecr.ap-south-1.amazonaws.com/eod-recon:2.3.0\n              envFrom: [{ configMapRef: { name: recon-config } }]   # Day 29\n              resources:\n                requests: { cpu: \"1\", memory: 2Gi }\n                limits: { memory: 2Gi }                            # Day 31"
+      },
+      {
+       "type": "table",
+       "head": [
+        "concurrencyPolicy",
+        "If the previous run is still going"
+       ],
+       "rows": [
+        [
+         "Allow (default)",
+         "Start another one alongside it"
+        ],
+        [
+         "Forbid",
+         "Skip this run"
+        ],
+        [
+         "Replace",
+         "Kill the old Job and start the new one"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "At least once, roughly",
+       "text": "The Kubernetes docs say a CronJob creates a Job about once per schedule, and in rare cases two or none. So runs must be **idempotent**: key the work by business date, upsert instead of insert, and check 'already posted' before posting (Day 17)."
+      }
+     ]
+    },
+    {
+     "id": "spring",
+     "title": "Spring Boot as a batch container",
+     "in_one_line": "The app must do its work and exit with the right code; a web server that never stops turns a Job into a hung pod.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "@SpringBootApplication\npublic class ReconApplication {\n    public static void main(String[] args) {\n        // Run, then exit with the code from ExitCodeGenerator beans: 0 = Job succeeded\n        System.exit(SpringApplication.exit(SpringApplication.run(ReconApplication.class, args)));\n    }\n}\n\n@Component\nclass ReconRunner implements ApplicationRunner, ExitCodeGenerator {\n    private final ReconService recon;\n    private int exitCode = 0;\n\n    ReconRunner(ReconService recon) { this.recon = recon; }\n\n    @Override\n    public void run(ApplicationArguments args) {\n        LocalDate date = LocalDate.parse(args.getOptionValues(\"business-date\").get(0));\n        try {\n            recon.reconcile(date);          // must be idempotent: safe to run twice for one date\n        } catch (Exception e) {\n            exitCode = 1;                   // non-zero exit = failed pod = Job retries\n        }\n    }\n\n    @Override\n    public int getExitCode() { return exitCode; }\n}\n// application.yml: spring.main.web-application-type: none   (no web server, so the pod can end)"
+      },
+      {
+       "type": "compare",
+       "items": [
+        {
+         "title": "@Scheduled inside a Deployment",
+         "points": [
+          "No new objects; shares the app's pods",
+          "Runs on every replica unless locked (ShedLock, Day 29)",
+          "A deploy or restart mid-run kills the work",
+          "Fine for small, frequent housekeeping"
+         ]
+        },
+        {
+         "title": "CronJob with its own image",
+         "points": [
+          "Own resources, retries, history and logs",
+          "Does not compete with API traffic",
+          "Fails visibly: a Failed Job you can alert on",
+          "Better for heavy or business-critical runs"
+         ]
+        }
+       ]
+      },
+      {
+       "type": "p",
+       "text": "For millions of rows, **Spring Batch** commits in chunks and records progress, so a retried pod resumes from the last committed chunk."
+      }
+     ]
+    },
+    {
+     "id": "fail",
+     "title": "Failure modes",
+     "in_one_line": "Overlaps, silent misses, retries that double-post and pods that never finish.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Symptom",
+        "Cause",
+        "Fix"
+       ],
+       "rows": [
+        [
+         "Two runs overlap",
+         "concurrencyPolicy left at Allow",
+         "Forbid, plus idempotent work"
+        ],
+        [
+         "Run silently skipped",
+         "Controller down past startingDeadlineSeconds; over 100 missed schedules stops it starting",
+         "Alert on last successful run time, not only on failures"
+        ],
+        [
+         "Postings duplicated",
+         "Retry after a partial run",
+         "Idempotency key per business date and record"
+        ],
+        [
+         "Job never completes",
+         "Web server or a sidecar still running",
+         "web-application-type none; native sidecars (1.29+)"
+        ],
+        [
+         "Retries all OOMKilled",
+         "Memory limit too low for the JVM",
+         "Size limits and MaxRAMPercentage (Day 31)"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If you used Airflow for the netting engine, say where each tool fits: Airflow for DAGs with dependencies, backfills and per-task retries (its KubernetesPodOperator runs each task as a pod); a CronJob for one self-contained scheduled task. That shows you chose the tool, not just used it."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "How do you run a nightly batch job on Kubernetes?",
+     "a": "A CronJob with a schedule and time zone, concurrencyPolicy Forbid so runs never overlap, and a Job template with backoffLimit, activeDeadlineSeconds and ttlSecondsAfterFinished. The container is a Spring Boot app with no web server that does the work and exits 0 or non-zero. The work is idempotent per business date, and I alert on 'no successful run since yesterday', not just on failures."
+    },
+    {
+     "q": "Your CronJob ran twice and posted entries twice. What happened and how do you fix it?",
+     "a": "Either concurrencyPolicy was Allow and a slow run overlapped the next one, or a pod failed midway and the Job retried from the start; Kubernetes also only promises roughly once per schedule. Fix the cause with Forbid and sensible deadlines, but the real fix is idempotency: a key per business date and record, upserts, and an 'already posted' check."
+    },
+    {
+     "q": "CronJob or @Scheduled in the Spring Boot service?",
+     "a": "@Scheduled is fine for light, frequent housekeeping, but it runs on every replica unless I add ShedLock, and a deploy can kill it midway. For heavy or business-critical batch I prefer a CronJob: its own resources, retries, history and a visible Failed status to alert on, without stealing CPU from API traffic."
+    }
+   ],
+   "takeaways": [
+    "Deployment = keep running; Job = run to success; CronJob = Jobs on a schedule.",
+    "Job safety: backoffLimit, activeDeadlineSeconds, ttlSecondsAfterFinished, restartPolicy Never.",
+    "CronJob: timeZone, concurrencyPolicy Forbid, startingDeadlineSeconds, history limits.",
+    "Runs can happen twice or not at all: idempotent work and alerts on missing success.",
+    "Spring Boot batch: no web server, exit code drives Job retries."
+   ],
+   "resources": [
+    {
+     "title": "Kubernetes docs: Jobs",
+     "url": "https://kubernetes.io/docs/concepts/workloads/controllers/job/"
+    },
+    {
+     "title": "Kubernetes docs: CronJob",
+     "url": "https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/"
+    },
+    {
+     "title": "Spring Boot docs: SpringApplication (application exit)",
+     "url": "https://docs.spring.io/spring-boot/reference/features/spring-application.html"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Banks (UBS, Morgan Stanley, Nomura) where end-of-day batch is everywhere; Amazon and Microsoft for roles with EKS or AKS on the CV; data-heavy startups",
+    "how_it_comes_up": "\"How do you schedule a job on Kubernetes?\", \"Your nightly job didn't run / ran twice; debug it\", \"CronJob vs @Scheduled?\", \"How do you make batch reruns safe?\"",
+    "strong_answer": "Explain Job vs CronJob vs Deployment, write the key fields from memory, insist on idempotent runs keyed by business date, show the Spring Boot exit-code pattern, and mention alerting on missing success and where Airflow fits.",
+    "pitfalls": "Leaving concurrencyPolicy at Allow; no deadline or TTL; a web server that keeps the pod alive; non-idempotent retries; assuming exactly-once scheduling; forgetting the time zone."
+   }
+  }
+ },
+ "glossary": [
+  {
+   "term": "Unreachable state (DP)",
+   "meaning": "A DP entry that no choices can produce, stored as a safe 'infinity' such as amount + 1 and mapped to −1 or false at the end."
+  },
+  {
+   "term": "Unbounded knapsack",
+   "meaning": "A knapsack-style DP where each item can be used any number of times, as in Coin Change."
+  },
+  {
+   "term": "Expand around centre",
+   "meaning": "Finding palindromes by growing two pointers outwards from each of the 2n − 1 possible middles."
+  },
+  {
+   "term": "Manacher's algorithm",
+   "meaning": "An O(n) method for the longest palindromic substring that reuses mirrored information; usually named, not coded."
+  },
+  {
+   "term": "Chain of Responsibility",
+   "meaning": "Handlers share one interface and are lined up; each handles, rejects or passes the request to the next."
+  },
+  {
+   "term": "Structural pattern",
+   "meaning": "A design pattern about how classes and objects are combined, such as Adapter, Decorator, Proxy and Facade."
+  },
+  {
+   "term": "Active-active / active-passive",
+   "meaning": "Active-active serves traffic from every region at once; active-passive serves from one while another stands by to take over."
+  },
+  {
+   "term": "Pilot light / warm standby",
+   "meaning": "DR strategies: pilot light keeps data replicated with compute mostly off; warm standby runs a small, working copy ready to scale up."
+  },
+  {
+   "term": "Cross-region replication",
+   "meaning": "Copying data continuously to another geographic region, usually asynchronously, so it survives a region outage."
+  },
+  {
+   "term": "DR drill (game day)",
+   "meaning": "A planned exercise that fails a system over on purpose to prove the recovery plan works and to measure RPO and RTO."
+  },
+  {
+   "term": "Deterministic core",
+   "meaning": "The parts of a financial system that must give the same, auditable answer every time (ledger, balances, payments); GenAI sits around it, not in it."
+  },
+  {
+   "term": "Intelligent document processing (IDP)",
+   "meaning": "Using AI to pull structured fields from documents such as IDs, invoices and statements, with low-confidence cases sent to a person."
+  },
+  {
+   "term": "Job (Kubernetes)",
+   "meaning": "An object that runs pods until a set number finish successfully, retrying failures, then stops."
+  },
+  {
+   "term": "CronJob",
+   "meaning": "A Kubernetes object that creates a new Job on a cron schedule, such as every weekday at 23:30."
+  },
+  {
+   "term": "concurrencyPolicy",
+   "meaning": "CronJob setting for overlapping runs: Allow (default), Forbid (skip the new run) or Replace (kill the old one)."
+  }
+ ],
+ "checklist": [
+  "Explain the 1D DP recipe (state, transition, base case, order, answer) using Coin Change",
+  "Solve Coin Change (20 minutes, no AI), then Word Break and Longest Palindromic Substring",
+  "Show on paper why greedy fails for coins [1, 3, 4] and amount 6",
+  "Sketch Adapter, Decorator and Chain of Responsibility from memory with one JDK or Spring example each",
+  "Compare the four DR strategies by RPO, RTO and cost; write the active-passive failover steps",
+  "Run today's AI exercise: place GenAI in three fintech flows and check the coach's answer",
+  "Spring & Cloud: write a CronJob with timeZone, concurrencyPolicy Forbid and backoffLimit from memory",
+  "Add one line to your mistake log"
+ ]
+}

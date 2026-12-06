@@ -1,0 +1,1370 @@
+{
+ "day": 39,
+ "date": "2027-01-07",
+ "phase": "Design & depth",
+ "headline": "Design-style data structures, class loading and the JIT, warehouse vs lakehouse, agent workflows and Kubernetes observability",
+ "intro": "Coding combines a hash map with a list or running totals so every method is O(1). Java goes inside the JVM: how classes load, why NoClassDefFoundError happens, and how the JIT speculates and deoptimises. Design compares warehouses, lakes and lakehouses for finance analytics, AI structures multi-step agent workflows for production, and Spring & Cloud wires logs, metrics and traces for Spring Boot on EKS.",
+ "connections": [
+  "Design Underground System keeps only a running sum and count per route (Coding); a Micrometer Timer exports exactly that, as _sum and _count, so Prometheus can compute averages across pods (Spring & Cloud).",
+  "Class loading and JIT warm-up (Java) are why p99 jumps right after a rollout; the http.server.requests histogram shows it and a startup probe keeps cold pods out of traffic (Spring & Cloud).",
+  "An open table format keeps data files and a metadata snapshot consistent with one atomic commit (Design): the same 'two structures, one invariant' discipline as RandomizedSet's map and list (Coding).",
+  "An agent workflow needs a trace per step with tokens and latency (AI); the OpenTelemetry pipeline you run for pods carries those spans too (Spring & Cloud)."
+ ],
+ "tracks": {
+  "dsa": {
+   "title": "Design-style data structures",
+   "minutes": 40,
+   "level": "Interview level",
+   "why": "Design questions ('implement this class so every method is O(1)') are favourites at Amazon, Google, Microsoft and Meta. They test whether you know what each structure is cheap at and whether you can keep two structures in sync. They look like LLD but are graded like coding: correct output, stated complexity, edge cases tested.",
+   "builds_on": "Day 2: hash maps and O(1) average lookup. Day 9 (Java): ArrayList internals (O(1) get by index, amortised O(1) append, O(n) removal from the middle). Day 18: LRU cache, the first problem that combined two structures. Day 16 (Java): records, used today as a small value type.",
+   "next": "Day 40: SQL for bank online tests (joins, GROUP BY and window functions), the format UBS, Morgan Stanley and Nomura use in their online assessments.",
+   "subtopics": [
+    {
+     "id": "what",
+     "title": "What a design question really asks",
+     "in_one_line": "A list of methods with target costs: pick one structure per operation, combine them, and keep them consistent.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "In a **design question** you write a class, not one function. The judge calls your constructor, then a sequence of methods, and checks each return value. The method list is the specification; the hidden requirement is the cost of each method."
+      },
+      {
+       "type": "steps",
+       "items": [
+        "Write each method next to its target cost (insert O(1), remove O(1), getRandom O(1)).",
+        "Pick the structure that makes each operation cheap; if none does all, combine two and name the **source of truth**.",
+        "Write the **invariant** (a rule true between every pair of calls) as a comment, e.g. `indexOf.get(v) == i` exactly when `vals.get(i) == v`.",
+        "Make every write restore the invariant before returning; dry-run the example showing both structures; then offer duplicates and thread safety."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "toolbox",
+     "title": "The toolbox: what each structure is cheap at",
+     "in_one_line": "Most O(1) designs are a hash map plus one other structure; know the classic pairs.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "HashMap: O(1) lookup by key, but no order and no random pick. ArrayList: O(1) get by index and add or remove at the end, but O(n) removal from the middle. Doubly linked list: O(1) removal of a known node. TreeMap: O(log n) floor and ceiling. Heaps: O(1) peek at the minimum."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Problem",
+        "Combination",
+        "Why it works"
+       ],
+       "rows": [
+        [
+         "146 LRU Cache",
+         "HashMap + doubly linked list",
+         "Map finds the node; list keeps recency"
+        ],
+        [
+         "380 Insert Delete GetRandom",
+         "HashMap + ArrayList",
+         "Map gives the index; list gives a random pick"
+        ],
+        [
+         "1396 Underground System",
+         "Two HashMaps",
+         "Open trips by id; running (sum, count) per route"
+        ],
+        [
+         "981 Time Based Key-Value Store",
+         "HashMap + TreeMap per key",
+         "floorEntry(timestamp) finds the latest value"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "invariant",
+     "title": "Invariants: keeping two structures in sync",
+     "in_one_line": "Almost every bug in these problems is a moment where the two structures disagree.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "With two structures, one logical write becomes several updates. Forget one, or do them in the wrong order, and the structures disagree. The bug rarely crashes: it returns a wrong answer three calls later."
+      },
+      {
+       "type": "list",
+       "items": [
+        "**Order the updates.** When the element being removed is also the last one, the order of 'fix the moved index' and 'delete from the map' decides correctness.",
+        "**Test the awkward sequences:** remove the only element, remove the last element, insert after a remove, reuse an id.",
+        "**Say which guarantees you rely on.** LeetCode promises valid calls (checkOut always follows checkIn). Say so, and what production code would do instead: throw a clear exception or ignore and log."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If you have kept an in-memory cache or lookup map next to a list or a database table in a Spring service, you have met this exact problem: two copies that must change together. Use that line in the interview: 'the map is just an index, the list is the truth, and every write updates both before it returns'."
+      }
+     ]
+    }
+   ],
+   "problems": [
+    {
+     "num": 380,
+     "title": "Insert Delete GetRandom O(1)",
+     "url": "https://leetcode.com/problems/insert-delete-getrandom-o1/",
+     "difficulty": "Medium",
+     "statement": "Implement RandomizedSet. insert(val) adds val if it is absent and returns true, otherwise false. remove(val) removes val if present and returns true, otherwise false. getRandom() returns a random current element, each with equal probability; at least one element exists when it is called. Every method must run in average O(1) time.",
+     "example": "insert(1) → true; remove(2) → false; insert(2) → true; getRandom() → 1 or 2; remove(1) → true; insert(2) → false; getRandom() → 2.",
+     "how_to_think": [
+      "Understand: three operations, all average O(1), and getRandom must be uniform.",
+      "Brute force: a HashSet makes getRandom O(n) (iterate to a random position); an ArrayList makes remove O(n) (search, then shift).",
+      "Improve: keep both. The list holds values for random picks; a map holds value → index so remove finds the slot in O(1). Delete without shifting by copying the last value into the hole and dropping the end (swap-and-pop)."
+     ],
+     "hints": [
+      "What gives a uniformly random element in O(1)? A random array index from 0 to size − 1.",
+      "How can you find where a value sits in the list without scanning it?"
+     ],
+     "solution": {
+      "approach": [
+       "Fields: `vals`, an ArrayList with no gaps, and `indexOf`, a HashMap from value to its index in vals.",
+       "insert: if val is already in the map, return false; otherwise put(val, size) and append val.",
+       "remove: look up idx; copy the last value into idx and update its index in the map; remove the last slot; remove val from the map.",
+       "getRandom: return vals.get(random index in [0, size)).",
+       "Order matters: remove val from the map last, so the case where val is itself the last value still ends with val gone."
+      ],
+      "code": "class RandomizedSet {\n    private final Map<Integer, Integer> indexOf = new HashMap<>(); // value -> index in vals\n    private final List<Integer> vals = new ArrayList<>();          // the values, packed, no gaps\n    private final Random rand = new Random();\n\n    public boolean insert(int val) {\n        if (indexOf.containsKey(val)) return false;\n        indexOf.put(val, vals.size());   // new value goes at the end\n        vals.add(val);\n        return true;\n    }\n\n    public boolean remove(int val) {\n        Integer idx = indexOf.get(val);\n        if (idx == null) return false;\n        int last = vals.get(vals.size() - 1);\n        vals.set(idx, last);             // move the last value into the hole\n        indexOf.put(last, idx);          // and fix its index\n        vals.remove(vals.size() - 1);    // drop the tail: O(1)\n        indexOf.remove(val);             // after the put, so val == last still works\n        return true;\n    }\n\n    public int getRandom() {\n        return vals.get(rand.nextInt(vals.size()));\n    }\n}\n",
+      "time": "O(1) average per operation (hash map operations; ArrayList append is amortised O(1))",
+      "space": "O(n)"
+     },
+     "alternatives": [
+      {
+       "name": "HashSet, iterate to a random position",
+       "time": "O(n) getRandom",
+       "space": "O(n)",
+       "note": "Simple but fails the requirement"
+      },
+      {
+       "name": "HashMap + ArrayList with swap-and-pop",
+       "time": "O(1) average",
+       "space": "O(n)",
+       "note": "Expected answer"
+      }
+     ],
+     "followups": [
+      {
+       "q": "Why does remove(val) still work when val is the last element?",
+       "a": "Then idx is size − 1: we copy val onto itself and put(val, idx) changes nothing. We pop the tail, then remove val from the map, so it is gone. If you removed val from the map before the put, the put would re-add it, pointing at an index that no longer exists: a bug that only shows on that path."
+      }
+     ]
+    },
+    {
+     "num": 1396,
+     "title": "Design Underground System",
+     "url": "https://leetcode.com/problems/design-underground-system/",
+     "difficulty": "Medium",
+     "statement": "Implement UndergroundSystem for a metro card system. checkIn(id, stationName, t): customer id enters at stationName at time t. checkOut(id, stationName, t): they leave at stationName at time t. getAverageTime(startStation, endStation): the average time of all completed trips from startStation directly to endStation. A customer is checked in at one place at most; calls are consistent; A→B and B→A are different routes; at least one trip exists for the asked route.",
+     "example": "checkIn(45,'Leyton',3), checkIn(32,'Paradise',8), checkIn(27,'Leyton',10), checkOut(45,'Waterloo',15), checkOut(27,'Waterloo',20), checkOut(32,'Cambridge',22). getAverageTime('Paradise','Cambridge') → 14.0; getAverageTime('Leyton','Waterloo') → 11.0, that is (12 + 10) / 2. After checkIn(10,'Leyton',24) and checkOut(10,'Waterloo',38) the same query → 12.0, that is (12 + 10 + 14) / 3.",
+     "how_to_think": [
+      "Understand: each trip is two events (in, out); the query is over completed trips for one ordered pair of stations.",
+      "Brute force: store every trip and scan at query time: O(trips) per query, memory that grows forever.",
+      "Improve: an average needs only a sum and a count, so keep running (sum, count) per route, updated at checkOut. checkOut also needs where and when this id entered, so keep id → (station, time) for trips in progress."
+     ],
+     "hints": [
+      "What is the least information you need to answer 'the average of all trips A→B'?",
+      "At checkOut, where do the start station and start time come from?"
+     ],
+     "solution": {
+      "approach": [
+       "`open`: HashMap id → CheckIn(station, time), the trips in progress.",
+       "`totals`: HashMap route key → {sum of durations, count}.",
+       "checkIn: put the id's start into open.",
+       "checkOut: remove the id from open, build the key start + \"->\" + end, add the duration to the sum and 1 to the count.",
+       "getAverageTime: sum / count as a double (cast first to avoid integer division)."
+      ],
+      "code": "class UndergroundSystem {\n    private record CheckIn(String station, int time) {}\n\n    private final Map<Integer, CheckIn> open = new HashMap<>();    // id -> where and when they entered\n    private final Map<String, long[]> totals = new HashMap<>();    // \"A->B\" -> {sumOfTimes, count}\n\n    public void checkIn(int id, String stationName, int t) {\n        open.put(id, new CheckIn(stationName, t));\n    }\n\n    public void checkOut(int id, String stationName, int t) {\n        CheckIn in = open.remove(id);                             // the trip is finished\n        String key = in.station() + \"->\" + stationName;           // separator avoids \"AB\"+\"C\" vs \"A\"+\"BC\"\n        long[] agg = totals.computeIfAbsent(key, k -> new long[2]);\n        agg[0] += t - in.time();\n        agg[1]++;\n    }\n\n    public double getAverageTime(String startStation, String endStation) {\n        long[] agg = totals.get(startStation + \"->\" + endStation); // guaranteed to exist\n        return (double) agg[0] / agg[1];\n    }\n}\n",
+      "time": "O(1) average per call, plus O(L) to build a key from names of length L",
+      "space": "O(P + R): P passengers currently travelling, R routes seen"
+     },
+     "alternatives": [
+      {
+       "name": "Store every trip, average at query time",
+       "time": "O(trips) per query",
+       "space": "O(all trips)",
+       "note": "Only needed for medians or time ranges"
+      },
+      {
+       "name": "Running sum and count per route",
+       "time": "O(1)",
+       "space": "O(P + R)",
+       "note": "Expected answer"
+      }
+     ],
+     "followups": [
+      {
+       "q": "Why put a separator in the key instead of start + end?",
+       "a": "Without one, 'AB' + 'C' and 'A' + 'BC' both give 'ABC', so two routes would share stats. Use a separator that cannot appear in names, a nested map, or a record key such as record Route(String from, String to), which gets equals and hashCode for free."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "How do you design a set with insert, delete and getRandom all in O(1)?",
+     "a": "A HashMap from value to index plus an ArrayList of values. Insert appends and records the index. Remove looks up the index, copies the last value into that slot, fixes its index in the map and pops the end, so nothing shifts. getRandom picks a random index. All average O(1), O(n) space."
+    },
+    {
+     "q": "Why not just use a HashSet for RandomizedSet?",
+     "a": "A HashSet has no positions, so a uniform random pick means iterating to a random point: O(n). An array gives O(1) access by position; the map is there only to find a value's position so removal is O(1) too."
+    }
+   ],
+   "takeaways": [
+    "Design questions = one structure per operation, combined and kept in sync.",
+    "Swap-and-pop makes array removal O(1) when order does not matter.",
+    "An average needs only sum and count: aggregate on write, answer in O(1).",
+    "Write the invariant first; test remove-the-last and remove-the-only.",
+    "Composite keys need a separator, a nested map or a record."
+   ],
+   "resources": [
+    {
+     "title": "LeetCode 380: Insert Delete GetRandom O(1)",
+     "url": "https://leetcode.com/problems/insert-delete-getrandom-o1/"
+    },
+    {
+     "title": "LeetCode 1396: Design Underground System",
+     "url": "https://leetcode.com/problems/design-underground-system/"
+    },
+    {
+     "title": "Java 21 API: ArrayList",
+     "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ArrayList.html"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon (both problems are frequent in Amazon screens and online assessments), Google, Meta, Microsoft; banks and startups use 1396 as a short object-design warm-up",
+    "how_it_comes_up": "\"Implement this class so every method is O(1)\", \"Design a metro card system that reports average journey time\", then \"What if duplicates are allowed?\" or \"Make it thread-safe\"",
+    "strong_answer": "Name the operations and target costs, choose map + list (or map + running stats), state the invariant, code it cleanly, dry-run the example showing both structures, and handle the remove-the-last-element case without being prompted.",
+    "pitfalls": "HashSet plus iterator for getRandom; ArrayList.remove(Object), which is O(n); deleting from the map before fixing the moved index; keys like start + end that can collide; integer division in the average; storing every trip."
+   }
+  },
+  "java": {
+   "title": "JVM internals: class loading and JIT in depth",
+   "minutes": 15,
+   "level": "Interview level",
+   "why": "Senior Java rounds (banks especially, and Amazon and Microsoft for Java-heavy teams) go past 'what is the JVM' into how a class is loaded, why NoClassDefFoundError appeared in production, and why a service is slow for its first minutes after a deploy. The internals let you debug dependency clashes, Metaspace leaks and cold starts, and explain the fixes with confidence.",
+   "builds_on": "Day 1: the class loader, interpreter and JIT at a glance (C1, C2, warm-up). Day 17: metaspace, where class data lives. Day 19: GC and memory leaks. Day 38: reflection and annotations, which load and inspect classes at run time.",
+   "next": "Day 40: performance with JFR (Java Flight Recorder), profiling and JMH benchmarks, the tools that show what today's JIT actually did to your code.",
+   "subtopics": [
+    {
+     "id": "lifecycle",
+     "title": "A class's life: load, link, initialise",
+     "in_one_line": "Loading reads the bytes, linking checks and prepares them, initialisation runs the static code, and all of it happens on first real use.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Phase",
+        "What happens",
+        "Can fail with"
+       ],
+       "rows": [
+        [
+         "Loading",
+         "A class loader finds the bytes (a .class in a JAR or module) and creates a Class object; its metadata goes to metaspace",
+         "ClassNotFoundException, NoClassDefFoundError"
+        ],
+        [
+         "Link: verify",
+         "Checks the bytecode is safe: types line up, no jumps outside the method, no stack tricks",
+         "VerifyError"
+        ],
+        [
+         "Link: prepare",
+         "Allocates static fields and sets defaults (0, null, false)",
+         "Rare"
+        ],
+        [
+         "Link: resolve",
+         "Turns symbolic names such as java/util/List.size into direct references, usually lazily",
+         "NoSuchMethodError, NoSuchFieldError"
+        ],
+        [
+         "Initialise",
+         "Runs static initialisers and static field assignments, once, thread-safely",
+         "ExceptionInInitializerError, then NoClassDefFoundError on later uses"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "Initialisation happens on first **active use**: `new`, calling a static method, reading or writing a non-constant static field, initialising a subclass, `Class.forName(name)`, or being the main class. Reading a `static final` compile-time constant does not count, because javac copies the value into the caller."
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "public class LoadDemo {\n    static class Config {\n        static { System.out.println(\"Config initialised\"); }   // runs once, on first active use\n        static final int LIMIT = 10;                              // compile-time constant: inlined\n        static int retries = 3;                                   // not a constant\n    }\n\n    public static void main(String[] args) {\n        System.out.println(\"main starts\");\n        System.out.println(Config.LIMIT);    // no init: the constant was copied into LoadDemo\n        System.out.println(Config.retries);  // first active use: triggers initialisation\n\n        ClassLoader app = LoadDemo.class.getClassLoader();\n        System.out.println(app);                    // app (system) loader\n        System.out.println(app.getParent());        // platform loader\n        System.out.println(String.class.getClassLoader()); // null = bootstrap\n    }\n}\n\n// Output on JDK 21:\n// main starts\n// 10                  <- constant copied into LoadDemo by javac: Config not initialised\n// Config initialised  <- first read of a non-constant static field\n// 3\n// jdk.internal.loader.ClassLoaders$AppClassLoader@...\n// jdk.internal.loader.ClassLoaders$PlatformClassLoader@...\n// null                <- String was loaded by the bootstrap loader"
+      }
+     ]
+    },
+    {
+     "id": "loaders",
+     "title": "Class loaders and parent delegation",
+     "in_one_line": "Each loader asks its parent first and loads a class itself only if no ancestor can, so core classes cannot be replaced.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Loader",
+        "Loads",
+        "Shows up as"
+       ],
+       "rows": [
+        [
+         "Bootstrap",
+         "Core modules such as java.base (java.lang, java.util)",
+         "null: it is native code inside the JVM"
+        ],
+        [
+         "Platform",
+         "Other JDK modules, such as java.sql",
+         "PlatformClassLoader"
+        ],
+        [
+         "Application (system)",
+         "Your classpath and module path: your code and your JARs",
+         "AppClassLoader"
+        ],
+        [
+         "Custom",
+         "Whatever its findClass method decides: plugins, web apps, nested JARs",
+         "Your subclass of ClassLoader"
+        ]
+       ]
+      },
+      {
+       "type": "list",
+       "items": [
+        "**Parent delegation:** a loader first checks its cache, then asks its parent (up to bootstrap), and only then searches itself with findClass. So a JAR cannot replace java.lang.String, and core classes exist once.",
+        "**Class identity = name + defining loader.** com.bank.Trade loaded by two loaders is two types; casting throws the baffling 'Trade cannot be cast to Trade'.",
+        "**Broken on purpose:** Tomcat gives each web app a child-first loader (its own WEB-INF/lib first) so apps can carry different library versions; Spring Boot's executable JAR has a loader for the JARs nested in BOOT-INF/lib; DevTools reloads code in a fresh loader.",
+        "**Thread context class loader:** code in a parent loader (JDBC's DriverManager, ServiceLoader) uses it to find classes only a child can see."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "errors",
+     "title": "Class loading errors you will meet in production",
+     "in_one_line": "Most are classpath problems: a JAR missing, duplicated, or in a different version from the one you compiled against.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Error",
+        "What it means",
+        "Usual cause and fix"
+       ],
+       "rows": [
+        [
+         "ClassNotFoundException (checked)",
+         "Code asked for a class by name (Class.forName, loadClass) and no loader found it",
+         "Dependency missing or in the wrong scope (test, provided); driver JAR not packaged"
+        ],
+        [
+         "NoClassDefFoundError",
+         "The class existed at compile time but cannot be loaded or initialised now",
+         "JAR missing at run time, or its static initialiser failed earlier ('Could not initialize class X'): find the first ExceptionInInitializerError in the log"
+        ],
+        [
+         "NoSuchMethodError, NoSuchFieldError",
+         "Compiled against one version of a library, running with another",
+         "Two versions on the classpath: run mvn dependency:tree, then pin or exclude"
+        ],
+        [
+         "OutOfMemoryError: Metaspace",
+         "Too many classes, or class loaders that are never collected",
+         "Loader leak (a thread, ThreadLocal or static cache keeps an old loader alive after redeploy) or runaway class generation"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "Big Spring Boot services pull in hundreds of JARs, so NoSuchMethodError after an upgrade is a classic. If you have chased one, tell it as a story: symptom, mvn dependency:tree showing two versions, the pin or exclusion that fixed it, and the check you added."
+      }
+     ]
+    },
+    {
+     "id": "tiers",
+     "title": "Tiered compilation, inlining and deoptimisation",
+     "in_one_line": "Code climbs from the interpreter to C1 with profiling to C2, which bets on the profile and backs out when a bet fails.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Level",
+        "Who runs it",
+        "What it does"
+       ],
+       "rows": [
+        [
+         "0",
+         "Interpreter",
+         "Runs bytecode one instruction at a time; counts calls and loop iterations"
+        ],
+        [
+         "1 or 2",
+         "C1, little or no profiling",
+         "Trivial methods, or when the C2 queue is long"
+        ],
+        [
+         "3",
+         "C1, full profiling",
+         "Native code that also records types seen, branches taken and call counts"
+        ],
+        [
+         "4",
+         "C2",
+         "Heavily optimised code built from the level 3 profile: peak speed"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "The usual path is 0 → 3 → 4. A hot loop in a method called once (like main) is compiled with **on-stack replacement (OSR)**: the running loop switches to compiled code mid-flight. C2's main tools are **method inlining** (copy a small callee into the caller), escape analysis (skip heap allocation for objects that never leave the method) and direct calls at sites that have only seen one class."
+      },
+      {
+       "type": "code",
+       "lang": "text",
+       "code": "$ java -XX:+PrintCompilation Hot        # Hot.main calls square(i) 2 million times\n# ms  id  flag tier method                         (real output, JDK 21, trimmed)\n  29   9        2   Hot::square (4 bytes)\n  30  11  %     3   Hot::main @ 4 (32 bytes)        <- % = OSR: the running loop compiled by C1\n  32  13  %     4   Hot::main @ 4 (32 bytes)        <- C2 version of the same loop\n  35  10        4   Hot::square (4 bytes)\n  35   9        2   Hot::square (4 bytes)   made not entrant   <- older version retired"
+      },
+      {
+       "type": "steps",
+       "items": [
+        "**Speculate:** C2 compiles assuming the profile holds, e.g. 'this List is always an ArrayList'.",
+        "**Guard:** a cheap check whose failure path is an uncommon trap.",
+        "**Deoptimise:** when the check fails (a LinkedList arrives, a new subclass loads), that frame continues in the interpreter and the method is 'made not entrant'.",
+        "**Recompile** with the new profile; a site that has seen three or more classes becomes megamorphic and uses a slower virtual call. Benchmarks without warm-up time the interpreter: JMH (Day 40) fixes that."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "startup",
+     "title": "Startup and warm-up for Spring Boot in containers",
+     "in_one_line": "Class loading and JIT warm-up cost seconds and CPU at every pod start; CDS, CRaC and native images cut it with different trade-offs.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Technique",
+        "What it saves",
+        "Trade-off"
+       ],
+       "rows": [
+        [
+         "Class Data Sharing (AppCDS), and the JDK 24+ AOT cache",
+         "Pre-parsed (from JDK 24, pre-linked) classes saved by a training run and mapped at start",
+         "Archive must match the JDK and classpath; the training run must look like production"
+        ],
+        [
+         "CRaC (Coordinated Restore at Checkpoint)",
+         "A snapshot of a warmed-up JVM, restored in milliseconds",
+         "Needs a CRaC-enabled JDK; close files, sockets and secrets before the snapshot; Boot 3.2+ supports it"
+        ],
+        [
+         "GraalVM native image",
+         "Compiled ahead of time to a native binary: fast start, low memory",
+         "Closed world: reflection and proxies need hints (Boot 3 AOT generates them); slow builds; often lower peak throughput than C2"
+        ],
+        [
+         "CPU at startup",
+         "JIT compiler threads need CPU; under a 0.5 CPU limit warm-up drags on",
+         "Give enough CPU, and a startup probe with a generous budget (Day 30)"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Line to say",
+       "text": "'Java starts interpreted, profiles hot code in C1, then C2 compiles it from that profile. So the first minutes after a deploy are slower: I keep pods unready until warm, give them CPU at start, and use CDS to cut class loading.'"
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "How does class loading work in Java?",
+     "a": "A class is loaded the first time it is actively used. A class loader finds its bytes, the JVM links it (verifies the bytecode, allocates static fields, resolves references) and then initialises it by running the static initialisers once, thread-safely. Loaders form a hierarchy (bootstrap, platform, application) and each asks its parent first, so core classes cannot be replaced; a class's identity is its name plus its loader. Servers such as Tomcat deliberately use child-first loaders per web app."
+    },
+    {
+     "q": "What is the difference between ClassNotFoundException and NoClassDefFoundError?",
+     "a": "ClassNotFoundException is a checked exception from loading a class by name, Class.forName or loadClass, when no loader finds it. NoClassDefFoundError is an Error: the class was there when the code was compiled but cannot be loaded at run time, because the JAR is missing or its static initialiser already failed, which shows as 'Could not initialize class'. In that case I look for the first ExceptionInInitializerError."
+    },
+    {
+     "q": "What is tiered compilation, and what is deoptimisation?",
+     "a": "Code starts in the interpreter, hot methods are compiled by C1 with profiling, and the hottest are recompiled by C2 using that profile: inlining, escape analysis, direct calls when a site has seen one type. C2's optimisations are bets. If a bet breaks, say a new subclass appears, the JVM deoptimises: that code returns to the interpreter and is recompiled later with the new profile."
+    },
+    {
+     "q": "Why is a Java service slow right after a deploy, and how do you fix it?",
+     "a": "Classes are still loading and the hot code is interpreted until C1 and C2 compile it, and in a container with a small CPU limit the compiler threads compete with requests. Fixes: keep the pod unready until warm (startup probe, optional warm-up calls), give enough CPU at start, use CDS or the JDK's AOT cache to cut class loading, and consider CRaC or GraalVM native image when start time is critical."
+    }
+   ],
+   "takeaways": [
+    "Load → link (verify, prepare, resolve) → initialise, on first active use; compile-time constants do not trigger it.",
+    "Parent-first delegation protects core classes; class identity is name plus loader.",
+    "ClassNotFoundException: asked by name, not found. NoClassDefFoundError: there at compile time, missing or broken at run time.",
+    "Tiers 0 → 3 → 4: interpret, profile in C1, optimise in C2; broken assumptions deoptimise.",
+    "Cold-start fixes: readiness after warm-up, CPU at start, CDS or AOT cache, CRaC, native image."
+   ],
+   "resources": [
+    {
+     "title": "Java Virtual Machine Specification (SE 21), Chapter 5: Loading, Linking, and Initializing",
+     "url": "https://docs.oracle.com/javase/specs/jvms/se21/html/jvms-5.html"
+    },
+    {
+     "title": "Baeldung: Class Loaders in Java",
+     "url": "https://www.baeldung.com/java-classloaders"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "UBS, Morgan Stanley and Nomura Java rounds (class loading and its errors are favourites); Amazon and Microsoft for senior Java roles; Google occasionally as a follow-up to performance talk; startups running Java on Kubernetes ask about cold starts",
+    "how_it_comes_up": "\"Explain class loading\", \"ClassNotFoundException vs NoClassDefFoundError?\", \"What is the JIT actually doing?\", \"Our service is slow for five minutes after every deploy: why?\"",
+    "strong_answer": "Walk load → link → initialise with the first-active-use trigger; sketch the loader hierarchy and explain parent-first and class identity; separate the two errors by cause; describe tiers 0-3-4, inlining and deoptimisation; finish with a concrete cold-start fix list for Kubernetes.",
+    "pitfalls": "Saying every class loads at startup; mixing up the two errors; 'Java is interpreted so it is slow'; benchmarking without warm-up; forgetting that CPU limits slow the JIT."
+   }
+  },
+  "design": {
+   "title": "Data warehouse vs lake vs lakehouse",
+   "minutes": 15,
+   "level": "Interview level",
+   "why": "Finance runs on analytics: P&L by desk, risk by book, regulatory reports. Banks, Amazon and data-heavy startups ask where reporting data should live and how it gets there, and 'lakehouse' is now the default answer you must be able to compare. With PySpark and Databricks on your CV, expect a deep probe.",
+   "builds_on": "Day 10: SQL vs NoSQL. Day 11: indexes. Day 13: partitioning. Day 17: idempotency. Day 23: object storage (S3). Day 27: CQRS and separate read models. Day 33: batch vs stream processing, the pipelines that fill these stores.",
+   "next": "Day 40: full design of a notification system, where you will reuse today's split between the live path and the analytics path.",
+   "subtopics": [
+    {
+     "id": "olap",
+     "title": "Why analytics needs its own store",
+     "in_one_line": "Operational databases serve many small reads and writes; analytics scans millions of rows per question and wants a different layout.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "",
+        "OLTP (operational)",
+        "OLAP (analytical)"
+       ],
+       "rows": [
+        [
+         "Example",
+         "Payments DB: insert a payment, read one account",
+         "'Total fees by desk by month for two years'"
+        ],
+        [
+         "Query shape",
+         "A few rows by key, through indexes",
+         "Scan and aggregate millions of rows, few columns"
+        ],
+        [
+         "Layout",
+         "Row-oriented: a whole row stored together",
+         "Columnar: each column stored together, compressed"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "**Columnar storage** keeps each column's values together, so a query that sums `amount` reads only that column, and similar values compress well. Running reports on the OLTP database steals I/O and locks from customers: the first reason to copy data out."
+      }
+     ]
+    },
+    {
+     "id": "warehouse",
+     "title": "The data warehouse: clean, modelled, SQL-first",
+     "in_one_line": "Data is cleaned and shaped before loading (schema-on-write), usually into a star schema, then queried fast with SQL.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "A **data warehouse** is a database built for analytics: Amazon Redshift, Snowflake, Google BigQuery, or older Teradata and Exadata. Data arrives through **ETL** (extract, transform, load): it is cleaned and checked against a fixed schema before it lands. That is **schema-on-write**. Strengths: fast, highly concurrent SQL and one trusted version of the numbers. Weaknesses: costly, structured data only, and every new source needs modelling first."
+      },
+      {
+       "type": "code",
+       "lang": "sql",
+       "code": "-- Star schema: one fact table of events, surrounded by dimension tables that describe them\nCREATE TABLE fact_revenue (\n  date_key     INT,             -- -> dim_date (day, month, fiscal quarter)\n  desk_key     INT,             -- -> dim_desk (desk, business line, region)\n  product_key  INT,             -- -> dim_product\n  amount_usd   DECIMAL(18,2),   -- the measure you sum\n  trade_count  INT\n);\n\nSELECT d.fiscal_quarter, k.business_line, SUM(f.amount_usd) AS revenue\nFROM fact_revenue f\nJOIN dim_date d ON f.date_key = d.date_key\nJOIN dim_desk k ON f.desk_key = k.desk_key\nGROUP BY d.fiscal_quarter, k.business_line;"
+      }
+     ]
+    },
+    {
+     "id": "lake",
+     "title": "The data lake: cheap files, schema later",
+     "in_one_line": "Land everything raw as files in object storage and apply a schema only when you read it.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "A **data lake** is a folder structure in object storage (S3, ADLS, GCS) holding raw data in any format: JSON, CSV, logs, Parquet. Data is loaded first and transformed later (**ELT**), and each reader decides how to interpret it: **schema-on-read**. Spark, Trino and Amazon Athena query the files directly. Files are usually split into partition folders such as dt=2027-01-07, so a date filter reads only matching folders."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Problem",
+        "What goes wrong"
+       ],
+       "rows": [
+        [
+         "No transactions",
+         "A job that dies halfway leaves half-written files that readers see"
+        ],
+        [
+         "No updates or deletes",
+         "Fixing one bad record, or erasing a customer on request, means rewriting whole files"
+        ],
+        [
+         "Schema drift",
+         "A producer renames a field; old and new files disagree; queries break or silently return nulls"
+        ],
+        [
+         "Small files",
+         "Streaming writes thousands of tiny files; listing and opening them dominates query time"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "lakehouse",
+     "title": "The lakehouse: warehouse features on lake files",
+     "in_one_line": "An open table format adds a transaction log over Parquet files: ACID commits, updates and time travel on cheap storage.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "A **lakehouse** keeps data as open Parquet files in object storage but adds an **open table format**: Apache Iceberg, Delta Lake or Apache Hudi. The format keeps metadata (which files make up the table now, the schema, per-column statistics) and changes it with atomic commits. Many engines can read the same table: Spark, Databricks, Trino, Athena, Snowflake, Redshift."
+      },
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Writer adds new Parquet files",
+         "note": "invisible to readers so far"
+        },
+        {
+         "label": "Writer creates new metadata",
+         "note": "file list, schema, min/max per column"
+        },
+        {
+         "label": "Atomic commit",
+         "note": "the catalogue or log moves 'current' from version 41 to 42; if two writers race, one retries"
+        },
+        {
+         "label": "Readers see all of 41 or all of 42",
+         "note": "never a half-written table"
+        },
+        {
+         "label": "Old versions kept for a while",
+         "note": "time travel and rollback; expire them to control cost"
+        }
+       ]
+      },
+      {
+       "type": "list",
+       "items": [
+        "**ACID commits** with optimistic concurrency, plus **MERGE (upsert) and DELETE** for corrections, late data and erasure requests.",
+        "**Schema evolution** and **time travel** (Spark SQL: `VERSION AS OF 41`), ideal for audit and reproducing a report.",
+        "**File pruning:** per-file min/max statistics let the engine skip files that cannot match.",
+        "**Medallion layers** (a common convention): bronze = raw, silver = cleaned and deduplicated, gold = business aggregates."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If the IA platform's PySpark jobs on Databricks wrote Delta tables, you have run a lakehouse: explain how a general-ledger refresh lands as a new table version, how MERGE keeps reruns idempotent, and how the controllers' pivot views read a gold layer. If the jobs wrote plain Parquet or loaded Oracle, describe that honestly and say what a table format would add."
+      }
+     ]
+    },
+    {
+     "id": "pipeline",
+     "title": "End to end: from the payments DB to dashboards",
+     "in_one_line": "Capture changes from OLTP, land them raw, clean and aggregate in layers, then serve SQL and ML from the same tables.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Postgres or Oracle (OLTP)",
+         "note": "source of truth for live payments"
+        },
+        {
+         "label": "CDC to Kafka",
+         "note": "change data capture (e.g. Debezium) reads the DB log and streams every insert and update"
+        },
+        {
+         "label": "Bronze",
+         "note": "raw events as Iceberg or Delta on S3, partitioned by event date"
+        },
+        {
+         "label": "Silver",
+         "note": "Spark jobs dedupe on event id, fix types, join reference data, MERGE"
+        },
+        {
+         "label": "Gold",
+         "note": "daily P&L by desk, star-schema-style aggregates"
+        },
+        {
+         "label": "Consumers",
+         "note": "BI (Redshift, Snowflake or Databricks SQL), Athena ad hoc, ML features"
+        }
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "",
+        "Warehouse",
+        "Lake",
+        "Lakehouse"
+       ],
+       "rows": [
+        [
+         "Storage cost",
+         "High",
+         "Lowest",
+         "Low (object storage)"
+        ],
+        [
+         "Transactions, updates",
+         "Yes",
+         "No",
+         "Yes, via the table format"
+        ],
+        [
+         "BI speed and concurrency",
+         "Best",
+         "Poor without extra work",
+         "Good; heavy BI may still use a warehouse"
+        ],
+        [
+         "Governance",
+         "Strong, built in",
+         "Weak unless added",
+         "Catalogue-based (Unity Catalog, Glue with Lake Formation)"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Follow-ups to expect",
+       "text": "Duplicates after a retry: MERGE on an event id, never blind append (Day 17). Late data: partition by event date and MERGE into the right partition. Small files: compaction jobs. Scan costs: partition on the common filter (date), select only needed columns."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "What is the difference between a data warehouse, a data lake and a lakehouse?",
+     "a": "A warehouse is a managed analytical database: data is cleaned to a fixed schema before loading and queried with fast SQL, but storage is costly and it suits structured data. A lake is raw files in object storage in any format, with the schema applied on read: cheap and flexible, but no transactions or updates, and it easily becomes a swamp. A lakehouse keeps lake files but adds an open table format such as Iceberg or Delta, bringing ACID commits, MERGE, schema evolution and time travel, so one copy serves BI and ML."
+    },
+    {
+     "q": "How would you get data from the payments database into analytics without hurting it?",
+     "a": "Never run reports on the primary. Stream changes with CDC from the database log into Kafka, land raw events in a bronze table on S3, clean and deduplicate into silver with an idempotent MERGE on the event id, and build gold aggregates for dashboards. Analysts read the lakehouse or warehouse, never the OLTP. If minutes of delay are fine, a nightly batch from a read replica is simpler."
+    },
+    {
+     "q": "What does Iceberg or Delta add over plain Parquet files on S3?",
+     "a": "A metadata layer that defines exactly which files make up the table at each version, changed by atomic commits. That gives readers a consistent snapshot even while jobs write, lets you MERGE, update and delete rows, evolve the schema safely, query old versions for audit, and skip files using column statistics. Plain Parquet folders have none of that."
+    }
+   ],
+   "takeaways": [
+    "OLTP serves the app; OLAP answers questions over millions of rows: keep them apart.",
+    "Warehouse = schema-on-write, modelled, fast SQL, costly.",
+    "Lake = raw files on S3, schema-on-read, cheap, no ACID on its own.",
+    "Lakehouse = lake files + open table format (Iceberg, Delta): ACID, MERGE, time travel.",
+    "Pipeline answer: CDC → bronze → silver → gold, with idempotent MERGE and date partitions."
+   ],
+   "resources": [
+    {
+     "title": "Apache Iceberg documentation",
+     "url": "https://iceberg.apache.org/docs/latest/"
+    },
+    {
+     "title": "Delta Lake documentation",
+     "url": "https://docs.delta.io/"
+    },
+    {
+     "title": "Martin Fowler: Data Lake",
+     "url": "https://martinfowler.com/bliki/DataLake.html"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Banks (UBS, Morgan Stanley, Nomura) for reporting, finance and risk platforms; Amazon as the analytics step of any design; Databricks- or Snowflake-heavy startups; data-flavoured backend roles at Meta and Google",
+    "how_it_comes_up": "\"Where would the reporting data live?\", \"Warehouse or lake?\", \"How do analysts query this without hurting production?\", or as a deep dive after a payments or ledger design",
+    "strong_answer": "Separate OLTP from OLAP, describe CDC into layered lakehouse tables with idempotent MERGE and date partitions, pick the serving layer by need (warehouse for heavy BI concurrency, lakehouse SQL for one-copy simplicity), and name the failure modes.",
+    "pitfalls": "Reports on the primary database; treating a lake as transactional; ignoring duplicates and late data; partitioning by a high-cardinality column like customer id; no answer for deletes and personal data."
+   }
+  },
+  "ai": {
+   "title": "Orchestrating AI agent workflows",
+   "minutes": 10,
+   "level": "Interview level",
+   "why": "Companies now ship multi-step AI features (ticket triage, research helpers, reconciliation assistants), and Amazon, Microsoft, Google and AI startups ask how you would structure one so it is reliable, affordable and safe. Banks add: who approves an action, and how is it audited? A strong answer starts with the simplest workflow that works and adds autonomy only where it pays.",
+   "builds_on": "Day 14: tool calling. Day 15: the agent loop and MCP. Day 16: evals. Day 17: structured outputs. Day 18: guardrails. Day 26 (Design): sagas and compensation. Day 37: model routing and fallbacks.",
+   "next": "Day 40: adding LLM features to streaming pipelines, where these steps run on a stream of events instead of one user request.",
+   "subtopics": [
+    {
+     "id": "spectrum",
+     "title": "Workflow or agent: who decides the next step?",
+     "in_one_line": "In a workflow your code decides the steps; in an agent the model decides. Use code wherever the path is known.",
+     "blocks": [
+      {
+       "type": "compare",
+       "items": [
+        {
+         "title": "Workflow",
+         "points": [
+          "Steps fixed in code; the LLM does the work inside a step",
+          "Predictable cost, latency and behaviour; easy to test",
+          "Best when you know the path: extract, classify, draft, check"
+         ]
+        },
+        {
+         "title": "Agent",
+         "points": [
+          "The model picks tools and the next step in a loop (Day 15)",
+          "Flexible on open-ended tasks; cost and path vary per run",
+          "Best when the steps cannot be listed in advance: investigating, researching, debugging"
+         ]
+        }
+       ]
+      },
+      {
+       "type": "p",
+       "text": "**Orchestration** is the part that decides what runs next, passes state between steps and handles failures. It can be plain code, a workflow engine (AWS Step Functions, Temporal, or Airflow for batch) or an LLM acting as planner. Many good systems are a workflow with one small, bounded agent inside a single step."
+      }
+     ]
+    },
+    {
+     "id": "patterns",
+     "title": "Five patterns to name in an interview",
+     "in_one_line": "Chaining, routing, parallelisation, orchestrator-workers and evaluator-optimiser: most real systems mix two or three.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Pattern",
+        "How it works",
+        "Finance example"
+       ],
+       "rows": [
+        [
+         "Prompt chaining",
+         "Step 1's output feeds step 2, with code checks between",
+         "Extract fields from a trade confirmation → validate → draft the exception email"
+        ],
+        [
+         "Routing",
+         "A classifier sends each input to a specialised path or model",
+         "Client query → balance lookup (tool), dispute (human), FAQ (small model)"
+        ],
+        [
+         "Parallelisation",
+         "Independent calls run at once, then combine or vote",
+         "Check one document against five policies in parallel"
+        ],
+        [
+         "Orchestrator-workers",
+         "A planner splits the task, workers do the parts, the planner merges",
+         "'Explain this P&L break': plan which systems to query, workers fetch and summarise"
+        ],
+        [
+         "Evaluator-optimiser",
+         "One model drafts, another critiques against criteria; loop until it passes",
+         "Draft a regulatory summary; the evaluator checks every figure has a source"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "The line interviewers like",
+       "text": "'I would start with a fixed chain and only let the model choose steps where the path genuinely varies, because every autonomous step adds cost, latency and a new way to fail.'"
+      }
+     ]
+    },
+    {
+     "id": "production",
+     "title": "Making it reliable in production",
+     "in_one_line": "Treat an agent workflow like a distributed system: durable state, idempotent tools, budgets, approvals and traces.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Concern",
+        "What to do"
+       ],
+       "rows": [
+        [
+         "Crash mid-run",
+         "**Durable execution**: save state after each step (a checkpoint) so a restart resumes at step 4, not step 1. Step Functions, Temporal and LangGraph checkpointers do this"
+        ],
+        [
+         "Retries and bad output",
+         "Idempotent tools with a request id; schema-validated outputs at every hand-off (Day 17)"
+        ],
+        [
+         "Runaway loops and cost",
+         "Budgets per run: max steps, tokens, time and money; stop and report when hit"
+        ],
+        [
+         "Irreversible actions",
+         "Human approval before anything that moves money, sends externally or deletes; least-privilege tools (Day 18)"
+        ],
+        [
+         "Model failure, partial failure",
+         "Timeouts, backoff and a fallback model (Day 37); compensating steps as in a saga (Day 26)"
+        ],
+        [
+         "Not knowing what happened",
+         "A trace per run: prompt version, tool calls, tokens, latency, decisions (today's Spring & Cloud track), kept as an audit log"
+        ],
+        [
+         "Too many steps",
+         "Errors compound: ten steps at 95% each succeed about 60% of the time (0.95^10 ≈ 0.60). Fewer steps, checks between them, end-to-end evals (Day 16)"
+        ]
+       ]
+      },
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Trigger",
+         "note": "a break event arrives from a reconciliation job"
+        },
+        {
+         "label": "Gather (code)",
+         "note": "read-only tools query both systems; checkpoint"
+        },
+        {
+         "label": "Classify (LLM, structured output)",
+         "note": "timing, FX rate, missing booking or unknown"
+        },
+        {
+         "label": "Route",
+         "note": "known types → templated fix proposal; unknown → a small agent investigates with a 10-step budget"
+        },
+        {
+         "label": "Evaluate",
+         "note": "code checks every figure in the proposal against the gathered data"
+        },
+        {
+         "label": "Human approves",
+         "note": "only then is an adjusting entry created; the full trace is stored for audit"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "exercise",
+     "title": "Today's exercise",
+     "in_one_line": "Ask AI for a workflow design, then audit it yourself against the production checklist.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Pick a task you understand well: triaging a failed batch job, or answering 'why did this report number change since yesterday?'.",
+        "Paste the prompt below into your Interview Coach chat and get a design.",
+        "Audit it yourself: count LLM calls per run, mark which steps could be plain code, find where state is saved, what happens if it crashes after a write, and where a human approves. Reject anything the AI hand-waves.",
+        "Redraw the design with your fixes and explain it aloud in 90 seconds.",
+        "Type QUIZ JAVA in the same chat to be quizzed on class loading and the JIT."
+       ]
+      }
+     ]
+    }
+   ],
+   "prompt": "Act as a staff engineer interviewing me on AI agent workflow design. 1) Give me one realistic task from a bank's operations team. 2) Ask me to choose a workflow or an agent and to name the pattern (chaining, routing, parallelisation, orchestrator-workers, evaluator-optimiser). 3) Then push on production concerns one at a time: a crash mid-run, retries and idempotency, budgets, human approval, observability, evaluation. 4) Score me weak / ok / strong on simplicity, reliability and safety, and give one sentence I should have said. Ask me before assuming anything about my experience. Keep replies short.",
+   "interview_qa": [
+    {
+     "q": "When would you use an AI agent rather than a fixed workflow?",
+     "a": "When the steps cannot be known in advance, like investigating an unfamiliar failure. If I can write the steps down, I use a workflow in code with the LLM inside individual steps: cheaper, faster, testable and predictable. Often the best design is a workflow with one bounded agent step that has a step and cost budget."
+    },
+    {
+     "q": "How would you make a multi-step AI workflow reliable in production?",
+     "a": "Durable state with a checkpoint after each step so it resumes after a crash; idempotent tools so retries do not act twice; schema-validated outputs between steps; budgets on steps, tokens and time; retries and a fallback model; human approval before irreversible actions; and a trace per run with prompts, tool calls and tokens, plus end-to-end evals."
+    },
+    {
+     "q": "How would you design a system where several agents collaborate?",
+     "a": "First I check whether one agent with good tools is enough. If not, an orchestrator plans and hands sub-tasks to workers with narrow tools and permissions, collects structured results and merges them, running independent workers in parallel. I cap the number of steps, log every hand-off and evaluate the whole flow, because errors compound across steps."
+    }
+   ],
+   "takeaways": [
+    "Workflow = code decides the steps; agent = the model decides. Default to code.",
+    "Name the patterns: chaining, routing, parallelisation, orchestrator-workers, evaluator-optimiser.",
+    "Production = checkpoints, idempotent tools, schemas, budgets, approvals and traces.",
+    "Errors compound across steps: fewer steps, with checks between them."
+   ],
+   "resources": [
+    {
+     "title": "Anthropic: Building effective agents",
+     "url": "https://www.anthropic.com/engineering/building-effective-agents"
+    },
+    {
+     "title": "AWS Step Functions Developer Guide",
+     "url": "https://docs.aws.amazon.com/step-functions/latest/dg/welcome.html"
+    },
+    {
+     "title": "Temporal documentation (durable execution)",
+     "url": "https://docs.temporal.io/"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon and Microsoft (GenAI system design follow-ups), Google AI-assisted design rounds, AI-first startups, banks building operations copilots (UBS, Morgan Stanley, Nomura)",
+    "how_it_comes_up": "\"Design an AI assistant that resolves support tickets end to end\", \"Agent or workflow?\", \"What happens if it fails halfway?\", \"How do you stop it doing something harmful?\"",
+    "strong_answer": "Start simple with a chain, add routing or a bounded agent only where needed, then cover durability, idempotency, budgets, approvals, observability and evals, with a finance example.",
+    "pitfalls": "Jumping straight to many agents; no failure or cost story; letting the model take irreversible actions; no evaluation; treating the LLM as deterministic."
+   }
+  },
+  "cloud": {
+   "title": "Observability on Kubernetes: logs, Prometheus, CloudWatch, Micrometer, tracing",
+   "minutes": 15,
+   "level": "Interview level",
+   "why": "Day 22 taught what to observe; today is how it actually works for Spring Boot on EKS. 'How do you monitor your services?' checks whether you have really run production: where logs go when a pod dies, how Prometheus finds pods, how p99 is computed across replicas, and how a trace crosses Kafka.",
+   "builds_on": "Day 22 (Design): logs, metrics, traces, RED metrics, SLOs and cardinality. Day 30: Actuator and probes on a separate management port. Day 37: EKS node groups and Fargate. Day 38: IRSA and Pod Identity, which give log and metrics agents their AWS permissions.",
+   "next": "Day 40: debugging pods with describe, logs and events, and what CrashLoopBackOff and ImagePullBackOff mean, using today's signals.",
+   "subtopics": [
+    {
+     "id": "map",
+     "title": "The map: from pod to dashboard",
+     "in_one_line": "Each signal leaves the pod differently: logs via stdout and a node agent, metrics by being scraped, traces by being pushed to a collector.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Signal",
+        "In the pod",
+        "Collected by",
+        "Stored and viewed in"
+       ],
+       "rows": [
+        [
+         "Logs",
+         "JSON lines to stdout",
+         "Fluent Bit DaemonSet on every node",
+         "CloudWatch Logs (Logs Insights), or OpenSearch / Loki"
+        ],
+        [
+         "Metrics",
+         "Micrometer → /actuator/prometheus",
+         "Prometheus scrape (pull), or ADOT / a managed collector",
+         "Prometheus or Amazon Managed Service for Prometheus; Grafana"
+        ],
+        [
+         "Traces",
+         "Micrometer Tracing + OpenTelemetry → OTLP push",
+         "OpenTelemetry Collector (ADOT)",
+         "AWS X-Ray, Jaeger or Grafana Tempo"
+        ],
+        [
+         "Node and pod health",
+         "kubelet and container stats",
+         "CloudWatch agent (Container Insights)",
+         "CloudWatch dashboards and alarms"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "A **DaemonSet** runs one pod on every node, which is how a log or metrics agent reaches every container. ADOT is the AWS Distro for OpenTelemetry. Agents get AWS permissions through IRSA or Pod Identity (Day 38). DaemonSets do not run on Fargate, which has its own built-in Fluent Bit log router."
+      }
+     ]
+    },
+    {
+     "id": "logs",
+     "title": "Logs: stdout, Fluent Bit, CloudWatch",
+     "in_one_line": "The app writes JSON to stdout, the node keeps it briefly, and Fluent Bit ships it with Kubernetes metadata attached.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Spring Boot writes one JSON object per line to stdout. No log files inside the container.",
+        "The container runtime saves stdout to files under /var/log on the node; `kubectl logs` reads them (`--previous` for the last crashed container).",
+        "**Fluent Bit** (a lightweight log shipper running as a DaemonSet) tails those files, adds namespace, pod and label fields, and sends batches to CloudWatch Logs.",
+        "When the pod is deleted or the node is replaced, those files are gone. Only shipped logs survive, so shipping is not optional. Set a retention period on every CloudWatch log group; the default keeps logs forever."
+       ]
+      },
+      {
+       "type": "code",
+       "lang": "yaml",
+       "code": "# application.yml (Spring Boot 3.4+): built-in JSON logs, no extra library\nlogging:\n  structured:\n    format:\n      console: logstash      # or ecs / gelf: one JSON object per line on stdout\n  level:\n    root: INFO"
+      }
+     ]
+    },
+    {
+     "id": "metrics",
+     "title": "Metrics: Micrometer and Prometheus",
+     "in_one_line": "Micrometer is SLF4J for metrics; Boot exposes them at /actuator/prometheus and Prometheus pulls them every 15 to 30 seconds.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "**Micrometer** is a facade: you record to a `MeterRegistry` and a registry module formats the data for Prometheus, CloudWatch or others. Boot already records `http.server.requests` (count, time and outcome per URI template), JVM memory and GC, HikariCP pool usage and Kafka client metrics. Adding `micrometer-registry-prometheus` creates the endpoint. Turn on latency buckets for all endpoints with `management.metrics.distribution.percentiles-histogram.http.server.requests=true`."
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "@Component\nclass PaymentMetrics {\n    private final MeterRegistry registry;\n    private final Timer postingTime;\n\n    PaymentMetrics(MeterRegistry registry) {\n        this.registry = registry;\n        this.postingTime = Timer.builder(\"ledger.posting\")\n                .publishPercentileHistogram()      // export buckets so p99 works across pods\n                .register(registry);\n    }\n\n    void rejected(RejectReason reason) {           // enum: a small, fixed set of tag values\n        registry.counter(\"payments.rejected\", \"reason\", reason.name()).increment();\n    }\n\n    void post(Runnable posting) { postingTime.record(posting); }\n}"
+      },
+      {
+       "type": "code",
+       "lang": "text",
+       "code": "# p99 latency per URI across all pods (works because buckets can be summed)\nhistogram_quantile(0.99,\n  sum by (le, uri) (rate(http_server_requests_seconds_bucket{application=\"payments-api\"}[5m])))"
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Percentiles do not average",
+       "text": "Configuring `percentiles: 0.99` makes each pod compute its own p99, and averaging ten pods' p99s is mathematically meaningless. A **histogram** exports counts per latency bucket instead: buckets from every pod add up, and PromQL computes one true p99 from the total."
+      }
+     ]
+    },
+    {
+     "id": "scrape",
+     "title": "Getting scraped on EKS, and the AWS options",
+     "in_one_line": "Prometheus discovers pods through the Kubernetes API; with the Prometheus Operator you declare what to scrape in a PodMonitor or ServiceMonitor.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "yaml",
+       "code": "# Deployment container: name the Actuator port (Day 30 put Actuator on 8081)\n        ports:\n          - name: http\n            containerPort: 8080\n          - name: management\n            containerPort: 8081\n---\n# Prometheus Operator: scrape every pod labelled app=payments-api\napiVersion: monitoring.coreos.com/v1\nkind: PodMonitor\nmetadata:\n  name: payments-api\n  namespace: payments\n  labels:\n    release: kube-prometheus-stack     # must match the Prometheus podMonitorSelector\nspec:\n  selector:\n    matchLabels:\n      app: payments-api\n  podMetricsEndpoints:\n    - port: management\n      path: /actuator/prometheus\n      interval: 30s"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Option",
+        "Good for"
+       ],
+       "rows": [
+        [
+         "kube-prometheus-stack (Helm)",
+         "Full control; you run storage, upgrades and high availability"
+        ],
+        [
+         "Amazon Managed Service for Prometheus + Amazon Managed Grafana",
+         "Same PromQL with no Prometheus servers to run; priced per sample"
+        ],
+        [
+         "CloudWatch Container Insights",
+         "Quick cluster health: CPU, memory, restarts, alarms in the AWS console"
+        ]
+       ]
+      },
+      {
+       "type": "list",
+       "items": [
+        "Prometheus **pulls**: if a pod dies between scrapes, its last few seconds of counts are lost. Fine for trends and alerts, not for billing.",
+        "Scrape the management port inside the cluster only; never expose /actuator through the Ingress."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "tracing",
+     "title": "Tracing: Micrometer Tracing and OpenTelemetry",
+     "in_one_line": "Boot 3 creates spans for HTTP calls in and out (and Kafka when enabled), writes trace IDs into the logs and pushes spans over OTLP to a collector.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Spring Boot 3 replaced Spring Cloud Sleuth with **Micrometer Tracing**. With the OpenTelemetry bridge and an OTLP exporter on the classpath, every incoming request gets a span, calls made with Boot-built RestClient, WebClient and RestTemplate carry the `traceparent` header, and `traceId` and `spanId` go into the logging MDC so logs and traces join up. Work handed to your own executor or @Async loses the trace context unless the executor propagates it."
+      },
+      {
+       "type": "code",
+       "lang": "yaml",
+       "code": "# deps: spring-boot-starter-actuator, micrometer-tracing-bridge-otel, opentelemetry-exporter-otlp\nmanagement:\n  tracing:\n    sampling:\n      probability: 0.1              # keep 10% of traces (Boot's default); 1.0 only in test\n  otlp:\n    tracing:\n      endpoint: http://otel-collector.observability:4318/v1/traces\nspring:\n  kafka:\n    template:\n      observation-enabled: true     # producer adds trace headers to each record\n    listener:\n      observation-enabled: true     # consumer continues the same trace"
+      },
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "ALB → payments-api",
+         "note": "span 1 starts; traceId appears in every log line"
+        },
+        {
+         "label": "RestClient → fraud-service",
+         "note": "traceparent header; span 2"
+        },
+        {
+         "label": "KafkaTemplate send",
+         "note": "trace headers on the record"
+        },
+        {
+         "label": "Ledger consumer",
+         "note": "span 3 joins the same trace"
+        },
+        {
+         "label": "ADOT collector",
+         "note": "batches, samples and exports to X-Ray or Tempo"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "fail",
+     "title": "Failure modes in production",
+     "in_one_line": "Most observability problems are self-inflicted: lost logs, exploding cardinality, broken context and runaway cost.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Problem",
+        "Symptom",
+        "Fix"
+       ],
+       "rows": [
+        [
+         "Log shipper overloaded or OOMKilled",
+         "Gaps in logs exactly during the incident",
+         "Memory limits plus filesystem buffering; alert on the shipper's own errors"
+        ],
+        [
+         "High-cardinality tags",
+         "Prometheus memory explodes; managed Prometheus bill jumps",
+         "No ids in tags; Boot uses URI templates (/payments/{id}); cap tags with a MeterFilter"
+        ],
+        [
+         "Lost trace context",
+         "Traces stop at a thread pool or Kafka hop",
+         "Context-propagating executors; enable Kafka observation"
+        ],
+        [
+         "100% sampling, no log retention",
+         "Large X-Ray and CloudWatch bills",
+         "Sample 1 to 10%, keep errors via tail sampling in the collector, set retention"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If you ran Kafka consumers on Kubernetes (the netting engine, for example), the metric to talk about is consumer lag: Spring Kafka publishes Kafka client metrics such as records-lag-max through Micrometer. Say how you would alert when lag grows for 10 minutes, then use traces and logs to find the slow step. You will drill exactly this on Day 54."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "How do you monitor a Spring Boot service running on EKS?",
+     "a": "Three signals. Logs: JSON to stdout, shipped by a Fluent Bit DaemonSet to CloudWatch Logs, with the trace ID on every line. Metrics: Micrometer through Actuator's Prometheus endpoint, scraped by Prometheus or Amazon Managed Prometheus, with Grafana dashboards on RED, JVM, connection pool and Kafka lag, and alerts on SLO symptoms. Traces: Micrometer Tracing with OpenTelemetry, pushed over OTLP to an ADOT collector and on to X-Ray. Container Insights for node and pod health."
+    },
+    {
+     "q": "What happens to a pod's logs when the pod dies, and how do you keep them?",
+     "a": "The runtime keeps stdout in files on the node, so kubectl logs --previous works while the pod exists. Once the pod is deleted or the node replaced, they are gone. A DaemonSet shipper such as Fluent Bit tails those files continuously and sends them, with pod and namespace metadata, to CloudWatch Logs, buffering so a slow backend does not drop lines."
+    },
+    {
+     "q": "How do you calculate p99 latency across ten replicas?",
+     "a": "Not by averaging each pod's p99, which is meaningless. Each pod exports a histogram, counts per latency bucket, via Micrometer's percentile histogram. Prometheus sums the bucket rates across pods and histogram_quantile computes one p99 from the total. Accuracy depends on bucket boundaries, which Micrometer chooses sensibly by default."
+    },
+    {
+     "q": "How does a trace follow a request through REST calls and Kafka in Spring Boot 3?",
+     "a": "Micrometer Tracing starts a span for the incoming request and stores the context in the thread. Boot-built HTTP clients add the W3C traceparent header, so the next service continues the trace. With observation enabled on KafkaTemplate and listeners, trace headers ride on the record and the consumer's span joins the same trace. Spans are exported over OTLP to a collector, and trace IDs land in the log MDC for correlation."
+    }
+   ],
+   "takeaways": [
+    "Logs: stdout JSON → Fluent Bit DaemonSet → CloudWatch Logs; node files die with the pod or node.",
+    "Metrics: Micrometer → /actuator/prometheus → Prometheus pulls; a PodMonitor says what to scrape.",
+    "Use histograms, never averaged per-pod percentiles, for p99 across replicas.",
+    "Traces: Micrometer Tracing + OpenTelemetry → OTLP → ADOT collector → X-Ray; enable Kafka observation.",
+    "Guard cardinality, sampling and retention, or observability becomes the outage and the bill."
+   ],
+   "resources": [
+    {
+     "title": "Spring Boot docs: Metrics",
+     "url": "https://docs.spring.io/spring-boot/reference/actuator/metrics.html"
+    },
+    {
+     "title": "Spring Boot docs: Tracing",
+     "url": "https://docs.spring.io/spring-boot/reference/actuator/tracing.html"
+    },
+    {
+     "title": "Kubernetes docs: Logging architecture",
+     "url": "https://kubernetes.io/docs/concepts/cluster-administration/logging/"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon (EKS and CloudWatch), Microsoft (the same questions on AKS), platform- and SRE-leaning rounds at UBS, Morgan Stanley and Nomura, and startups that expect you to own production",
+    "how_it_comes_up": "\"How do you monitor your services?\", \"Where do your logs go?\", \"Latency spiked after a deploy: how do you find out why?\", \"How do you trace a request through Kafka?\"",
+    "strong_answer": "Name the concrete path for each signal on EKS, show the Boot config (structured logs, Prometheus endpoint, histograms, tracing), explain pull vs push and why histograms, and close with failure modes: cardinality, sampling, retention, lost context.",
+    "pitfalls": "Log files inside the container; kubectl logs as the logging strategy; averaging percentiles; user ids as metric tags; 100% trace sampling; exposing /actuator publicly."
+   }
+  }
+ },
+ "glossary": [
+  {
+   "term": "Swap-and-pop",
+   "meaning": "Removing an item from an array in O(1) by copying the last item into its slot and deleting the last slot; the order of items is not kept."
+  },
+  {
+   "term": "Tiered compilation",
+   "meaning": "HotSpot's scheme where code moves from the interpreter to quick C1 compilation with profiling, then to optimised C2 code, as it gets hotter."
+  },
+  {
+   "term": "Method inlining",
+   "meaning": "A JIT optimisation that copies a small method's body into its caller, removing the call and opening the way to further optimisations."
+  },
+  {
+   "term": "Deoptimisation",
+   "meaning": "When the JVM throws away compiled code because an assumption it was built on stopped being true, and runs that code in the interpreter until it is recompiled."
+  },
+  {
+   "term": "Class Data Sharing (CDS)",
+   "meaning": "A JVM feature that saves pre-processed class metadata in an archive file and maps it at startup, so classes load faster."
+  },
+  {
+   "term": "Star schema",
+   "meaning": "An analytics data model with one central fact table of events and measures, joined to dimension tables that describe them (date, desk, product)."
+  },
+  {
+   "term": "Schema-on-read",
+   "meaning": "Storing data raw and applying a structure only when it is queried, as data lakes do; the opposite of a warehouse's schema-on-write."
+  },
+  {
+   "term": "Columnar storage",
+   "meaning": "Storing each column's values together instead of each row, so analytical queries read only the columns they need and data compresses well; Parquet is a columnar file format."
+  },
+  {
+   "term": "Open table format",
+   "meaning": "A metadata layer such as Apache Iceberg or Delta Lake that turns Parquet files in object storage into a table with ACID commits, schema evolution and time travel."
+  },
+  {
+   "term": "Orchestrator-workers pattern",
+   "meaning": "An AI workflow where one model plans and splits a task, worker models or tools do the parts, and the orchestrator combines the results."
+  },
+  {
+   "term": "Durable execution",
+   "meaning": "Running a multi-step workflow so its state is saved after each step and it resumes where it stopped after a crash, as AWS Step Functions and Temporal do."
+  },
+  {
+   "term": "DaemonSet",
+   "meaning": "A Kubernetes object that runs one copy of a pod on every node, used for node agents such as log shippers and metrics collectors."
+  },
+  {
+   "term": "Fluent Bit",
+   "meaning": "A lightweight log processor, usually run as a DaemonSet, that reads container logs on each node, adds Kubernetes metadata and ships them to stores such as CloudWatch Logs."
+  },
+  {
+   "term": "PodMonitor",
+   "meaning": "A Prometheus Operator resource that tells Prometheus which pods to scrape and on which port and path; a ServiceMonitor does the same through a Service."
+  },
+  {
+   "term": "Histogram (metrics)",
+   "meaning": "A metric that counts observations per value bucket, such as latency ranges; buckets from many pods can be added up, so p99 can be computed across replicas."
+  }
+ ],
+ "checklist": [
+  "Explain swap-and-pop and the 'remove the last element' case out loud",
+  "Solve 380 Insert Delete GetRandom (20 minutes, no AI), then 1396 Design Underground System",
+  "Sketch the class loader hierarchy and contrast ClassNotFoundException with NoClassDefFoundError in 30 seconds",
+  "Run java -XX:+PrintCompilation on a small loop and spot an OSR line",
+  "Compare warehouse, lake and lakehouse in one table from memory",
+  "Audit an AI-drafted agent workflow for checkpoints, budgets and approvals",
+  "Spring & Cloud: write the Boot config for JSON logs, Prometheus histograms and OTLP tracing",
+  "Add one line to your mistake log"
+ ]
+}

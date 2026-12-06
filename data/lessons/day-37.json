@@ -1,0 +1,1574 @@
+{
+ "day": 37,
+ "date": "2027-01-05",
+ "phase": "Design & depth",
+ "headline": "Knapsack and greedy, money and time in Java, distributed locks, model routing and Amazon EKS",
+ "intro": "The Design & depth phase opens with three problems that test one judgement: DP or a provably safe greedy choice. Java covers the money and time details banks always probe, design asks how to stop two machines doing the same thing and when not to lock at all, and AI turns cost and latency into routing and fallbacks. Spring & Cloud maps the Kubernetes weeks onto Amazon EKS.",
+ "connections": [
+  "A Redis lock's TTL (Design) is counted by Redis, not your JVM's wall clock; inside Java, measure lease time with System.nanoTime or an injected Clock (Java), because a wall clock can jump.",
+  "A model cascade (AI) is a greedy bet: try the cheapest model and keep its answer only if a check passes, just as greedy (Coding) is safe only when you can prove the local choice never hurts.",
+  "When a managed node group drains a node during an upgrade (Spring & Cloud), a job holding a ShedLock lock on that pod stops mid-run, and lockAtMostFor is the TTL that frees it for another pod (Design).",
+  "Splitting 100.00 into 33.34, 33.33, 33.33 (Java) is the kind of exact, rule-driven arithmetic that must never be left to a fallback model's guess (AI): LLMs explain numbers, BigDecimal computes them."
+ ],
+ "tracks": {
+  "dsa": {
+   "title": "Knapsack and greedy",
+   "minutes": 45,
+   "level": "Interview level",
+   "why": "Partition Equal Subset Sum, Maximum Subarray and Jump Game are on every big-tech list (Amazon, Google, Meta, Microsoft) and in bank online tests. They also test one judgement interviewers love: is this a DP problem, or is the greedy choice provably safe? Today you learn to say which, and why, out loud.",
+   "builds_on": "Days 34-36: DP as recursion, then memo, then table; Coin Change (Day 35) as the unbounded cousin of today's knapsack. Day 27: the greedy 'sort by end' rule in Non-overlapping Intervals. Day 25: greedy counting in Task Scheduler.",
+   "next": "Day 38: matrix and bit tricks (Rotate Image, Spiral Matrix, Single Number, Number of 1 Bits): in-place index work rather than choices.",
+   "subtopics": [
+    {
+     "id": "knap",
+     "title": "The 0/1 knapsack idea",
+     "in_one_line": "Each item is taken or skipped once; a table of 'which sums or weights are reachable' replaces trying all 2^n subsets.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "**0/1 knapsack**: you have items, each with a weight (and often a value), and a capacity. Each item is either taken once (1) or left (0). Trying every subset is O(2^n). DP notices that only the **sum so far** matters, not which items made it."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Form",
+        "State",
+        "Transition",
+        "Loop over capacity"
+       ],
+       "rows": [
+        [
+         "0/1 (each item once)",
+         "can[s] or best[w]",
+         "can[s] |= can[s - x]",
+         "**Right to left**"
+        ],
+        [
+         "Unbounded (reuse items)",
+         "ways[s] or min[s]",
+         "min[s] = min(min[s], min[s - c] + 1)",
+         "Left to right (Coin Change, Day 35)"
+        ],
+        [
+         "Subset sum (today)",
+         "boolean can[s]",
+         "take or skip x",
+         "Right to left"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "The 2D table is can[i][s] = can[i-1][s] (skip item i) or can[i-1][s-x] (take it). Row i reads only row i-1, so one array is enough, as with Unique Paths (Day 36). For [1,5,11,5], target 11, the reachable sums grow {0} -> {0,1} -> {0,1,5,6} -> {0,1,5,6,11}: found."
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If you matched postings to an expected total in a netting or reconciliation flow, that is subset sum: exact matching is NP-hard in general, so production uses keys and tolerances; this DP works only for small amounts in minor units."
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Why right to left?",
+       "text": "Going left to right, can[s - x] may already include item x from this same pass, so x gets used twice: that is the unbounded version. Running s from target down to x reads only last round's values. Say this sentence in the interview; it is the most common follow-up."
+      }
+     ]
+    },
+    {
+     "id": "kadane",
+     "title": "Kadane's algorithm",
+     "in_one_line": "Keep the best sum of a subarray that ends here; it either extends the previous run or restarts at this element.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "A **subarray** is a contiguous slice. Brute force tries every start and end: O(n^2). **Kadane's algorithm** is DP with one number of state: the best sum ending at index i. If the run so far is negative, it can only hurt, so start fresh."
+      },
+      {
+       "type": "table",
+       "head": [
+        "i",
+        "x",
+        "endingHere = max(x, endingHere + x)",
+        "best"
+       ],
+       "rows": [
+        [
+         "0",
+         "-2",
+         "-2",
+         "-2"
+        ],
+        [
+         "1",
+         "1",
+         "max(1, -1) = 1",
+         "1"
+        ],
+        [
+         "2",
+         "-3",
+         "max(-3, -2) = -2",
+         "1"
+        ],
+        [
+         "3",
+         "4",
+         "max(4, 2) = 4",
+         "4"
+        ],
+        [
+         "4",
+         "-1",
+         "3",
+         "4"
+        ],
+        [
+         "5",
+         "2",
+         "5",
+         "5"
+        ],
+        [
+         "6",
+         "1",
+         "6",
+         "6"
+        ],
+        [
+         "7",
+         "-5",
+         "1",
+         "6"
+        ],
+        [
+         "8",
+         "4",
+         "5",
+         "6"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "All-negative arrays",
+       "text": "Start both variables at nums[0], not 0. With [-3, -1, -2] the answer is -1; a version that starts best at 0 wrongly returns 0 (an empty subarray, which the problem does not allow)."
+      }
+     ]
+    },
+    {
+     "id": "greedy",
+     "title": "When greedy is safe",
+     "in_one_line": "Greedy is safe only when you can argue the local best choice never blocks the global best; otherwise use DP.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "A **greedy** algorithm commits to the best-looking choice now and never looks back. It is fast and short, but it is a claim you must defend. The usual defence is an **exchange argument**: take any optimal answer, swap in the greedy choice, and show it is no worse."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Problem",
+        "Greedy rule",
+        "Safe?",
+        "Why"
+       ],
+       "rows": [
+        [
+         "Jump Game (55)",
+         "Track the farthest reachable index",
+         "Yes",
+         "Reachable indices form one unbroken range from 0"
+        ],
+        [
+         "Non-overlapping Intervals (27)",
+         "Keep the interval that ends first",
+         "Yes",
+         "Ending earlier leaves the most room (exchange argument)"
+        ],
+        [
+         "Coin Change, coins {1, 3, 4}, amount 6",
+         "Take the biggest coin",
+         "No",
+         "4+1+1 = 3 coins; 3+3 = 2 coins"
+        ],
+        [
+         "Maximum Subarray (53)",
+         "Drop a negative running sum",
+         "Yes",
+         "A negative prefix can only lower any sum that follows"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "The interview line",
+       "text": "'Greedy works here because of this exchange argument. If I can't argue it, I fall back to DP and accept the extra cost.' Then give one small counterexample for the unsafe version: interviewers reward that more than the code."
+      }
+     ]
+    }
+   ],
+   "problems": [
+    {
+     "num": 416,
+     "title": "Partition Equal Subset Sum",
+     "url": "https://leetcode.com/problems/partition-equal-subset-sum/",
+     "difficulty": "Medium",
+     "statement": "Given an array of positive integers nums, return true if you can split it into two subsets with equal sums, otherwise false. Constraints: up to 200 numbers, each between 1 and 100.",
+     "example": "[1,5,11,5] -> true ([1,5,5] and [11]). [1,2,3,5] -> false (total 11 is odd).",
+     "how_to_think": [
+      "Understand: two equal halves means one subset sums to total / 2. If the total is odd, answer false at once.",
+      "Brute force: try every subset, O(2^n). With n = 200 that is hopeless.",
+      "Improve: only the reachable sums matter. Track which sums from 0 to total / 2 some subset can make; each number either joins a subset or not. That is 0/1 knapsack: O(n * target) with target at most 10,000."
+     ],
+     "hints": [
+      "Reduce it to: is there a subset that sums to total / 2?",
+      "Keep a boolean array can[0..target]; can[0] is true.",
+      "For each number x, update can[s] from can[s - x], with s going from high to low so x is used once."
+     ],
+     "solution": {
+      "approach": [
+       "Sum the array; return false if the total is odd.",
+       "target = total / 2; can[0] = true.",
+       "For each x, for s from target down to x: can[s] = can[s] or can[s - x].",
+       "Return can[target] (stop early once it becomes true)."
+      ],
+      "code": "public boolean canPartition(int[] nums) {\n    int total = 0;\n    for (int x : nums) total += x;\n    if (total % 2 != 0) return false;          // an odd total can never split evenly\n    int target = total / 2;\n    boolean[] can = new boolean[target + 1];   // can[s]: some subset of the items seen so far sums to s\n    can[0] = true;                             // the empty subset\n    for (int x : nums) {\n        for (int s = target; s >= x; s--) {    // right to left: each item is used at most once\n            if (can[s - x]) can[s] = true;\n        }\n        if (can[target]) return true;          // early exit\n    }\n    return can[target];\n}",
+      "time": "O(n * target), target = sum / 2",
+      "space": "O(target)"
+     },
+     "alternatives": [
+      {
+       "name": "Top-down recursion with memo on (index, remaining)",
+       "time": "O(n * target)",
+       "space": "O(n * target)",
+       "note": "Natural first step from the take-or-skip recursion"
+      },
+      {
+       "name": "BitSet of reachable sums: reach |= reach << x",
+       "time": "O(n * target / 64)",
+       "space": "O(target / 64)",
+       "note": "Same idea, 64 sums per machine word"
+      }
+     ],
+     "followups": [
+      {
+       "q": "Return the two subsets, not just true or false.",
+       "a": "Keep the 2D table can[i][s]. Walk back from (n, target): if can[i-1][s] is true, item i was skipped; otherwise it was taken and s -= nums[i-1]."
+      },
+      {
+       "q": "Split into k equal subsets (LeetCode 698)?",
+       "a": "k bins interact, so use backtracking with pruning (Day 29): sort descending and fill bins up to total / k."
+      }
+     ]
+    },
+    {
+     "num": 53,
+     "title": "Maximum Subarray",
+     "url": "https://leetcode.com/problems/maximum-subarray/",
+     "difficulty": "Medium",
+     "statement": "Given an integer array nums (at least one element), return the largest sum of any non-empty contiguous subarray.",
+     "example": "[-2,1,-3,4,-1,2,1,-5,4] -> 6 (subarray [4,-1,2,1]). [1] -> 1. [5,4,-1,7,8] -> 23.",
+     "how_to_think": [
+      "Understand: contiguous, non-empty, numbers can be negative, so the answer can be negative.",
+      "Brute force: every start and end with a running sum, O(n^2).",
+      "Improve: the best subarray ending at i is either nums[i] alone or nums[i] added to the best ending at i - 1. Keep that one number and a global best: O(n), O(1)."
+     ],
+     "hints": [
+      "What is the best sum of a subarray that must end exactly at index i?",
+      "If the best sum ending at i - 1 is negative, is it worth keeping?"
+     ],
+     "solution": {
+      "approach": [
+       "endingHere = best = nums[0].",
+       "For each later x: endingHere = max(x, endingHere + x).",
+       "best = max(best, endingHere).",
+       "Return best."
+      ],
+      "code": "public int maxSubArray(int[] nums) {\n    int endingHere = nums[0];                  // best sum of a subarray that ends at index i\n    int best = nums[0];                        // best sum seen anywhere\n    for (int i = 1; i < nums.length; i++) {\n        endingHere = Math.max(nums[i], endingHere + nums[i]);  // extend the run, or restart at i\n        best = Math.max(best, endingHere);\n    }\n    return best;\n}",
+      "time": "O(n)",
+      "space": "O(1)"
+     },
+     "alternatives": [
+      {
+       "name": "Prefix sums: best = max(prefix[j] - min prefix before j)",
+       "time": "O(n)",
+       "space": "O(1)",
+       "note": "Same answer; links to Day 4's prefix sums"
+      },
+      {
+       "name": "Divide and conquer",
+       "time": "O(n log n)",
+       "space": "O(log n)",
+       "note": "LeetCode's follow-up asks for it; best of left, right, and crossing the middle"
+      }
+     ],
+     "followups": [
+      {
+       "q": "Return the start and end indices too.",
+       "a": "When you restart (x beats endingHere + x), set tempStart = i. When best improves, record start = tempStart and end = i."
+      },
+      {
+       "q": "The array is circular (LeetCode 918)?",
+       "a": "Answer = max(normal Kadane, total - minimum subarray). If every number is negative, return the normal Kadane, because total - min would mean an empty subarray."
+      }
+     ]
+    },
+    {
+     "num": 55,
+     "title": "Jump Game",
+     "url": "https://leetcode.com/problems/jump-game/",
+     "difficulty": "Medium",
+     "statement": "You start at index 0 of nums. nums[i] is the maximum jump length from index i. Return true if you can reach the last index.",
+     "example": "[2,3,1,1,4] -> true (0 -> 1 -> 4). [3,2,1,0,4] -> false (every path lands on index 3, whose value is 0).",
+     "how_to_think": [
+      "Understand: you may jump any length from 1 to nums[i], so it is about reachability, not one fixed path.",
+      "Brute force: DFS over every jump, exponential; DP good[i] over all jumps is O(n^2).",
+      "Improve (greedy): the reachable indices always form one range [0, farthest]. Walk left to right, extending farthest; if you ever stand past farthest, you are stuck. O(n), O(1)."
+     ],
+     "hints": [
+      "Do you need to know which path, or only how far you can get?",
+      "Keep the furthest index reachable so far; what does it mean if i is beyond it?"
+     ],
+     "solution": {
+      "approach": [
+       "farthest = 0.",
+       "For each i: if i > farthest, return false.",
+       "farthest = max(farthest, i + nums[i]); if it reaches the last index, return true.",
+       "Return true after the loop."
+      ],
+      "code": "public boolean canJump(int[] nums) {\n    int farthest = 0;                          // furthest index reachable so far\n    for (int i = 0; i < nums.length; i++) {\n        if (i > farthest) return false;        // stuck: index i can never be reached\n        farthest = Math.max(farthest, i + nums[i]);\n        if (farthest >= nums.length - 1) return true;\n    }\n    return true;\n}",
+      "time": "O(n)",
+      "space": "O(1)"
+     },
+     "alternatives": [
+      {
+       "name": "Backward greedy: lastGood moves left when i + nums[i] >= lastGood",
+       "time": "O(n)",
+       "space": "O(1)",
+       "note": "Answer is lastGood == 0"
+      }
+     ],
+     "followups": [
+      {
+       "q": "Fewest jumps to reach the end (LeetCode 45)?",
+       "a": "Greedy BFS by levels: keep the end of the current level and the farthest reach. When i hits the level's end, jumps++ and the level's end becomes farthest. O(n)."
+      },
+      {
+       "q": "Why is the greedy safe here?",
+       "a": "You can always jump shorter than the maximum, so every index up to farthest is reachable: one unbroken range."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "How do you decide between greedy and dynamic programming?",
+     "a": "I first try to prove the greedy choice is always safe, usually with an exchange argument: swap it into any optimal answer and show nothing gets worse. If I can, greedy is simpler and faster. If I find a counterexample, like coins {1, 3, 4} for amount 6, choices interact and I use DP over the state that matters."
+    },
+    {
+     "q": "Explain Kadane's algorithm.",
+     "a": "It tracks the best sum of a subarray ending at each index. At each element I either extend the previous run or start fresh, whichever is larger, because a negative run can only lower what follows. A second variable keeps the best seen. O(n) time, O(1) space, and both start at the first element so all-negative arrays work."
+    },
+    {
+     "q": "In 0/1 knapsack with a 1D array, why loop capacity from high to low?",
+     "a": "Each update reads can[s - x]. Going high to low means that cell still holds last item's value, so item x is used once. Going low to high would let x be added again in the same pass, which is the unbounded version used for Coin Change."
+    }
+   ],
+   "takeaways": [
+    "Partition into equal halves = subset sum to total / 2 = 0/1 knapsack, O(n * target).",
+    "0/1 loops capacity right to left; unbounded loops left to right.",
+    "Kadane: endingHere = max(x, endingHere + x); start both at nums[0].",
+    "Greedy needs a proof (exchange argument) or a counterexample check; Jump Game's reach range is the proof.",
+    "Always name the brute force and its cost before the improvement."
+   ],
+   "resources": [
+    {
+     "title": "NeetCode: practice list with video explanations",
+     "url": "https://neetcode.io/practice"
+    },
+    {
+     "title": "Wikipedia: Maximum subarray problem (Kadane's algorithm)",
+     "url": "https://en.wikipedia.org/wiki/Maximum_subarray_problem"
+    },
+    {
+     "title": "Wikipedia: Knapsack problem",
+     "url": "https://en.wikipedia.org/wiki/Knapsack_problem"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon and Microsoft (Maximum Subarray, Jump Game as warm-ups), Google and Meta (Partition with the 'why right to left' follow-up), bank online tests (UBS, Morgan Stanley, Nomura on HackerRank)",
+    "how_it_comes_up": "\"Find the contiguous subarray with the largest sum\", \"Can you reach the last index?\", \"Can this array be split into two equal-sum parts?\", then \"Why does greedy work here?\" or \"Can you do it in O(1) space?\"",
+    "strong_answer": "Name the brute force and cost, reduce to the known pattern (subset sum, best-ending-here, reach range), write the O(1)-state or 1D version, justify greedy with an exchange argument, and test an all-negative or zero-jump edge case.",
+    "pitfalls": "Looping capacity forwards in 0/1 knapsack; starting Kadane at 0; claiming greedy without a reason; forgetting the odd-total early exit; not checking i > farthest before using nums[i]."
+   }
+  },
+  "java": {
+   "title": "Money and time in Java: BigDecimal, rounding, java.time",
+   "minutes": 15,
+   "level": "Interview level",
+   "why": "Banks (UBS, Morgan Stanley, Nomura, JPMorgan) ask this in nearly every Java round, and fintech startups and Amazon payments teams do too. 'Why not double for money?' and 'How do you store a timestamp?' are quick filters: a vague answer suggests you have never chased a missing paisa or a DST bug in production.",
+   "builds_on": "Day 36: immutability and defensive copying; BigDecimal and every java.time type are immutable value objects. Day 14: validating a payment amount with BigDecimal. Day 36's payments and ledger design, where every amount and timestamp lands.",
+   "next": "Day 38: reflection and annotations, the machinery behind Spring's @Bean and @Service in today's Clock example.",
+   "subtopics": [
+    {
+     "id": "double",
+     "title": "Why double breaks money",
+     "in_one_line": "double stores binary fractions, so most decimal amounts are approximations, and the errors show up in totals and rounding.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "A double holds a binary fraction. 0.1 has no exact binary form, just as 1/3 has no exact decimal form. So `0.1 + 0.2` prints `0.30000000000000004`, and `Math.round(0.285 * 100) / 100.0` gives 0.28, not 0.29, because 0.285 is really 0.28499999..."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Option",
+        "How",
+        "Good for",
+        "Watch out"
+       ],
+       "rows": [
+        [
+         "double / float",
+         "Binary floating point",
+         "Science, ML, never money",
+         "Wrong cents, unequal totals"
+        ],
+        [
+         "long in minor units",
+         "Store paise or cents: 1999 = 19.99",
+         "High-volume engines, fast and exact",
+         "Each currency's decimals; division and FX still need rules"
+        ],
+        [
+         "BigDecimal",
+         "Exact decimal: digits plus a scale",
+         "Default for money in Java services",
+         "Slower; must choose rounding explicitly"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "bigdecimal",
+     "title": "BigDecimal: how it works and its traps",
+     "in_one_line": "A BigDecimal is an exact integer (the unscaled value) plus a scale, the number of digits after the point.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "19.99 is stored as unscaled value 1999 with **scale** 2. It is immutable: `a.add(b)` returns a new object and leaves `a` unchanged, so forgetting to use the result is a silent bug."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Code",
+        "Result",
+        "Lesson"
+       ],
+       "rows": [
+        [
+         "`new BigDecimal(0.1)`",
+         "0.1000000000000000055511151231257827021181583404541015625",
+         "The double was already wrong; never pass one in"
+        ],
+        [
+         "`new BigDecimal(\"0.1\")` or `BigDecimal.valueOf(0.1)`",
+         "0.1",
+         "Build from a String (valueOf uses the double's shortest string)"
+        ],
+        [
+         "`new BigDecimal(\"2.0\").equals(new BigDecimal(\"2.00\"))`",
+         "false",
+         "equals compares scale too"
+        ],
+        [
+         "`new BigDecimal(\"2.0\").compareTo(new BigDecimal(\"2.00\"))`",
+         "0",
+         "Use compareTo for 'same amount'"
+        ],
+        [
+         "`BigDecimal.ONE.divide(BigDecimal.valueOf(3))`",
+         "ArithmeticException: non-terminating",
+         "Always give divide a scale and a RoundingMode"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Keys and columns",
+       "text": "Normalise the scale with setScale(2) before using an amount as a map key; give database columns a fixed precision and scale such as NUMERIC(19, 4). Inject a Clock rather than calling now() in logic, and never write 'IST': use ZoneId.of(\"Asia/Kolkata\")."
+      }
+     ]
+    },
+    {
+     "id": "rounding",
+     "title": "Rounding modes and splitting amounts",
+     "in_one_line": "Choose the rounding mode and the moment you round on purpose; HALF_EVEN cancels bias over many roundings.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Value",
+        "HALF_UP",
+        "HALF_EVEN",
+        "DOWN",
+        "FLOOR"
+       ],
+       "rows": [
+        [
+         "2.345",
+         "2.35",
+         "2.34",
+         "2.34",
+         "2.34"
+        ],
+        [
+         "2.355",
+         "2.36",
+         "2.36",
+         "2.35",
+         "2.35"
+        ],
+        [
+         "2.3451",
+         "2.35",
+         "2.35",
+         "2.34",
+         "2.34"
+        ],
+        [
+         "-2.345",
+         "-2.35",
+         "-2.34",
+         "-2.34",
+         "-2.35"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "**HALF_EVEN** (banker's rounding) sends an exact half to the even neighbour, so errors cancel over millions of roundings; HALF_UP slowly inflates totals. The mode, and rounding per line or on the total, is a business rule: ask."
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "import java.math.BigDecimal;\nimport java.math.RoundingMode;\nimport java.util.*;\n\nrecord Money(BigDecimal amount, Currency currency) {\n    Money {\n        Objects.requireNonNull(currency);\n        // INR 2 decimals, JPY 0, BHD 3; UNNECESSARY throws if more are given\n        amount = amount.setScale(currency.getDefaultFractionDigits(), RoundingMode.UNNECESSARY);\n    }\n    static Money of(String amount, String code) {          // from a String, never a double\n        return new Money(new BigDecimal(amount), Currency.getInstance(code));\n    }\n    List<Money> split(int parts) {                          // never lose or invent a paisa\n        int scale = currency.getDefaultFractionDigits();\n        BigDecimal unit = BigDecimal.ONE.movePointLeft(scale);              // 0.01\n        BigDecimal base = amount.divide(BigDecimal.valueOf(parts), scale, RoundingMode.DOWN);\n        BigDecimal leftover = amount.subtract(base.multiply(BigDecimal.valueOf(parts)));\n        int extra = leftover.divide(unit).intValueExact();                  // number of 0.01s left\n        List<Money> out = new ArrayList<>();\n        for (int i = 0; i < parts; i++) out.add(new Money(i < extra ? base.add(unit) : base, currency));\n        return out;\n    }\n}\n// Money.of(\"100.00\", \"INR\").split(3) -> 33.34, 33.33, 33.33 (sums to 100.00)\n// Money.of(\"10.005\", \"USD\") -> ArithmeticException: Rounding necessary"
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If the IA platform attributed income across desks, or the netting engine summed postings for SAP, say how amounts stayed exact: column types, rounding mode, where rounding happened, and who got a split's leftover paisa. If you did not own that, say what you would check."
+      }
+     ]
+    },
+    {
+     "id": "time",
+     "title": "java.time: picking the right type",
+     "in_one_line": "Instant is a point on the timeline; LocalDate is a calendar date with no zone; ZonedDateTime applies a region's rules, including daylight saving.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Type",
+        "What it is",
+        "Use it for"
+       ],
+       "rows": [
+        [
+         "Instant",
+         "Nanoseconds since 1970-01-01T00:00Z",
+         "Event times, audit logs, storing 'when' (timestamptz)"
+        ],
+        [
+         "LocalDate",
+         "A date, no time, no zone",
+         "Trade date, value date, birthday"
+        ],
+        [
+         "LocalDateTime",
+         "A wall-clock reading, no zone",
+         "Rarely: it is not a moment until you add a zone"
+        ],
+        [
+         "ZonedDateTime",
+         "Date-time plus a region like Asia/Kolkata",
+         "Cut-offs, schedules, showing local time"
+        ],
+        [
+         "OffsetDateTime",
+         "Date-time plus a fixed offset like +05:30",
+         "API payloads and JDBC timestamps"
+        ],
+        [
+         "Duration / Period",
+         "Exact seconds / calendar months and days",
+         "Timeouts / tenors"
+        ]
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Trap (checked on Java 21)",
+        "Result"
+       ],
+       "rows": [
+        [
+         "London, 2027-03-28 01:30 (clocks jump forward)",
+         "Becomes 02:30+01:00: that local time does not exist (**DST gap**)"
+        ],
+        [
+         "London, Sat 09:00 plusDays(1) vs plusHours(24) across that change",
+         "Sun 09:00 vs Sun 10:00; the day had 23 hours"
+        ],
+        [
+         "Pattern YYYY-MM-dd on 2027-12-31",
+         "2028-12-31 in a US locale: YYYY is week-based year; use yyyy"
+        ],
+        [
+         "Instant 2027-01-05T18:30Z as an India date",
+         "2027-01-06: 'today' depends on the zone"
+        ]
+       ]
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "// A @Bean Clock clock() { return Clock.systemUTC(); } is the one place the app reads 'now'\n@Service\nclass CutoffService {\n    private static final ZoneId MUMBAI = ZoneId.of(\"Asia/Kolkata\");\n    private static final LocalTime CUTOFF = LocalTime.of(17, 0);\n    private final Clock clock;\n\n    CutoffService(Clock clock) { this.clock = clock; }\n\n    LocalDate valueDate() {                                 // after 17:00 IST, settle next day\n        ZonedDateTime now = ZonedDateTime.now(clock.withZone(MUMBAI));\n        LocalDate today = now.toLocalDate();\n        return now.toLocalTime().isBefore(CUTOFF) ? today : today.plusDays(1);\n    }\n}\n\n// Test: fix 'now' instead of sleeping\nvar at1701Ist = Clock.fixed(Instant.parse(\"2027-01-05T11:31:00Z\"), ZoneOffset.UTC);\nassertEquals(LocalDate.of(2027, 1, 6), new CutoffService(at1701Ist).valueDate());"
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "Why shouldn't you use double for money?",
+     "a": "double is binary floating point, so most decimal amounts like 0.1 are stored approximately. 0.1 + 0.2 gives 0.30000000000000004, and those errors accumulate across a ledger and break rounding at the half. I use BigDecimal created from strings with an explicit rounding mode, or a long count of paise or cents when performance matters."
+    },
+    {
+     "q": "What is the difference between equals and compareTo on BigDecimal?",
+     "a": "equals checks value and scale, so 2.0 and 2.00 are not equal; compareTo checks value only and returns 0. I compare amounts with compareTo and normalise the scale before using one as a map key."
+    },
+    {
+     "q": "Which rounding mode would you use for financial calculations, and why?",
+     "a": "Whatever the business rule says, but the usual default is HALF_EVEN, banker's rounding. It sends exact halves to the even digit, so rounding errors cancel over many transactions instead of drifting upward like HALF_UP. I also fix where rounding happens, per line or on the total, and the scale per currency."
+    },
+    {
+     "q": "How do you store and handle timestamps in a global system?",
+     "a": "I store moments as Instant, UTC, in a timestamptz-style column, and convert to a ZonedDateTime with a region ID only for display or rules like cut-offs. Business dates such as a value date are LocalDate in the business's zone. I never hard-code offsets, because DST changes them, and I inject a Clock so tests can fix 'now'."
+    }
+   ],
+   "takeaways": [
+    "Never double for money: BigDecimal from strings, or long minor units.",
+    "BigDecimal: compareTo for value, equals includes scale; divide always needs scale and rounding.",
+    "HALF_EVEN is the usual financial default; when and where you round is a business rule.",
+    "Store Instant (UTC); use LocalDate for business dates and ZonedDateTime with a region ID for local rules.",
+    "Inject a Clock so 'now' is testable."
+   ],
+   "resources": [
+    {
+     "title": "Java 21 API: BigDecimal",
+     "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/math/BigDecimal.html"
+    },
+    {
+     "title": "Java 21 API: java.time package",
+     "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/package-summary.html"
+    },
+    {
+     "title": "Baeldung: BigDecimal and BigInteger in Java",
+     "url": "https://www.baeldung.com/java-bigdecimal-biginteger"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "UBS, Morgan Stanley, Nomura and other banks (almost always), Amazon and Google payments or billing teams, fintech startups",
+    "how_it_comes_up": "\"Why not double for money?\", \"What does 2.0 equals 2.00 return?\", \"Store this trade time so London and Mumbai users both see it right\", \"Write a method that splits a bill\", or a code review with LocalDateTime.now() in it.",
+    "strong_answer": "Give the binary-fraction reason with the 0.1 + 0.2 example, name BigDecimal from strings with HALF_EVEN and an explicit scale, store Instant in UTC, convert with a region ZoneId, and inject a Clock for tests.",
+    "pitfalls": "new BigDecimal(double); equals instead of compareTo; divide without rounding; LocalDateTime as an event time; fixed offsets or 'IST'; YYYY instead of yyyy; rounding without asking the business rule."
+   }
+  },
+  "design": {
+   "title": "Distributed locks",
+   "minutes": 15,
+   "level": "Interview level",
+   "why": "Any design with a scheduled job, a shared balance or 'only one worker may do this' leads to 'How do you stop two instances doing it at once?' Google, Amazon and Meta use it to probe failure thinking; banks ask it about end-of-day batches and account updates. The strong answer knows how Redis locks break and often designs the lock away.",
+   "builds_on": "Day 29: leases and fencing tokens. Day 26: ReentrantLock and tryLock inside one JVM (Java). Day 30: Redis Lua scripts for atomic read-check-write. Day 35: @Scheduled jobs running on every replica. Day 36: the payments ledger whose balances must not race.",
+   "next": "Day 38: location search with geohash and quadtrees. Locks come back in Day 43's job scheduler and Day 44's thread-safe LRU cache and rate limiter.",
+   "subtopics": [
+    {
+     "id": "what",
+     "title": "What a distributed lock is, and why you want one",
+     "in_one_line": "A lock that many processes on many machines agree on, held for a limited time; you take it either to save work or to protect correctness.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "synchronized and ReentrantLock (Day 26) only work inside one JVM. With three pods, each has its own lock, so all three run the job. A **distributed lock** lives in a shared service, and every holder gets it with an expiry, a lease (Day 29), so a crashed holder cannot block everyone forever. Analogy: a meeting-room booking that lapses after an hour, not a key someone can take home."
+      },
+      {
+       "type": "compare",
+       "items": [
+        {
+         "title": "Efficiency lock",
+         "points": [
+          "Goal: avoid doing the same work twice (send one report, warm one cache)",
+          "If it fails, two holders waste effort; no data is harmed",
+          "A single Redis node is usually enough"
+         ]
+        },
+        {
+         "title": "Correctness lock",
+         "points": [
+          "Goal: two holders would corrupt data (double posting, overdraft)",
+          "A rare double holder is a real incident",
+          "Needs a fencing token checked by the resource, or a design without locks"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "redis",
+     "title": "A Redis lock done properly",
+     "in_one_line": "SET key token NX PX ttl to acquire, a Lua compare-and-delete to release, and a TTL longer than the work.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "// Acquire is one atomic command: SET lock:netting-run <uuid> NX PX 30000\n\n@Component\nclass RedisLock {\n    private static final DefaultRedisScript<Long> RELEASE = new DefaultRedisScript<>(\n        \"if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) else return 0 end\",\n        Long.class);\n    private final StringRedisTemplate redis;\n\n    RedisLock(StringRedisTemplate redis) { this.redis = redis; }\n\n    Optional<String> tryAcquire(String key, Duration ttl) {\n        String token = UUID.randomUUID().toString();             // proves who owns the lock\n        Boolean ok = redis.opsForValue().setIfAbsent(key, token, ttl);\n        return Boolean.TRUE.equals(ok) ? Optional.of(token) : Optional.empty();\n    }\n\n    boolean release(String key, String token) {                  // delete only if still mine\n        return Long.valueOf(1).equals(redis.execute(RELEASE, List.of(key), token));\n    }\n}"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Mistake",
+        "What goes wrong",
+        "Fix"
+       ],
+       "rows": [
+        [
+         "SETNX then EXPIRE as two commands",
+         "Crash between them leaves a lock with no expiry",
+         "One SET with NX and PX"
+        ],
+        [
+         "Plain DEL to release",
+         "A slow holder deletes the next holder's lock",
+         "Token check in a Lua script"
+        ],
+        [
+         "TTL shorter than a GC pause or slow call",
+         "Lock expires mid-work: two holders",
+         "Generous TTL plus renewal (Redisson's watchdog)"
+        ],
+        [
+         "Replica promoted after failover",
+         "Async replication lost the key; a second client acquires",
+         "Accept for efficiency locks; not for correctness"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "redlock",
+     "title": "Redlock and the great debate",
+     "in_one_line": "Redlock takes the lock on a majority of independent Redis nodes; critics show it still relies on timing and gives no fencing token.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Use N independent Redis masters, usually 5, with no replication between them.",
+        "Try SET NX PX on each in turn, with a short per-node timeout.",
+        "Succeed only if a majority (3 of 5) said yes and the elapsed time is well under the TTL.",
+        "Validity left = TTL - elapsed - clock drift allowance; finish the work inside it.",
+        "On failure, or when done, release on every node."
+       ]
+      },
+      {
+       "type": "p",
+       "text": "**The debate.** Martin Kleppmann (2016) showed a pause or network delay can outlast the TTL without the holder knowing, safety rests on bounded clock drift, and there is no rising token for storage to fence an old holder. Redis's creator replied that drift can be bounded in practice. Both agree fencing needs a token Redlock does not give."
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Interview line",
+       "text": "'For an efficiency lock, one Redis with SET NX PX is enough. For correctness I would not rely on Redlock: I want a fencing token from a consensus-backed store such as etcd or ZooKeeper, or I let the database enforce the rule with a conditional write.' This shows you know the debate without picking a fight."
+      }
+     ]
+    },
+    {
+     "id": "options",
+     "title": "Other lock services: ZooKeeper, etcd and the database",
+     "in_one_line": "Consensus stores give ordered, fenceable locks; the database you already have is often the simplest lock of all.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Option",
+        "How the lock works",
+        "Fencing token",
+        "Pick it when"
+       ],
+       "rows": [
+        [
+         "ZooKeeper",
+         "Create an ephemeral sequential znode under /locks/x; lowest number holds it; others watch only their predecessor",
+         "The znode's zxid or sequence number",
+         "You already run ZooKeeper; strong ordering needed"
+        ],
+        [
+         "etcd",
+         "Put a key tied to a lease; renew with keep-alive; lowest create revision wins",
+         "The key's revision",
+         "Kubernetes-adjacent systems; Go and gRPC tooling"
+        ],
+        [
+         "Relational DB",
+         "SELECT ... FOR UPDATE on a lock row, a row with an expiry (ShedLock), or Postgres pg_try_advisory_xact_lock",
+         "A version column",
+         "Jobs that already touch that DB"
+        ],
+        [
+         "DynamoDB",
+         "Conditional PutItem: attribute_not_exists(pk) OR expiresAt < :now",
+         "A version attribute",
+         "Serverless or AWS-native stacks"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "Watching only the predecessor avoids the **herd effect** (every waiter waking at once). A Postgres **advisory lock** names a number, not a row; the session-level kind survives the connection's return to the pool, so prefer the transaction-level one."
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "@Configuration\n@EnableScheduling\n@EnableSchedulerLock(defaultLockAtMostFor = \"PT10M\")\nclass SchedulingConfig {\n    @Bean\n    LockProvider lockProvider(DataSource dataSource) {          // a 'shedlock' table in Postgres or Oracle\n        return new JdbcTemplateLockProvider(dataSource);\n    }\n}\n\n@Component\nclass NettingJob {\n    @Scheduled(cron = \"0 0 18 * * MON-FRI\", zone = \"Asia/Kolkata\")\n    @SchedulerLock(name = \"nettingRun\", lockAtMostFor = \"PT30M\", lockAtLeastFor = \"PT1M\")\n    void run() {\n        // runs on one pod only; the others skip this tick instead of waiting\n    }\n}"
+      }
+     ]
+    },
+    {
+     "id": "avoid",
+     "title": "Designing the lock away",
+     "in_one_line": "Most correctness problems are solved better by one writer per key, optimistic versions or conditional writes than by a lock.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Technique",
+        "How",
+        "Example"
+       ],
+       "rows": [
+        [
+         "Single writer per key",
+         "Route all updates for a key to one consumer",
+         "Kafka partition key = account ID; one consumer per partition"
+        ],
+        [
+         "Optimistic concurrency",
+         "UPDATE ... SET balance = ?, version = version + 1 WHERE id = ? AND version = ?; 0 rows means retry",
+         "JPA @Version"
+        ],
+        [
+         "Unique constraint or idempotency key",
+         "Let the DB reject the second insert",
+         "UNIQUE(payment_id) on postings"
+        ],
+        [
+         "Conditional write",
+         "Store checks the condition atomically",
+         "DynamoDB ConditionExpression"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If the netting engine consumed Kafka with account or book IDs as keys, say that partitioning already gave one writer per key, so no lock was needed per account; any job-level 'run once' guard (Airflow, ShedLock, a lock row) was an efficiency lock. Only claim what you actually saw."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "How would you implement a distributed lock with Redis?",
+     "a": "SET key with a random token, NX and PX in one command, so acquire and expiry are atomic. Release with a Lua script that deletes the key only if it still holds my token, so I never delete someone else's lock. The TTL must exceed the work, with renewal for long tasks. I would add that this is fine for avoiding duplicate work, but a GC pause or a failover can produce two holders."
+    },
+    {
+     "q": "Is a Redis or Redlock lock safe enough to protect a bank balance?",
+     "a": "Not on its own. Pauses, network delays and clock drift can let an old holder keep working after expiry, and Redlock gives no fencing token for the storage to reject stale writes. For a balance I would use optimistic versioning or a single writer per account, or a consensus-backed lock whose token the database checks."
+    },
+    {
+     "q": "ZooKeeper, etcd, a database or Redis: how do you choose a lock service?",
+     "a": "Start from the need. Efficiency locks: whatever is already there, often Redis or a ShedLock table. Correctness: a consensus store like etcd or ZooKeeper, which gives ordered locks and a token for fencing. If the protected data lives in one database, the database's own locks or conditional writes are simplest, because the lock and the data cannot disagree."
+    },
+    {
+     "q": "How can you avoid needing a distributed lock at all?",
+     "a": "Give each key one owner, for example a Kafka partition per account so one consumer applies its updates in order. Or let the store enforce the rule: a version column with a conditional update, a unique constraint, or a conditional put. Locks add a new failure mode, so I reach for them last."
+    }
+   ],
+   "takeaways": [
+    "Ask first: efficiency lock or correctness lock?",
+    "Redis: SET token NX PX to acquire, Lua compare-and-delete to release, TTL longer than the work.",
+    "Redlock still trusts timing and has no fencing token; correctness needs fencing or a consensus store.",
+    "ZooKeeper: ephemeral sequential nodes, watch the predecessor; etcd: lease plus revision.",
+    "Best lock is often none: single writer per key, versions, unique keys, conditional writes."
+   ],
+   "resources": [
+    {
+     "title": "Martin Kleppmann: How to do distributed locking",
+     "url": "https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html"
+    },
+    {
+     "title": "Apache ZooKeeper: Recipes (locks)",
+     "url": "https://zookeeper.apache.org/doc/current/recipes.html"
+    },
+    {
+     "title": "ShedLock on GitHub",
+     "url": "https://github.com/lukas-krecan/ShedLock"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Google and Meta (deep dives in any design with workers), Amazon (scheduled jobs, inventory), Microsoft, banks (end-of-day batches, account updates), startups using Redis everywhere",
+    "how_it_comes_up": "\"You have five pods; how do you make sure the report runs once?\", \"Two requests withdraw from the same account at once\", \"Implement a lock with Redis\", \"What if the lock holder pauses?\"",
+    "strong_answer": "Classify efficiency vs correctness, give the exact Redis acquire and release, name the pause and failover failures, add a fencing token or a consensus store for correctness, and offer a lock-free design (partitioning or versions) first where it fits.",
+    "pitfalls": "SETNX and EXPIRE as two steps; DEL without a token check; TTL with no thought about pauses; calling Redlock fully safe; forgetting the lock service can fail; a lock where a version column would do."
+   }
+  },
+  "ai": {
+   "title": "Model routing and fallbacks",
+   "minutes": 10,
+   "level": "Interview level",
+   "why": "Once an LLM feature is in a design, interviewers at Amazon, Google, Microsoft and Meta ask 'Why that model for everything?' and 'What happens when the provider throttles you?' Banks add 'Which models are you allowed to fall back to?' Routing and fallbacks turn Day 26's cost and latency numbers into an architecture.",
+   "builds_on": "Day 26: TTFT, tokens per second and cost per request, where Day 26's next step promised routing. Day 25: caching in LLM apps. Day 23: timeouts, retries and circuit breakers with Resilience4j. Day 16: evals. Day 28: Bedrock.",
+   "next": "Day 38: recommendations with embeddings, the same vectors a semantic router uses to match requests.",
+   "subtopics": [
+    {
+     "id": "why",
+     "title": "Why route at all",
+     "in_one_line": "One frontier model for every request overpays for easy work and adds latency; routing sends each request to the cheapest model that does it well.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "**Model routing** (already in your glossary) picks a model per request. Analogy: hospital triage. A nurse sees everyone; only hard cases reach the specialist. Small models are often ten times or more cheaper per token and faster to the first token, and many requests (classify, extract a field, short replies) do not need a frontier model."
+      },
+      {
+       "type": "list",
+       "items": [
+        "Classify, extract a field, short reply: small fast model.",
+        "Summarise a long document: mid-size, long context.",
+        "Multi-step reasoning, code, policy questions: largest model.",
+        "Repeated questions: cache first (Day 25)."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "how",
+     "title": "Four ways to route",
+     "in_one_line": "Rules, a classifier, semantic similarity, or a cascade that tries small first and escalates.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Strategy",
+        "How it decides",
+        "Strength",
+        "Weakness"
+       ],
+       "rows": [
+        [
+         "Rules",
+         "Task type, input length, tenant, feature flag",
+         "Simple, predictable, auditable",
+         "Misses hard requests that look easy"
+        ],
+        [
+         "Classifier or LLM router",
+         "A small model predicts difficulty or category",
+         "Adapts to content",
+         "Another model to evaluate and run"
+        ],
+        [
+         "Semantic routing",
+         "Embed the request; nearest labelled examples pick the route",
+         "Cheap and fast once built",
+         "Needs good examples per route"
+        ],
+        [
+         "Cascade",
+         "Small model first; escalate if validation or a confidence check fails",
+         "Pays the big price only when needed",
+         "Hard cases pay two calls in time and money"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "Managed options exist (Bedrock's intelligent prompt routing within a model family; open-source RouteLLM), but you still own the evaluation."
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Interview line",
+       "text": "'I start with rules because they are auditable, measure quality per route with evals, and add a cascade only where the small model's failures can be detected cheaply, for example by schema validation.'"
+      }
+     ]
+    },
+    {
+     "id": "fallback",
+     "title": "Fallbacks: when the model fails",
+     "in_one_line": "Plan for throttling, timeouts, outages and bad output with an ordered chain, a time budget and a graceful last resort.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Failure",
+        "First response",
+        "Then"
+       ],
+       "rows": [
+        [
+         "429 throttled",
+         "Retry with exponential backoff and jitter, within the time budget",
+         "Another region or an approved alternate model"
+        ],
+        [
+         "5xx or timeout",
+         "One retry at most",
+         "Next model in the chain; circuit breaker opens on repeated failure"
+        ],
+        [
+         "Output fails validation (bad JSON, missing field)",
+         "Repair prompt or retry once",
+         "Escalate to the larger model"
+        ],
+        [
+         "Safety refusal or content filter",
+         "Do not shop around for a model that says yes",
+         "Return the refusal or route to a human"
+        ],
+        [
+         "Everything down",
+         "Cached or canned answer, queue the request",
+         "Tell the user honestly"
+        ]
+       ]
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "interface LlmClient { String name(); String complete(String prompt, Duration timeout) throws Exception; }\n\nrecord Route(List<LlmClient> chain) {}                  // first = preferred, rest = fallbacks in order\n\nfinal class ModelRouter {\n    private final Route easy, hard;\n    ModelRouter(Route easy, Route hard) { this.easy = easy; this.hard = hard; }\n\n    String answer(String prompt) {\n        Route route = prompt.length() < 2_000 && !prompt.contains(\"explain\") ? easy : hard;  // rule-based routing\n        for (LlmClient model : route.chain()) {\n            try {\n                String out = model.complete(prompt, Duration.ofSeconds(4));   // per-attempt timeout\n                if (looksValid(out)) return out;                               // validate before trusting\n            } catch (Exception e) {                                            // 429, 5xx, timeout\n                System.err.println(model.name() + \" failed: \" + e);         // log, try the next\n            }\n        }\n        return \"Sorry, the assistant is busy. Your request was saved.\";     // graceful degrade\n    }\n    private boolean looksValid(String out) { return out != null && !out.isBlank(); }\n}"
+      },
+      {
+       "type": "list",
+       "items": [
+        "**Time budget**: with a 10 s user wait, an 8 s first attempt leaves no room for a fallback. Wrap each model in a **circuit breaker** (Day 23).",
+        "**Hedged request**: if a call is slower than its usual 95th percentile, send a second copy and take the first answer; faster tails, higher cost.",
+        "Bedrock **cross-region inference** absorbs throttling across regions; check where that sends data."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "guard",
+     "title": "Keeping routing safe and measurable",
+     "in_one_line": "Every route and fallback must pass the same evals and the same compliance rules, and you must log which model actually answered.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Risk",
+        "Control"
+       ],
+       "rows": [
+        [
+         "Fallback model is worse and nobody notices",
+         "Run Day 16's eval set on every model in the chain; alert on fallback rate"
+        ],
+        [
+         "Fallback sends data to an unapproved provider or region",
+         "Allow-list of approved models and regions in config, checked in code"
+        ],
+        [
+         "Cannot explain an answer later",
+         "Log model ID, version, route and reason per call"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If you have worked under model-risk or data-residency rules, say the fallback chain is part of the approved design: failing over to an unreviewed model is a compliance breach, not resilience."
+      }
+     ]
+    },
+    {
+     "id": "exercise",
+     "title": "Today's exercise",
+     "in_one_line": "Design a router and fallback chain, then check the AI's version yourself.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Pick a feature, such as answering finance controllers' questions about a pivot report; list three request types and a model size for each.",
+        "Paste the prompt below into your Interview Coach chat and answer it in under 5 minutes.",
+        "Ask an assistant for the fallback logic in Java. Check it yourself: does it retry safety refusals (it should not), do timeouts fit the total wait, does it log which model answered?",
+        "Write one sentence naming the exact line you fixed, then type QUIZ JAVA to be quizzed on BigDecimal and java.time."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "What to say out loud",
+       "text": "'Its chain retried a content-filter refusal on the second provider; I removed that, because shopping for a yes is a policy bypass.'"
+      }
+     ]
+    }
+   ],
+   "prompt": "Act as a senior interviewer at a bank testing GenAI system design. Describe an internal assistant with three kinds of requests and give request volumes. 1) Ask me to propose a routing strategy and which model size handles each kind. 2) Then announce that the main provider is returning 429s for 20 minutes and ask what my system does, step by step, within a 10-second user budget. 3) Ask how I would prove the fallback model is good enough and allowed by compliance. Wait for each answer, push back once on anything vague, and rate me weak / ok / strong with one concrete improvement. Keep replies short.",
+   "interview_qa": [
+    {
+     "q": "How would you reduce LLM cost without hurting quality?",
+     "a": "Route by difficulty. Easy requests like classification or extraction go to a small model; long documents to a long-context mid-size model; only hard reasoning reaches the largest model. I start with auditable rules, measure each route against the same eval set, and add caching and a cascade where cheap validation can detect a weak answer."
+    },
+    {
+     "q": "Your LLM provider starts throttling or goes down. What happens in your system?",
+     "a": "Each call has a timeout sized to the user's total budget. On a 429 I retry with backoff and jitter once, then fall back to an approved alternate region or model, behind a circuit breaker so we stop hammering the failing one. If everything fails, the user gets an honest message and the request is queued. Refusals are never retried elsewhere."
+    },
+    {
+     "q": "How do you know your router or fallback is not quietly degrading answers?",
+     "a": "Every model in the chain passes the same evals before it is allowed in. In production I log which model answered and why, and track fallback rate, cost and quality signals per route, with alerts. A rising fallback rate is an incident, not a success."
+    }
+   ],
+   "takeaways": [
+    "Route each request to the cheapest model that handles it well; cache before calling.",
+    "Strategies: rules, classifier, semantic routing, cascade; start with rules.",
+    "Fallback chain: timeout, limited retry with jitter, alternate region or model, circuit breaker, graceful last resort.",
+    "Never retry a safety refusal on another model; only approved models and regions in the chain.",
+    "Remember: in your Interview Coach chat you can type QUIZ JAVA to be quizzed on today's Java topic."
+   ],
+   "resources": [
+    {
+     "title": "Amazon Bedrock User Guide: cross-Region inference",
+     "url": "https://docs.aws.amazon.com/bedrock/latest/userguide/cross-region-inference.html"
+    },
+    {
+     "title": "RouteLLM (LMSYS) on GitHub",
+     "url": "https://github.com/lm-sys/RouteLLM"
+    },
+    {
+     "title": "Resilience4j: CircuitBreaker",
+     "url": "https://resilience4j.readme.io/docs/circuitbreaker"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon (GenAI fluency and design follow-ups), Google and Meta (AI-feature designs), Microsoft (Copilot-style products), bank architecture panels, AI startups",
+    "how_it_comes_up": "\"Why use the biggest model for everything?\", \"What if Bedrock throttles you at peak?\", \"How do you keep cost under control at a million requests a day?\", \"Which model answered this complaint?\"",
+    "strong_answer": "Split requests by difficulty, route with auditable rules first, describe a fallback chain with time budgets and a circuit breaker, gate every model with evals and an approved list, and log the model per answer.",
+    "pitfalls": "One model for all; infinite retries; retrying refusals elsewhere; fallback to an unapproved provider or region; no logging of which model answered; timeouts that leave no room for a fallback."
+   }
+  },
+  "cloud": {
+   "title": "Amazon EKS: control plane, node groups and Fargate",
+   "minutes": 15,
+   "level": "Interview level",
+   "why": "Kubernetes on AWS means EKS, and Amazon, banks and startups running Spring Boot on AWS all ask what EKS actually manages, which compute to choose and why pods sit Pending with IP errors. Days 25-36 taught Kubernetes itself; today maps it onto AWS's managed service.",
+   "builds_on": "Day 25: control plane vs nodes. Day 28: the AWS Load Balancer Controller (IP targets, required for Fargate). Day 31: requests and limits. Day 32: Cluster Autoscaler and Karpenter. Day 36: Helm and Kustomize for what you deploy on top. Day 3: EC2 and Auto Scaling groups. Day 5: VPCs and subnets.",
+   "next": "Day 38: pod permissions on AWS with IRSA and EKS Pod Identity, so a Spring Boot pod can call S3 or Kinesis without stored keys.",
+   "subtopics": [
+    {
+     "id": "split",
+     "title": "What EKS runs for you, and what you still own",
+     "in_one_line": "AWS runs and patches the control plane across three AZs; you own the nodes, add-ons, upgrades and who has access.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "**Amazon EKS** is AWS's managed Kubernetes. Analogy: AWS runs the airport's control tower; you bring and maintain the planes. AWS runs at least two API server instances and three etcd instances across three availability zones, in an AWS-owned VPC, and places network interfaces in your subnets so your nodes can talk to it."
+      },
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "kubectl / CI",
+         "note": "authenticates with IAM"
+        },
+        {
+         "label": "EKS endpoint",
+         "note": "public, private or both"
+        },
+        {
+         "label": "Control plane",
+         "note": "AWS-owned VPC, 3 AZs"
+        },
+        {
+         "label": "ENIs in your subnets",
+         "note": "control plane to nodes"
+        },
+        {
+         "label": "Data plane",
+         "note": "EC2 nodes or Fargate pods"
+        }
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "AWS manages",
+        "You manage"
+       ],
+       "rows": [
+        [
+         "API server, etcd, scheduler, controller manager",
+         "Worker nodes or Fargate profiles"
+        ],
+        [
+         "Control plane scaling, patching, backups of etcd",
+         "Version upgrades: you trigger them, one minor version at a time"
+        ],
+        [
+         "Endpoint availability (SLA)",
+         "Add-ons: VPC CNI, CoreDNS, kube-proxy, EBS CSI driver versions"
+        ],
+        [
+         "etcd encryption at rest",
+         "Access, network design, pod security"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Cost line",
+       "text": "The control plane costs about $0.10 per cluster-hour in standard support and several times more in extended support, so old versions cost money."
+      }
+     ]
+    },
+    {
+     "id": "compute",
+     "title": "Data plane choices",
+     "in_one_line": "Managed node groups, self-managed nodes, Karpenter, Fargate or EKS Auto Mode: a trade between control and work.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Option",
+        "What it is",
+        "You still do",
+        "Pick it when"
+       ],
+       "rows": [
+        [
+         "Managed node group",
+         "EC2 Auto Scaling group that EKS creates and updates",
+         "Choose instance types; trigger AMI updates",
+         "The default for most services"
+        ],
+        [
+         "Karpenter (Day 32)",
+         "Launches right-sized EC2 per pending pods",
+         "Define NodePools and limits",
+         "Mixed workloads, Spot, cost focus"
+        ],
+        [
+         "Fargate",
+         "One pod per micro-VM, no nodes to see",
+         "Size requests well; accept limits",
+         "Batch, spiky or isolated workloads"
+        ],
+        [
+         "EKS Auto Mode",
+         "AWS also runs node provisioning and core add-ons",
+         "Less; fewer knobs",
+         "Small platform teams wanting less to run"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "A **managed node group** update launches new-AMI nodes, then cordons and drains old ones respecting PodDisruptionBudgets; a PDB that allows no eviction stalls it."
+      }
+     ]
+    },
+    {
+     "id": "fargate",
+     "title": "Fargate on EKS in depth",
+     "in_one_line": "A Fargate profile matches pods by namespace and labels; each matching pod gets its own right-sized micro-VM.",
+     "blocks": [
+      {
+       "type": "list",
+       "items": [
+        "**Fargate profile**: selectors of namespace plus optional labels; matching pods are scheduled onto Fargate, others onto nodes.",
+        "Size comes from the pod's **requests** (Day 31), rounded up to the nearest supported vCPU and memory combination, plus 256 MB for kubelet and friends. No requests means the smallest size, which a JVM will outgrow.",
+        "Own kernel and VM per pod: strong isolation, nothing to patch. Private subnets only; ALBs use IP targets (Day 28)."
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Not supported on Fargate",
+        "So instead"
+       ],
+       "rows": [
+        [
+         "DaemonSets (node agents)",
+         "Sidecars, or Fargate's built-in Fluent Bit log router for logs"
+        ],
+        [
+         "Privileged containers, hostNetwork, hostPort",
+         "Run those workloads on nodes"
+        ],
+        [
+         "GPUs",
+         "GPU node groups or Karpenter"
+        ],
+        [
+         "EBS volumes",
+         "EFS for shared files; or nodes for StatefulSets (Day 34)"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "JVM sizing",
+       "text": "The JVM sees the Fargate VM's memory as its limit. Set requests honestly and -XX:MaxRAMPercentage (Day 31) so heap, metaspace and threads fit, or the pod is OOMKilled."
+      }
+     ]
+    },
+    {
+     "id": "net",
+     "title": "Networking and access",
+     "in_one_line": "The VPC CNI gives every pod a real VPC IP, so subnets can run out; access entries map IAM identities to Kubernetes permissions.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "The **Amazon VPC CNI** plugin gives each pod an IP address from your subnet, so pods are first-class on the VPC: security groups, flow logs and direct ALB targets all work. The cost: each pod uses a subnet IP, and each node can attach only so many network interfaces (ENIs) and addresses."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Fact",
+        "Detail"
+       ],
+       "rows": [
+        [
+         "Max pods per node (default)",
+         "ENIs x (IPs per ENI - 1) + 2; an m5.large is 3 x 9 + 2 = 29"
+        ],
+        [
+         "More pods per node",
+         "Prefix delegation: each ENI slot gets a /28 block of 16 IPs"
+        ],
+        [
+         "Subnet running out",
+         "Pods Pending with 'failed to assign an IP address'; add subnets or a secondary CIDR such as 100.64.0.0/10 with custom networking"
+        ],
+        [
+         "Who may use kubectl",
+         "IAM identity -> access entry -> access policy or RBAC group"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "**Access entries** (authentication mode API) replace the old aws-auth ConfigMap, where one bad edit could lock everyone out; they go through the EKS API, so CloudTrail audits them."
+      },
+      {
+       "type": "code",
+       "lang": "bash",
+       "code": "# Point kubectl at the cluster (writes ~/.kube/config; tokens come from your IAM identity)\naws eks update-kubeconfig --name payments-prod --region ap-south-1\n\n# Let an IAM role into the cluster with an access entry and an AWS-managed access policy\naws eks create-access-entry --cluster-name payments-prod \\\n  --principal-arn arn:aws:iam::<account-id>:role/PlatformAdmin\naws eks associate-access-policy --cluster-name payments-prod \\\n  --principal-arn arn:aws:iam::<account-id>:role/PlatformAdmin \\\n  --policy-arn arn:aws:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy \\\n  --access-scope type=cluster\n"
+      }
+     ]
+    },
+    {
+     "id": "config",
+     "title": "A production cluster in config, upgrades and failure modes",
+     "in_one_line": "Private endpoint, managed nodes across AZs, a Fargate profile for batch, managed add-ons, and a fixed upgrade order.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "yaml",
+       "code": "apiVersion: eksctl.io/v1alpha5\nkind: ClusterConfig\nmetadata:\n  name: payments-prod\n  region: ap-south-1\n  version: \"1.35\"                    # pick a version in standard support (check the EKS calendar)\nvpc:\n  clusterEndpoints:\n    privateAccess: true\n    publicAccess: false              # no internet-facing API\naccessConfig:\n  authenticationMode: API            # access entries instead of the aws-auth ConfigMap\nmanagedNodeGroups:\n  - name: general\n    instanceTypes: [\"m6i.large\", \"m5.large\"]\n    minSize: 3                       # one node per AZ at least\n    maxSize: 9\n    desiredCapacity: 3\n    privateNetworking: true          # nodes only in private subnets\n    updateConfig:\n      maxUnavailable: 1              # AMI upgrades replace one node at a time\nfargateProfiles:\n  - name: batch\n    selectors:\n      - namespace: batch             # pods in 'batch' with this label run on Fargate\n        labels: { compute: fargate }\naddons:\n  - name: vpc-cni\n  - name: coredns\n  - name: kube-proxy"
+      },
+      {
+       "type": "steps",
+       "items": [
+        "Read the release notes; find removed APIs your manifests or Helm charts still use.",
+        "Upgrade the control plane one minor version.",
+        "Upgrade add-ons (VPC CNI, CoreDNS, kube-proxy) to versions for that release.",
+        "Roll managed node groups to the matching AMI; restart Fargate pods so they come back on the new version.",
+        "kubelet may lag the API server by up to three minor versions; do not leave it there."
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Failure",
+        "Symptom",
+        "Fix"
+       ],
+       "rows": [
+        [
+         "Subnet IPs exhausted",
+         "Pods Pending, CNI IP errors",
+         "Bigger or extra subnets, prefix delegation, secondary CIDR"
+        ],
+        [
+         "Fargate pod with no requests",
+         "Tiny VM, slow start, OOMKilled",
+         "Set requests and MaxRAMPercentage"
+        ],
+        [
+         "PDB allows no evictions",
+         "Node group update stalls",
+         "Fix the PDB (minAvailable below replicas)"
+        ],
+        [
+         "Version left behind",
+         "Extended support charges; deprecated APIs pile up",
+         "Upgrade on a schedule"
+        ],
+        [
+         "Public endpoint open to all",
+         "API reachable from the internet",
+         "Private endpoint or CIDR allow-list"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If you deployed Spring Boot or the netting engine to EKS, be ready to say which compute it ran on, whether the endpoint was private, how upgrades rolled and who owned the cluster. If a platform team did, say what you configured yourself."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "What does Amazon EKS manage for you, and what do you still manage?",
+     "a": "EKS runs the control plane: the API servers and etcd across three availability zones, with patching, scaling and etcd encryption. I still own the data plane, either nodes or Fargate profiles, the add-ons like the VPC CNI and CoreDNS, triggering version upgrades one minor version at a time, IAM-to-RBAC access, and network design."
+    },
+    {
+     "q": "Managed node groups, Karpenter or Fargate: how do you choose?",
+     "a": "Managed node groups are the default for steady services: EC2 that EKS updates and drains for me. Karpenter when workloads are mixed or Spot-heavy and I want right-sized nodes per pending pod. Fargate for batch or isolated workloads where I want no nodes at all, accepting no DaemonSets, no GPUs, no EBS, and sizing driven by pod requests."
+    },
+    {
+     "q": "Pods are stuck Pending in EKS even though nodes have spare CPU. What do you check?",
+     "a": "kubectl describe pod for the events. On EKS two network limits are common: the subnet has run out of IPs, because the VPC CNI gives every pod a VPC address, or the node hit its max pods, set by ENIs times IPs per ENI. Fixes are prefix delegation, more or bigger subnets, or a secondary CIDR. Then the usual checks: taints, node selectors and a matching Fargate profile."
+    },
+    {
+     "q": "How do you upgrade an EKS cluster safely?",
+     "a": "Check removed APIs in manifests and charts first. Upgrade the control plane one minor version, then the add-ons, then roll the managed node groups to the new AMI, which drains nodes respecting PodDisruptionBudgets, and restart Fargate pods. Good readiness probes and PDBs keep the rollout invisible to users, and doing it on a schedule avoids extended-support charges."
+    }
+   ],
+   "takeaways": [
+    "EKS = AWS-run control plane across three AZs; you own nodes, add-ons, upgrades and access.",
+    "Managed node groups by default; Karpenter for right-sizing; Fargate for nodeless batch with known limits.",
+    "Fargate sizes each pod from its requests plus 256 MB: set requests and the JVM's MaxRAMPercentage.",
+    "VPC CNI gives pods real VPC IPs: watch subnet space and max pods per node.",
+    "Access entries replace aws-auth; upgrade control plane, then add-ons, then nodes."
+   ],
+   "resources": [
+    {
+     "title": "Amazon EKS User Guide: What is Amazon EKS?",
+     "url": "https://docs.aws.amazon.com/eks/latest/userguide/what-is-eks.html"
+    },
+    {
+     "title": "Amazon EKS User Guide: Managed node groups",
+     "url": "https://docs.aws.amazon.com/eks/latest/userguide/managed-node-groups.html"
+    },
+    {
+     "title": "Amazon EKS User Guide: AWS Fargate",
+     "url": "https://docs.aws.amazon.com/eks/latest/userguide/fargate.html"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon (any backend role on AWS), banks running on AWS (JPMorgan, UBS, Morgan Stanley), startups with EKS, Microsoft and Google asking the same ideas about AKS and GKE",
+    "how_it_comes_up": "\"What is the difference between running Kubernetes yourself and EKS?\", \"Fargate or EC2 for this service?\", \"Pods won't schedule and the nodes look empty\", \"Walk me through an EKS upgrade\".",
+    "strong_answer": "Draw the control plane vs data plane split, name the compute options with one reason each, explain the VPC CNI IP model and its limits, and give the upgrade order with PDBs and probes keeping it safe.",
+    "pitfalls": "Thinking EKS manages nodes and upgrades for you; Fargate with DaemonSets or EBS; JVM pods with no requests on Fargate; forgetting subnet IP exhaustion; editing aws-auth by hand in new clusters."
+   }
+  }
+ },
+ "glossary": [
+  {
+   "term": "Subset sum",
+   "meaning": "Deciding whether some of the numbers in a list add up to a target; solved with 0/1 knapsack DP when the numbers are small."
+  },
+  {
+   "term": "Exchange argument",
+   "meaning": "A way to prove a greedy choice is safe: swap it into any optimal answer and show the answer gets no worse."
+  },
+  {
+   "term": "BigDecimal",
+   "meaning": "Java's exact decimal number: an integer of digits plus a scale. Used for money because it avoids binary rounding errors."
+  },
+  {
+   "term": "Scale (BigDecimal)",
+   "meaning": "The number of digits after the decimal point; 19.99 has scale 2. equals compares it, compareTo does not."
+  },
+  {
+   "term": "Banker's rounding (HALF_EVEN)",
+   "meaning": "Rounding an exact half to the nearest even digit, so 2.345 becomes 2.34 and 2.355 becomes 2.36; errors cancel over many roundings."
+  },
+  {
+   "term": "Instant",
+   "meaning": "A java.time type for one point on the timeline in UTC, independent of time zones; the right type for storing when something happened."
+  },
+  {
+   "term": "DST gap and overlap",
+   "meaning": "When clocks jump forward, some local times never happen (gap); when they go back, some happen twice (overlap)."
+  },
+  {
+   "term": "Redlock",
+   "meaning": "A Redis locking algorithm that takes the lock on a majority of independent Redis nodes; debated because it relies on timing and has no fencing token."
+  },
+  {
+   "term": "Ephemeral sequential znode",
+   "meaning": "A ZooKeeper node numbered in creation order that disappears when its client's session ends; the building block of ZooKeeper locks."
+  },
+  {
+   "term": "Advisory lock",
+   "meaning": "A database lock on an application-chosen number rather than a row, such as Postgres pg_try_advisory_xact_lock; the database only enforces it among callers that ask."
+  },
+  {
+   "term": "Model cascade",
+   "meaning": "Sending a request to a small model first and escalating to a larger one only if a check on the answer fails."
+  },
+  {
+   "term": "Hedged request",
+   "meaning": "Sending a second copy of a slow request to another server or model and using whichever answers first; cuts tail latency at extra cost."
+  },
+  {
+   "term": "Managed node group",
+   "meaning": "EC2 worker nodes that EKS creates, updates and drains for you through an Auto Scaling group."
+  },
+  {
+   "term": "AWS Fargate (EKS)",
+   "meaning": "Running each Kubernetes pod in its own AWS-managed micro-VM, with no nodes to manage; pods are matched by a Fargate profile."
+  },
+  {
+   "term": "Amazon VPC CNI",
+   "meaning": "The EKS networking plugin that gives every pod a real IP address from the VPC subnet."
+  }
+ ],
+ "checklist": [
+  "Solve Partition Equal Subset Sum (20 minutes, no AI) and explain why the loop runs right to left",
+  "Solve Maximum Subarray and Jump Game, then give one greedy counterexample from memory",
+  "Explain why double fails for money and what equals vs compareTo do on BigDecimal",
+  "Write the Money split method and the Clock-injected cut-off without looking",
+  "Say the Redis lock acquire and release, then the Redlock critique, in 60 seconds",
+  "Design a routing and fallback chain in your Interview Coach chat",
+  "Spring & Cloud: list what EKS manages vs what you manage, and the upgrade order",
+  "Add one line to your mistake log"
+ ]
+}
