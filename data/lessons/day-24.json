@@ -1,0 +1,1306 @@
+{
+ "day": 24,
+ "date": "2026-12-21",
+ "phase": "Core patterns",
+ "headline": "Heaps and top-K, a concurrency quiz, your first full system design, a first AI-enabled mock and Spring Boot testing, plus the week 4 review",
+ "intro": "Today closes the Core patterns phase. You learn heaps and the top-K pattern, run a concurrency bug-spotting quiz, design a URL shortener end to end with the framework you will reuse for every design, sit your first full AI-enabled mock, and learn how to test Spring Boot services. Each track ends with a week 4 review.",
+ "connections": [
+  "A size-k min-heap (Coding) lets the URL shortener's analytics keep the top 100 most-clicked links from the Kafka click stream (Design).",
+  "PriorityQueue is not thread-safe (Coding): sharing one is today's atomicity bug, fixed with a lock (Java).",
+  "The AI mock's stage 3 makes TopErrors thread-safe (AI) with the tools from the concurrency review (Java).",
+  "The URL shortener's API and repository (Design) are tested with @WebMvcTest and Testcontainers (Spring & Cloud)."
+ ],
+ "tracks": {
+  "dsa": {
+   "title": "Heaps + week 4 review",
+   "minutes": 50,
+   "level": "Intermediate",
+   "why": "Top-K questions (kth largest, k closest, k most frequent) are among the most common Mediums at Amazon, Meta, Google and Microsoft. All use a heap via Java's PriorityQueue, and interviewers check that you can compare sort, heap and quickselect.",
+   "builds_on": "Day 19: tree vocabulary (a heap is a complete binary tree). Day 11: Comparator. Days 19–23: tree patterns, reviewed below.",
+   "next": "Day 25 uses two heaps for a running median and a heap for task scheduling.",
+   "subtopics": [
+    {
+     "id": "what",
+     "title": "What a heap is",
+     "in_one_line": "A complete binary tree, stored in an array, where every parent is smaller (min-heap) or larger (max-heap) than its children.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "A **heap** keeps the smallest (min-heap) or largest (max-heap) item on top, readable in O(1). It is not sorted; it only promises each parent beats its children, which keeps inserts and removals cheap."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Fact",
+        "Detail"
+       ],
+       "rows": [
+        [
+         "Storage",
+         "An array: children of i are 2i + 1 and 2i + 2; parent is (i − 1) / 2"
+        ],
+        [
+         "Insert (offer)",
+         "Add at the end, **sift up** while smaller than the parent: O(log n)"
+        ],
+        [
+         "Remove top (poll)",
+         "Move the last item to the root, **sift down** to the smaller child: O(log n)"
+        ],
+        [
+         "Build from n items (heapify)",
+         "O(n): most nodes are near the bottom and move little"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "topk",
+     "title": "Top-K: the signal and the template",
+     "in_one_line": "For the k largest, keep a min-heap of size k and evict the smallest when it grows past k.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Problem says…",
+        "Use"
+       ],
+       "rows": [
+        [
+         "k largest / kth largest",
+         "Min-heap of size k"
+        ],
+        [
+         "k smallest / k closest",
+         "Max-heap of size k"
+        ],
+        [
+         "k most frequent",
+         "HashMap counts (Day 3), then a min-heap by count"
+        ]
+       ]
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "// k LARGEST: min-heap of size k (root = weakest of the winners)\nPriorityQueue<Integer> heap = new PriorityQueue<>();\nfor (int x : nums) {\n    heap.offer(x);\n    if (heap.size() > k) heap.poll();   // evict the smallest\n}\nint kthLargest = heap.peek();\n// k SMALLEST or k closest: max-heap of size k, evict the biggest\nPriorityQueue<Integer> maxHeap = new PriorityQueue<>(Comparator.reverseOrder());"
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Say the counter-intuitive part out loud",
+       "text": "'For the k largest I use a min-heap, because I need the smallest of my current top k to decide what to evict.' O(n log k) time, O(k) space; beats sorting when k ≪ n and works on a stream."
+      }
+     ]
+    },
+    {
+     "id": "pq",
+     "title": "PriorityQueue in Java",
+     "in_one_line": "java.util.PriorityQueue is a binary min-heap; a Comparator changes the order.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "PriorityQueue<Integer> minHeap = new PriorityQueue<>();                  // natural order\nPriorityQueue<Integer> maxHeap = new PriorityQueue<>(Comparator.reverseOrder());\n// WRONG: (a, b) -> b - a overflows.  RIGHT: (a, b) -> Integer.compare(b, a)"
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Traps",
+       "text": "Iterating or printing a PriorityQueue is not sorted; only repeated poll() is. remove(Object) and contains are O(n). It is not thread-safe: use PriorityBlockingQueue or a lock (today's Java quiz)."
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If a batch or netting job you worked on processed items by priority, such as the earliest settlement cut-off first, say 'that was a heap under the hood' when asked where you have used one."
+      }
+     ]
+    },
+    {
+     "id": "review",
+     "title": "Week 4 review: which tree or heap pattern?",
+     "in_one_line": "Name the pattern before you code.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Problem says…",
+        "Pattern",
+        "Day"
+       ],
+       "rows": [
+        [
+         "Mirror, depth, same tree",
+         "Solve children, combine at the node",
+         "19"
+        ],
+        [
+         "Diameter, balanced, subtree",
+         "Return height, record the answer on the side",
+         "20"
+        ],
+        [
+         "Level by level, right side view",
+         "BFS, loop over the level size",
+         "21"
+        ],
+        [
+         "Validate BST, kth smallest, LCA",
+         "Bounds passed down; in-order is sorted",
+         "22"
+        ],
+        [
+         "Build from traversals, max path sum",
+         "Index map + recursion; return gain, record best",
+         "23"
+        ],
+        [
+         "kth largest, k closest",
+         "Size-k heap or quickselect",
+         "24"
+        ]
+       ]
+      },
+      {
+       "type": "steps",
+       "items": [
+        "Re-solve one problem from each of Days 19–23, 15 minutes each, no notes; say the pattern first.",
+        "Self-quiz: why is a BST's in-order sorted? What does Max Path Sum return vs record?"
+       ]
+      }
+     ]
+    }
+   ],
+   "problems": [
+    {
+     "num": 703,
+     "title": "Kth Largest Element in a Stream",
+     "url": "https://leetcode.com/problems/kth-largest-element-in-a-stream/",
+     "difficulty": "Easy",
+     "statement": "Design KthLargest(int k, int[] nums) with add(int val), which adds val and returns the kth largest element so far (duplicates count).",
+     "example": "k = 3, nums = [4,5,8,2]: add(3) → 4, add(5) → 5, add(10) → 5, add(9) → 8, add(4) → 8. Edge: k = 1, nums = []: add(−3) → −3, add(−2) → −2.",
+     "how_to_think": [
+      "Brute force: sort a list on every add, O(n log n) per call.",
+      "Improve: only the top k can matter. Keep them in a min-heap of size k; its root is the answer. O(log k) per add."
+     ],
+     "hints": [
+      "Which of the top k must you evict quickly? The smallest.",
+      "offer; if size > k, poll; return peek()."
+     ],
+     "solution": {
+      "approach": [
+       "Store k and a min-heap; the constructor calls add for each value.",
+       "add: offer; if size exceeds k, poll; return peek()."
+      ],
+      "code": "class KthLargest {\n    private final int k;\n    private final PriorityQueue<Integer> heap = new PriorityQueue<>(); // the k largest so far\n\n    public KthLargest(int k, int[] nums) {\n        this.k = k;\n        for (int x : nums) add(x);\n    }\n\n    public int add(int val) {\n        heap.offer(val);\n        if (heap.size() > k) heap.poll();   // drop the smallest: it cannot be in the top k\n        return heap.peek();                 // smallest of the top k = kth largest\n    }\n}",
+      "time": "O(log k) per add",
+      "space": "O(k)"
+     },
+     "followups": [
+      {
+       "q": "What if many threads call add()?",
+       "a": "offer, poll and peek must be one atomic step: make add() synchronized. A PriorityBlockingQueue alone does not make the three calls atomic."
+      }
+     ]
+    },
+    {
+     "num": 215,
+     "title": "Kth Largest Element in an Array",
+     "url": "https://leetcode.com/problems/kth-largest-element-in-an-array/",
+     "difficulty": "Medium",
+     "statement": "Return the kth largest element of nums in sorted order (not the kth distinct). Can you do it without sorting?",
+     "example": "[3,2,1,5,6,4], k = 2 → 5. [3,2,3,1,2,4,5,5,6], k = 4 → 4. Edge: [1], k = 1 → 1.",
+     "how_to_think": [
+      "Brute force: sort and return index n − k, O(n log n). Say it, then improve.",
+      "Improve: min-heap of size k, O(n log k). If pushed further: quickselect, O(n) average."
+     ],
+     "hints": [
+      "It is Problem 703 with the whole stream given at once.",
+      "Quickselect: partition around a random pivot and keep only the side holding index n − k."
+     ],
+     "solution": {
+      "approach": [
+       "Min-heap; for each value offer, and poll if size > k.",
+       "The heap holds the k largest; return its root."
+      ],
+      "code": "public int findKthLargest(int[] nums, int k) {\n    PriorityQueue<Integer> heap = new PriorityQueue<>(); // min-heap, size <= k\n    for (int x : nums) {\n        heap.offer(x);\n        if (heap.size() > k) heap.poll();   // evict the smallest\n    }\n    return heap.peek();                     // root = kth largest\n}",
+      "time": "O(n log k)",
+      "space": "O(k)"
+     },
+     "alternatives": [
+      {
+       "name": "Sort",
+       "time": "O(n log n)",
+       "space": "O(1) to O(n)",
+       "note": "Brute force"
+      },
+      {
+       "name": "Quickselect, random pivot",
+       "time": "O(n) average, O(n²) worst",
+       "space": "O(1)",
+       "note": "Strong follow-up; reorders the input"
+      }
+     ],
+     "followups": [
+      {
+       "q": "Quickselect is slow when all values are equal. Why?",
+       "a": "Equal values all land on one side, so each pass removes one element: O(n²). A three-way partition (less, equal, greater) fixes it."
+      }
+     ]
+    },
+    {
+     "num": 973,
+     "title": "K Closest Points to Origin",
+     "url": "https://leetcode.com/problems/k-closest-points-to-origin/",
+     "difficulty": "Medium",
+     "statement": "Given points [x, y] and k, return the k points closest to the origin. Any order; the answer is unique.",
+     "example": "[[1,3],[-2,2]], k = 1 → [[-2,2]] (8 < 10). [[3,3],[5,-1],[-2,4]], k = 2 → [[3,3],[-2,4]].",
+     "how_to_think": [
+      "Closest = smallest distance, so k smallest. Brute force: sort by distance, O(n log n).",
+      "Improve: max-heap of size k on squared distance; evict the farthest. O(n log k)."
+     ],
+     "hints": [
+      "k smallest needs a max-heap: the mirror of 215.",
+      "x² + y² keeps the order of real distances; use long and Long.compare."
+     ],
+     "solution": {
+      "approach": [
+       "Max-heap by squared distance; offer each point, poll if size > k.",
+       "Drain the heap into the result."
+      ],
+      "code": "public int[][] kClosest(int[][] points, int k) {\n    // max-heap by squared distance: the root is the farthest of the k kept\n    PriorityQueue<int[]> heap = new PriorityQueue<>((a, b) -> Long.compare(dist(b), dist(a)));\n    for (int[] p : points) {\n        heap.offer(p);\n        if (heap.size() > k) heap.poll();   // evict the farthest\n    }\n    int[][] res = new int[k][];\n    for (int i = 0; i < k; i++) res[i] = heap.poll();\n    return res;\n}\n\nprivate long dist(int[] p) {                // no sqrt: same order, exact\n    return (long) p[0] * p[0] + (long) p[1] * p[1];\n}",
+      "time": "O(n log k)",
+      "space": "O(k)"
+     }
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "How do you find the kth largest element? Compare the options.",
+     "a": "Sorting is O(n log n). A min-heap of size k is O(n log k) time and O(k) space and works on a stream: offer each value, poll when the size passes k, and the root is the answer. Quickselect with a random pivot is O(n) on average, O(n²) worst case, and reorders the array. I code the heap and offer quickselect as the follow-up."
+    },
+    {
+     "q": "Why a min-heap for the k largest?",
+     "a": "Each step asks 'is this value better than the weakest of my top k?'. The weakest is the smallest, which a min-heap gives in O(1) and removes in O(log k). A max-heap puts the best value on top, the one I never want to evict."
+    }
+   ],
+   "takeaways": [
+    "Heap: array-backed complete tree; top O(1), offer and poll O(log n), build O(n).",
+    "k largest → min-heap of size k; k smallest or closest → max-heap. O(n log k), O(k).",
+    "PriorityQueue: iteration is not sorted, no b − a comparators, not thread-safe.",
+    "Quickselect is the O(n) average follow-up."
+   ],
+   "resources": [
+    {
+     "title": "NeetCode roadmap: Heap / Priority Queue",
+     "url": "https://neetcode.io/roadmap"
+    },
+    {
+     "title": "Oracle Java 21 docs: PriorityQueue",
+     "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/PriorityQueue.html"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon (k closest, top-k frequent), Meta and Google phone screens, Microsoft; banks as 'top N trades by notional'",
+    "how_it_comes_up": "\"Find the kth largest element\", \"Return the k closest points\", \"Can you beat sorting?\"",
+    "strong_answer": "Sort as baseline, then a size-k heap with the reason it is a min-heap, O(n log k) and O(k), a safe comparator, then quickselect with average and worst cases.",
+    "pitfalls": "Subtraction comparators; assuming PriorityQueue iteration is sorted; forgetting duplicates count; heaping all n items without stating the cost."
+   }
+  },
+  "java": {
+   "title": "Week 4 review: concurrency basics quiz",
+   "minutes": 15,
+   "level": "Intermediate",
+   "why": "Bank and trading-firm panels (Morgan Stanley, UBS, Nomura, Goldman Sachs) nearly always ask 'what is wrong with this code?' about concurrency, as do Amazon and Microsoft senior Java rounds. No new theory today: one map of the week, then fast bug-spotting, which is how the question is asked.",
+   "builds_on": "Day 20: threads. Day 21: synchronized and race conditions. Day 22: volatile and the Java Memory Model. Day 23: deadlock, livelock, starvation. Day 19: GC.",
+   "next": "Day 25: ExecutorService and thread pools, so you stop creating threads by hand.",
+   "subtopics": [
+    {
+     "id": "map",
+     "title": "One map for every concurrency bug",
+     "in_one_line": "Almost every bug is a failure of atomicity, visibility, ordering or liveness.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Problem",
+        "Meaning",
+        "Fix (day)"
+       ],
+       "rows": [
+        [
+         "Atomicity",
+         "A multi-step action (count++, check-then-act) is interleaved",
+         "synchronized, atomics (21)"
+        ],
+        [
+         "Visibility",
+         "One thread's write is never seen by another",
+         "volatile or synchronized (22)"
+        ],
+        [
+         "Ordering",
+         "Reordered writes expose a half-built object",
+         "volatile, happens-before (22)"
+        ],
+        [
+         "Liveness",
+         "Threads stuck: deadlock, livelock, starvation",
+         "Lock ordering, tryLock (23)"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "The one sentence to remember",
+       "text": "'synchronized gives mutual exclusion and visibility; volatile gives visibility and ordering, not atomicity.' **Thread safety** (correct under concurrent calls, no caller locking) is cheapest when nothing mutable is shared."
+      }
+     ]
+    },
+    {
+     "id": "spot",
+     "title": "Quiz: spot the bug",
+     "in_one_line": "Five snippets. Name the category and the fix before reading the answers.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "// Q1\nclass Hits { private volatile int n; void inc() { n++; } }\n\n// Q2  (cache is a ConcurrentHashMap)\nif (!cache.containsKey(id)) cache.put(id, loadFromDb(id));\n\n// Q3\nprivate boolean running = true;\nvoid stop() { running = false; }                  // called from another thread\nvoid loop() { while (running) { pollQueue(); } }\n\n// Q4\nprivate static Config instance;\nstatic Config get() {\n    if (instance == null) {\n        synchronized (Config.class) {\n            if (instance == null) instance = new Config();\n        }\n    }\n    return instance;\n}\n\n// Q5\nvoid transfer(Account a, Account b, long amt) {\n    synchronized (a) { synchronized (b) { a.debit(amt); b.credit(amt); } }\n}"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Q",
+        "Bug",
+        "Fix"
+       ],
+       "rows": [
+        [
+         "1",
+         "volatile does not make n++ atomic",
+         "AtomicInteger.incrementAndGet()"
+        ],
+        [
+         "2",
+         "Check-then-act: both threads load",
+         "cache.computeIfAbsent(id, this::loadFromDb)"
+        ],
+        [
+         "3",
+         "Loop may never see false (visibility)",
+         "volatile running, or interrupt (Day 20)"
+        ],
+        [
+         "4",
+         "Reference visible before constructor writes (ordering)",
+         "volatile field, or holder-class idiom"
+        ],
+        [
+         "5",
+         "Opposite transfers each hold one lock (deadlock)",
+         "Global lock order, below"
+        ]
+       ]
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "// Fix for Q5: always lock the smaller id first. One global order breaks\n// circular wait (Day 23), so threads can never wait on each other in a cycle.\nstatic void transfer(Account from, Account to, long amount) {\n    Account first  = from.id < to.id ? from : to;\n    Account second = from.id < to.id ? to : from;\n    synchronized (first) {\n        synchronized (second) {\n            from.debit(amount);\n            to.credit(amount);\n        }\n    }\n}"
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Answering 'is this thread-safe?'",
+       "text": "Never just yes or no. Name the shared state, the category that breaks, the bad interleaving in one sentence, then the smallest fix. For a hang, take a thread dump (`jcmd PID Thread.print`) and look for 'Found one Java-level deadlock'."
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If your netting engine or a payments flow updated pairs of accounts, say how deadlock was avoided. Often the answer is design, not locks: events for one account go to one Kafka partition by key, so one consumer thread owns it. Claim it only if your system worked that way."
+      }
+     ]
+    },
+    {
+     "id": "review",
+     "title": "Week 4 Java review: answer cold",
+     "in_one_line": "Out loud, under 60 seconds each, no notes.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Day",
+        "Question"
+       ],
+       "rows": [
+        [
+         "19",
+         "G1 vs ZGC: when each? How do you find a memory leak?"
+        ],
+        [
+         "20",
+         "start() vs run(); six thread states; stopping a thread correctly"
+        ],
+        [
+         "21",
+         "What does synchronized guarantee? Instance vs static lock?"
+        ],
+        [
+         "22",
+         "volatile vs synchronized; what is happens-before?"
+        ],
+        [
+         "23",
+         "Four deadlock conditions; deadlock vs livelock vs starvation"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Then",
+       "text": "Re-read only the days you missed, and type QUIZ JAVA in your Interview Coach chat for a mixed concurrency quiz."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "What is the difference between volatile and synchronized?",
+     "a": "volatile makes every read see the latest write and prevents reordering around it, but compound actions like count++ stay non-atomic. synchronized lets one thread at a time run the block for a lock and also gives visibility: writes before the unlock are seen by the next thread that locks. I use volatile for flags and safe publication, synchronized or atomics for read-modify-write."
+    },
+    {
+     "q": "What is a race condition? Example and fix.",
+     "a": "The result depends on thread timing. Two threads run if (!map.containsKey(k)) map.put(k, load(k)); both see it missing and both load. Make check and act one atomic step: computeIfAbsent, or a synchronized block around both."
+    },
+    {
+     "q": "How do you prevent deadlock?",
+     "a": "Take locks in one global order, for example by account id, which breaks circular wait. Alternatives: tryLock with a timeout and back-off, fewer locks held for less time, or one owner thread per key."
+    }
+   ],
+   "takeaways": [
+    "Name the category first: atomicity, visibility, ordering or liveness.",
+    "volatile = visibility + ordering, not atomicity; synchronized = mutual exclusion + visibility.",
+    "Global lock order, or one owner thread per key, prevents deadlock.",
+    "Remember: type QUIZ JAVA in your Interview Coach chat for a concurrency quiz."
+   ],
+   "resources": [
+    {
+     "title": "Oracle Java tutorial: Concurrency",
+     "url": "https://docs.oracle.com/javase/tutorial/essential/concurrency/"
+    },
+    {
+     "title": "Java Language Specification 21, chapter 17: Threads and Locks",
+     "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Core-Java rounds at Morgan Stanley, UBS, Nomura, Goldman Sachs and trading firms; Amazon and Microsoft senior Java",
+    "how_it_comes_up": "\"Is this class thread-safe?\", \"What is wrong with this singleton?\", \"These transfers sometimes hang. Why?\"",
+    "strong_answer": "Name the shared state and the category, describe the bad interleaving, give the smallest fix and one alternative.",
+    "pitfalls": "Saying volatile makes ++ atomic; fixing races with Thread.sleep; locking on this when the data is static; answering without walking through two threads."
+   }
+  },
+  "design": {
+   "title": "The system design interview framework + full design: URL shortener",
+   "minutes": 30,
+   "level": "Interview level",
+   "why": "'Design a URL shortener' (TinyURL, bit.ly) is the most common first design question at Amazon, Microsoft, Google and startups, and a warm-up at banks. It fits in 45 minutes, so it is the best place to learn the framework you will reuse for every design.",
+   "builds_on": "Day 1: what design rounds score. Day 19: estimation. Day 20: rate limiting. Days 7–8: caching. Day 13: sharding. Day 16: Kafka. Day 18: API design.",
+   "next": "Day 25: unique ID generation, a deeper look at today's short-code deep dive.",
+   "subtopics": [
+    {
+     "id": "framework",
+     "title": "The framework: seven steps in 45 minutes",
+     "in_one_line": "Requirements → estimates → API → data model → high-level design → deep dives → trade-offs.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Step",
+        "Min",
+        "Output"
+       ],
+       "rows": [
+        [
+         "1. Requirements",
+         "5",
+         "Core features, scale, latency, out of scope"
+        ],
+        [
+         "2. Estimates",
+         "3–5",
+         "QPS, storage, cache: only numbers that change a decision"
+        ],
+        [
+         "3. API",
+         "3–5",
+         "Endpoints, payloads, status codes"
+        ],
+        [
+         "4. Data model",
+         "3–5",
+         "Entities, keys, access patterns, store"
+        ],
+        [
+         "5. High-level design",
+         "8–10",
+         "Write path and read path as boxes and arrows"
+        ],
+        [
+         "6. Deep dives",
+         "10–15",
+         "The 2–3 hardest parts, often the interviewer's pick"
+        ],
+        [
+         "7. Trade-offs",
+         "3–5",
+         "Failure modes, 10× scale, monitoring"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Drive, but check in",
+       "text": "State the plan in one sentence, keep each step to its time box, and end each with 'does this match what you had in mind?'. The classic failures: drawing before agreeing requirements, and estimates that never change a decision."
+      }
+     ]
+    },
+    {
+     "id": "reqs",
+     "title": "Steps 1–2: requirements and estimates",
+     "in_one_line": "A read-heavy key lookup at scale, with tiny writes.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "**Functional:** create a short URL, redirect, optional custom alias and expiry. **Non-functional:** redirect p99 under ~50 ms, highly available and durable, codes hard to guess. Out of scope: dashboards, editing."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Quantity",
+        "Working",
+        "Result"
+       ],
+       "rows": [
+        [
+         "Writes",
+         "100M links/month ÷ (30 × 10⁵ s)",
+         "~40/s, ~200/s peak"
+        ],
+        [
+         "Reads",
+         "100 per write",
+         "~4,000/s, ~20,000/s peak"
+        ],
+        [
+         "Storage",
+         "6B links in 5 years × 500 bytes",
+         "~3 TB (9 TB with 3 replicas)"
+        ],
+        [
+         "Code length",
+         "62⁶ ≈ 57 billion; 62⁷ ≈ 3.5 trillion",
+         "7 characters"
+        ],
+        [
+         "Cache",
+         "Hot 20% of ~400M daily redirects × 500 B",
+         "~40 GB Redis"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "**Say what the numbers decide:** reads dominate, so cache and stateless redirect servers; 3 TB and growing, so partition by code; 200 writes/s is easy, so the hard part of writing is uniqueness."
+      }
+     ]
+    },
+    {
+     "id": "hld",
+     "title": "Steps 3–5: API, data model, high-level design",
+     "in_one_line": "Two endpoints, one table keyed by code, separate write and read paths.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Endpoint",
+        "Response"
+       ],
+       "rows": [
+        [
+         "POST /api/v1/urls { longUrl, alias?, expiresAt? }",
+         "201 { shortUrl }; 409 alias taken; 429 over limit"
+        ],
+        [
+         "GET /{code}",
+         "302 with Location; 404 unknown; 410 expired"
+        ]
+       ]
+      },
+      {
+       "type": "code",
+       "lang": "sql",
+       "code": "CREATE TABLE short_url (\n    code        VARCHAR(10)   PRIMARY KEY,   -- every redirect is a lookup by this key\n    long_url    VARCHAR(2048) NOT NULL,\n    owner_id    BIGINT,\n    created_at  TIMESTAMP     NOT NULL,\n    expires_at  TIMESTAMP                     -- null = never\n);"
+      },
+      {
+       "type": "p",
+       "text": "Redirects are single-key lookups, so a key-value store (DynamoDB, Cassandra) partitioned by code fits; sharded SQL also works."
+      },
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Write",
+         "note": "gateway (auth, rate limit) → URL service (validate, blocklist) → code generator → conditional insert"
+        },
+        {
+         "label": "Read",
+         "note": "load balancer → stateless redirect service"
+        },
+        {
+         "label": "Redis",
+         "note": "cache-aside; on a miss read the DB, fill the cache"
+        },
+        {
+         "label": "Respond",
+         "note": "302 Location: long URL"
+        },
+        {
+         "label": "Kafka",
+         "note": "async click event → analytics consumers"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "codes",
+     "title": "Deep dive 1: generating short codes",
+     "in_one_line": "Unique without a bottleneck, and hard to guess.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Approach",
+        "Pros",
+        "Cons"
+       ],
+       "rows": [
+        [
+         "Hash URL, keep 7 base62 chars",
+         "Same URL → same code",
+         "Collisions; retry with a salt"
+        ],
+        [
+         "One global counter",
+         "Never collides",
+         "Bottleneck, single point of failure, guessable"
+        ],
+        [
+         "Counter ranges leased per server",
+         "No per-request coordination",
+         "Shuffle ids to hide order"
+        ],
+        [
+         "Pre-generated keys (KGS)",
+         "Fast, random-looking",
+         "Extra service; hand out each key once"
+        ],
+        [
+         "Random + conditional insert",
+         "Simple, unguessable",
+         "Retries grow as space fills (~0.2% here)"
+        ]
+       ]
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "static final String ALPHABET = \"0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ\";\n\nstatic String encode(long id) {                // id >= 0, e.g. from a leased counter range\n    if (id == 0) return \"0\";\n    StringBuilder sb = new StringBuilder();\n    while (id > 0) {\n        sb.append(ALPHABET.charAt((int) (id % 62)));\n        id /= 62;\n    }\n    return sb.reverse().toString();            // encode(125) = \"21\"; 62^7 - 1 = \"ZZZZZZZ\"\n}"
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "A strong default",
+       "text": "'Each instance leases an id range, shuffles ids reversibly so codes are not sequential, and base62-encodes them. The insert keeps a uniqueness condition as a safety net; custom aliases rely on it and return 409.'"
+      }
+     ]
+    },
+    {
+     "id": "deep",
+     "title": "Deep dive 2: fast redirects, failures, trade-offs",
+     "in_one_line": "Cache hot links, keep analytics off the critical path, plan each failure.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Decision or risk",
+        "Choice"
+       ],
+       "rows": [
+        [
+         "301 or 302",
+         "301 is cached by browsers: less load, but no click counts or expiry. 302: every click reaches you"
+        ],
+        [
+         "Analytics",
+         "Async via Kafka; never slow a redirect to count it"
+        ],
+        [
+         "Viral link",
+         "Redis plus a small in-process cache"
+        ],
+        [
+         "Redis down",
+         "DB replicas behind a circuit breaker (Day 23)"
+        ],
+        [
+         "Fake-code floods",
+         "Cache 'not found' briefly, or a Bloom filter"
+        ],
+        [
+         "Abuse, expiry",
+         "Blocklist and rate limits on create; 410 when expired, cleanup job or TTL"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If you have built a read-heavy Spring Boot service with Redis in front of Oracle or Postgres, reuse it: which keys you cached, how you invalidated them, your hit ratio. If you used Kafka so slow consumers could not delay the main request, that is the async analytics choice."
+      }
+     ]
+    },
+    {
+     "id": "review",
+     "title": "Week 4 design review: find each block",
+     "in_one_line": "Every design topic from Days 19–23 appears in the URL shortener.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Day",
+        "Where it appears",
+        "Answer cold"
+       ],
+       "rows": [
+        [
+         "19 Estimation",
+         "QPS, 3 TB, 7 characters",
+         "Why 7, not 6?"
+        ],
+        [
+         "20 Rate limiting",
+         "Limits on link creation",
+         "Token bucket or fixed window?"
+        ],
+        [
+         "21 API gateway",
+         "Auth and limits at the edge; write and read services scale apart",
+         "Split into microservices? At what cost?"
+        ],
+        [
+         "22 Observability",
+         "Redirect p99, cache hit ratio, 5xx rate, traces",
+         "Which three alerts page you?"
+        ],
+        [
+         "23 Object storage",
+         "Pastebin variant: bodies in S3, metadata in the DB",
+         "What changes for Pastebin?"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Practice",
+       "text": "Set 45 minutes, design it on paper with the seven steps out loud, and score yourself on Day 1's four criteria."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "Design a URL shortener. Walk me through it.",
+     "a": "I confirm features (create, redirect, optional alias and expiry) and scale: 100M new links a month at 100 reads per write is about 40 writes and 4,000 reads a second, 3 TB over five years. API: POST to create, GET /{code} to redirect. One table keyed by code, partitioned by code. Writes go through a rate-limited gateway to a URL service that base62-encodes ids from a leased range into 7 characters and inserts conditionally. Reads hit stateless redirect servers that check Redis, return 302 and send click events to Kafka. Then I deep-dive code generation and caching."
+    },
+    {
+     "q": "How do you generate unique short codes at scale?",
+     "a": "Options: hash and truncate, a global counter, leased counter ranges, a pre-generated key pool, or random codes with a conditional insert. I prefer leased ranges with a reversible shuffle: no per-request coordination, no sequential codes, plus a uniqueness condition as a safety net. Seven base62 characters give about 3.5 trillion codes."
+    },
+    {
+     "q": "301 or 302 for the redirect?",
+     "a": "301 is permanent, so browsers cache it and repeat clicks never reach us: cheaper, but no click counts and no reliable expiry. 302 sends every click through us, allowing analytics and expiry. Products that sell analytics use 302."
+    }
+   ],
+   "takeaways": [
+    "Seven time-boxed steps: requirements, estimates, API, data model, high-level design, deep dives, trade-offs.",
+    "Estimates must drive decisions: read-heavy → cache; 3 TB → partition by code.",
+    "Short codes: leased ranges + shuffle + base62 (7 chars ≈ 3.5 trillion) with a uniqueness safety net.",
+    "302 for analytics and expiry; analytics always async; close with failure modes."
+   ],
+   "resources": [
+    {
+     "title": "System Design Primer (GitHub)",
+     "url": "https://github.com/donnemartin/system-design-primer"
+    },
+    {
+     "title": "System Design Primer: Pastebin / bit.ly solution",
+     "url": "https://github.com/donnemartin/system-design-primer/blob/master/solutions/system_design/pastebin/README.md"
+    },
+    {
+     "title": "MDN: Redirections in HTTP",
+     "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Redirections"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon, Microsoft and Google (often the first design question), startups, and UBS or Morgan Stanley as a warm-up",
+    "how_it_comes_up": "\"Design TinyURL\", \"Design bit.ly with click analytics\", \"How do you generate the codes?\", \"What if one link goes viral?\"",
+    "strong_answer": "Run the seven steps on time, let estimates drive choices, draw write and read paths separately, deep-dive codes and caching with alternatives, close with failures and 301 vs 302.",
+    "pitfalls": "Skipping requirements; hash truncation with no collision plan; one global counter; synchronous analytics on the redirect path; ignoring abuse and expiry."
+   }
+  },
+  "ai": {
+   "title": "First AI-enabled mock + week 4 review",
+   "minutes": 15,
+   "level": "Intermediate",
+   "why": "Meta runs an AI-enabled coding round where you extend a small codebase with an assistant in the editor, Google has piloted code comprehension with Gemini, and some startups allow AI tools. Today you run one end to end under a timer and score yourself as interviewers do.",
+   "builds_on": "Day 19: code comprehension. Day 20: narration. Day 21: spec-first prompting. Day 22: coding agents. Day 23: when not to use AI.",
+   "next": "Day 25: caching in LLM apps. Day 30: a second, harder AI-enabled mock.",
+   "subtopics": [
+    {
+     "id": "plan",
+     "title": "The mock: plan and rubric",
+     "in_one_line": "A multi-stage task in existing code: spec first, small asks, verify out loud.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "0–5: clarify",
+         "note": "Sizes, ties, empty input"
+        },
+        {
+         "label": "5–10: spec",
+         "note": "Rules, edge cases, tests before any prompt (Day 21)"
+        },
+        {
+         "label": "10–30: build by stage",
+         "note": "Scoped asks; plan → ask → check → decide (Day 20)"
+        },
+        {
+         "label": "30–38: verify",
+         "note": "Run tests; read every line you keep"
+        },
+        {
+         "label": "38–45: wrap up",
+         "note": "Complexity, what the AI got wrong"
+        }
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Scored on",
+        "Weak",
+        "Strong"
+       ],
+       "rows": [
+        [
+         "Problem solving",
+         "Asks the AI for the approach",
+         "States approach and complexity first"
+        ],
+        [
+         "Delegation",
+         "One giant prompt",
+         "Small asks with signature and constraints"
+        ],
+        [
+         "Verification",
+         "'It compiles'",
+         "Tests, catches and explains a bug"
+        ],
+        [
+         "Code quality",
+         "Keeps code it cannot explain",
+         "Simple, edge cases handled"
+        ],
+        [
+         "Communication",
+         "Silent prompting",
+         "Narrates intent, checks, decisions"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Check the rules on the day",
+       "text": "Formats differ by company and change often. Ask the recruiter which tools are allowed and whether any stage is AI-free; in a no-AI round, do not use it at all (Day 23)."
+      }
+     ]
+    },
+    {
+     "id": "exercise",
+     "title": "Today's exercise: run the mock",
+     "in_one_line": "A top-K task that joins today's heaps with this week's concurrency.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "// Mock task, stage 1 (given): count error codes, return the k most frequent\nclass TopErrors {\n    private final Map<String, Integer> counts = new HashMap<>();\n    void record(String code) { counts.merge(code, 1, Integer::sum); }\n\n    List<String> topK(int k) {\n        PriorityQueue<Map.Entry<String, Integer>> heap =\n            new PriorityQueue<>(Map.Entry.comparingByValue());   // min-heap by count\n        for (Map.Entry<String, Integer> e : counts.entrySet()) {\n            heap.offer(e);\n            if (heap.size() > k) heap.poll();\n        }\n        List<String> out = new ArrayList<>();\n        while (!heap.isEmpty()) out.add(0, heap.poll().getKey()); // most frequent first\n        return out;\n    }\n}"
+      },
+      {
+       "type": "steps",
+       "items": [
+        "Start a 45-minute timer, record yourself, and paste the prompt below into your Interview Coach chat.",
+        "Stage 1: review the code by hand. Are ties ordered? What do topK(0) and an empty map return?",
+        "Stage 2 (last 60 minutes only): ask the AI for just the timestamped deque and evict method; check yourself whether an event exactly 60 minutes old is in or out.",
+        "Stage 3 (many threads call record): choose the approach yourself, then ask the AI for a multi-threaded test and check it could actually fail.",
+        "List every change you made to AI output; zero usually means too little checking. Score yourself, then type QUIZ JAVA."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "review",
+     "title": "Week 4 AI review: answer cold",
+     "in_one_line": "One idea per day, 20 seconds each.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Day",
+        "Say in one line"
+       ],
+       "rows": [
+        [
+         "19 Code comprehension",
+         "Map, trace one path, zoom in; check AI explanations"
+        ],
+        [
+         "20 Thinking aloud",
+         "Plan → ask → check → decide, out loud"
+        ],
+        [
+         "21 Spec-first",
+         "Rules, edge cases and tests before code"
+        ],
+        [
+         "22 Coding agents",
+         "Review the agent's diff like a pull request"
+        ],
+        [
+         "23 When not to use AI",
+         "No-AI rounds, the core algorithm, anything unverifiable"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "Re-read any day whose line took longer than 20 seconds before Day 30's mock."
+      }
+     ]
+    }
+   ],
+   "prompt": "Be the interviewer for a 45-minute AI-enabled Java round. Task: TopErrors with record(String code) and topK(int k). Stage 1: I paste the code; ask me to review it. Stage 2: count only the last 60 minutes. Stage 3: record() is called from many threads. Wait for my spec before each stage. When I paste my AI assistant's answer, ask what I checked and changed. Warn me at 30 and 40 minutes. Then score me weak / ok / strong on problem solving, delegation, verification, code quality and communication, one tip each. Keep replies short.",
+   "interview_qa": [
+    {
+     "q": "Walk me through how you used the AI assistant.",
+     "a": "I chose the approach: a HashMap for counts and a size-k min-heap, O(n log k). I gave the assistant two scoped pieces, the window eviction and extra tests, and read both. The eviction kept events exactly 60 minutes old although my spec said they expire, so I fixed it and added a boundary test. The concurrency design was mine."
+    },
+    {
+     "q": "What did the AI get wrong, and how did you catch it?",
+     "a": "Name one concrete bug and how you caught it, for example: 'it compared counts with b - a, which can overflow; my spec allowed large counts, so I switched to Integer.compare.' Interviewers want the catching method (spec, test or reading)."
+    },
+    {
+     "q": "When did you choose not to use the AI?",
+     "a": "For the decisions the round tests, the data structure, complexity and thread safety, and whenever I could not verify the output quickly."
+    }
+   ],
+   "takeaways": [
+    "Practise under a real timer: spec and tests first, small asks, verification out loud.",
+    "Keep one concrete 'the AI got this wrong and here is how I caught it' story ready.",
+    "Remember: type QUIZ JAVA in your Interview Coach chat for today's concurrency quiz."
+   ],
+   "resources": [
+    {
+     "title": "Anthropic: Claude Code best practices",
+     "url": "https://www.anthropic.com/engineering/claude-code-best-practices"
+    },
+    {
+     "title": "interviewing.io blog",
+     "url": "https://interviewing.io/blog"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Meta's AI-enabled coding round, Google's code comprehension pilot, startups that allow AI tools",
+    "how_it_comes_up": "\"You can use the assistant; talk me through it\", then \"What did you delegate?\", \"What did it get wrong?\"",
+    "strong_answer": "Own approach first, scoped asks, visible verification with a caught mistake, then tests.",
+    "pitfalls": "Prompting before understanding; keeping code you cannot explain; long silences; no tests; a first ask so big it eats the clock."
+   }
+  },
+  "cloud": {
+   "title": "Testing Spring Boot: JUnit 5, Mockito, slices, Testcontainers + week 4 review",
+   "minutes": 15,
+   "level": "Intermediate",
+   "why": "'How do you test your Spring Boot services?' comes up in almost every Java backend interview, and senior candidates must describe a strategy, not just name JUnit. Banks care because untested payment changes are a financial and regulatory risk; product companies because fast tests let teams ship daily.",
+   "builds_on": "Days 14–16: controllers, validation and repositories (what you test). Days 19–23: AOP, security, JWT, Spring Kafka and caching, reviewed below with how to test each.",
+   "next": "Day 25 moves to Kubernetes: why it exists and how a cluster is built.",
+   "subtopics": [
+    {
+     "id": "pyramid",
+     "title": "The test pyramid",
+     "in_one_line": "Many fast unit tests, fewer slice tests, a handful of full integration tests.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "**Analogy:** checking a car. Test parts on a bench (unit), the engine on a stand (slice), then drive the car on a track (integration). Track tests are slow and few, but only they catch problems between parts."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Layer",
+        "Tool",
+        "Speed",
+        "Catches"
+       ],
+       "rows": [
+        [
+         "Unit",
+         "JUnit 5 + Mockito, no Spring",
+         "ms",
+         "Business rules, edge and error cases"
+        ],
+        [
+         "Slice",
+         "@WebMvcTest, @DataJpaTest",
+         "seconds",
+         "Mappings, validation, security rules, queries"
+        ],
+        [
+         "Integration",
+         "@SpringBootTest + Testcontainers",
+         "tens of seconds",
+         "Wiring, real DB/Kafka/Redis, transactions, proxies"
+        ]
+       ]
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "@ExtendWith(MockitoExtension.class)            // unit test: plain Mockito, no Spring\nclass PaymentServiceTest {\n    @Mock PaymentRepository repo;               // fake, scripted with when(...)\n    @InjectMocks PaymentService service;        // real class, mocks injected\n\n    @Test\n    void rejectsPaymentOverDailyLimit() {\n        when(repo.dailyTotal(\"acc-1\")).thenReturn(new BigDecimal(\"990000\"));\n        assertThatThrownBy(() -> service.pay(new PaymentRequest(\"acc-1\", new BigDecimal(\"20000\"), \"INR\")))\n            .isInstanceOf(LimitExceededException.class);\n        verify(repo, never()).save(any());      // nothing persisted\n    }\n}"
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "The most common mistake",
+       "text": "@SpringBootTest on every class: each distinct context costs seconds, the suite crawls, and people stop running it. Use the smallest test that can catch the bug."
+      }
+     ]
+    },
+    {
+     "id": "slices",
+     "title": "Slice tests: load one layer",
+     "in_one_line": "@WebMvcTest for controllers and security; @DataJpaTest for repositories.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "@WebMvcTest(PaymentController.class)           // web layer only\n@Import(SecurityConfig.class)                   // our SecurityFilterChain (Day 20)\nclass PaymentControllerTest {\n    @Autowired MockMvc mvc;\n    @MockitoBean PaymentService service;        // Boot 3.4+: replaces deprecated @MockBean\n    @MockitoBean JwtDecoder jwtDecoder;         // resource server config needs one (Day 21)\n\n    @Test\n    void createsPaymentWithWriteScope() throws Exception {\n        when(service.pay(any())).thenReturn(new PaymentResponse(\"p-42\", \"ACCEPTED\"));\n        mvc.perform(post(\"/api/v1/payments\")\n                .with(jwt().authorities(new SimpleGrantedAuthority(\"SCOPE_payments.write\")))\n                .contentType(MediaType.APPLICATION_JSON)\n                .content(\"\"\"\n                    {\"accountId\":\"acc-1\",\"amount\":100.00,\"currency\":\"INR\"}\n                    \"\"\"))\n            .andExpect(status().isCreated());\n    }\n    // With .with(jwt()) alone (default authority SCOPE_read) the same call returns 403\n}"
+      },
+      {
+       "type": "p",
+       "text": "**@WebMvcTest** loads controllers, advice, filters and MockMvc: test mappings, 400s and 401/403 rules. **@DataJpaTest** loads repositories and rolls back each test: test queries and mappings."
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "@MockBean is deprecated",
+       "text": "Since Spring Boot 3.4 use @MockitoBean. Interviewers may still say @MockBean: both swap a Spring bean for a Mockito mock."
+      }
+     ]
+    },
+    {
+     "id": "tc",
+     "title": "Integration tests with Testcontainers",
+     "in_one_line": "Run the real Postgres, Kafka or Redis in a throwaway Docker container.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "@DataJpaTest\n@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE) // use the container, not H2\n@Testcontainers\nclass PaymentRepositoryIT {\n    @Container\n    @ServiceConnection                          // Boot 3.1+: wires URL, user, password\n    static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(\"postgres:16-alpine\");\n\n    @Autowired PaymentRepository repo;\n\n    @Test\n    void findsPendingOldestFirst() {\n        repo.save(new Payment(\"p-1\", \"PENDING\", Instant.parse(\"2026-12-01T10:00:00Z\")));\n        repo.save(new Payment(\"p-2\", \"PENDING\", Instant.parse(\"2026-12-01T09:00:00Z\")));\n        assertThat(repo.findByStatusOrderByCreatedAtAsc(\"PENDING\"))\n            .extracting(Payment::getId).containsExactly(\"p-2\", \"p-1\");\n    }\n}"
+      },
+      {
+       "type": "list",
+       "items": [
+        "**Why not H2?** Dialect, locking and types differ from Postgres or Oracle, so tests pass and production fails.",
+        "Async code such as a Kafka listener: wait with Awaitility (await().untilAsserted(...)), never Thread.sleep.",
+        "Share one static container per class; CI needs Docker."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If your services ran on Oracle or Postgres, a strong line is 'repository tests run against a real database in a container, because H2 hid dialect differences'. If your team used a shared test database, say so and name the trade-off: realistic data, flaky tests."
+      }
+     ]
+    },
+    {
+     "id": "review",
+     "title": "Week 4 Spring review: explain it, then test it",
+     "in_one_line": "Each week 4 topic, paired with the test that proves it.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Day",
+        "Answer cold",
+        "How you would test it"
+       ],
+       "rows": [
+        [
+         "19",
+         "Why does self-invocation skip @Transactional?",
+         "Only a test through the Spring proxy can see it"
+        ],
+        [
+         "20",
+         "Walk the security filter chain",
+         "@WebMvcTest: 401 without a token, 403 without the scope"
+        ],
+        [
+         "21",
+         "What does a resource server check in a JWT?",
+         "jwt() with and without the scope"
+        ],
+        [
+         "22",
+         "Retries and a dead-letter topic",
+         "Kafka container: send a poison message, await it on the DLT"
+        ],
+        [
+         "23",
+         "@Cacheable and a circuit breaker",
+         "Call twice, verify the repository ran once; fail a mock, assert the fallback"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "Answer each out loud, then write one of these tests today."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "How do you test a Spring Boot application?",
+     "a": "With a pyramid. Most tests are fast JUnit 5 and Mockito unit tests on services, no Spring context. Then slices: @WebMvcTest with MockMvc for controllers, validation and security, and @DataJpaTest for repositories. A few @SpringBootTest tests use Testcontainers for the real database and Kafka to check wiring and transactions. Few distinct contexts keep the suite fast."
+    },
+    {
+     "q": "@SpringBootTest vs @WebMvcTest vs @DataJpaTest?",
+     "a": "@SpringBootTest starts the whole context: slow but realistic. @WebMvcTest loads only the web layer, with services mocked. @DataJpaTest loads only JPA, rolls back each test, and uses an embedded database unless told not to."
+    },
+    {
+     "q": "Why Testcontainers instead of H2?",
+     "a": "H2 differs from the production database in dialect, locking and types, so tests pass while production fails. Testcontainers runs the real image in Docker and @ServiceConnection wires it in; the cost is Docker in CI and startup time."
+    }
+   ],
+   "takeaways": [
+    "Pyramid: many unit tests (Mockito, no Spring), some slices, few integration tests.",
+    "Slices: @WebMvcTest (with jwt() for security) and @DataJpaTest; @MockitoBean replaces @MockBean.",
+    "Testcontainers + @ServiceConnection for real dependencies; Awaitility for async."
+   ],
+   "resources": [
+    {
+     "title": "Spring Boot reference: Testing",
+     "url": "https://docs.spring.io/spring-boot/reference/testing/index.html"
+    },
+    {
+     "title": "Spring Boot reference: Testcontainers",
+     "url": "https://docs.spring.io/spring-boot/reference/testing/testcontainers.html"
+    },
+    {
+     "title": "Testcontainers for Java",
+     "url": "https://java.testcontainers.org/"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Every Java backend interview: banks (UBS, Morgan Stanley, Nomura) in depth, Amazon and Microsoft in project deep dives, startups",
+    "how_it_comes_up": "\"How do you test your services?\", \"How would you test this controller?\", \"Why are your tests slow?\", \"How do you test a Kafka listener?\"",
+    "strong_answer": "The pyramid with the annotation per layer, why Testcontainers beats H2, how secured and async code is tested, and how you keep the suite fast.",
+    "pitfalls": "@SpringBootTest everywhere; happy-path-only tests; Thread.sleep for async; mocking so much the test proves nothing; not knowing @MockBean was replaced."
+   }
+  }
+ },
+ "glossary": [
+  {
+   "term": "Min-heap / max-heap",
+   "meaning": "A heap whose top is always the smallest (min) or largest (max) item; each parent beats its children."
+  },
+  {
+   "term": "Sift up / sift down",
+   "meaning": "Moving an item up or down a heap by swapping with its parent or child until the heap rule holds again; O(log n)."
+  },
+  {
+   "term": "Heapify",
+   "meaning": "Turning an unordered array into a heap in one bottom-up pass, which takes O(n)."
+  },
+  {
+   "term": "Quickselect",
+   "meaning": "Finding the kth smallest or largest by partitioning like quicksort but keeping only one side; O(n) on average."
+  },
+  {
+   "term": "Base62 encoding",
+   "meaning": "Writing a number using 62 characters (0–9, a–z, A–Z) to make short, URL-safe codes."
+  },
+  {
+   "term": "301 vs 302 redirect",
+   "meaning": "301 says a page moved permanently, so browsers cache it; 302 is temporary, so every request comes back to the server."
+  },
+  {
+   "term": "Key generation service (KGS)",
+   "meaning": "A service that creates unique keys, such as short codes, ahead of time and hands them out in batches."
+  },
+  {
+   "term": "Interview rubric",
+   "meaning": "The fixed dimensions an interviewer scores, such as problem solving, verification and communication."
+  },
+  {
+   "term": "Test pyramid",
+   "meaning": "A testing strategy with many fast unit tests, fewer slice or integration tests, and very few end-to-end tests."
+  },
+  {
+   "term": "Test slice",
+   "meaning": "A Spring Boot test such as @WebMvcTest or @DataJpaTest that loads only one layer of the application."
+  },
+  {
+   "term": "@MockitoBean",
+   "meaning": "Puts a Mockito mock into the Spring test context in place of the real bean; replaced @MockBean in Spring Boot 3.4."
+  },
+  {
+   "term": "@ServiceConnection",
+   "meaning": "Spring Boot 3.1+ annotation that wires a Testcontainers container's connection details into the app automatically."
+  }
+ ],
+ "checklist": [
+  "Explain why the k largest need a min-heap, in one sentence",
+  "Solve Kth Largest in an Array (20 minutes, no AI), then 703 and 973",
+  "Code quickselect once and state its average and worst case",
+  "Do the six-snippet concurrency quiz out loud: category and fix for each",
+  "Design the URL shortener in 45 minutes with the seven-step framework",
+  "Run the 45-minute AI-enabled mock and score yourself on the rubric",
+  "Spring & Cloud: write one @WebMvcTest with jwt() and one Testcontainers repository test",
+  "Do the week 4 review in every track and add weak spots to your mistake log"
+ ]
+}

@@ -1,0 +1,1265 @@
+{
+ "day": 51,
+ "date": "2027-01-21",
+ "phase": "Interview mode",
+ "headline": "Amazon focus: Partition Labels and Copy List explained clearly, an extensible notification service, checkout that never oversells, a GenAI fluency drill and the pod that keeps restarting",
+ "intro": "Day three of company focus is Amazon, where loop interviews are widely reported to mix technical work with Leadership Principle questions, with a bar raiser in the loop. Coding drills two frequently reported Amazon problems and the trade-off talk that goes with them, Java builds a compiled and tested notification service where a new channel is one new class, and design tackles order checkout. AI runs a timed GenAI fluency drill, and Spring & Cloud walks a restarting pod from the first command to root cause.",
+ "connections": [
+  "Copy List keeps one map from each original node to its single copy so nothing is cloned twice (Coding); checkout keeps one unique idempotency key per order so nothing is placed or charged twice (Design): a lookup table is how you make 'do it once' safe.",
+  "Checkout's OrderConfirmed event (Design) is exactly what today's notification service consumes (Java): the saga decides, the notifier tells the customer, and neither knows the other's internals.",
+  "The notification service retries only temporary failures (Java); the restarting pod shows what happens when you 'retry' the wrong thing, because restarting a pod cannot fix a slow database (Spring & Cloud).",
+  "The follow-up ladder (AI) and the pod scenario (Spring & Cloud) reward the same habit: every claim backed by evidence you can name."
+ ],
+ "tracks": {
+  "dsa": {
+   "title": "Amazon focus",
+   "minutes": 40,
+   "level": "Interview level",
+   "why": "Amazon is one of the most likely loops on your list, and its coding rounds are widely reported to favour practical Medium problems where you explain your choices, not just finish fast. Partition Labels (greedy) and Copy List with Random Pointer (a hash map, then an O(1)-space follow-up) are both frequently reported Amazon questions. Today you solve them and practise saying why each step is right.",
+   "builds_on": "Day 2: hash maps. Days 16-17: linked-list pointer work. Day 27: intervals, where you stretch an end as you scan. Day 31: Clone Graph, the same 'map each original to its copy' idea. Day 46: greedy practice. Days 49-50: Google and Meta focus.",
+   "next": "Day 52: Microsoft focus with String to Integer (atoi) and Set Matrix Zeroes, where careful edge cases and in-place tricks are the test.",
+   "subtopics": [
+    {
+     "id": "format",
+     "title": "What Amazon's coding rounds are like",
+     "in_one_line": "Widely reported: an online assessment first, then a loop where each interview mixes coding with Leadership Principle questions, and one interviewer is a bar raiser.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "What is widely reported",
+        "What it means for you"
+       ],
+       "rows": [
+        [
+         "Many SDE applications start with an online assessment (OA) of timed coding problems",
+         "Practise timed solves; OA code is usually graded on hidden tests"
+        ],
+        [
+         "Loop interviews often spend part of the time on Leadership Principle (LP) questions",
+         "Have 8-10 true stories ready"
+        ],
+        [
+         "One interviewer is a bar raiser, usually from another team, with strong say in the decision",
+         "Every round counts, behavioural part included"
+        ],
+        [
+         "Commonly one or two Medium problems, sometimes framed as a real task",
+         "Strip the story away and name the pattern"
+        ],
+        [
+         "Interviewers probe why you chose an approach",
+         "Say the brute force, the trade-off, then your choice, out loud"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "Plan the coding part as about 25-30 minutes: 3 to clarify, 5 for brute force and the better idea, 12-15 to code while talking, 5 to test by hand. Formats vary by level and team, so confirm yours with the recruiter."
+      }
+     ]
+    },
+    {
+     "id": "greedy",
+     "title": "Pattern: cut when nothing seen so far appears later",
+     "in_one_line": "Record each letter's last position; stretch the current part's end to cover every letter in it, and cut when the index reaches that end.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Partition Labels asks for as many parts as possible with each letter in only one part. The signal is 'an item must stay with all its copies'. That makes every letter an interval, from its first position to its last, which you store in a **last occurrence map**; overlapping intervals must share a part (Day 27)."
+      },
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Pass 1: last[c] = last index of c",
+         "note": "An int[26]"
+        },
+        {
+         "label": "Pass 2: end = max(end, last[s[i]])",
+         "note": "The part must reach every letter it holds"
+        },
+        {
+         "label": "i == end: cut",
+         "note": "Size end - start + 1; then start = i + 1"
+        }
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Why greedy is safe",
+       "text": "Cutting at the earliest valid point never hurts: everything to the right is unchanged and you gain a part. That one-sentence exchange argument is the answer to 'how do you know it is optimal?'"
+      }
+     ]
+    },
+    {
+     "id": "copy",
+     "title": "Pattern: copy a linked structure with an old-to-new map",
+     "in_one_line": "Create every copy first, then wire next and random through a map from original to copy; the O(1)-space version weaves copies into the list.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Copy List with Random Pointer is a **deep copy**: new nodes, same shape, no pointer into the old list. The difficulty is random: it can point forward to a node not yet copied. Two passes fix that. It is Day 31's Clone Graph on a list."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Approach",
+        "Idea",
+        "Time",
+        "Space"
+       ],
+       "rows": [
+        [
+         "Map, two passes",
+         "Pass 1 creates all copies; pass 2 sets copy.next and copy.random through the map",
+         "O(n)",
+         "O(n)"
+        ],
+        [
+         "**Node interleaving** (follow-up)",
+         "A → A' → B → B'; then A'.random = A.random.next; then unweave",
+         "O(n)",
+         "O(1) extra"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "The bug interviewers watch for",
+       "text": "Leaving the original list woven. The input is not yours to change: the third pass must restore every original next pointer, and saying so earns the point."
+      }
+     ]
+    }
+   ],
+   "problems": [
+    {
+     "num": 763,
+     "title": "Partition Labels",
+     "url": "https://leetcode.com/problems/partition-labels/",
+     "difficulty": "Medium",
+     "statement": "Given a string s of lowercase letters, split it into as many parts as possible so that each letter appears in at most one part. Joining the parts in order must give s back. Return the sizes of the parts.",
+     "example": "\"ababcbacadefegdehijhklij\" → [9, 7, 8] (\"ababcbaca\", \"defegde\", \"hijhklij\"). \"eccbbbbdec\" → [10]. Edge: \"abc\" → [1, 1, 1]; \"caab\" → [1, 2, 1].",
+     "how_to_think": [
+      "Understand: a letter's first and last positions must sit in the same part, so every letter is an interval.",
+      "Brute force: try each cut and check whether any letter on the left also appears on the right; O(n²), or O(26·n) with counts.",
+      "Improve: precompute each letter's last index, then scan once, stretching the current end and cutting when i reaches it; O(n)."
+     ],
+     "hints": [
+      "Which single fact about each letter decides how far its part must reach?",
+      "Store the last index of every letter in an int[26].",
+      "Keep end = max(end, last[c]); when i == end you can cut."
+     ],
+     "solution": {
+      "approach": [
+       "Pass 1: last[c] = the last index of each letter.",
+       "Pass 2: start = end = 0; for each i, end = max(end, last[s[i]]).",
+       "When i == end, add end - start + 1 and set start = i + 1.",
+       "Return the sizes."
+      ],
+      "code": "public List<Integer> partitionLabels(String s) {\n    int[] last = new int[26];                    // last index of each letter\n    for (int i = 0; i < s.length(); i++) last[s.charAt(i) - 'a'] = i;\n\n    List<Integer> sizes = new ArrayList<>();\n    int start = 0, end = 0;                      // current part is [start, end]\n    for (int i = 0; i < s.length(); i++) {\n        end = Math.max(end, last[s.charAt(i) - 'a']);   // this letter must fit in the part\n        if (i == end) {                          // nothing seen so far appears later: cut here\n            sizes.add(end - start + 1);\n            start = i + 1;\n        }\n    }\n    return sizes;\n}",
+      "time": "O(n)",
+      "space": "O(1) (26 ints, output aside)"
+     },
+     "alternatives": [
+      {
+       "name": "26 intervals, sort, merge",
+       "time": "O(n)",
+       "space": "O(1)",
+       "note": "Day 27's merge; more code, same result"
+      }
+     ],
+     "followups": [
+      {
+       "q": "How do you justify that greedy cutting is optimal?",
+       "a": "A part can never end before the furthest last index of the letters it already holds, or a letter would be split. The scan cuts at exactly that earliest point, which leaves the rest of the string untouched, so no other split can have more parts."
+      }
+     ]
+    },
+    {
+     "num": 138,
+     "title": "Copy List with Random Pointer",
+     "url": "https://leetcode.com/problems/copy-list-with-random-pointer/",
+     "difficulty": "Medium",
+     "statement": "Each node of a linked list has val, next, and a random pointer that may point to any node in the list or be null. Return a deep copy: brand-new nodes with the same values and the same next and random structure, with no pointer into the original list.",
+     "example": "[[7,null],[13,0],[11,4],[10,2],[1,0]] (each pair is val and the index random points to) → a new list with the same pairs. Edges: empty list → null; [[1,0]] (random points to itself) → one new node whose random is itself.",
+     "how_to_think": [
+      "Brute force: for each node, find its random's index by walking from the head, then walk the copy to that index; O(n²).",
+      "Improve: a HashMap from original to copy gives any node's copy in O(1): create all copies, then wire; O(n) time and space.",
+      "Follow-up: put each copy right after its original so the map is implicit; O(1) extra space."
+     ],
+     "hints": [
+      "What do you need to look up to set copy.random?",
+      "Make all the copies first, then fix the pointers in a second pass.",
+      "For O(1) space: if every copy sits right after its original, where is the copy of node.random?"
+     ],
+     "solution": {
+      "approach": [
+       "Pass 1: for every node, copyOf.put(node, new Node(node.val)).",
+       "Pass 2: copy.next = copyOf.get(node.next); copy.random = copyOf.get(node.random); get(null) is null.",
+       "Follow-up: weave, set randoms through next, then unweave and restore the original."
+      ],
+      "code": "// Approach 1: map each original node to its copy (two passes).\npublic Node copyRandomList(Node head) {\n    Map<Node, Node> copyOf = new HashMap<>();\n    for (Node cur = head; cur != null; cur = cur.next) {\n        copyOf.put(cur, new Node(cur.val));      // pass 1: create every copy\n    }\n    for (Node cur = head; cur != null; cur = cur.next) {\n        Node copy = copyOf.get(cur);             // pass 2: wire pointers\n        copy.next = copyOf.get(cur.next);        // get(null) returns null\n        copy.random = copyOf.get(cur.random);\n    }\n    return copyOf.get(head);\n}\n\n// Approach 2 (follow-up): O(1) extra space by interleaving A -> A' -> B -> B'.\npublic Node copyRandomListInterleave(Node head) {\n    if (head == null) return null;\n    for (Node cur = head; cur != null; cur = cur.next.next) {   // 1. weave copies in\n        Node copy = new Node(cur.val);\n        copy.next = cur.next;\n        cur.next = copy;\n    }\n    for (Node cur = head; cur != null; cur = cur.next.next) {   // 2. copy of X.random is X.random.next\n        if (cur.random != null) cur.next.random = cur.random.next;\n    }\n    Node newHead = head.next;\n    for (Node cur = head; cur != null; cur = cur.next) {        // 3. unweave, restoring the original\n        Node copy = cur.next;\n        cur.next = copy.next;\n        copy.next = (copy.next == null) ? null : copy.next.next;\n    }\n    return newHead;\n}",
+      "time": "O(n)",
+      "space": "O(n) with the map; O(1) extra with interleaving"
+     },
+     "alternatives": [
+      {
+       "name": "HashMap, two passes",
+       "time": "O(n)",
+       "space": "O(n)",
+       "note": "Expected first answer; clearest"
+      },
+      {
+       "name": "Interleave and unweave",
+       "time": "O(n)",
+       "space": "O(1) extra",
+       "note": "The standard follow-up"
+      }
+     ],
+     "followups": [
+      {
+       "q": "Why does the interleaving version need three separate passes?",
+       "a": "Randoms cannot be set while weaving, because a random's copy may not exist yet. After weaving, every copy exists at original.next, so copy.random = original.random.next works. Unweaving must come last, or you break next pointers the random pass still needs."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "Partition Labels: how do you split the string, and why is it optimal?",
+     "a": "First pass records the last index of every letter. Second pass keeps end as the furthest last index of any letter in the current part. When i equals end, nothing in this part appears later, so I cut and record the size. Cutting at the earliest valid point only adds parts and never breaks later ones. O(n) time, O(1) space for 26 letters."
+    },
+    {
+     "q": "How do you deep-copy a linked list with random pointers?",
+     "a": "I map each original node to its copy. Pass one creates all copies, so a random that points forward already has a copy. Pass two sets copy.next and copy.random through the map. O(n) time and space. If memory is tight, I weave copies after their originals, set copy.random = original.random.next, then unweave and restore the input, for O(1) extra space."
+    }
+   ],
+   "takeaways": [
+    "A letter's first and last positions form an interval: stretch the end, cut when you reach it.",
+    "Justify greedy in one sentence: cutting earliest never hurts what comes after.",
+    "Copy problems: create all copies first, then wire pointers through an old-to-new map.",
+    "Know the O(1)-space weave, and say that it must restore the input.",
+    "At Amazon, explaining why matters as much as coding fast."
+   ],
+   "resources": [
+    {
+     "title": "LeetCode: Partition Labels",
+     "url": "https://leetcode.com/problems/partition-labels/"
+    },
+    {
+     "title": "LeetCode: Copy List with Random Pointer",
+     "url": "https://leetcode.com/problems/copy-list-with-random-pointer/"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon online assessments and loop coding rounds (both problems are frequently reported there); also Microsoft, Bloomberg and bank coding rounds",
+    "how_it_comes_up": "\"Split this string so no letter appears in two parts, with as many parts as possible\", sometimes dressed up as grouping log lines or tasks that share an id; \"Deep-copy this list where each node also points to a random node\", then \"can you do it without extra memory?\"",
+    "strong_answer": "Clarify, give the brute force with its cost, explain the better idea and why it is correct, code it cleanly while talking, test the example and an edge case by hand, and compare your two solutions as a trade-off when asked.",
+    "pitfalls": "Cutting without tracking the furthest end; setting random during the first pass; leaving the original list woven; going quiet while coding; treating the LP questions in the same round as an afterthought."
+   }
+  },
+  "java": {
+   "title": "LLD: notification service (extensible channels)",
+   "minutes": 15,
+   "level": "Interview level",
+   "why": "A notification service is a common LLD question at Amazon, Microsoft, Flipkart-style product companies and bank Java rounds, because every product needs one and it has an obvious axis of change: new channels. Interviewers look for Strategy for channels, a registry so adding WhatsApp touches no existing class, clean retries and fallback, and idempotency so nobody gets the same OTP twice.",
+   "builds_on": "Day 27: ConcurrentHashMap. Day 31: Open/Closed. Day 34: Strategy and Observer. Day 35: Decorator and Chain of Responsibility. Day 40: the notification system at scale (design). Day 43: the LLD round framework. Day 50: the State pattern.",
+   "next": "Day 52: LLD of a library management system, where entities, relationships and business rules matter more than patterns.",
+   "subtopics": [
+    {
+     "id": "reqs",
+     "title": "Scope, entities and the axis of change",
+     "in_one_line": "Agree the flows in two minutes, then name what will change most, channels, and make that change one new class.",
+     "blocks": [
+      {
+       "type": "list",
+       "items": [
+        "**Functional:** notify a user about an event (OTP, shipped, marketing); pick channels from preferences; render a template per channel; retry, then fall back; record attempts.",
+        "**Rules:** OTP prefers SMS, then email; marketing respects opt-out; one idempotency key is sent at most once.",
+        "**Non-functional:** add a channel without editing existing classes; thread-safe; vendors fail, so failure is normal.",
+        "**Out of scope unless asked:** scheduling, quiet hours, per-user rate limits, queues (Day 40).",
+        "**Entities:** NotificationChannel, ChannelRegistry, TemplateStore, User (addresses and preferences), NotificationService, DeliveryListener."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "patterns",
+     "title": "Which pattern goes where",
+     "in_one_line": "Strategy for channels, a registry to find them, Decorator for retries, Observer for audit, and an ordered fallback chain.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Pattern",
+        "Where",
+        "Why it helps"
+       ],
+       "rows": [
+        [
+         "Strategy",
+         "NotificationChannel implementations",
+         "The service calls send() without knowing the medium"
+        ],
+        [
+         "Registry",
+         "ChannelRegistry: id → channel",
+         "New channels are registered, not added to a switch"
+        ],
+        [
+         "Decorator",
+         "RetryingChannel",
+         "Retry written once, wraps any channel"
+        ],
+        [
+         "Observer",
+         "DeliveryListener",
+         "Audit and metrics plug in unseen"
+        ],
+        [
+         "Fallback chain",
+         "Ordered channel list per category",
+         "SMS, then email, with no if-else"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Avoid the enum trap",
+       "text": "An `enum ChannelType { EMAIL, SMS }` with a `switch` in the service looks tidy, but every new channel edits both. Key channels by a string id in a **channel registry**: the set of channels becomes data, not code."
+      }
+     ]
+    },
+    {
+     "id": "code",
+     "title": "The code (compiled and tested today)",
+     "in_one_line": "Records for data, one class per channel, a decorator for retries, and a service that claims the idempotency key atomically before sending.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "import java.util.*;\nimport java.util.concurrent.*;\n\nenum Category { OTP, TRANSACTIONAL, MARKETING }\n\nrecord User(String id, Map<String, String> addresses,          // channel id -> address\n            Map<Category, List<String>> preferred) {}          // ordered fallback chain per category\n\nrecord Notification(String key, String userId, Category category,  // key = idempotency key\n                    String templateId, Map<String, String> params) {}\n\nrecord DeliveryResult(boolean ok, boolean retryable, String detail) {\n    static DeliveryResult sent() { return new DeliveryResult(true, false, \"sent\"); }\n    static DeliveryResult failed(boolean retry, String why) { return new DeliveryResult(false, retry, why); }\n}\n\nenum Status { SENT, FAILED, DUPLICATE, SKIPPED }\nrecord Outcome(Status status, String channel, List<String> attempts) {}\n\n// Strategy: one class per channel. A new channel is a new class, nothing else changes.\ninterface NotificationChannel {\n    String id();\n    DeliveryResult send(String address, String body);\n}\n\ninterface Gateway { DeliveryResult deliver(String to, String body); }   // the vendor (SES, SNS, FCM...)\n\nrecord EmailChannel(Gateway gw) implements NotificationChannel {\n    public String id() { return \"email\"; }\n    public DeliveryResult send(String to, String body) { return gw.deliver(to, body); }\n}\n\nrecord SmsChannel(Gateway gw) implements NotificationChannel {\n    public String id() { return \"sms\"; }\n    public DeliveryResult send(String to, String body) {\n        if (body.length() > 160) body = body.substring(0, 157) + \"...\";   // channel-specific rule\n        return gw.deliver(to, body);\n    }\n}\n\n// Decorator: adds retries to any channel without touching it.\nrecord RetryingChannel(NotificationChannel inner, int maxAttempts, long baseBackoffMs)\n        implements NotificationChannel {\n    public String id() { return inner.id(); }\n    public DeliveryResult send(String to, String body) {\n        DeliveryResult r = null;\n        for (int attempt = 0; attempt < maxAttempts; attempt++) {\n            r = inner.send(to, body);\n            if (r.ok() || !r.retryable()) return r;                // success or permanent failure\n            if (attempt + 1 < maxAttempts) sleep(baseBackoffMs << attempt);   // exponential backoff\n        }\n        return r;\n    }\n    private static void sleep(long ms) {\n        try { Thread.sleep(ms); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }\n    }\n}\n\nfinal class ChannelRegistry {\n    private final Map<String, NotificationChannel> channels = new ConcurrentHashMap<>();\n    void register(NotificationChannel c) { channels.put(c.id(), c); }\n    Optional<NotificationChannel> find(String id) { return Optional.ofNullable(channels.get(id)); }\n}\n\nfinal class TemplateStore {\n    private final Map<String, String> templates = new ConcurrentHashMap<>();   // \"templateId:channel\" -> text\n    void put(String templateId, String channel, String text) { templates.put(templateId + \":\" + channel, text); }\n    Optional<String> render(String templateId, String channel, Map<String, String> params) {\n        String t = templates.get(templateId + \":\" + channel);\n        if (t == null) return Optional.empty();\n        for (var e : params.entrySet()) t = t.replace(\"{\" + e.getKey() + \"}\", e.getValue());\n        return Optional.of(t);\n    }\n}\n\n// Observer: audit and metrics listen without the service knowing who they are.\ninterface DeliveryListener { void onAttempt(String key, String channel, DeliveryResult result); }\n\nfinal class NotificationService {\n    private final ChannelRegistry registry;\n    private final TemplateStore templates;\n    private final Map<String, User> users;\n    private final Map<Category, List<String>> defaults;\n    private final List<DeliveryListener> listeners = new CopyOnWriteArrayList<>();\n    private final Set<String> claimed = ConcurrentHashMap.newKeySet();   // idempotency keys in use or done\n\n    NotificationService(ChannelRegistry r, TemplateStore t, Map<String, User> users,\n                        Map<Category, List<String>> defaults) {\n        this.registry = r; this.templates = t; this.users = users; this.defaults = defaults;\n    }\n\n    void addListener(DeliveryListener l) { listeners.add(l); }\n\n    Outcome send(Notification n) {\n        if (!claimed.add(n.key())) return new Outcome(Status.DUPLICATE, null, List.of());  // atomic claim\n        User u = users.get(n.userId());\n        List<String> chain = (u == null) ? List.of()\n                : u.preferred().getOrDefault(n.category(), defaults.getOrDefault(n.category(), List.of()));\n        List<String> attempts = new ArrayList<>();\n        for (String channelId : chain) {                                 // fallback chain, in order\n            Optional<NotificationChannel> ch = registry.find(channelId);\n            String address = (u == null) ? null : u.addresses().get(channelId);\n            Optional<String> body = templates.render(n.templateId(), channelId, n.params());\n            if (ch.isEmpty() || address == null || body.isEmpty()) continue;   // cannot use this channel\n            DeliveryResult r = ch.get().send(address, body.get());\n            attempts.add(channelId + \":\" + r.detail());\n            for (DeliveryListener l : listeners) l.onAttempt(n.key(), channelId, r);\n            if (r.ok()) return new Outcome(Status.SENT, channelId, attempts);\n        }\n        if (attempts.isEmpty()) return new Outcome(Status.SKIPPED, null, attempts);   // opted out or unreachable\n        claimed.remove(n.key());              // let the producer retry the same key later\n        return new Outcome(Status.FAILED, null, attempts);\n    }\n}"
+      },
+      {
+       "type": "list",
+       "items": [
+        "**Atomic claim:** `claimed.add(key)` is one step, so 50 threads with one key send exactly once (checked over 5 runs). `contains` then `add` would race.",
+        "**Temporary vs permanent:** `retryable` makes the decorator retry a timeout but stop at an invalid token, so the service moves down the **fallback chain**.",
+        "**FAILED vs SKIPPED:** total failure releases the key so the producer can resend; opted out or no address means nothing was tried."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "extend",
+     "title": "Adding a channel, testing, and the production version",
+     "in_one_line": "WhatsApp is one new class plus a registration; the tests cover retries, fallback, opt-out, duplicates and a race.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "// Adding WhatsApp: one new class. NotificationService is untouched.\nfinal class WhatsAppChannel implements NotificationChannel {\n    private final Gateway gw;\n    WhatsAppChannel(Gateway gw) { this.gw = gw; }\n    public String id() { return \"whatsapp\"; }\n    public DeliveryResult send(String to, String body) { return gw.deliver(to, body); }\n}\n\n// In Spring Boot: each channel is a @Component; the registry is built from all of them.\n@Bean\nChannelRegistry channelRegistry(List<NotificationChannel> channels) {\n    ChannelRegistry registry = new ChannelRegistry();\n    channels.forEach(c -> registry.register(new RetryingChannel(c, 3, 200)));\n    return registry;\n}"
+      },
+      {
+       "type": "p",
+       "text": "The harness (21 checks, all passing) covers retries, fallback, a permanent failure not retried, opt-out, duplicates, total failure, WhatsApp added at runtime and 50 threads racing on one key. In plain Java, `ServiceLoader` (the JDK's plug-in finder) can discover channel jars; in production, add a queue per channel and dedupe in Redis or a database (Day 40)."
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If your services sent alerts when a job finished or failed (an Airflow task, a Kafka consumer error), say: 'same shape: one sender interface, a class per channel, retries kept out of business code.' Only claim what you built."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "Design a notification service that supports email, SMS and push, and can add channels later.",
+     "a": "I would clarify events, channels, preferences and retry rules. Each channel is a Strategy behind one interface, found through a registry, so WhatsApp is one new class plus a registration. Retries are a Decorator, fallback is the user's ordered channel list, an atomic claim on the idempotency key stops duplicates, and listeners handle audit and metrics. In production I would put a queue per channel in front of workers."
+    },
+    {
+     "q": "How do you make sure the same OTP is not sent twice?",
+     "a": "Every request carries an idempotency key that the service claims atomically before sending: `Set.add` on a concurrent set here, a unique key in Redis or the database across instances. A repeat returns DUPLICATE; total failure releases the key for a retry. If the vendor times out after sending, exactly-once is impossible, so I aim for at-least-once with dedupe and a short OTP expiry."
+    },
+    {
+     "q": "Why is retry a Decorator, and which failures do you retry?",
+     "a": "Retry works the same for every channel, so I write it once and wrap any channel: Open/Closed, and channels stay small. The channel maps vendor responses to a retryable flag: timeouts, 429s and 5xx are retried with exponential backoff and jitter; an invalid number or dead push token is permanent, so I stop and fall back. Retrying permanent errors only wastes money."
+    }
+   ],
+   "takeaways": [
+    "Find the axis of change first; here it is channels.",
+    "Strategy plus a registry: a new channel is one class and one registration.",
+    "Retries as a Decorator, fallback as an ordered list, audit as Observer.",
+    "Claim the idempotency key atomically before sending; release it on total failure.",
+    "Separate temporary from permanent failures before retrying."
+   ],
+   "resources": [
+    {
+     "title": "Refactoring Guru: Strategy pattern",
+     "url": "https://refactoring.guru/design-patterns/strategy"
+    },
+    {
+     "title": "Refactoring Guru: Decorator pattern",
+     "url": "https://refactoring.guru/design-patterns/decorator"
+    },
+    {
+     "title": "Oracle Java docs: ServiceLoader",
+     "url": "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/ServiceLoader.html"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon and Microsoft LLD rounds; Flipkart, Swiggy and Uber-style product companies; bank Java rounds (Morgan Stanley, UBS, Nomura); startups",
+    "how_it_comes_up": "\"Design a notification service for email, SMS and push\", then \"now add WhatsApp\", \"the SMS vendor is down\", \"a user got the same OTP twice\", \"make it thread-safe\".",
+    "strong_answer": "Two minutes of scope, a short entity list, Strategy plus a registry for channels, Decorator for retries, an ordered fallback chain, an atomic idempotency claim, clean code for the core, and a clear line between the in-memory LLD and the queued production design.",
+    "pitfalls": "A switch on a channel enum; retry loops copied into every channel; retrying permanent failures; check-then-act dedupe (contains, then add); drawing Kafka and microservices when the round asks for classes."
+   }
+  },
+  "design": {
+   "title": "Amazon-style: order checkout",
+   "minutes": 30,
+   "level": "Interview level",
+   "why": "Order checkout is a natural Amazon-style design question: it touches carts, inventory, payments and notifications, and every mistake costs a customer money or an order. It tests Days 17, 26 and 36 under pressure: idempotency, sagas with compensation, and never selling stock you do not have. Amazon interviewers are widely reported to push on customer impact, so tie each choice to what the customer sees.",
+   "builds_on": "Day 17: idempotency keys. Day 26: sagas and the outbox. Day 36: payments, the PSP and reconciliation. Day 37: distributed locks. Day 40: notifications. Day 47: BookMyShow's seat holds, the same reserve-then-confirm idea. Day 50: live comments, where approximate was fine; today it is not.",
+   "next": "Day 52: Microsoft-style file storage and sync, where the hard part moves from money to conflicts between devices.",
+   "subtopics": [
+    {
+     "id": "reqs",
+     "title": "Requirements and estimates",
+     "in_one_line": "Scope checkout from 'place order' to 'order confirmed', and let the peak, not the average, size the system.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "**Clarify:** several warehouses? Cards only? Flash sales? Confirm instantly or 'placing your order'?",
+        "**Functional:** review cart at current prices, choose address and payment, place order, see confirmation, get an email, cancel before shipping.",
+        "**Non-functional:** never oversell, never charge twice, never lose an accepted order; p99 around 1-2 s; survive sale peaks.",
+        "**Scope down:** cart, catalogue, tax and promotions are services we call; returns are out."
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Estimate",
+        "Working",
+        "Result"
+       ],
+       "rows": [
+        [
+         "Orders per day",
+         "Assume 20M on a normal day",
+         "~230 orders/s average"
+        ],
+        [
+         "Peak",
+         "Sale events at ~20x average for hours",
+         "~5k orders/s; design for 10k"
+        ],
+        [
+         "Inventory writes",
+         "~3 lines per order",
+         "~15-30k conditional updates/s, bunched on hot items"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Numbers are assumptions",
+       "text": "Say 'let us assume' and round hard. What matters is that the peak drives the design, not Amazon's real volumes."
+      }
+     ]
+    },
+    {
+     "id": "api",
+     "title": "API, data model and the order state machine",
+     "in_one_line": "One place-order call with an idempotency key; orders, reservations and payments are separate records; the order moves through explicit states.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "http",
+       "code": "POST /v1/checkout/quote   {cartId, addressId}\n     -> {quoteId, items, prices, tax, shipping, total, expiresAt}\nPOST /v1/orders           Idempotency-Key: 4f9c2a1e-...\n                          {quoteId, paymentMethodId}\n     -> 202 {orderId, status: \"PENDING\"}\nGET  /v1/orders/{orderId} -> {orderId, status, items, total}"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Table",
+        "Key fields",
+        "Note"
+       ],
+       "rows": [
+        [
+         "orders",
+         "order_id, user_id, idempotency_key (unique), status, total_minor",
+         "A double click finds the same order"
+        ],
+        [
+         "order_items",
+         "order_id, sku, qty, unit_price_minor",
+         "Prices copied from the quote"
+        ],
+        [
+         "inventory",
+         "sku, warehouse_id, available, reserved",
+         "Changed only by conditional updates"
+        ],
+        [
+         "reservations",
+         "reservation_id, order_id, sku, qty, expires_at",
+         "A hold that expires"
+        ],
+        [
+         "payments",
+         "order_id, psp_auth_id, status, amount_minor",
+         "Authorise now, capture at shipment"
+        ],
+        [
+         "outbox",
+         "event_id, type, payload",
+         "Same transaction as the order (Day 26)"
+        ]
+       ]
+      },
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "PENDING",
+         "note": "Order row written, idempotency key claimed"
+        },
+        {
+         "label": "INVENTORY_RESERVED",
+         "note": "Every line held, with an expiry"
+        },
+        {
+         "label": "PAYMENT_AUTHORISED",
+         "note": "Card hold placed with the PSP"
+        },
+        {
+         "label": "CONFIRMED",
+         "note": "Customer told; fulfilment starts"
+        },
+        {
+         "label": "FAILED or CANCELLED",
+         "note": "From any step before CONFIRMED; compensations undo earlier steps"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "hld",
+     "title": "High-level design",
+     "in_one_line": "A checkout service records the order, and an orchestrator runs the saga: reserve, authorise, confirm, then publish events.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Client → API gateway",
+         "note": "Auth, rate limits; Idempotency-Key passes through"
+        },
+        {
+         "label": "Checkout service",
+         "note": "Order (PENDING) plus outbox row in one transaction; returns 202"
+        },
+        {
+         "label": "Saga orchestrator",
+         "note": "Drives steps from stored state; each step idempotent and retried"
+        },
+        {
+         "label": "Inventory service",
+         "note": "One conditional reserve per line; holds expire in ~15 min"
+        },
+        {
+         "label": "Payment service → PSP",
+         "note": "Authorise with the order id as the PSP's idempotency key"
+        },
+        {
+         "label": "Outbox relay → Kafka",
+         "note": "OrderConfirmed to fulfilment and email (today's LLD)"
+        },
+        {
+         "label": "Shipment → capture",
+         "note": "Charge captured; the hold becomes a real decrement"
+        }
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Synchronous or asynchronous?",
+       "text": "202 plus status polling keeps place-order fast at peak; the page shows 'placing your order' briefly. For an instant answer, run reserve and authorise inline with a tight timeout, falling back to async. Pick one and say why."
+      }
+     ]
+    },
+    {
+     "id": "inventory",
+     "title": "Deep dive: never oversell",
+     "in_one_line": "Reserve with one conditional update per line, expire abandoned holds, and spread hot items so one row is not a bottleneck.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "sql",
+       "code": "-- Reserve 2 units: succeeds only if the stock is there.\n-- One atomic statement, so no read-then-write race.\nUPDATE inventory\nSET    available = available - 2,\n       reserved  = reserved + 2\nWHERE  sku = 'B0-KETTLE' AND warehouse_id = 'BLR1' AND available >= 2;\n-- 1 row updated  -> insert the reservation (expires_at = now + 15 min)\n-- 0 rows updated -> out of stock here: try another warehouse, or fail the line\n\n-- DynamoDB: UpdateItem with ConditionExpression \"available >= :q\"\n-- and UpdateExpression \"SET available = available - :q, reserved = reserved + :q\""
+      },
+      {
+       "type": "table",
+       "head": [
+        "Problem",
+        "Fix"
+       ],
+       "rows": [
+        [
+         "Read stock, then write: two buyers get the last unit",
+         "One conditional update; the database checks and writes atomically"
+        ],
+        [
+         "Checkout abandoned after reserving",
+         "Each **inventory reservation** has expires_at; a sweeper returns expired holds to available"
+        ],
+        [
+         "Hot item in a flash sale: one row, thousands of writes/s",
+         "Split its stock into N bucket rows and reserve from a random one; put a **virtual waiting room** in front"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "When to reserve?",
+       "text": "At add-to-cart, stock is locked by people who never buy; at payment, two buyers can reach payment for the last unit. At place-order with a short expiry is the usual middle ground."
+      }
+     ]
+    },
+    {
+     "id": "money",
+     "title": "Deep dive: exactly one order, at most one charge",
+     "in_one_line": "An idempotency key on place-order, the order id as the PSP's key, and a compensation for every step that can be undone.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Failure",
+        "What happens",
+        "Customer sees"
+       ],
+       "rows": [
+        [
+         "Double click or client retry",
+         "Same Idempotency-Key hits the unique index; return the existing order",
+         "One order"
+        ],
+        [
+         "A line is out of stock",
+         "Saga stops, releases holds already made; order FAILED",
+         "A clear out-of-stock message, no charge"
+        ],
+        [
+         "PSP times out, result unknown",
+         "Retry authorise with the same key, or query the PSP by order id; never authorise blindly again (Day 36)",
+         "'Placing your order' a little longer"
+        ],
+        [
+         "Kafka down at confirm",
+         "The outbox keeps the event; the relay publishes later; consumers dedupe by event id",
+         "The email arrives late; the order is safe"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Authorise now, capture later",
+       "text": "An **authorization hold** reserves money on the card without moving it; capture moves it when the item ships. It is a common e-commerce pattern because cancelling before shipment is a cheap void rather than a refund."
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If the netting engine's postings to SAP had to be posted exactly once, say how: a unique id the downstream deduplicated on, plus daily reconciliation. Map that to checkout. Only claim what you did."
+      }
+     ]
+    },
+    {
+     "id": "tradeoffs",
+     "title": "Trade-offs, failure modes and the Amazon lens",
+     "in_one_line": "State your lean on each choice and tie it to what the customer sees.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Choice",
+        "Option A",
+        "Option B",
+        "Lean"
+       ],
+       "rows": [
+        [
+         "Saga style",
+         "Orchestration: one service drives the steps",
+         "Choreography: services react to events",
+         "Orchestration: a stuck order is easy to see and resume"
+        ],
+        [
+         "Order store",
+         "Relational (Aurora/Postgres)",
+         "DynamoDB with conditional writes",
+         "Either: relational keeps order and outbox in one transaction; DynamoDB scales with streams as the outbox"
+        ],
+        [
+         "Price",
+         "Re-read at place-order",
+         "Snapshot from the quote, with an expiry",
+         "Snapshot: the customer pays what they saw; re-quote if expired"
+        ]
+       ]
+      },
+      {
+       "type": "list",
+       "items": [
+        "**Customer impact first:** an oversell means a cancelled order and an apology; a double charge loses trust. Rank failures by that and spend design effort there.",
+        "**Two-way doors:** decisions that are easy to reverse (bucket count, hold expiry) can be made quickly; one-way doors (the order data model, the PSP contract) deserve more care. The phrase is widely associated with Amazon; use it naturally, not as a slogan."
+       ]
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "Design the checkout for an e-commerce site like Amazon.",
+     "a": "I scope it to place-order through confirmation and size for peak, around 10k orders a second. Place-order carries an idempotency key; the order is written as PENDING with an outbox row in one transaction, and we return 202. An orchestrator runs the saga: reserve each line with a conditional update and expiry, authorise with the order id as the PSP key, confirm, publish OrderConfirmed. Capture at shipment. Then deep dives: overselling, double charges, PSP timeouts, hot items."
+    },
+    {
+     "q": "How do you prevent selling the last unit twice?",
+     "a": "Never read stock and then write it. I reserve with one conditional update, available minus quantity where available is at least the quantity, and check the affected row count. Zero rows means out of stock. Each reservation has an expiry so abandoned checkouts give stock back, and the saga releases holds at once if payment fails. In DynamoDB the same thing is a conditional UpdateItem."
+    },
+    {
+     "q": "The payment provider times out. Did we charge the customer?",
+     "a": "We do not know, so we must not guess. I retry the authorisation with the same idempotency key, the order id, so the PSP returns the first result instead of charging again; or I query the PSP for that order. Meanwhile the order stays in PAYMENT_PENDING and the customer sees 'placing your order'. A daily reconciliation against the PSP report catches anything left over."
+    }
+   ],
+   "takeaways": [
+    "Checkout is a saga: reserve, authorise, confirm; every step idempotent with a compensation.",
+    "Never oversell: one conditional update per line, and holds that expire.",
+    "Never double-charge: an idempotency key at the edge, the order id as the PSP key, query on timeout.",
+    "Outbox for events; capture at shipment.",
+    "Tie every choice to what the customer sees."
+   ],
+   "resources": [
+    {
+     "title": "microservices.io: Saga pattern",
+     "url": "https://microservices.io/patterns/data/saga.html"
+    },
+    {
+     "title": "AWS docs: DynamoDB condition expressions",
+     "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Expressions.ConditionExpressions.html"
+    },
+    {
+     "title": "Stripe docs: idempotent requests",
+     "url": "https://docs.stripe.com/api/idempotent_requests"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon system design rounds (e-commerce flows are a natural fit there); Flipkart, Walmart and Shopify-style companies; fintech and bank payments teams; startups that sell online",
+    "how_it_comes_up": "\"Design the checkout for Amazon.com\", \"Design an order service\", \"How do you make sure we never sell an item we don't have?\", \"What if the payment service times out?\"",
+    "strong_answer": "Scope and peak estimates, a place-order API with an idempotency key, explicit order states, a saga with compensations, conditional inventory updates with expiring holds, authorise-then-capture, the outbox for events and a hot-item answer, each trade-off tied to customer impact.",
+    "pitfalls": "One distributed transaction across all services; read-then-write stock checks; retrying payment without an idempotency key; no plan for abandoned holds; ignoring peak and hot items; never saying what the customer sees when something fails."
+   }
+  },
+  "ai": {
+   "title": "GenAI fluency drill",
+   "minutes": 10,
+   "level": "Interview level",
+   "why": "Amazon's interviews are widely reported to forbid AI tools during the interview itself unless you are told otherwise, yet GenAI comes up in the conversation more and more: how you use it, how you check it, and whether you understand the basics. Day 29 built your stories. Today is a timed drill on both halves, concepts in 20 seconds and a story under follow-ups, so the answers come out crisp under pressure.",
+   "builds_on": "Days 2-3: tokens, context windows, temperature. Day 7: hallucinations. Days 10-17: embeddings, RAG, tool calling, evals. Day 18: prompt injection. Day 28: the AWS GenAI stack. Day 29: Amazon's GenAI fluency questions and STAR plus verification. Day 34: your 'how I use GenAI' story.",
+   "next": "Day 52: Copilot in VS Code on a timed task, where you use the tool live and narrate your checks.",
+   "subtopics": [
+    {
+     "id": "drill",
+     "title": "How the drill works",
+     "in_one_line": "Two rounds in 10 minutes: ten concept questions at 20 seconds each, then one story taken up a ladder of follow-ups.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "**Round 1, concepts (4 minutes):** the coach fires the ten questions below in random order; answer each out loud in one or two sentences, against a timer.",
+        "**Round 2, story (5 minutes):** tell one Day 29 story in 90 seconds; the coach climbs the follow-up ladder until your answer runs out of facts.",
+        "**Score (1 minute):** mark each answer crisp, ok or vague, and pick the one to redo tonight."
+       ]
+      },
+      {
+       "type": "p",
+       "text": "Why concepts in a behavioural loop? A good story collapses if 'why did the model make that up?' gets a vague answer."
+      }
+     ]
+    },
+    {
+     "id": "concepts",
+     "title": "Round 1: ten concepts in 20 seconds each",
+     "in_one_line": "Say the plain idea, one consequence, and where it fits, one sentence of bank-grade caution.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Question",
+        "A crisp 20-second answer"
+       ],
+       "rows": [
+        [
+         "What is a token?",
+         "A chunk of text, often part of a word, that the model reads and writes; cost, speed and context limits are all counted in tokens"
+        ],
+        [
+         "What is a context window?",
+         "The most tokens a model can consider at once, prompt plus answer; anything outside it is invisible to the model"
+        ],
+        [
+         "Why do answers vary between runs?",
+         "**Sampling**: the model draws among likely next tokens, and temperature sets how adventurous that draw is. Lower it for repeatable output"
+        ],
+        [
+         "Why do models hallucinate?",
+         "They predict plausible text, not checked facts; when the answer is missing from the prompt or training, plausible can be wrong. Ground it and verify"
+        ],
+        [
+         "What is a knowledge cutoff?",
+         "The date the training data ends; later events are unknown unless you supply them in the prompt or through retrieval"
+        ],
+        [
+         "RAG or fine-tuning?",
+         "RAG fetches relevant documents at question time, so facts stay current and citable; fine-tuning changes behaviour or style. For a bank's policies, RAG first"
+        ],
+        [
+         "What is an embedding?",
+         "A list of numbers that places text by meaning, so similar texts sit close together; it powers semantic search and RAG retrieval"
+        ],
+        [
+         "How do you know an AI feature works?",
+         "Evals: a fixed set of inputs with expected outcomes, scored automatically or by reviewers, rerun on every prompt or model change"
+        ],
+        [
+         "What is prompt injection?",
+         "Text in the input, such as a retrieved document, that tries to override your instructions; defend with separation, least-privilege tools and output checks"
+        ],
+        [
+         "What is a reasoning model?",
+         "A model trained to work through intermediate steps before answering; better on multi-step problems, but slower and costlier per answer"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "ladder",
+     "title": "Round 2: the follow-up ladder",
+     "in_one_line": "Bar raisers and senior interviewers are widely reported to dig until a story runs out of facts; prepare every rung.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Rung",
+        "Typical follow-up",
+        "What it tests"
+       ],
+       "rows": [
+        [
+         "1",
+         "'What exactly did you do, and what did the tool do?'",
+         "Ownership: your decisions, not the tool's"
+        ],
+        [
+         "2",
+         "'How did you know the output was right?'",
+         "Dive Deep: tests, diffs, documents, numbers"
+        ],
+        [
+         "3",
+         "'What went wrong, or what would you change?'",
+         "Honesty and learning"
+        ],
+        [
+         "4",
+         "'How did you measure the result?'",
+         "Deliver Results: a number you can defend"
+        ],
+        [
+         "5",
+         "'What would you not use it for, and why?'",
+         "Earn Trust: data rules, risk, judgement"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "When you run out of facts",
+       "text": "Say so plainly: 'I did not measure that precisely; my estimate is about X, based on Y.' An honest estimate with its basis scores better than a polished number you cannot defend, and that is exactly what deep follow-ups probe."
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "Use only stories you lived. If your team used an approved assistant for tests, SQL or PySpark refactors, write one line per rung for that story tonight. If AI use was restricted on some code or data, rung 5 is your strongest answer: the rule, why it exists, and how you still delivered."
+      }
+     ]
+    },
+    {
+     "id": "check",
+     "title": "Run the drill and check the coach",
+     "in_one_line": "Use the prompt below, then fact-check the coach's model answers against your own lessons before you adopt any wording.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Open your Interview Coach chat, paste the prompt below, and start a 10-minute timer.",
+        "Answer out loud first, then type a short version so the coach can score it.",
+        "Check the coach against the table above and the original lessons. Watch for confident errors such as 'fine-tuning is the best way to add new facts' or 'temperature 0 always gives identical output'.",
+        "Keep only sentences you can defend; delete any number or claim about your work the coach suggests.",
+        "Type QUIZ JAVA in the same chat for a quick round on today's notification-service patterns."
+       ]
+      }
+     ]
+    }
+   ],
+   "prompt": "Act as an Amazon bar raiser running a 10-minute GenAI fluency drill. Round 1: ask me these ten concepts one at a time, in random order, allowing 20 seconds each: token, context window, why answers vary (temperature), hallucination, knowledge cutoff, RAG vs fine-tuning, embedding, evals, prompt injection, reasoning model. After each answer reply only with crisp, ok or vague, plus the one missing idea. Round 2: ask me to tell one true story about using AI at work in 90 seconds, then climb this ladder one question at a time: what I did versus the tool, how I verified it, what went wrong, how I measured it, what I would not use AI for. Stop when my answers run out of facts and tell me which rung. Finish with a score for Ownership, Dive Deep and Earn Trust (weak / ok / strong) and one sharper sentence. Do not invent facts about my work; ask me instead. Keep your turns short.",
+   "interview_qa": [
+    {
+     "q": "Explain RAG to me as if I were a product manager.",
+     "a": "RAG means retrieval-augmented generation. Before the model answers, we search our own documents for the passages most relevant to the question and put them in the prompt, so the answer rests on current, approved content and can cite it. It is cheaper and fresher than retraining a model. The risks are retrieving the wrong passage and the model still adding things, so we evaluate retrieval and check citations."
+    },
+    {
+     "q": "In that story, how did you verify the AI's output?",
+     "a": "Name the real checks, what they caught and what you changed. The shape: 'I ran the generated tests against the old and new code and read every assertion; two expected values were wrong and I fixed them myself. For the SQL, I compared row counts and totals with the existing report on one month.' Use your own facts only; if you only skimmed the output back then, say what you do now instead."
+    },
+    {
+     "q": "Why can an LLM give a confident wrong answer?",
+     "a": "It generates the most plausible continuation, and nothing in that process checks facts. If the answer is not in its context or training data, or the prompt nudges it, it fills the gap fluently. So I ground it with retrieved sources, ask for citations, keep temperature low for factual tasks, and verify anything that matters against the source."
+    }
+   ],
+   "takeaways": [
+    "Twenty seconds per concept: the plain idea, one consequence, one caution.",
+    "Every AI story needs facts for five rungs: action, verification, failure, measurement, boundary.",
+    "An honest estimate with its basis beats a number you cannot defend.",
+    "Check the coach's model answers like any other AI output."
+   ],
+   "resources": [
+    {
+     "title": "Amazon Leadership Principles",
+     "url": "https://www.amazon.jobs/content/en/our-workplace/leadership-principles"
+    },
+    {
+     "title": "AWS: What is generative AI?",
+     "url": "https://aws.amazon.com/what-is/generative-ai/"
+    },
+    {
+     "title": "Amazon Bedrock user guide",
+     "url": "https://docs.aws.amazon.com/bedrock/latest/userguide/what-is-bedrock.html"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon behavioural and bar-raiser rounds; Microsoft and Google hiring-manager chats; bank interviews on AI controls (UBS, Morgan Stanley, Nomura); AI-first startups",
+    "how_it_comes_up": "\"How do you use generative AI in your work?\", then \"How did you know it was right?\" and \"What would you never use it for?\"; or a quick concept check such as \"What is RAG?\" in the middle of a behavioural round.",
+    "strong_answer": "A crisp definition when asked, then a true story with specific checks, a defensible result and a clear boundary that holds up through three or four follow-ups.",
+    "pitfalls": "Buzzwords without a plain explanation; a story that collapses at 'how did you verify it?'; invented metrics; sounding uncritically enthusiastic or dismissive about AI."
+   }
+  },
+  "cloud": {
+   "title": "Scenario: the pod keeps restarting",
+   "minutes": 15,
+   "level": "Interview level",
+   "why": "Scenario questions separate people who have run services from people who have only deployed them. 'The pod keeps restarting, walk me through it' is common in Amazon, Microsoft and bank platform rounds, and it is often run interactively: you name a command, the interviewer tells you the output. Today you play one full incident from first command to root cause, fix and prevention, using Day 40's method.",
+   "builds_on": "Day 23: Resilience4j circuit breakers. Day 30: probes and Actuator health groups. Day 31: limits, OOMKilled and CPU throttling. Day 33: rollbacks. Day 39: metrics and alerts. Day 40: the debugging order and exit codes. Day 50: Services send traffic only to ready pods.",
+   "next": "Day 52: scenario practice, 'latency spike after a deployment', where nothing crashes and you find the slow part from metrics and traces.",
+   "subtopics": [
+    {
+     "id": "setup",
+     "title": "The scenario and your first two minutes",
+     "in_one_line": "Clarify scope and recent changes, decide whether to roll back now, and save evidence before you do.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "**The prompt:** 'orders-api runs on EKS with three replicas. Since this morning's release its pods restart every few minutes and customers see intermittent 503s. Go.' The interviewer plays the cluster: you name a command, they give you the output."
+      },
+      {
+       "type": "steps",
+       "items": [
+        "**Clarify:** all pods or one? Since when? What changed: a release, config, traffic, a dependency? Are customers hurting now?",
+        "**Save evidence first (60 seconds):** `kubectl describe pod` and `kubectl logs --previous` for one pod, into files.",
+        "**Mitigate:** if a release lines up and customers hurt, `kubectl rollout undo deployment/orders-api -n shop`, then `kubectl rollout status` to watch it.",
+        "**Say it:** 'I will stop the bleeding first, then find the cause.'"
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "If the rollback does not help",
+       "text": "Then the release is not the cause, or not alone: check what else changed (database, ConfigMap, node group, traffic)."
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If you ran Spring Boot on EKS, check one manifest tonight: is liveness on /actuator/health or the liveness group? If you saw a restart storm, tell it in this lesson's order; if not, say 'here is how I would work it'."
+      }
+     ]
+    },
+    {
+     "id": "evidence",
+     "title": "Steps 1-2: get pods and describe",
+     "in_one_line": "All pods restarting on different nodes, exit code 143 and liveness timeouts: the kubelet is killing a running app.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "bash",
+       "code": "$ kubectl get pods -n shop -l app=orders-api -o wide\nNAME                         READY   STATUS             RESTARTS      NODE\norders-api-7d9c6b8f5-k4m2z   0/1     Running            7 (2m ago)    ip-10-0-3-90\norders-api-7d9c6b8f5-p8x7d   0/1     CrashLoopBackOff   6 (40s ago)   ip-10-0-1-12\norders-api-7d9c6b8f5-wq2nc   1/1     Running            7 (5m ago)    ip-10-0-2-33\n\n$ kubectl describe pod orders-api-7d9c6b8f5-k4m2z -n shop\n    State:          Running\n    Last State:     Terminated\n      Reason:       Error\n      Exit Code:    143\n    Ready:          False\n    Restart Count:  7\n    Limits:\n      cpu:     500m\n      memory:  1Gi\n    Liveness:   http-get http://:8080/actuator/health delay=60s timeout=1s period=10s #success=1 #failure=3\nEvents:\n  Type     Reason     Age                From     Message\n  Warning  Unhealthy  2m (x21 over 25m)  kubelet  Liveness probe failed: Get \"http://10.0.3.17:8080/actuator/health\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)\n  Normal   Killing    2m (x7 over 25m)   kubelet  Container orders-api failed liveness probe, will be restarted\n  Warning  BackOff    40s (x9 over 12m)  kubelet  Back-off restarting failed container orders-api in pod orders-api-7d9c6b8f5-k4m2z_shop"
+      },
+      {
+       "type": "table",
+       "head": [
+        "What you read",
+        "What it tells you"
+       ],
+       "rows": [
+        [
+         "All three pods restart, on three different nodes",
+         "Not one bad node: the app or something it depends on"
+        ],
+        [
+         "Exit Code 143, Reason Error",
+         "SIGTERM (128 + 15): it was stopped, not crashed; no OOMKilled"
+        ],
+        [
+         "Liveness probe failed: context deadline exceeded",
+         "The health endpoint did not answer within timeout=1s, three times in a row"
+        ],
+        [
+         "Liveness path is /actuator/health",
+         "The full health endpoint, which includes dependency checks such as the database"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "State the hypothesis: 'The app is up, but its health endpoint is too slow, so the kubelet keeps killing it. Why is health slow?'"
+      }
+     ]
+    },
+    {
+     "id": "cause",
+     "title": "Steps 3-5: previous logs, test the probe, find the root cause",
+     "in_one_line": "The previous run started fine, then ran out of database connections; the full health check waits for one, so liveness times out and restarts make it worse.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "bash",
+       "code": "$ kubectl logs orders-api-7d9c6b8f5-k4m2z -n shop --previous | tail -5\n10:38:49.512 INFO  Started OrdersApplication in 46.8 seconds (process running for 48.1)\n10:41:20.087 WARN  HikariPool-1 - Connection is not available, request timed out after 30000ms (total=10, active=10, idle=0, waiting=37)\n10:41:20.090 ERROR GET /v1/orders/report failed: CannotCreateTransactionException\n10:42:01.330 INFO  Commencing graceful shutdown. Waiting for active requests to complete\n10:42:09.402 INFO  Graceful shutdown complete\n\n$ kubectl port-forward pod/orders-api-7d9c6b8f5-wq2nc 8080:8080 -n shop &\n$ curl -s -o /dev/null -w '%{http_code} %{time_total}s\\n' localhost:8080/actuator/health\n503 30.012s\n$ curl -s -o /dev/null -w '%{http_code} %{time_total}s\\n' localhost:8080/actuator/health/liveness\n200 0.004s\n\n$ kubectl top pod -n shop -l app=orders-api\nNAME                         CPU(cores)   MEMORY(bytes)\norders-api-7d9c6b8f5-wq2nc   212m         688Mi"
+      },
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Release adds a slow report query",
+         "note": "It holds connections for seconds; the pool of 10 runs dry"
+        },
+        {
+         "label": "Full health check needs a connection",
+         "note": "The db indicator waits up to 30 s for the pool"
+        },
+        {
+         "label": "Liveness times out at 1 s, three times",
+         "note": "The kubelet sends SIGTERM: exit 143"
+        },
+        {
+         "label": "A restart cannot fix the database",
+         "note": "The pool fills again; back-off becomes CrashLoopBackOff"
+        },
+        {
+         "label": "Pods restart in turn",
+         "note": "Fewer ready pods, more load, more 503s: a **cascading failure**"
+        }
+       ]
+      },
+      {
+       "type": "p",
+       "text": "`kubectl top` rules out throttling (212m of a 500m limit) and memory pressure (no OOMKilled, Day 31)."
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "The lesson in one line",
+       "text": "Liveness answers 'is this process stuck for good?', never 'are my dependencies healthy?'. A restart cannot fix a slow database, so a **deep health check** used as liveness turns a partial outage into a restart storm."
+      }
+     ]
+    },
+    {
+     "id": "fix",
+     "title": "Fix, prevent, and the branches you did not take",
+     "in_one_line": "Point liveness at the liveness group, fix the slow query, fail fast on the pool, add alerts; and know where different evidence would have led.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "yaml",
+       "code": "# Container spec: liveness checks only the process\nstartupProbe:\n  httpGet: { path: /actuator/health/liveness, port: 8080 }\n  periodSeconds: 5\n  failureThreshold: 24          # up to 120 s to boot\nlivenessProbe:\n  httpGet: { path: /actuator/health/liveness, port: 8080 }\n  periodSeconds: 10\n  timeoutSeconds: 3\n  failureThreshold: 3\nreadinessProbe:\n  httpGet: { path: /actuator/health/readiness, port: 8080 }\n  periodSeconds: 5\n  timeoutSeconds: 3\n  failureThreshold: 3\nterminationMessagePolicy: FallbackToLogsOnError   # termination message = last log lines, shown in describe\n\n# application.yml\nmanagement:\n  endpoint:\n    health:\n      probes:\n        enabled: true            # on by default when Boot detects Kubernetes\nspring:\n  datasource:\n    hikari:\n      connection-timeout: 2000   # fail in 2 s instead of hanging for 30 s"
+      },
+      {
+       "type": "list",
+       "items": [
+        "**Fix the cause:** index the report query or move it off the request path, with its own small pool or a read replica.",
+        "**Fail fast:** a 2-second pool timeout gives a quick error a circuit breaker (Day 23) can act on.",
+        "**Readiness and the database:** adding `db` to readiness pulls pods during a database blip, but a full outage makes every pod unready at once. Many teams keep readiness to the app's own state. Say both sides.",
+        "**Prevent:** alert on rising `kube_pod_container_status_restarts_total`, load-test new endpoints, review probe paths at release. Write it up blamelessly; Amazon's write-up is widely reported to be called a **COE** (Correction of Error)."
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "If you had seen",
+        "Branch to"
+       ],
+       "rows": [
+        [
+         "Last State OOMKilled, exit 137",
+         "Heap versus limit, non-heap memory, a leak (Day 31)"
+        ],
+        [
+         "Exit 1 with 'APPLICATION FAILED TO START'",
+         "Config: a missing env var, secret or bean (Day 40)"
+        ],
+        [
+         "Liveness fails only in the first minute",
+         "No startup probe for a slow JVM boot (Day 30)"
+        ],
+        [
+         "Probe timeouts with CPU at the limit",
+         "CPU throttling: raise the CPU request or limit (Day 31)"
+        ],
+        [
+         "Only pods on one node restart",
+         "The node: describe node, pressure conditions, a recent drain"
+        ]
+       ]
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "A pod keeps restarting. Walk me through how you would debug it.",
+     "a": "First scope and mitigation: which pods, since when, what changed. If a release lines up and customers are hurt, I save describe and previous logs, then roll back. Then the order: get pods for restarts and nodes, describe for Last State, exit code and events, logs --previous for the crashed run. Exit 137 with OOMKilled is memory; 1 with a startup error is config; 143 with liveness failures means the kubelet is killing it, so I time the probe endpoint myself. Then fix, and add an alert and a check so it cannot recur."
+    },
+    {
+     "q": "Should a liveness probe check the database?",
+     "a": "No. Liveness asks whether the process is stuck so badly that a restart will help. A restart cannot fix the database, so a database check in liveness turns a slow database into a restart storm across every pod. In Spring Boot I point liveness at /actuator/health/liveness, which reflects only the app's own state. Readiness can consider dependencies, carefully, because failing readiness only takes the pod out of the Service."
+    },
+    {
+     "q": "Exit code 143 versus 137 in a restart loop: what is the difference?",
+     "a": "143 is 128 + 15, SIGTERM: something asked the process to stop, usually the kubelet after liveness failures, and the JVM shut down gracefully. 137 is 128 + 9, SIGKILL: killed with no chance to clean up, usually OOMKilled, which describe shows as the reason, or a process that ignored SIGTERM past the grace period. They lead to different investigations: probes versus memory."
+    }
+   ],
+   "takeaways": [
+    "Mitigate first: save evidence, then roll back if a release lines up.",
+    "Read restarts and nodes, then Last State, exit code and events, then previous logs.",
+    "143 plus liveness failures: time the probe endpoint yourself.",
+    "Liveness checks the process only; never put dependencies in it.",
+    "Close with the fix, the prevention and a blameless write-up."
+   ],
+   "resources": [
+    {
+     "title": "Kubernetes docs: Configure liveness, readiness and startup probes",
+     "url": "https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/"
+    },
+    {
+     "title": "Kubernetes docs: Determine the reason for pod failure",
+     "url": "https://kubernetes.io/docs/tasks/debug/debug-application/determine-reason-pod-failure/"
+    },
+    {
+     "title": "Spring Boot docs: Actuator endpoints and Kubernetes probes",
+     "url": "https://docs.spring.io/spring-boot/reference/actuator/endpoints.html"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon, Microsoft and Google cloud and SRE-leaning rounds; bank platform teams (Morgan Stanley, UBS, Nomura); startups running EKS",
+    "how_it_comes_up": "\"Our pods keep restarting after a release: you have kubectl, go\", run interactively; or \"Tell me about a production incident you debugged\" in a behavioural round.",
+    "strong_answer": "Clarify, mitigate with evidence saved, then a fixed order of commands with a hypothesis before each, precise reading of exit codes and events, timing the probe yourself, the root-cause chain, and a close with fix, prevention and alerting.",
+    "pitfalls": "Deleting pods or raising limits before reading anything; treating 143 as a crash; reading current logs instead of --previous; putting the database in liveness; no mitigation step; stopping at the first symptom."
+   }
+  }
+ },
+ "glossary": [
+  {
+   "term": "Last occurrence map",
+   "meaning": "An array or map from each character to the last index where it appears, built in one pass so a later scan can ask 'does this letter appear again?' in O(1)."
+  },
+  {
+   "term": "Node interleaving",
+   "meaning": "Placing each copied node directly after its original in a linked list (A → A' → B → B'), so the copy of any node is found at node.next without a hash map."
+  },
+  {
+   "term": "Channel registry",
+   "meaning": "A lookup from a channel id (email, sms, whatsapp) to the object that sends on it, so new channels are registered rather than added to a switch."
+  },
+  {
+   "term": "Fallback chain",
+   "meaning": "An ordered list of options tried one after another until one succeeds, such as SMS, then email, for a login code."
+  },
+  {
+   "term": "ServiceLoader",
+   "meaning": "The JDK class that finds implementations of an interface listed in META-INF/services files on the classpath, so plug-ins can be added as separate jars."
+  },
+  {
+   "term": "Inventory reservation",
+   "meaning": "A temporary hold on stock for one order, made with an atomic conditional update and released if checkout fails or the hold expires."
+  },
+  {
+   "term": "Authorization hold",
+   "meaning": "Money reserved on a customer's card by the payment provider without being moved; it is captured later, for example at shipment, or voided."
+  },
+  {
+   "term": "Virtual waiting room",
+   "meaning": "A queue page in front of a busy flow, such as a flash sale, that lets users in at a rate the back end can handle."
+  },
+  {
+   "term": "Cascading failure",
+   "meaning": "A failure that spreads: one part slows or fails, the others take its load or retry harder, and they fail too."
+  },
+  {
+   "term": "Deep health check",
+   "meaning": "A health endpoint that also tests dependencies such as the database; useful for dashboards, dangerous as a liveness probe because a restart cannot fix a dependency."
+  },
+  {
+   "term": "Termination message",
+   "meaning": "A short message Kubernetes keeps when a container exits, shown in kubectl describe; with terminationMessagePolicy FallbackToLogsOnError it holds the last log lines."
+  },
+  {
+   "term": "Knowledge cutoff",
+   "meaning": "The date a model's training data ends; it does not know later events unless they are given in the prompt or retrieved."
+  },
+  {
+   "term": "Sampling",
+   "meaning": "How a model picks each next token: it draws from the likely candidates rather than always taking the top one, which is why answers vary; temperature sets how adventurous the draw is."
+  },
+  {
+   "term": "Two-way door",
+   "meaning": "A decision that is easy to reverse and so can be made quickly; a one-way door is hard to undo and deserves more care. The phrase is widely associated with Amazon."
+  },
+  {
+   "term": "Correction of Error (COE)",
+   "meaning": "The name widely reported for Amazon's post-incident write-up: what happened, the impact, the root cause found by asking 'why' repeatedly, and actions to stop it recurring."
+  }
+ ],
+ "checklist": [
+  "Say in 30 seconds how an Amazon loop is commonly run, including the bar raiser and LP questions",
+  "Solve Partition Labels in under 15 minutes (no AI) and justify the greedy cut in one sentence",
+  "Solve Copy List with Random Pointer with the map, then explain the weave and why it must restore the input",
+  "Sketch the notification service classes from memory and add a WhatsApp channel as one class",
+  "Design checkout in 30 minutes and say the conditional inventory update and the PSP-timeout answer out loud",
+  "Run the 10-minute GenAI fluency drill and redo the one answer you scored vague",
+  "Spring & Cloud: narrate the restarting-pod incident in 60 seconds, from symptom to prevention",
+  "Add one line to your mistake log"
+ ]
+}

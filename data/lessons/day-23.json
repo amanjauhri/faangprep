@@ -1,0 +1,1094 @@
+{
+ "day": 23,
+ "date": "2026-12-19",
+ "phase": "Core patterns",
+ "headline": "Hard tree problems, deadlocks, large files, knowing when to switch AI off, and caching with circuit breakers",
+ "intro": "Today closes the tree block with two hard classics that reuse the DFS patterns from Days 19 and 20. Java turns from data races to threads that stop making progress, design covers storing and uploading large files, and AI covers when to keep the assistant out of it. Spring & Cloud adds caching and Resilience4j so one slow dependency cannot take your service down.",
+ "connections": [
+  "Max Path Sum returns a one-sided gain and records the bend (Coding); spotting that it is Day 20's Diameter pattern yourself, rather than prompting for it, is exactly the 'core logic stays yours' rule (AI).",
+  "A JVM deadlock and a slow downstream look the same from outside: threads stuck waiting (Java). Timeouts and circuit breakers (Spring & Cloud) are the service-level version of tryLock with a timeout.",
+  "Pre-signed links and a CDN keep big files off your servers (Design); @Cacheable with Redis keeps repeat reads off your database (Spring & Cloud). Both need a TTL or expiry and an invalidation plan.",
+  "Idempotency from Day 17 returns twice: the upload finaliser may see the same S3 event twice (Design), and any call Resilience4j retries must be safe to repeat (Spring & Cloud)."
+ ],
+ "tracks": {
+  "dsa": {
+   "title": "Trees: hard problems",
+   "minutes": 45,
+   "level": "Interview level",
+   "why": "Construct Binary Tree from Preorder and Inorder and Binary Tree Maximum Path Sum are two of the most asked harder tree questions at Meta, Amazon, Google and Microsoft; Max Path Sum is a common second question after an easy tree warm-up. Both are patterns from Days 19 and 20, applied with care.",
+   "builds_on": "Day 19: pre-, in- and post-order DFS. Day 20: 'return one thing, record another' (Diameter), where Max Path Sum was previewed. Day 22: in-order of a BST is sorted. Day 2: a hash map gives O(1) lookups.",
+   "next": "Day 24: heaps and Top-K with PriorityQueue, plus the week 4 review. Trees come back in tries (Day 26), graphs (Day 30) and the Hard practice days.",
+   "subtopics": [
+    {
+     "id": "orders",
+     "title": "What each traversal tells you",
+     "in_one_line": "Preorder tells you the root; inorder tells you which nodes are left and right of it.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Order",
+        "Visit sequence",
+        "Useful fact"
+       ],
+       "rows": [
+        [
+         "Preorder",
+         "root, left, right",
+         "The first value is the root of the whole tree (and of every subtree, in turn)"
+        ],
+        [
+         "Inorder",
+         "left, root, right",
+         "Once you know the root, everything before it is the left subtree, everything after is the right"
+        ],
+        [
+         "Postorder",
+         "left, right, root",
+         "The last value is the root"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "One traversal is not enough: preorder [1,2] fits 2 as either the left or the right child. Inorder [2,1] settles it: 2 is on the left. Postorder + inorder also works (106); preorder + postorder is unique only when every node has 0 or 2 children (889). All of this assumes unique values: say so."
+      }
+     ]
+    },
+    {
+     "id": "build",
+     "title": "Building a tree from preorder and inorder",
+     "in_one_line": "Take the next root from preorder, split the inorder range around it, and recurse left then right.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Root",
+         "note": "preorder [3,9,20,15,7]: 3 is the root"
+        },
+        {
+         "label": "Split",
+         "note": "inorder [9,3,15,20,7]: left of 3 is [9], right is [15,20,7]"
+        },
+        {
+         "label": "Left",
+         "note": "next preorder value 9 is the root of the left range [9]: a leaf"
+        },
+        {
+         "label": "Right",
+         "note": "next value 20 roots [15,20,7]; 15 goes left, 7 right. Result [3,9,20,null,null,15,7]"
+        }
+       ]
+      },
+      {
+       "type": "p",
+       "text": "This is **divide and conquer** (split a problem into smaller independent pieces, solve each, then combine). Each call owns a range of inorder indices, not copied subarrays. A hash map from value to inorder index makes each split O(1); scanning or copying arrays instead costs O(n²) on a skewed tree."
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Build left before right",
+       "text": "The preorder pointer moves forward on every node created. Preorder is root, left, right, so you must finish the whole left subtree before starting the right one, or the pointer hands the wrong values to the right side."
+      }
+     ]
+    },
+    {
+     "id": "gain",
+     "title": "Max path sum: gain versus bend",
+     "in_one_line": "Return the best one-sided downward path; record the best path that bends at this node.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "A path here is any chain of connected nodes, each used once. It can start and end anywhere, and it may skip the root. At each node, the best path that bends there is node + best left gain + best right gain."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Question",
+        "Answer at node n"
+       ],
+       "rows": [
+        [
+         "What do I return to my parent?",
+         "**Gain**: n.val + max(left gain, right gain). One side only, because the parent's path cannot fork."
+        ],
+        [
+         "What do I record on the side?",
+         "n.val + left gain + right gain: the path that bends at n"
+        ],
+        [
+         "What if a child's gain is negative?",
+         "Use 0 instead: leaving the branch out is better (the Kadane move: a negative running sum only hurts)"
+        ],
+        [
+         "What is the starting best?",
+         "Integer.MIN_VALUE, not 0, so an all-negative tree returns its largest value"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If you have built hierarchy views (for example rolling figures up an account, desk or legal-entity tree for pivot screens), you have done this in real life: rebuild a tree from flat rows, then roll totals up in post-order. Mentioning that link briefly makes the pattern sound practised, not memorised."
+      }
+     ]
+    }
+   ],
+   "problems": [
+    {
+     "num": 105,
+     "title": "Construct Binary Tree from Preorder and Inorder Traversal",
+     "url": "https://leetcode.com/problems/construct-binary-tree-from-preorder-and-inorder-traversal/",
+     "difficulty": "Medium",
+     "statement": "Given two integer arrays preorder and inorder, the preorder and inorder traversals of the same binary tree with unique values, build and return the tree.",
+     "example": "preorder = [3,9,20,15,7], inorder = [9,3,15,20,7] → [3,9,20,null,null,15,7]. preorder = [-1], inorder = [-1] → [-1].",
+     "how_to_think": [
+      "Understand: preorder[0] is the root; its position in inorder splits the remaining values into left and right subtrees.",
+      "Brute force: for each root, scan inorder to find it and copy the left and right parts into new arrays. O(n²) time and memory on a skewed tree.",
+      "Improve: precompute a hash map from value to inorder index, pass index bounds instead of arrays, and keep one shared pointer into preorder. O(n)."
+     ],
+     "hints": [
+      "What does the first value of preorder tell you? Where is that value in inorder?",
+      "Use a field that advances through preorder, and always build the left child before the right."
+     ],
+     "solution": {
+      "approach": [
+       "Map each inorder value to its index.",
+       "build(lo, hi): if lo > hi return null.",
+       "Take preorder[pre++] as the root; find its index mid in the map.",
+       "root.left = build(lo, mid − 1); root.right = build(mid + 1, hi).",
+       "Return build(0, n − 1)."
+      ],
+      "code": "private Map<Integer, Integer> inIndex;   // value -> position in inorder\nprivate int pre;                         // index of the next root in preorder\n\npublic TreeNode buildTree(int[] preorder, int[] inorder) {\n    inIndex = new HashMap<>();\n    for (int i = 0; i < inorder.length; i++) inIndex.put(inorder[i], i);\n    pre = 0;\n    return build(preorder, 0, inorder.length - 1);\n}\n\n// Build the subtree whose values sit in inorder[lo..hi].\nprivate TreeNode build(int[] preorder, int lo, int hi) {\n    if (lo > hi) return null;                 // empty range: no node here\n    int rootVal = preorder[pre++];            // preorder hands out roots in order\n    TreeNode root = new TreeNode(rootVal);\n    int mid = inIndex.get(rootVal);           // O(1) split point in inorder\n    root.left = build(preorder, lo, mid - 1); // left FIRST: preorder is root, left, right\n    root.right = build(preorder, mid + 1, hi);\n    return root;\n}",
+      "time": "O(n)",
+      "space": "O(n) for the map, plus O(h) recursion"
+     },
+     "followups": [
+      {
+       "q": "How would you build it from postorder and inorder (LeetCode 106)?",
+       "a": "Walk postorder from the end: the last value is the root. Because postorder read backwards is root, right, left, build the right subtree before the left."
+      },
+      {
+       "q": "What if the values are not unique?",
+       "a": "The tree is no longer uniquely defined, because you cannot tell which matching value in inorder is the root. You would need extra information, such as node ids or null markers in the traversal."
+      }
+     ]
+    },
+    {
+     "num": 124,
+     "title": "Binary Tree Maximum Path Sum",
+     "url": "https://leetcode.com/problems/binary-tree-maximum-path-sum/",
+     "difficulty": "Hard",
+     "statement": "A path is a sequence of nodes where each adjacent pair is connected by an edge and no node appears twice. The path does not need to pass through the root. Return the maximum sum of node values over all non-empty paths.",
+     "example": "[1,2,3] → 6 (2 → 1 → 3). [-10,9,20,null,null,15,7] → 42 (15 → 20 → 7). [-3] → -3.",
+     "how_to_think": [
+      "Understand: the path can start and end anywhere; values can be negative; at least one node must be used.",
+      "Brute force: treat every pair of nodes as path ends and sum the path between them. O(n²) pairs or worse.",
+      "Improve: every path has one highest node where it bends. One post-order pass can return the best one-sided path upward and record the best bend at each node. O(n)."
+     ],
+     "hints": [
+      "Every path has one top node where it bends. The parent can use only one of your branches: return that, record the bend.",
+      "If a branch's best sum is negative, leave it out. Start the answer at Integer.MIN_VALUE."
+     ],
+     "solution": {
+      "approach": [
+       "best = Integer.MIN_VALUE.",
+       "gain(null) = 0.",
+       "l = max(0, gain(left)); r = max(0, gain(right)).",
+       "best = max(best, val + l + r).",
+       "Return val + max(l, r). Answer is best."
+      ],
+      "code": "private int best;\n\npublic int maxPathSum(TreeNode root) {\n    best = Integer.MIN_VALUE;                 // values can all be negative\n    gain(root);\n    return best;\n}\n\n// Best sum of a path that starts at n and goes DOWN one side only.\nprivate int gain(TreeNode n) {\n    if (n == null) return 0;\n    int l = Math.max(0, gain(n.left));        // a negative branch is dropped\n    int r = Math.max(0, gain(n.right));\n    best = Math.max(best, n.val + l + r);     // record: path that bends at n\n    return n.val + Math.max(l, r);            // return: parent can extend one side\n}",
+      "time": "O(n)",
+      "space": "O(h)"
+     },
+     "alternatives": [
+      {
+       "name": "Post-order gain + recorded bend",
+       "time": "O(n)",
+       "space": "O(h)",
+       "note": "Expected answer; brute force over all endpoint pairs is O(n²) or worse"
+      }
+     ],
+     "followups": [
+      {
+       "q": "Why return only one side, when you record both?",
+       "a": "A path cannot fork. If the parent's path comes down into this node, it can continue into at most one child. The bend through both children is a complete path that ends here, so it is recorded, not returned."
+      },
+      {
+       "q": "How would you return the nodes on the best path?",
+       "a": "Have gain also return which child it chose. When best improves, remember the bend node; then follow the chosen-child links down the left and right sides to rebuild the path."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "How do you find the maximum path sum in a binary tree?",
+     "a": "One post-order DFS. Each call returns its gain: its value plus the better of its two children's gains, where a negative gain counts as zero. At every node I also record value plus both gains, which is the best path that bends there. Start the answer at Integer.MIN_VALUE for all-negative trees. O(n) time, O(h) stack."
+    },
+    {
+     "q": "How do you rebuild a binary tree from preorder and inorder traversals?",
+     "a": "Preorder gives roots in order; inorder splits around each root. I store inorder positions in a hash map, keep one pointer into preorder, and recurse on index ranges: take the next root, find it in the map, build left on the left range, then right. Building left first matters because of preorder's order. O(n) time and space, assuming unique values. Preorder + postorder alone is not unique unless every node has 0 or 2 children."
+    }
+   ],
+   "takeaways": [
+    "Preorder finds the root; inorder splits left from right.",
+    "Use a value → index map and index bounds, never array copies.",
+    "Build left before right when consuming preorder.",
+    "Max Path Sum: return one-sided gain, record the bend, clamp negatives to 0.",
+    "Start best at Integer.MIN_VALUE and test an all-negative tree."
+   ],
+   "resources": [
+    {
+     "title": "NeetCode roadmap: Trees",
+     "url": "https://neetcode.io/roadmap"
+    },
+    {
+     "title": "LeetCode: Binary Tree Maximum Path Sum",
+     "url": "https://leetcode.com/problems/binary-tree-maximum-path-sum/"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Meta and Amazon (Max Path Sum is a frequent onsite question), Google and Microsoft (both problems); banks occasionally use 105 as a hard follow-up",
+    "how_it_comes_up": "\"Find the largest sum of any path in this tree\", often right after Max Depth or Diameter; \"Here are two traversals, give me back the tree\"; \"Why do you need inorder?\"",
+    "strong_answer": "Name the pattern first ('return gain, record the bend', or 'preorder for roots, inorder for the split'), explain why the naive version is O(n²), write the O(n) code, then dry-run on [-10,9,20,null,null,15,7] and an all-negative tree.",
+    "pitfalls": "Starting best at 0; returning both sides to the parent; forgetting to clamp negative gains; linear-searching inorder; building right before left; not stating the unique-values assumption."
+   }
+  },
+  "java": {
+   "title": "Deadlock, livelock, starvation",
+   "minutes": 15,
+   "level": "Intermediate",
+   "why": "'Write code that deadlocks, then fix it' and 'transfer money between two accounts safely' are classic core-Java questions at UBS, Morgan Stanley, Nomura and other banks, and they come up in Amazon and Microsoft senior rounds. Days 21 and 22 stopped threads corrupting shared data; today is the opposite failure, where threads stop making progress.",
+   "builds_on": "Day 20: thread states (BLOCKED, WAITING). Day 21: synchronized, monitors and race conditions. Day 22: volatile and the Java Memory Model.",
+   "next": "Day 24: the week 4 concurrency quiz. Day 25: ExecutorService and thread pools (where thread-starvation deadlock lives). Day 26: ReentrantLock, tryLock and Condition in depth.",
+   "subtopics": [
+    {
+     "id": "what",
+     "title": "What a deadlock is",
+     "in_one_line": "Threads each hold a lock and wait forever for one another holds; it needs all four **Coffman conditions** at once.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Picture two cars meeting on a one-lane bridge. Each has moved halfway and neither will reverse, so neither ever crosses. In Java, the 'bridge halves' are locks, and the JVM never reverses anyone for you."
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "// Thread 1: transfer(a, b)   Thread 2: transfer(b, a)\nvoid transfer(Account from, Account to, long amt) {\n    synchronized (from) {            // T1 holds a, T2 holds b\n        synchronized (to) {          // T1 waits for b, T2 waits for a: forever\n            from.balance -= amt;\n            to.balance += amt;\n        }\n    }\n}"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Condition",
+        "Meaning",
+        "How to break it"
+       ],
+       "rows": [
+        [
+         "Mutual exclusion",
+         "Only one thread holds the lock",
+         "Use lock-free or immutable data where possible"
+        ],
+        [
+         "Hold and wait",
+         "A thread holds one lock while waiting for another",
+         "Take all locks at once, or one coarse lock"
+        ],
+        [
+         "No preemption",
+         "A lock cannot be taken away",
+         "tryLock with a timeout: give up and release what you hold"
+        ],
+        [
+         "Circular wait",
+         "T1 waits for T2, which waits for T1",
+         "**Lock ordering**: always acquire locks in one global order"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "prevent",
+     "title": "Preventing deadlock in code",
+     "in_one_line": "Lock in a fixed global order, or use tryLock with a timeout and back off.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "// Fix 1: global lock order (lower id first) breaks circular wait\nvoid transfer(Account from, Account to, long amt) {\n    Account first  = from.id < to.id ? from : to;\n    Account second = first == from ? to : from;\n    synchronized (first) {\n        synchronized (second) { from.balance -= amt; to.balance += amt; }\n    }\n}\n\n// Fix 2: tryLock with a timeout breaks 'no preemption'\nif (from.lock.tryLock(50, TimeUnit.MILLISECONDS)) {\n    try {\n        if (to.lock.tryLock(50, TimeUnit.MILLISECONDS)) {\n            try { from.balance -= amt; to.balance += amt; return true; }\n            finally { to.lock.unlock(); }\n        }\n    } finally { from.lock.unlock(); }\n}\nThread.sleep(ThreadLocalRandom.current().nextInt(1, 20));  // random back-off, then retry"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Technique",
+        "When to use",
+        "Cost"
+       ],
+       "rows": [
+        [
+         "Lock ordering",
+         "You know all the locks up front (accounts, rows by id)",
+         "Needs a stable key; with no id, use identityHashCode plus a tie lock"
+        ],
+        [
+         "tryLock + timeout",
+         "Order is hard to fix, or you need a time limit",
+         "Can fail; must handle 'gave up'"
+        ],
+        [
+         "Open calls",
+         "Never call unknown code (listeners, callbacks) while holding a lock",
+         "Copy state, release, then call"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "detect",
+     "title": "Finding a deadlock in a running service",
+     "in_one_line": "Take a thread dump; the JVM names the deadlocked threads for you.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Symptom: requests hang, CPU is low, thread count is flat.",
+        "Take a thread dump: `jstack PID` or `jcmd PID Thread.print` (kubectl exec into the pod first).",
+        "Look for 'Found one Java-level deadlock': each thread, the lock it holds and the lock it waits for. ThreadMXBean.findDeadlockedThreads() does it in code.",
+        "A JVM deadlock never clears itself: restart the pod, then fix the lock order."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "Databases differ: Oracle and Postgres detect deadlocks themselves and roll one transaction back (Oracle ORA-00060). If you have seen that with two batch jobs or Kafka consumers updating the same rows in different orders, the fix is today's idea: sort keys (e.g. by account id) before updating, and retry the victim."
+      }
+     ]
+    },
+    {
+     "id": "live",
+     "title": "Livelock, starvation and pool deadlock",
+     "in_one_line": "Livelock is busy but stuck; starvation is one thread never getting a turn.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Problem",
+        "CPU",
+        "Example",
+        "Fix"
+       ],
+       "rows": [
+        [
+         "Deadlock",
+         "Low",
+         "Opposite lock order",
+         "Lock ordering, tryLock"
+        ],
+        [
+         "Livelock",
+         "High",
+         "Two tryLock loops that back off by the same fixed delay and collide again",
+         "Random back-off (jitter)"
+        ],
+        [
+         "Starvation",
+         "Normal",
+         "Unfair lock always won by busy threads; one thread holds a lock for a long time",
+         "Fair lock new ReentrantLock(true) (lower throughput); shorter critical sections"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "**Thread-starvation deadlock** happens in pools: a task running in a full pool submits another task to the same pool and waits for its result. No thread is free to run the child, so the parent waits forever. Example: a fixed pool of 1 thread whose task submits a second task and calls get() on it."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "What is a deadlock and how do you prevent it?",
+     "a": "A deadlock is when threads each hold a lock and wait forever for a lock another holds. It needs four conditions: mutual exclusion, hold and wait, no preemption and circular wait. The usual fix is a global lock order, which removes circular wait. Others are tryLock with a timeout, one coarser lock, and never calling unknown code while holding a lock."
+    },
+    {
+     "q": "Write a money transfer between two accounts that cannot deadlock.",
+     "a": "I take both locks in a fixed order, for example lower account id first, regardless of transfer direction. Then two opposite transfers always compete for the same first lock, so no cycle can form. If ids can be equal or missing, I order by identityHashCode with a tie-breaking lock. With ReentrantLock I can instead use tryLock with a timeout and random back-off."
+    },
+    {
+     "q": "What is the difference between deadlock, livelock and starvation?",
+     "a": "In a deadlock threads are blocked and use no CPU. In a livelock they are running and reacting to each other, so CPU is high but nothing finishes, like two people stepping aside the same way. In starvation the system progresses but one thread rarely or never gets the lock or CPU, often because of unfair locking or long critical sections."
+    },
+    {
+     "q": "How would you find a deadlock in production?",
+     "a": "Take a thread dump with jstack or jcmd Thread.print; the JVM prints 'Found one Java-level deadlock' with each thread, the lock it holds and the one it waits for. ThreadMXBean.findDeadlockedThreads does the same programmatically, so it can feed an alert. Then fix the lock order and restart, because a JVM deadlock never clears by itself."
+    }
+   ],
+   "takeaways": [
+    "Deadlock needs all four Coffman conditions; break one.",
+    "Lock ordering is the standard fix for opposite-direction transfers.",
+    "tryLock with a timeout plus random back-off avoids both deadlock and livelock.",
+    "Thread dumps name deadlocked threads; the JVM never resolves them.",
+    "Blocking on a child task in the same full pool is a deadlock too."
+   ],
+   "resources": [
+    {
+     "title": "Oracle Java tutorial: Deadlock",
+     "url": "https://docs.oracle.com/javase/tutorial/essential/concurrency/deadlock.html"
+    },
+    {
+     "title": "Oracle Java tutorial: Starvation and livelock",
+     "url": "https://docs.oracle.com/javase/tutorial/essential/concurrency/starvelive.html"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Core-Java rounds at UBS, Morgan Stanley, Nomura and trading firms; Amazon and Microsoft senior Java interviews; LLD rounds that involve accounts or inventory",
+    "how_it_comes_up": "\"Write a program that deadlocks\", \"Two threads transfer money in opposite directions: what goes wrong?\", \"Your service hangs with low CPU: how do you debug it?\", \"Deadlock vs livelock?\"",
+    "strong_answer": "Show the opposite-order bug, name the four conditions, fix it with lock ordering (and mention tryLock), then describe how a thread dump reveals it in production.",
+    "pitfalls": "Fixing it with one global lock and calling that scalable; ordering by account balance or anything that changes; fixed back-off that livelocks; forgetting unlock() in finally; confusing database deadlocks with JVM ones."
+   }
+  },
+  "design": {
+   "title": "Object storage and large files",
+   "minutes": 15,
+   "level": "Intermediate",
+   "why": "Any design with files (Dropbox or Google Drive, YouTube, Instagram, document upload, report export) needs this. Google, Amazon, Meta and Microsoft ask these designs often, and banks have the same need for statements, KYC documents, trade confirmations and large report extracts.",
+   "builds_on": "Day 4: S3 basics, storage classes and pre-signed URLs. Day 9: CDNs. Day 12: replication. Day 14: consistent hashing. Day 17: idempotency.",
+   "next": "Day 24: the system design interview framework and your first full design, a URL shortener. Later full designs reuse today's upload flow.",
+   "subtopics": [
+    {
+     "id": "why",
+     "title": "Bytes in object storage, facts in a database",
+     "in_one_line": "Store file content in an object store and searchable metadata in a database.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Property",
+        "What it means for your design"
+       ],
+       "rows": [
+        [
+         "Very high **durability** (S3 is designed for 99.999999999%)",
+         "You almost never lose data, but you still need versioning against accidental deletes"
+        ],
+        [
+         "Flat namespace",
+         "'Folders' are just key prefixes like reports/2026/12/"
+        ],
+        [
+         "Immutable objects",
+         "To change a file, upload a new object or version"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "Why not BLOBs in the database? They bloat backups and replicas and push every download through the database. The usual split: a files table (owner, name, size, checksum, status, object key) in Postgres or DynamoDB; the bytes in the object store."
+      }
+     ]
+    },
+    {
+     "id": "upload",
+     "title": "The upload path: pre-signed URLs",
+     "in_one_line": "Your API authorises the upload; the client sends bytes straight to the object store.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Request",
+         "note": "Client calls POST /files with name and size"
+        },
+        {
+         "label": "Authorise",
+         "note": "API checks permissions, writes a metadata row with status PENDING"
+        },
+        {
+         "label": "Sign",
+         "note": "API returns a pre-signed PUT URL valid for a few minutes"
+        },
+        {
+         "label": "Upload",
+         "note": "Client PUTs bytes directly to S3; your servers carry none of them"
+        },
+        {
+         "label": "Notify",
+         "note": "S3 event (via SQS or EventBridge) triggers a worker"
+        },
+        {
+         "label": "Finalise",
+         "note": "Worker checks size and checksum, scans for malware, marks AVAILABLE"
+        }
+       ]
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "// AWS SDK for Java v2: pre-signed PUT, valid for 10 minutes\nPutObjectRequest put = PutObjectRequest.builder()\n        .bucket(\"kyc-docs-prod\")\n        .key(\"uploads/\" + fileId)          // our own id, never the user's file name\n        .contentType(\"application/pdf\").build();\nURL url = presigner.presignPutObject(PutObjectPresignRequest.builder()\n        .signatureDuration(Duration.ofMinutes(10))\n        .putObjectRequest(put).build()).url();"
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If your platform produced large exports for finance users (for example CSV or Excel extracts from a Spring Boot app), the strong design line is: build the file asynchronously, write it to S3, store a metadata row, and give the user a short-lived pre-signed download link instead of streaming the bytes through the web app."
+      }
+     ]
+    },
+    {
+     "id": "large",
+     "title": "Large files: multipart, resumable and chunked",
+     "in_one_line": "Split big files into parts that upload in parallel and retry on their own.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "CreateMultipartUpload returns an uploadId.",
+        "Upload parts in parallel (each at least 5 MiB except the last, up to 10,000 parts); each returns an ETag.",
+        "If a part fails, retry only that part. To resume after a crash, call ListParts with the uploadId.",
+        "CompleteMultipartUpload with part numbers and ETags; then verify the client's checksum (e.g. SHA-256) before trusting the file.",
+        "Add a lifecycle rule that aborts incomplete multipart uploads after a few days, or orphaned parts keep costing money.",
+        "Make the finaliser idempotent (S3 events can arrive twice, Day 17), and sweep old PENDING rows and their orphan objects. Serve downloads via a CDN or short-lived pre-signed GET links."
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Technique",
+        "Solves",
+        "Used in"
+       ],
+       "rows": [
+        [
+         "**Multipart upload**",
+         "Single PUT limit (5 GB), slow single stream, restarting from zero",
+         "Any large upload"
+        ],
+        [
+         "Range requests (HTTP Range header)",
+         "Resuming and parallel downloads",
+         "Video players, download managers"
+        ],
+        [
+         "Fixed-size chunks + hash per chunk",
+         "Only changed chunks are re-uploaded",
+         "Dropbox-style sync"
+        ],
+        [
+         "**Content-addressable storage** (key = hash of content)",
+         "Deduplication: identical chunks stored once",
+         "Backup and sync systems"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "inside",
+     "title": "How object stores stay durable and cheap",
+     "in_one_line": "A metadata service maps keys to locations; data is replicated or erasure-coded across failure zones.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Inside: a metadata service maps each key to where its pieces live (partitioned by key, Day 14); storage nodes hold the pieces in several availability zones."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Approach",
+        "How",
+        "Storage overhead",
+        "Trade-off"
+       ],
+       "rows": [
+        [
+         "3 full replicas",
+         "Three copies in three zones",
+         "3×",
+         "Simple, fast repairs; expensive"
+        ],
+        [
+         "**Erasure coding** (e.g. 6 data + 3 parity)",
+         "Split into k pieces plus m parity pieces; any k rebuild the object",
+         "1.5×",
+         "Cheaper; repairs read several pieces"
+        ]
+       ]
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "How would you let users upload multi-gigabyte files reliably?",
+     "a": "The API authorises the upload, writes a PENDING metadata row and returns pre-signed URLs for a multipart upload. The client uploads parts in parallel straight to S3, retries failed parts and resumes with ListParts after a crash, then completes the upload. An S3 event triggers a worker that verifies the checksum, scans the file and marks it AVAILABLE. A lifecycle rule aborts abandoned uploads."
+    },
+    {
+     "q": "Why use pre-signed URLs instead of uploading through your service?",
+     "a": "The bytes skip your servers, so app instances do not hold threads, memory and bandwidth for minutes per upload, and the object store scales the transfer. The URL is scoped to one key and operation and expires quickly, so security stays with your API, which decides who gets a URL."
+    },
+    {
+     "q": "Where do you keep file metadata, and how do you keep it consistent with the bytes?",
+     "a": "Metadata (owner, name, size, checksum, status, object key) goes in a database you can query; bytes go in object storage under a key you generate. The row starts PENDING and becomes AVAILABLE only after an idempotent worker confirms the object exists and matches the checksum. A sweeper removes stale PENDING rows and their orphan objects."
+    }
+   ],
+   "takeaways": [
+    "Bytes in object storage, metadata in a database, linked by a key you generate.",
+    "Pre-signed URLs keep gigabytes off your app servers.",
+    "Multipart: parallel parts, per-part retry, resume with ListParts, abort leftovers.",
+    "PENDING → AVAILABLE after checksum and scan; make the finaliser idempotent.",
+    "Erasure coding trades CPU and repair time for much cheaper durability."
+   ],
+   "resources": [
+    {
+     "title": "Amazon S3: Uploading and copying objects using multipart upload",
+     "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/mpuoverview.html"
+    },
+    {
+     "title": "Amazon S3: Working with presigned URLs",
+     "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-presigned-url.html"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Google, Amazon, Meta and Microsoft (Design Dropbox, Google Drive, YouTube, Instagram); banks and fintech startups (document upload, statements, report export)",
+    "how_it_comes_up": "\"Design a file sharing service\", \"Users upload 2 GB videos on mobile networks: how?\", \"Where do you store the files?\", or as a sub-question inside a larger design",
+    "strong_answer": "Separate metadata from bytes, draw the pre-signed multipart flow with a PENDING → AVAILABLE status, add checksum, scan and a CDN for downloads, then cover failure modes and cost (lifecycle tiers, aborting incomplete uploads).",
+    "pitfalls": "Storing files as database BLOBs; streaming uploads through app servers; using the user's file name as the key; no resume for large files; forgetting orphaned objects and incomplete uploads."
+   }
+  },
+  "ai": {
+   "title": "When not to use AI in an interview",
+   "minutes": 10,
+   "level": "Intermediate",
+   "why": "The quickest way to fail a loop is to use AI where it is banned: Amazon asks candidates to confirm they will not use GenAI tools, and most bank rounds are traditional. Even where AI is allowed (Meta's AI-enabled round, Google's pilot), some moments are graded on you alone. Knowing when to switch it off is part of the judgement they score.",
+   "builds_on": "Day 5: which companies allow AI. Day 7: hallucinations and verification. Day 20: thinking aloud. Day 21: spec-first prompting. Day 22: AI coding agents.",
+   "next": "Day 24: your first AI-enabled mock interview, plus the week 4 review.",
+   "subtopics": [
+    {
+     "id": "rules",
+     "title": "When the rules say no",
+     "in_one_line": "No permission in writing means no AI, including tools that run quietly in the background.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Situation",
+        "What to do"
+       ],
+       "rows": [
+        [
+         "Amazon interviews and assessments",
+         "No AI at all; you confirm this up front"
+        ],
+        [
+         "Bank rounds (UBS, Morgan Stanley, Nomura) and most online tests",
+         "Assume no AI unless the recruiter says otherwise"
+        ],
+        [
+         "Meta AI-enabled round, Google pilot",
+         "Use only the assistant provided inside the interview tool"
+        ],
+        [
+         "System design and behavioural rounds",
+         "No AI; these test your own thinking and stories"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Background AI counts",
+       "text": "AI autocomplete in your own IDE, a browser extension or a second screen all count as AI use. Before any screen-share round, switch off Copilot-style suggestions and close assistant tabs."
+      }
+     ]
+    },
+    {
+     "id": "own",
+     "title": "Moments you own even when AI is allowed",
+     "in_one_line": "The graded thinking stays with you; delegate only well-specified, easy-to-check pieces.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Moment",
+        "Why it stays yours"
+       ],
+       "rows": [
+        [
+         "Choosing the approach",
+         "This is the main signal; say it before you prompt anything"
+        ],
+        [
+         "Big-O and trade-offs",
+         "You must defend them without help"
+        ],
+        [
+         "The tricky core (e.g. index bounds in 105, the bend in 124)",
+         "Subtle and hard to verify quickly; AI often gets it slightly wrong"
+        ],
+        [
+         "A five-line loop",
+         "Typing it is faster than prompting and checking"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "Good things to delegate: boilerplate (a TreeNode builder), test inputs, a parser for the input format, or a second opinion on edge cases you have already listed."
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "At a bank or at Amazon you may be asked 'How do you use AI at work?' while AI is banned in the interview itself. If you used an approved assistant at JPMorgan, a balanced answer is: 'For boilerplate, tests and reading unfamiliar code, within approved tools, and never with client or ledger data in external tools; I review everything before it ships.' Only claim what you actually did."
+      }
+     ]
+    },
+    {
+     "id": "decide",
+     "title": "A quick decision check, and what to say",
+     "in_one_line": "Ask four questions before every prompt.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Allowed?",
+         "note": "If not stated in writing, stop: no AI"
+        },
+        {
+         "label": "Graded skill?",
+         "note": "If this step is what they are testing, do it yourself"
+        },
+        {
+         "label": "Clear spec?",
+         "note": "If you cannot state the request in one sentence, think first (Day 21)"
+        },
+        {
+         "label": "Quick to verify?",
+         "note": "If checking takes longer than writing, write it yourself"
+        },
+        {
+         "label": "Delegate",
+         "note": "Scoped prompt, then read and test the output aloud"
+        }
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Watch for automation bias",
+       "text": "**Automation bias** is trusting a tool's answer over your own reasoning. If the assistant contradicts you, do not switch silently: run a small example by hand and decide out loud."
+      },
+      {
+       "type": "list",
+       "items": [
+        "\"This split logic is the core of the problem, so I'll write it myself; I'll ask the assistant for a tree-printing helper to test it.\"",
+        "\"The suggestion uses mid instead of mid − 1 for the left range. I'll keep my version and prove it on the example.\""
+       ]
+      }
+     ]
+    },
+    {
+     "id": "exercise",
+     "title": "Today's exercise",
+     "in_one_line": "Practise both modes on the same problem.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Solve Construct Binary Tree from Preorder and Inorder with no AI, timed at 25 minutes.",
+        "Then solve Max Path Sum with an assistant, and before each prompt run the four-question check out loud.",
+        "Write down one moment where you chose not to use the AI and why.",
+        "Use the prompt below for feedback, and type QUIZ JAVA in your Interview Coach chat to be quizzed on deadlocks."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Check yourself",
+       "text": "After the assisted solve, delete the AI-written parts and rewrite them from memory. If you cannot, that was a part you should have owned."
+      }
+     ]
+    }
+   ],
+   "prompt": "Act as an interviewer running an AI-enabled coding round. Give me a Medium tree problem. At four points while I solve it, ask: 'Would you use the assistant here, and why?' Push back if my reason is weak. At the end, list where I should have stayed hands-on and where delegating would have saved time. Then give me three short scenarios (company + round type) and ask whether AI is allowed in each; correct me in one line each.",
+   "interview_qa": [
+    {
+     "q": "When would you choose not to use the AI assistant, even in a round that allows it?",
+     "a": "For the parts being graded: choosing the approach, Big-O, the tricky core logic and explaining a bug's root cause. Also when typing is faster than prompting, or when I cannot verify the output quickly. I delegate well-scoped pieces like boilerplate and test data, and I say out loud why I am or am not using it."
+    },
+    {
+     "q": "How do you use AI tools in your day-to-day work?",
+     "a": "Give an honest, balanced answer: what you use it for (boilerplate, tests, understanding unfamiliar code), how you check it (reviews, tests), and where you do not use it (sensitive data, core design decisions). Show judgement, not enthusiasm or avoidance."
+    }
+   ],
+   "takeaways": [
+    "No written permission means no AI, including IDE autocomplete.",
+    "The approach, Big-O and core logic stay yours even when AI is allowed.",
+    "Four checks: allowed, graded, clear spec, quick to verify.",
+    "Say why you are not using AI; it reads as judgement.",
+    "Remember: in your Interview Coach chat you can type QUIZ JAVA to be quizzed on today's Java topic."
+   ],
+   "resources": [
+    {
+     "title": "Hello Interview: Meta's AI-enabled coding interview",
+     "url": "https://www.hellointerview.com/blog/meta-ai-enabled-coding"
+    },
+    {
+     "title": "interviewing.io blog",
+     "url": "https://interviewing.io/blog"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon (explicit no-GenAI rule), banks (mostly traditional rounds), Meta and Google AI-enabled rounds (judgement about when to delegate)",
+    "how_it_comes_up": "Recruiter briefings on the format; \"How do you use AI at work?\"; in AI rounds, the interviewer simply watches what you hand to the assistant",
+    "strong_answer": "Know each company's rule, keep the graded thinking yourself, delegate small checkable pieces, and explain each choice in one sentence.",
+    "pitfalls": "Leaving IDE autocomplete on in a no-AI round; prompting for the whole solution; switching to the AI's answer without checking; refusing AI entirely in a round designed for it."
+   }
+  },
+  "cloud": {
+   "title": "Caching (@Cacheable, Redis) and resilience (Resilience4j)",
+   "minutes": 15,
+   "level": "Intermediate",
+   "why": "Bank services call slow or flaky systems all day: reference data, pricing, other teams' APIs. Interviewers at UBS, Morgan Stanley, Nomura and Amazon ask how you cache in Spring, what happens when a downstream is slow or down, and how a circuit breaker works.",
+   "builds_on": "Days 7 and 8: cache-aside, TTL and invalidation. Day 19: Spring AOP proxies (self-invocation skips @Cacheable too). Day 22: Spring Kafka retries and back-off.",
+   "next": "Day 24: testing Spring Boot with JUnit 5, Mockito, slices and Testcontainers (including a Redis container), plus the week 4 review. Day 25 starts Kubernetes.",
+   "subtopics": [
+    {
+     "id": "cache",
+     "title": "Spring's cache abstraction",
+     "in_one_line": "Annotate a method; a proxy checks the cache before calling it.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "@Configuration\n@EnableCaching\nclass CacheConfig { }\n\n@Service\nclass RefDataService {\n    @Cacheable(cacheNames = \"counterparties\", key = \"#id\", unless = \"#result == null\")\n    public Counterparty find(String id) { return repo.findById(id).orElse(null); }\n\n    @CacheEvict(cacheNames = \"counterparties\", key = \"#cp.id\")\n    public void update(Counterparty cp) { repo.save(cp); }\n}"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Annotation",
+        "Does"
+       ],
+       "rows": [
+        [
+         "@Cacheable",
+         "Return the cached value if present; otherwise call the method and cache the result"
+        ],
+        [
+         "@CachePut",
+         "Always call the method and overwrite the cache"
+        ],
+        [
+         "**@CacheEvict**",
+         "Remove an entry (or allEntries = true) after an update"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Same proxy rules as Day 19",
+       "text": "Caching works through a proxy, so a call from another method in the same class skips the cache. The key must include every argument that changes the result."
+      }
+     ]
+    },
+    {
+     "id": "redis",
+     "title": "Redis as a shared cache",
+     "in_one_line": "Add the Redis starter, set TTLs, and every pod shares one cache.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "yaml",
+       "code": "spring:\n  cache:\n    type: redis\n    redis:\n      time-to-live: 10m        # default TTL; never cache forever\n      cache-null-values: false\n  data:\n    redis:\n      host: redis.internal\n      port: 6379\n      timeout: 200ms           # a slow cache must not slow every request\n# per-cache TTLs: a RedisCacheManagerBuilderCustomizer bean with entryTtl(...)"
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Local or shared?",
+       "text": "A local cache (Caffeine) is fastest but each pod has its own, possibly stale, copy. Redis is shared across pods at the cost of a network hop. A short-TTL local cache in front of Redis gives both."
+      }
+     ]
+    },
+    {
+     "id": "res",
+     "title": "Resilience patterns",
+     "in_one_line": "Fail fast and contain damage instead of letting one slow dependency take every thread.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Without protection, a slow downstream holds your request threads until the pool runs out and your service stops responding too. A **circuit breaker** works like the fuse box at home: after too many failures it trips, stops calls for a while, then tests before closing. Its partners: **timeouts** on every client, retries with back-off for blips, and a **bulkhead** that caps concurrent calls to one dependency."
+      },
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "CLOSED",
+         "note": "Calls flow; failures and slow calls are counted in a sliding window"
+        },
+        {
+         "label": "OPEN",
+         "note": "Failure rate over threshold: calls fail at once (CallNotPermittedException) for a wait period"
+        },
+        {
+         "label": "HALF_OPEN",
+         "note": "A few trial calls are allowed through"
+        },
+        {
+         "label": "Result",
+         "note": "Trials succeed → CLOSED; trials fail → OPEN again"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "r4j",
+     "title": "Resilience4j in Spring Boot",
+     "in_one_line": "Annotations plus YAML; add resilience4j-spring-boot3 and the AOP starter.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "@Service\nclass PricingClient {\n    private final RestClient rest;              // built with connect/read timeouts\n    private final LastKnownPrices lastKnown;\n    // constructor omitted\n\n    @CircuitBreaker(name = \"pricing\", fallbackMethod = \"fallback\")\n    @Retry(name = \"pricing\")\n    public Price price(String isin) {\n        return rest.get().uri(\"/prices/{isin}\", isin).retrieve().body(Price.class);\n    }\n\n    private Price fallback(String isin, Throwable t) {   // same parameters + Throwable\n        return lastKnown.get(isin).markStale();          // or throw a clear 503\n    }\n}"
+      },
+      {
+       "type": "code",
+       "lang": "yaml",
+       "code": "resilience4j:\n  circuitbreaker:\n    instances:\n      pricing:\n        sliding-window-size: 20\n        failure-rate-threshold: 50\n        slow-call-duration-threshold: 2s\n        wait-duration-in-open-state: 30s\n        permitted-number-of-calls-in-half-open-state: 3\n  retry:\n    instances:\n      pricing:\n        max-attempts: 3\n        wait-duration: 200ms\n        enable-exponential-backoff: true\n        exponential-backoff-multiplier: 2\n        retry-exceptions:\n          - org.springframework.web.client.ResourceAccessException"
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Which runs first?",
+       "text": "By default Resilience4j wraps Retry outside CircuitBreaker, whatever order you write the annotations in. So every retry attempt is counted by the breaker; once it opens, calls fail fast with CallNotPermittedException, which this retry config does not retry. Retry only idempotent calls (a payment POST needs an idempotency key, Day 17) and at one layer only: 3 retries at 3 layers is 27 calls during an outage."
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If your Spring Boot services on EKS called reference-data or ledger APIs, this is a strong story: cache slow-changing reference data with a TTL, put a circuit breaker and timeouts on the downstream, and return a clearly flagged stale value or a fast 503 rather than letting request threads pile up."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "Explain the circuit breaker pattern and its states.",
+     "a": "A circuit breaker wraps calls to a dependency and counts failures and slow calls in a sliding window. CLOSED lets calls through. When the failure rate passes a threshold it goes OPEN and rejects calls immediately for a wait period, protecting both sides. Then HALF_OPEN lets a few trial calls through: success closes it, failure opens it again. Pair it with timeouts and a fallback."
+    },
+    {
+     "q": "How does @Cacheable work, and when does it not work?",
+     "a": "With @EnableCaching, Spring wraps the bean in a proxy. On a call it builds a key from the arguments, returns the cached value if present, otherwise calls the method and stores the result in the configured CacheManager, such as Redis. It does not apply to calls from inside the same class, to private methods, or if the key misses an argument that changes the result."
+    },
+    {
+     "q": "When is it unsafe to retry?",
+     "a": "When the operation is not idempotent, such as a payment POST, unless you send an idempotency key the server deduplicates on. Also when you retry at several layers, which multiplies traffic during an outage, or without back-off and jitter. Retry only transient errors like timeouts and connection resets, never 4xx validation errors."
+    }
+   ],
+   "takeaways": [
+    "@Cacheable is proxy-based: same self-invocation trap as @Transactional.",
+    "Always set TTLs; evict on update; key on every argument that matters.",
+    "Timeouts first, then a circuit breaker, then retries only for idempotent calls.",
+    "Circuit breaker: CLOSED → OPEN → HALF_OPEN → CLOSED or OPEN.",
+    "Retry only idempotent calls, at one layer, with back-off."
+   ],
+   "resources": [
+    {
+     "title": "Spring Framework docs: Cache abstraction",
+     "url": "https://docs.spring.io/spring-framework/reference/integration/cache.html"
+    },
+    {
+     "title": "Spring Boot docs: Caching",
+     "url": "https://docs.spring.io/spring-boot/reference/io/caching.html"
+    },
+    {
+     "title": "Resilience4j docs: CircuitBreaker",
+     "url": "https://resilience4j.readme.io/docs/circuitbreaker"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Banks (UBS, Morgan Stanley, Nomura) in Spring and microservices rounds; Amazon and startups in senior backend and system design discussions",
+    "how_it_comes_up": "\"How would you speed up this slow endpoint?\", \"Your downstream is timing out: what happens to your service?\", \"Explain circuit breaker states\", \"When would you not retry?\"",
+    "strong_answer": "Show @Cacheable with Redis and explicit TTLs, then layer timeouts, a circuit breaker with a sensible fallback, and retries limited to idempotent calls, and explain how each protects threads.",
+    "pitfalls": "No TTL; caching inside the same class call; retrying payments; retries at every layer; no client timeouts; letting a Redis outage take the service down."
+   }
+  }
+ },
+ "glossary": [
+  {
+   "term": "Divide and conquer",
+   "meaning": "Solve a problem by splitting it into smaller independent parts, solving each, and combining the results."
+  },
+  {
+   "term": "Gain (path sum)",
+   "meaning": "In Max Path Sum, the best sum of a path that starts at a node and goes down one side only; it is what a node returns to its parent."
+  },
+  {
+   "term": "Coffman conditions",
+   "meaning": "The four conditions a deadlock needs at once: mutual exclusion, hold and wait, no preemption and circular wait."
+  },
+  {
+   "term": "Lock ordering",
+   "meaning": "Always acquiring locks in one fixed global order (e.g. lower account id first), which makes circular waits impossible."
+  },
+  {
+   "term": "tryLock",
+   "meaning": "A ReentrantLock method that gets the lock only if it is free, or within a timeout, instead of waiting forever."
+  },
+  {
+   "term": "Thread-starvation deadlock",
+   "meaning": "Tasks in a full thread pool wait for subtasks queued in the same pool, so no thread is free to run them."
+  },
+  {
+   "term": "Durability",
+   "meaning": "How unlikely stored data is to be lost; S3 is designed for 99.999999999% (eleven nines) per object per year."
+  },
+  {
+   "term": "Multipart upload",
+   "meaning": "Uploading a large object as separately sent parts that can go in parallel, retry on their own and are joined at the end."
+  },
+  {
+   "term": "Content-addressable storage",
+   "meaning": "Storing data under a key that is the hash of its content, so identical data is stored once and corruption is detectable."
+  },
+  {
+   "term": "Erasure coding",
+   "meaning": "Splitting data into k pieces plus m parity pieces so any k can rebuild it; cheaper than full copies for the same safety."
+  },
+  {
+   "term": "Automation bias",
+   "meaning": "The tendency to trust an automated tool's answer over your own reasoning, even when the tool is wrong."
+  },
+  {
+   "term": "@CacheEvict",
+   "meaning": "Removes one entry, or all entries, from a Spring cache, typically after the underlying data is updated."
+  },
+  {
+   "term": "Circuit breaker",
+   "meaning": "Wraps calls to a dependency and, after too many failures, rejects calls immediately for a while before testing again (CLOSED, OPEN, HALF_OPEN)."
+  },
+  {
+   "term": "Bulkhead",
+   "meaning": "Caps how many concurrent calls go to one dependency, so it cannot use up every thread in the service."
+  }
+ ],
+ "checklist": [
+  "Explain 'return the gain, record the bend' for Max Path Sum in 60 seconds",
+  "Solve Construct Binary Tree from Preorder and Inorder (25 minutes, no AI), then Max Path Sum",
+  "Write the deadlock-free transfer with lock ordering from memory",
+  "Name the four Coffman conditions and which one each fix breaks",
+  "Sketch the pre-signed multipart upload flow with PENDING and AVAILABLE",
+  "List three moments you would not use AI, even in an AI-enabled round",
+  "Spring & Cloud: draw the circuit breaker states and say when a retry is unsafe",
+  "Add one line to your mistake log"
+ ]
+}

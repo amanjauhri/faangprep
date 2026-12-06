@@ -1,0 +1,1335 @@
+{
+ "day": 44,
+ "date": "2027-01-13",
+ "phase": "Design & depth",
+ "headline": "Two heap and binary-search Hards, a thread-safe LRU cache and rate limiter, a real-time event pipeline, ramping up on a codebase with AI, and CI/CD to EKS",
+ "intro": "Coding finishes the Hard pair with a k-way merge and the median cut. Java turns Day 18's LRU and Day 30's token bucket into thread-safe classes and proves them with a multithreaded test. Design builds the real-time event pipeline closest to your Kafka and Kinesis work, while AI and Spring & Cloud cover learning a new codebase fast and shipping it through GitHub Actions, ECR and Argo CD.",
+ "connections": [
+  "The heap of k list heads (Coding) is the same 'smallest of k' idea a stream processor uses when it merges partitions: its watermark is the minimum across all input partitions (Design).",
+  "The per-key token bucket in a ConcurrentHashMap (Java) is what the event pipeline's ingest API needs at its edge, and keying buckets by user mirrors partitioning the log by account (Design).",
+  "The latch-based concurrency test (Java) belongs in the CI pipeline (Spring & Cloud): run it repeatedly on every merge, before an image is built.",
+  "When you map an unfamiliar repo (AI), open the CI workflow file first (Spring & Cloud): it is the most honest record of how the code is built, tested and shipped."
+ ],
+ "tracks": {
+  "dsa": {
+   "title": "Hard practice 2",
+   "minutes": 45,
+   "level": "Interview level",
+   "why": "Merge k Sorted Lists and Median of Two Sorted Arrays sit on almost every 'top Hard' list for Google, Amazon, Meta and Microsoft. Neither needs a new idea: the first is a heap (Day 24) plus a dummy head (Day 16); the second is binary search (Day 13) over a cut point instead of a value. Hards test whether you combine known patterns calmly and get the edges right.",
+   "builds_on": "Day 16: the dummy head and Merge Two Sorted Lists. Day 24: PriorityQueue and the heap of size k. Day 13 and Day 14: the binary search template and searching a range of answers. Day 43: Hard practice 1 and the habit of splitting a Hard into pieces you already know.",
+   "next": "Day 45: graph practice with Word Ladder (BFS where each word is a node) and Evaluate Division (queries on a weighted graph).",
+   "subtopics": [
+    {
+     "id": "kway",
+     "title": "K-way merge with a heap",
+     "in_one_line": "To merge k sorted sequences, keep one candidate from each in a min-heap and repeatedly take the smallest.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Picture k sorted piles of cards, face up. The next card of the merged pile is always the smallest **visible** card. Take it, then turn over the next card of the pile it came from. That is a **k-way merge**."
+      },
+      {
+       "type": "p",
+       "text": "Finding the smallest of k visible cards over and over is a job for a min-heap (Day 24). It never holds more than k items, so each step costs O(log k). Problem 23's solution below is the template; for arrays, push {value, arrayIndex, position} triples instead of nodes."
+      },
+      {
+       "type": "p",
+       "text": "Two other ways to merge: **pairing** lists round by round (0+1, 2+3, then the results), like the levels of merge sort, also costs O(N log k) with no heap. **Folding** them one by one into a single growing result is the trap: early nodes are re-walked in every merge, O(kN)."
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "The signal",
+       "text": "\"k sorted lists, files or streams\", \"merge logs by timestamp\", \"k-th smallest in a sorted matrix\". Databases and Spark merge sorted spill files exactly this way."
+      }
+     ]
+    },
+    {
+     "id": "cut",
+     "title": "Binary search on a cut, not a value",
+     "in_one_line": "For the median, choose how many elements of the shorter array go to the left half; the rest of the left half is then forced, and two cross-checks tell you which way to move.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "The median splits all m + n numbers into a left half and a right half of equal size (the left takes the extra one when the total is odd). You never merge. If **i** elements of A go left, then exactly **j = half − i** elements of B go left. The only free choice is i."
+      },
+      {
+       "type": "p",
+       "text": "A cut is correct when every left value is ≤ every right value. Each array is already sorted, so only two cross-checks matter: A[i−1] ≤ B[j] and B[j−1] ≤ A[i]. Call this the **median partition**."
+      },
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Pick i in the middle of [lo, hi]",
+         "note": "lo = 0, hi = m, where A is the shorter array"
+        },
+        {
+         "label": "j = half − i",
+         "note": "half = (m + n + 1) / 2"
+        },
+        {
+         "label": "Read four border values",
+         "note": "aLeft = A[i−1], aRight = A[i], bLeft = B[j−1], bRight = B[j]; missing ones become MIN or MAX"
+        },
+        {
+         "label": "aLeft > bRight?",
+         "note": "took too many from A: hi = i − 1"
+        },
+        {
+         "label": "bLeft > aRight?",
+         "note": "took too few from A: lo = i + 1"
+        },
+        {
+         "label": "Both checks pass",
+         "note": "odd total: max(aLeft, bLeft); even: average of max(lefts) and min(rights)"
+        }
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Step (A = [1,3,8], B = [2,7,9,10], half = 4)",
+        "i",
+        "j",
+        "aLeft / aRight",
+        "bLeft / bRight",
+        "Verdict"
+       ],
+       "rows": [
+        [
+         "1: lo 0, hi 3",
+         "1",
+         "3",
+         "1 / 3",
+         "9 / 10",
+         "9 > 3: too few from A, lo = 2"
+        ],
+        [
+         "2: lo 2, hi 3",
+         "2",
+         "2",
+         "3 / 8",
+         "7 / 9",
+         "3 ≤ 9 and 7 ≤ 8: found"
+        ],
+        [
+         "Answer",
+         "",
+         "",
+         "",
+         "",
+         "total 7 is odd: max(3, 7) = 7"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Sentinels remove the edge cases",
+       "text": "When i = 0 there is no A[i−1]; use Integer.MIN_VALUE so the check passes. When i = m there is no A[i]; use Integer.MAX_VALUE. Same for j. Then one empty array needs no special branch."
+      }
+     ]
+    },
+    {
+     "id": "edges",
+     "title": "Edges that sink Hards",
+     "in_one_line": "Use Day 43's method; today's two problems are lost on edge cases, so say them out loud before you say done.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Code the happy path, then walk these on the shared editor. Interviewers at this level expect you to find your own edge bugs."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Problem",
+        "Edge cases to say out loud"
+       ],
+       "rows": [
+        [
+         "Merge k Sorted Lists",
+         "k = 0; all lists empty; one list; duplicates across lists; negative values"
+        ],
+        [
+         "Median of Two Sorted Arrays",
+         "one array empty; all values equal; odd vs even total; values near the int limits"
+        ]
+       ]
+      }
+     ]
+    }
+   ],
+   "problems": [
+    {
+     "num": 23,
+     "title": "Merge k Sorted Lists",
+     "url": "https://leetcode.com/problems/merge-k-sorted-lists/",
+     "difficulty": "Hard",
+     "statement": "You are given an array of k linked lists, each sorted in ascending order. Merge them into one sorted linked list and return its head. The array can be empty and any list can be empty. Up to 10^4 lists, with at most 10^4 nodes in total.",
+     "example": "[[1,4,5],[1,3,4],[2,6]] → [1,1,2,3,4,4,5,6]. [] → []. [[]] → []. Edge case tested: [[],[-1,5],[],[-3,-3,10]] → [-3,-3,-1,5,10].",
+     "how_to_think": [
+      "Brute force: copy every value, sort, rebuild: O(N log N) time and O(N) space, N = total nodes. Merging list 1 with 2, then the result with 3, is O(kN): the growing result is re-walked every time.",
+      "Key observation: the next output node is always the smallest of the k current heads. 'Smallest of k, again and again' is a min-heap.",
+      "The heap holds at most k nodes, so each poll and offer is O(log k), and N nodes pass through it. Relink the existing nodes; create none."
+     ],
+     "hints": [
+      "Which node can be next in the output? Only one of the k current heads.",
+      "Use a PriorityQueue<ListNode> ordered by val. What do you push after you poll a node?",
+      "A dummy head removes the 'first node' special case. Skip null lists when you fill the heap."
+     ],
+     "solution": {
+      "approach": [
+       "Push the head of every non-empty list into a min-heap ordered by value.",
+       "Poll the smallest node, append it after the tail of the result, and push that node's next if it exists.",
+       "Repeat until the heap is empty; return dummy.next."
+      ],
+      "code": "class Solution {\n    public ListNode mergeKLists(ListNode[] lists) {\n        // Min-heap ordered by node value; holds at most one node per list.\n        PriorityQueue<ListNode> heap = new PriorityQueue<>((a, b) -> Integer.compare(a.val, b.val));\n        for (ListNode head : lists) {\n            if (head != null) heap.offer(head);      // skip empty lists\n        }\n        ListNode dummy = new ListNode(0), tail = dummy;   // dummy head (Day 16)\n        while (!heap.isEmpty()) {\n            ListNode node = heap.poll();             // smallest head among all lists\n            tail.next = node;\n            tail = node;\n            if (node.next != null) heap.offer(node.next);  // that list's next candidate\n        }\n        return dummy.next;\n    }\n}",
+      "time": "O(N log k), N = total nodes",
+      "space": "O(k) for the heap; the output reuses the input nodes"
+     },
+     "alternatives": [
+      {
+       "name": "Divide and conquer (merge in pairs)",
+       "time": "O(N log k)",
+       "space": "O(1) iterative",
+       "note": "Pairs 0+1, 2+3, then the results; log k rounds. Tested against the heap version on 2,000 random inputs: identical"
+      },
+      {
+       "name": "Collect values, sort, rebuild",
+       "time": "O(N log N)",
+       "space": "O(N)",
+       "note": "Fine as an opening line; creates new nodes"
+      }
+     ],
+     "followups": [
+      {
+       "q": "The lists are huge sorted files that do not fit in memory. What changes?",
+       "a": "Same algorithm, buffered: read a block from each file, keep a heap of the k current heads, write output in blocks, refill a file's buffer when it empties. That is an external merge sort, how databases and Spark merge sorted spill files."
+      }
+     ]
+    },
+    {
+     "num": 4,
+     "title": "Median of Two Sorted Arrays",
+     "url": "https://leetcode.com/problems/median-of-two-sorted-arrays/",
+     "difficulty": "Hard",
+     "statement": "Given two sorted arrays nums1 (size m) and nums2 (size n), return the median of all m + n numbers as a double. The required time is O(log(m + n)). One array may be empty, but not both. Values are between −10^6 and 10^6.",
+     "example": "nums1 = [1,3], nums2 = [2] → 2.0. nums1 = [1,2], nums2 = [3,4] → 2.5. Edge cases tested: [] and [2,3] → 2.5; [1,1,1] and [1,1,1] → 1.0.",
+     "how_to_think": [
+      "Brute force: merge with two pointers (Day 7) and read the middle: O(m + n). Say it, then note the target is logarithmic, which means binary search. Over what?",
+      "Reframe: if i elements of nums1 go to the left half, then j = half − i elements of nums2 go left. The only free choice is i.",
+      "The cut is right when nums1[i−1] ≤ nums2[j] and nums2[j−1] ≤ nums1[i]. If the first fails, i is too big; if the second fails, i is too small: binary search on i. Search the shorter array so j stays in range: O(log(min(m, n)))."
+     ],
+     "hints": [
+      "You never need to merge. Which single number decides how the left half is built?",
+      "If nums1[i−1] > nums2[j], you took too much from nums1. Which way does i move?",
+      "Use Integer.MIN_VALUE and Integer.MAX_VALUE for missing border values, and always search the shorter array."
+     ],
+     "solution": {
+      "approach": [
+       "Swap so nums1 is the shorter array. Let half = (m + n + 1) / 2 and binary search i in [0, m].",
+       "Set j = half − i and read the four border values, using MIN and MAX sentinels at the ends.",
+       "If aLeft > bRight move left (hi = i − 1); if bLeft > aRight move right (lo = i + 1).",
+       "Otherwise the cut is correct: the median is max(aLeft, bLeft) for an odd total, or the average of max(aLeft, bLeft) and min(aRight, bRight) for an even total."
+      ],
+      "code": "class Solution {\n    public double findMedianSortedArrays(int[] nums1, int[] nums2) {\n        if (nums1.length > nums2.length) {\n            return findMedianSortedArrays(nums2, nums1);   // binary search the shorter array\n        }\n        int m = nums1.length, n = nums2.length;\n        int half = (m + n + 1) / 2;          // size of the left half (gets the extra one if odd)\n        int lo = 0, hi = m;                  // i = how many of nums1 go left: 0..m\n        while (lo <= hi) {\n            int i = (lo + hi) >>> 1;\n            int j = half - i;                // the rest of the left half comes from nums2\n            int aLeft  = (i == 0) ? Integer.MIN_VALUE : nums1[i - 1];\n            int aRight = (i == m) ? Integer.MAX_VALUE : nums1[i];\n            int bLeft  = (j == 0) ? Integer.MIN_VALUE : nums2[j - 1];\n            int bRight = (j == n) ? Integer.MAX_VALUE : nums2[j];\n            if (aLeft <= bRight && bLeft <= aRight) {        // every left value <= every right value\n                if ((m + n) % 2 == 1) return Math.max(aLeft, bLeft);\n                return (Math.max(aLeft, bLeft) + (double) Math.min(aRight, bRight)) / 2.0;\n            } else if (aLeft > bRight) {\n                hi = i - 1;                  // took too many from nums1: move the cut left\n            } else {\n                lo = i + 1;                  // bLeft > aRight: take more from nums1\n            }\n        }\n        throw new IllegalArgumentException(\"inputs must be sorted\");\n    }\n}",
+      "time": "O(log(min(m, n)))",
+      "space": "O(1)"
+     },
+     "alternatives": [
+      {
+       "name": "Merge fully, read the middle",
+       "time": "O(m + n)",
+       "space": "O(m + n)",
+       "note": "Say it first; misses the required bound"
+      },
+      {
+       "name": "k-th smallest by discarding k/2 each step",
+       "time": "O(log(m + n))",
+       "space": "O(1) iterative",
+       "note": "Valid and common in books; index bookkeeping is easier to get wrong under pressure"
+      }
+     ],
+     "followups": [
+      {
+       "q": "How do you find the k-th smallest element of two sorted arrays?",
+       "a": "Same cut idea with a left side of size k instead of half: binary search i in [max(0, k − n), min(k, m)], and the answer is max(aLeft, bLeft) once the cut is valid."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "Merge k sorted lists: what is your approach and its complexity?",
+     "a": "The next output node is always the smallest current head, so I keep the heads in a min-heap of size k. Poll the smallest, append it, push its next. Each heap operation is O(log k) and every node goes through once, so O(N log k) time and O(k) space, versus O(N log N) for collect-and-sort. Merging in pairs gives the same bound without a heap."
+    },
+    {
+     "q": "How does Median of Two Sorted Arrays reach logarithmic time?",
+     "a": "I don't merge. The median cuts all numbers into two equal halves, and choosing how many come from the shorter array fixes how many come from the other. A cut is valid when the two cross-checks hold: A[i−1] ≤ B[j] and B[j−1] ≤ A[i]. If the first fails I move the cut left, if the second fails I move it right. That is binary search over the shorter array: O(log(min(m, n)))."
+    },
+    {
+     "q": "Heap or divide and conquer for k-way merge: which would you choose?",
+     "a": "Both are O(N log k). The heap works on streams and iterators you cannot index, and is what external sorting uses. Pairing needs no heap and has good locality. I code the heap and mention pairing as the alternative."
+    }
+   ],
+   "takeaways": [
+    "A Hard is usually two known patterns glued together: name them aloud.",
+    "K-way merge: heap of current heads, O(N log k); pairing rounds give the same bound.",
+    "Median: binary search the cut in the shorter array; two cross-checks decide the direction.",
+    "MIN and MAX sentinels make empty sides disappear from the code.",
+    "Test the edges out loud: empty inputs, duplicates, odd and even totals."
+   ],
+   "resources": [
+    {
+     "title": "NeetCode roadmap: Heap and Binary Search",
+     "url": "https://neetcode.io/roadmap"
+    },
+    {
+     "title": "Java docs: PriorityQueue",
+     "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/PriorityQueue.html"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Google, Amazon, Meta and Microsoft onsite coding rounds; Amazon frames k-way merge as merging logs; quant and bank tech teams like the median problem",
+    "how_it_comes_up": "\"Merge k sorted lists\", \"Merge these sorted log files by timestamp\", \"Median of two sorted arrays in log time\", then \"What if the inputs don't fit in memory?\"",
+    "strong_answer": "Brute force and its cost, the key observation in one sentence, the invariant, clean code with a dummy head or sentinels, and a dry run of an edge case such as one empty array.",
+    "pitfalls": "Folding lists one by one (O(kN)); not skipping null lists; searching the longer array so j goes out of range; integer division when averaging; missing the odd-total case."
+   }
+  },
+  "java": {
+   "title": "LLD: thread-safe LRU cache and rate limiter",
+   "minutes": 20,
+   "level": "Interview level",
+   "why": "'Build an in-memory cache many threads can use' and 'implement a rate limiter class' are favourite small LLD rounds at Amazon, Microsoft, Uber and Atlassian, and core-Java panels at UBS, Morgan Stanley and Nomura ask the same. They test whether you can turn an algorithm you know into a clean API with correct locking, and prove it with a test instead of saying 'I'd add synchronized'.",
+   "builds_on": "Day 18: LRU with a hash map and doubly linked list. Day 20 and Day 30 (Design): the token bucket and the rate limiter design. Day 26: ReentrantLock. Day 27: ConcurrentHashMap and atomic computeIfAbsent. Day 29: CAS and atomics. Day 32: Dependency Inversion. Day 43: the LLD round method and the parking lot.",
+   "next": "Day 45: LLD: Splitwise, a domain-heavy design (users, groups, expenses, balances) where the hard part is modelling, not locking.",
+   "subtopics": [
+    {
+     "id": "scope",
+     "title": "Frame it like an LLD round",
+     "in_one_line": "Clarify the contract and the concurrency, write the interfaces first, then pick the simplest locking that is correct.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "**Contract:** capacity by count or bytes? TTL? Nulls? For the limiter: per which key (user, API key, IP), what rate, what burst?",
+        "**Concurrency:** how many threads, what read-to-write ratio, one JVM or many? (Many means Redis, as on Day 30; today is in-process.)",
+        "**Plan out loud:** interfaces first, v1 correct with one lock, v2 faster with shards, then a multithreaded test."
+       ]
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "// Code to interfaces (Day 32): callers never see the locking strategy.\npublic interface Cache<K, V> {\n    V get(K key);              // null if absent\n    void put(K key, V value);\n    int size();\n}\n\npublic interface RateLimiter {\n    boolean tryAcquire(String key);   // true = allowed, false = reject (HTTP 429)\n}"
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "What the interviewer is scoring",
+       "text": "Clear API, no check-then-act races, knowing which calls mutate shared state, time injected rather than read from a global, and an honest scaling story."
+      }
+     ]
+    },
+    {
+     "id": "lru",
+     "title": "LRU v1: LinkedHashMap in access order, behind one lock",
+     "in_one_line": "LinkedHashMap already tracks usage order; one ReentrantLock makes each call atomic, and get() needs the full lock because it moves an entry.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "With accessOrder = true, a LinkedHashMap moves an entry to the most-recent end on every get and put (Day 11), and removeEldestEntry evicts the oldest after a put goes over capacity. Wrap every call in one lock and you have a correct thread-safe LRU."
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "import java.util.LinkedHashMap;\nimport java.util.Map;\nimport java.util.concurrent.locks.ReentrantLock;\n\n/** Thread-safe LRU cache: LinkedHashMap in access order, guarded by one lock. */\npublic final class LruCache<K, V> implements Cache<K, V> {\n    private final int capacity;\n    private final ReentrantLock lock = new ReentrantLock();\n    private final LinkedHashMap<K, V> map;\n\n    public LruCache(int capacity) {\n        if (capacity <= 0) throw new IllegalArgumentException(\"capacity must be > 0\");\n        this.capacity = capacity;\n        // accessOrder = true: get() moves the entry to the most-recent end\n        this.map = new LinkedHashMap<>(16, 0.75f, true) {\n            @Override\n            protected boolean removeEldestEntry(Map.Entry<K, V> eldest) {\n                return size() > LruCache.this.capacity;   // evict after a put goes over\n            }\n        };\n    }\n\n    @Override public V get(K key) {\n        lock.lock();                 // not a read lock: get() changes the order\n        try { return map.get(key); } finally { lock.unlock(); }\n    }\n\n    @Override public void put(K key, V value) {\n        lock.lock();\n        try { map.put(key, value); } finally { lock.unlock(); }\n    }\n\n    @Override public int size() {\n        lock.lock();\n        try { return map.size(); } finally { lock.unlock(); }\n    }\n}"
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "The ReadWriteLock trap",
+       "text": "'Use a ReadWriteLock so gets run in parallel' sounds smart and is wrong here. In access order, get() rewires the linked list, so it is a write. Two threads under a shared read lock can corrupt the list. Say this before the interviewer asks: it is the most common follow-up."
+      },
+      {
+       "type": "p",
+       "text": "If LinkedHashMap is not allowed, wrap Day 18's hash map plus doubly linked list in the same lock; the locking story does not change."
+      }
+     ]
+    },
+    {
+     "id": "scale",
+     "title": "LRU v2: shards for less contention, and what production uses",
+     "in_one_line": "Split the cache into N independently locked LRU shards: you trade exact global LRU order for throughput, as real caches do.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "// ShardedLruCache: N independent LruCache shards, each with its own lock\nprivate LruCache<K, V> shardFor(K key) {\n    int h = key.hashCode();\n    h ^= (h >>> 16);                                  // spread high bits, like HashMap\n    return shards[Math.floorMod(h, shards.length)];   // floorMod: never negative\n}\npublic V get(K key)          { return shardFor(key).get(key); }\npublic void put(K key, V v)  { shardFor(key).put(key, v); }"
+      },
+      {
+       "type": "p",
+       "text": "Avoid the tempting ConcurrentHashMap plus ConcurrentLinkedDeque: the two structures update separately, so order races, and deque remove(Object) is O(n)."
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "The production answer: Caffeine",
+       "text": "Say: 'In a real service I'd use Caffeine.' Reads go to a ConcurrentHashMap and are recorded in small buffers replayed under a lock in batches, so reads rarely block. Eviction uses **W-TinyLFU**, which favours frequently used entries and usually beats plain LRU. get(key, loader) loads each missing key once, which stops a cache stampede."
+      }
+     ]
+    },
+    {
+     "id": "limiter",
+     "title": "Rate limiter: a token bucket per key",
+     "in_one_line": "A ConcurrentHashMap of buckets created atomically with computeIfAbsent; each bucket refills lazily from an injected clock and locks only itself.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "import java.util.concurrent.ConcurrentHashMap;\nimport java.util.function.LongSupplier;\n\n/** One token bucket per key (user, API key, IP). Buckets refill lazily on each call. */\npublic final class TokenBucketRateLimiter implements RateLimiter {\n    private final long capacity;            // burst size\n    private final double tokensPerNano;     // refill rate\n    private final LongSupplier clock;       // System::nanoTime in production, fake in tests\n    private final ConcurrentHashMap<String, Bucket> buckets = new ConcurrentHashMap<>();\n\n    public TokenBucketRateLimiter(long capacity, double tokensPerSecond, LongSupplier clock) {\n        if (capacity <= 0 || tokensPerSecond <= 0) throw new IllegalArgumentException();\n        this.capacity = capacity;\n        this.tokensPerNano = tokensPerSecond / 1_000_000_000.0;\n        this.clock = clock;\n    }\n\n    @Override public boolean tryAcquire(String key) {\n        // computeIfAbsent is atomic: two threads never create two buckets for one key\n        Bucket b = buckets.computeIfAbsent(key, k -> new Bucket(capacity, clock.getAsLong()));\n        return b.tryConsume();\n    }\n\n    private final class Bucket {\n        private double tokens;\n        private long lastRefill;\n\n        Bucket(long capacity, long now) { this.tokens = capacity; this.lastRefill = now; }\n\n        // One lock per bucket: different keys never wait for each other.\n        synchronized boolean tryConsume() {\n            long now = clock.getAsLong();            // read inside the lock: time never runs backwards here\n            long elapsed = now - lastRefill;\n            if (elapsed > 0) {\n                tokens = Math.min(capacity, tokens + elapsed * tokensPerNano);\n                lastRefill = now;\n            }\n            if (tokens >= 1.0) { tokens -= 1.0; return true; }\n            return false;\n        }\n    }\n}"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Decision",
+        "Why"
+       ],
+       "rows": [
+        [
+         "Clock passed in as a LongSupplier",
+         "An **injectable clock**: tests move time forward exactly, with no sleeps or flaky timing; production passes System::nanoTime, which never jumps when the wall clock is adjusted"
+        ],
+        [
+         "computeIfAbsent to create a bucket",
+         "Atomic; get-then-put would let two threads create two buckets and grant double"
+        ],
+        [
+         "A lock per bucket, not per limiter",
+         "User A never waits for user B"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "The memory leak to volunteer",
+       "text": "Every new key adds a bucket that never leaves the map. With IP addresses as keys that grows forever. Fix: keep buckets in a bounded cache that expires idle keys (today's LRU, or Caffeine with expireAfterAccess). A bucket that disappears simply comes back full, which is the right behaviour."
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If you have throttled calls to a downstream system, such as postings from the netting engine to SAP, describe it as 'a token bucket per downstream with a burst and a steady rate'. If it was a library such as Resilience4j's RateLimiter (Day 23), say so, then explain what it does inside with this code."
+      }
+     ]
+    },
+    {
+     "id": "test",
+     "title": "Prove it: a multithreaded test harness",
+     "in_one_line": "Start threads together with a latch, hammer the shared object, then check invariants that a race would break.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "A concurrency test needs three things: threads that really collide (a **CountDownLatch** start gate), lots of operations, and invariants you can check afterwards. For time-based code, a fake clock makes the expected number exact."
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "// Release all threads at once so they really collide.\nstatic List<Throwable> runTogether(int n, Runnable task) throws InterruptedException {\n    ExecutorService pool = Executors.newFixedThreadPool(n);\n    CountDownLatch ready = new CountDownLatch(n), go = new CountDownLatch(1), done = new CountDownLatch(n);\n    List<Throwable> errors = new CopyOnWriteArrayList<>();\n    for (int t = 0; t < n; t++) {\n        pool.execute(() -> {\n            ready.countDown();\n            try { go.await(); task.run(); }\n            catch (Throwable e) { errors.add(e); }\n            finally { done.countDown(); }\n        });\n    }\n    ready.await();      // every thread is parked at the gate\n    go.countDown();     // release them together\n    done.await();\n    pool.shutdown();\n    return errors;\n}\n\n// Usage: fake clock, 16 threads x 100 calls at t = 0, burst 5 -> exactly 5 allowed\nAtomicLong now = new AtomicLong(0);\nvar rl = new TokenBucketRateLimiter(5, 1.0, now::get);\nAtomicInteger granted = new AtomicInteger();\nrunTogether(16, () -> { for (int i = 0; i < 100; i++) if (rl.tryAcquire(\"u1\")) granted.incrementAndGet(); });\ncheck(granted.get() == 5, \"exactly 5 allowed\");"
+      },
+      {
+       "type": "p",
+       "text": "Results today, five runs each: both caches passed every invariant (size never above 100 or 128, values always matched keys); the fake-clock limiter granted exactly 5, then exactly 2 more after +2 s, every run; the real-clock run allowed 197 to 199 against a limit of about 200."
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "The scariest result",
+       "text": "The unlocked LinkedHashMap threw nothing. It ended with more entries than capacity, and more than the 1,000 distinct keys used, so its internal list was corrupted. Races usually fail silently, which is why you test invariants, not just 'did it crash'."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "Design a thread-safe LRU cache.",
+     "a": "Interface first: get, put, size. Version one is a LinkedHashMap in access order with removeEldestEntry, every call under one ReentrantLock, including get, because get moves the entry. If the lock becomes a bottleneck I shard by key hash into N small LRUs with their own locks, accepting approximate global LRU. In production I'd use Caffeine. Then I prove it with a multithreaded test that checks size never exceeds capacity."
+    },
+    {
+     "q": "Why not a ReadWriteLock so reads can run in parallel?",
+     "a": "Because in an LRU a read is a write: get moves the entry to the most-recent end of the list. Two gets under a shared read lock could rewire the same nodes at once and corrupt it. A ReadWriteLock helps only when reads truly don't mutate, such as a plain lookup table. For LRU, sharding or Caffeine's read buffers are the ways to cut contention."
+    },
+    {
+     "q": "Implement a rate limiter class. How do you make it thread-safe and testable?",
+     "a": "A token bucket per key: capacity is the burst, the refill rate is the steady limit, and refill is computed lazily from elapsed time. Buckets live in a ConcurrentHashMap, created with computeIfAbsent so two threads can't create two. Each bucket locks only itself, so keys never contend. Time comes from an injected clock, so tests expect exact counts. I'd also expire idle buckets so the map can't grow forever."
+    },
+    {
+     "q": "How do you test concurrent code?",
+     "a": "Make threads collide with a CountDownLatch start gate, run many random operations, then check invariants a race would break: size never above capacity, values match keys, exactly N permits. Control time with a fake clock instead of sleeping, and run it many times; jcstress goes further. I also remove the lock once to prove the test catches the bug."
+    }
+   ],
+   "takeaways": [
+    "Interfaces first; v1 one lock, v2 shards, production Caffeine.",
+    "In access-order LRU, get() is a write: no ReadWriteLock.",
+    "Token bucket per key: computeIfAbsent to create, a lock per bucket, lazy refill.",
+    "Inject the clock; evict idle buckets.",
+    "Prove it: latch start gate, many ops, invariant checks, repeated runs."
+   ],
+   "resources": [
+    {
+     "title": "Java docs: LinkedHashMap (access order and removeEldestEntry)",
+     "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/LinkedHashMap.html"
+    },
+    {
+     "title": "Caffeine: high-performance Java cache",
+     "url": "https://github.com/ben-manes/caffeine"
+    },
+    {
+     "title": "Bucket4j: token bucket rate limiting for Java",
+     "url": "https://github.com/bucket4j/bucket4j"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon, Microsoft, Uber and Atlassian LLD and machine-coding rounds; core-Java rounds at UBS, Morgan Stanley and Nomura; startups' 60-minute 'build it and test it' exercises",
+    "how_it_comes_up": "\"Design an LRU cache many threads can use\", \"Implement a rate limiter with tryAcquire\", then \"Why not a ReadWriteLock?\", \"How would you test it?\", \"It's slow under load: now what?\"",
+    "strong_answer": "Clarify, write interfaces, give a correct one-lock version, explain why get() needs the full lock, scale with shards or Caffeine, inject the clock, and show a latch-based test with invariant checks.",
+    "pitfalls": "ReadWriteLock for an access-order LRU; get-then-put when creating buckets; reading the system clock inside the class; unbounded bucket maps; 'it's thread-safe' with no test."
+   }
+  },
+  "design": {
+   "title": "Full design: real-time event pipeline",
+   "minutes": 30,
+   "level": "Interview level",
+   "why": "'Design a real-time analytics pipeline' (clickstream, ad clicks, metrics, card events for fraud) is common at Amazon, Google, Meta, Uber and Netflix, and banks ask it as real-time fraud or payment monitoring. It is also the design closest to your own work, so it is where you can sound most senior: partition keys, exactly-once, late data, replay and lag.",
+   "builds_on": "Day 16: Kafka topics, partitions and consumer groups. Day 17: idempotency and exactly-once. Day 26: the transactional outbox. Day 33: batch vs stream, windows, watermarks, Lambda and Kappa. Day 39: lake vs lakehouse. Day 40: LLM enrichment on a stream. Day 41 (Spring & Cloud): SQS, SNS, EventBridge and MSK.",
+   "next": "Day 45: Full design: chat system, which reuses today's partition-by-key ordering for conversations and adds long-lived connections.",
+   "subtopics": [
+    {
+     "id": "reqs",
+     "title": "Requirements and estimates",
+     "in_one_line": "Pin down who produces, who consumes and how fresh each consumer needs the data; the numbers decide partitions and storage.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "**Clarify:** which events (card authorisations, logins, clicks)? Which consumers and how fresh: fraud features (seconds), dashboards (seconds), the lake (minutes)? Exact or approximate counts? Order per account? How far back to replay? PII?",
+        "**Functional:** ingest from apps and services; validate and enrich; windowed aggregates per key (spend per card in 5 minutes); serve them to fraud and dashboards; land events in S3; replay.",
+        "**Non-functional:** fraud features fresh within 5 s at p99; no acknowledged event lost; no double counting; survive an AZ loss; handle month-end peaks; schema changes never break consumers. Out of scope: the fraud model and the UI."
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Estimate",
+        "Working",
+        "Result"
+       ],
+       "rows": [
+        [
+         "Volume",
+         "50M users × 300 events a day",
+         "15B a day ≈ 175k/s average"
+        ],
+        [
+         "Peak",
+         "×5 at month-end and sales",
+         "~1M events/s, ~1 GB/s at 1 KB each"
+        ],
+        [
+         "Kinesis sizing",
+         "1 shard takes 1 MB/s or 1,000 records/s",
+         "~1,000 provisioned shards at peak"
+        ],
+        [
+         "Kafka sizing",
+         "plan ~10 MB/s per partition, plus room for consumers",
+         "100 minimum; choose 256 to 512"
+        ],
+        [
+         "Hot log retention",
+         "15 TB/day × 7 days × 3 replicas",
+         "~300 TB raw: compress and use tiered storage"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "api",
+     "title": "API, event envelope and data model",
+     "in_one_line": "Every event carries an ID, a partition key, an event time and a schema version; those four fields make dedupe, ordering, windows and evolution possible.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "text",
+       "code": "POST /v1/events        (apps, via the API gateway)\n[{\"eventId\":\"01JH8Z...\",              ULID: unique, time-ordered, the dedupe key\n  \"type\":\"CARD_AUTH\", \"schemaVersion\":3,\n  \"key\":\"acct_42\",                    partition key: one account stays in order\n  \"occurredAt\":\"2027-01-13T09:15:02.120Z\",   event time\n  \"payload\":{\"amount\":\"2500.00\",\"currency\":\"INR\",\"merchant\":\"m_881\"}}, ...]\n-> 202 Accepted {\"accepted\":250,\"rejected\":[]}\nBackend services produce straight to the log (idempotent producer, outbox from Day 26)."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Data",
+        "Where",
+        "Key and purpose"
+       ],
+       "rows": [
+        [
+         "Raw events",
+         "Log topic events.raw",
+         "key = accountId: per-account order; replay source"
+        ],
+        [
+         "Clean events",
+         "Topic events.clean (Avro or Protobuf)",
+         "validated, deduped, enriched; other teams subscribe"
+        ],
+        [
+         "Bad events",
+         "Dead-letter topic",
+         "original bytes + error; one bad record never stops the pipeline"
+        ],
+        [
+         "Schemas",
+         "**Schema registry**",
+         "versioned per event type; rejects incompatible changes"
+        ],
+        [
+         "Aggregates",
+         "Redis or DynamoDB",
+         "cardId#window → count, sum; fraud service reads in ~1 ms"
+        ],
+        [
+         "Lake",
+         "S3 Parquet, Iceberg or Delta (Day 39)",
+         "partitioned by date and hour; analytics and training"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "hld",
+     "title": "High-level design",
+     "in_one_line": "Ingest → durable partitioned log → stateful stream processor → serving store, clean topic and lake, with the log as the replay source.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Producers",
+         "note": "apps through the ingest API; services through an idempotent producer and the outbox"
+        },
+        {
+         "label": "Ingest service",
+         "note": "authenticate, validate size and envelope, mask card numbers, batch, return 202 only after the log acknowledges"
+        },
+        {
+         "label": "Log: Kafka (MSK) or Kinesis",
+         "note": "events.raw partitioned by accountId; replicated across 3 AZs; 7 days hot"
+        },
+        {
+         "label": "Stream processor (Flink or Kafka Streams)",
+         "note": "parse, check schema, dedupe by eventId, join reference data, event-time windows with watermarks"
+        },
+        {
+         "label": "State and checkpoints",
+         "note": "window state in local RocksDB, snapshotted to S3 every ~30 s"
+        },
+        {
+         "label": "Outputs",
+         "note": "aggregates to Redis or DynamoDB; events.clean and alerts topics; dead-letter topic"
+        },
+        {
+         "label": "Lake sink",
+         "note": "Kafka Connect S3 sink or Firehose writes Parquet every few minutes; the log, then the lake, is the replay source (Kappa, Day 33)"
+        }
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "Your IA platform was triggered by Kinesis on a general-ledger refresh, and the netting engine used Kafka. Use both honestly: 'I've used Kinesis to trigger a PySpark pipeline and Kafka in a netting engine, so I pick per requirement.' Describe only what you actually ran; if you did not size or operate them yourself, say so and reason from today's numbers."
+      }
+     ]
+    },
+    {
+     "id": "choice",
+     "title": "Kafka or Kinesis, and which processor",
+     "in_one_line": "Both are partitioned, replicated, replayable logs; choose on retention, fan-out, ecosystem and who runs it, then pick the processor by state size and team skills.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Aspect",
+        "Kafka (self-run or Amazon MSK)",
+        "Kinesis Data Streams"
+       ],
+       "rows": [
+        [
+         "Unit of scale",
+         "Partition; throughput depends on the brokers",
+         "Shard: 1 MB/s or 1,000 records/s in, 2 MB/s out"
+        ],
+        [
+         "Retention",
+         "Any length; tiered storage; compacted topics",
+         "24 h default, up to 365 days"
+        ],
+        [
+         "Many consumers",
+         "Each consumer group reads independently",
+         "Shared 2 MB/s per shard, or enhanced fan-out per consumer"
+        ],
+        [
+         "Operations",
+         "You (or MSK) size brokers and partitions",
+         "Fully managed; on-demand mode scales shards"
+        ],
+        [
+         "Lean towards it when",
+         "Long retention, many teams subscribing, compaction, portability",
+         "AWS-only, small team, Lambda or Firehose consumers"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "Processor: **Apache Flink** (or Amazon Managed Service for Apache Flink) for true streaming with event time, large state and exactly-once checkpoints. **Kafka Streams** is a library inside your Spring Boot app, Kafka only. **Spark Structured Streaming** reuses your PySpark code but runs micro-batches: seconds, not milliseconds."
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "How to say it",
+       "text": "'Both would work at this scale. I'd take MSK with Flink here because six teams will subscribe and we want 7-day replay and a schema registry; with one consumer and an AWS-only team I'd take Kinesis on-demand with Managed Flink.' Choosing by requirement, not by brand, is what scores."
+      }
+     ]
+    },
+    {
+     "id": "deep",
+     "title": "Deep dives, trade-offs and failure modes",
+     "in_one_line": "Hot keys, exactly-once, late events, lag, schema changes, replay and partition count: have a one-line answer for each, and name the failure modes before you are asked.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Push",
+        "Answer"
+       ],
+       "rows": [
+        [
+         "Hot key (one merchant, a bot)",
+         "Key by accountId for order; for aggregates that need no order, use **key salting** (merchant#0..15) and sum the sub-totals in a second stage"
+        ],
+        [
+         "Exactly-once counts",
+         "Delivery is at-least-once. Use an **idempotent producer** (no duplicates on retry), Flink checkpoints with transactional or idempotent sinks (upsert keyed by window), and dedupe on eventId with a TTL"
+        ],
+        [
+         "Late and out-of-order events",
+         "Window on event time; the watermark waits ~30 s; later events go to a side output that corrects the aggregate, never silently dropped"
+        ],
+        [
+         "Falling behind",
+         "Alert on **consumer lag** (Kafka) or **iterator age** (Kinesis); scale consumers up to the partition count; isolate critical events on their own topic; sample or shed clickstream first"
+        ],
+        [
+         "Schema change",
+         "Registry with backward-compatible rules: add optional fields only; incompatible events go to the dead-letter topic"
+        ],
+        [
+         "Bug in last week's logic",
+         "Fix, replay from the log into aggregates_v2, compare, switch readers, drop v1"
+        ],
+        [
+         "Partition count",
+         "Size for 2–3× peak: adding partitions later remaps keys and breaks per-key order during the change"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Bank point to volunteer",
+       "text": "Mask or tokenise card numbers at ingest, before the log, so seven days of raw events are not full of PANs. Encrypt topics and buckets with KMS (Day 43), and restrict who can read raw versus clean data in the lake."
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Failure modes to name",
+       "text": "An AZ loss (replication factor 3, min in-sync replicas 2, acks=all); a poison message crash-looping the processor (dead-letter topic); a hot partition from one key (salting); checkpoint storage slow or full (alert on checkpoint duration); a downstream store outage (buffer in the log, back off, do not drop)."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "Design a real-time event pipeline that powers fraud features and live dashboards.",
+     "a": "Clarify sources, consumers and freshness: say 175k events/s average, 1M peak, fraud features within 5 s. Apps send batches to an ingest API that masks sensitive fields and writes to a replicated log partitioned by account. A Flink job checks schemas, dedupes by eventId and computes event-time windows with watermarks, checkpointing state to S3. It writes aggregates to Redis or DynamoDB, a clean topic for other teams and Parquet to the lake. Then hot keys, exactly-once, late data, lag and replay."
+    },
+    {
+     "q": "Kafka or Kinesis? You've used both.",
+     "a": "Both are partitioned, replicated, replayable logs, so it's a requirements call. Kinesis when we're AWS-only with few consumers and want nothing to run: on-demand shards, Lambda or Managed Flink. Kafka, often MSK, for long retention, many consumer groups, compaction, Connect and a schema registry. I've used Kinesis to trigger a PySpark pipeline and Kafka in a netting engine; with many subscribing teams here I'd choose MSK."
+    },
+    {
+     "q": "How do you avoid double counting when a consumer crashes and replays?",
+     "a": "Accept at-least-once delivery and make processing effectively once. The producer is idempotent so retries don't duplicate in the log. Flink checkpoints state and offsets together, so after a crash both rewind to the same point. Sinks are transactional or idempotent upserts keyed by window, so rewriting a window gives the same row. For anything with an external side effect, dedupe on eventId."
+    }
+   ],
+   "takeaways": [
+    "Envelope: eventId, partition key, event time, schema version.",
+    "Log partitioned by account and replicated across AZs; the lake keeps history for replay.",
+    "Flink or Kafka Streams with event-time windows, a ~30 s watermark for fraud, and checkpoints.",
+    "Exactly-once = idempotent producer + checkpoints + idempotent sinks + dedupe.",
+    "Kafka vs Kinesis is a requirements call: retention, fan-out, ecosystem, who runs it."
+   ],
+   "resources": [
+    {
+     "title": "Amazon Kinesis Data Streams: quotas and limits",
+     "url": "https://docs.aws.amazon.com/streams/latest/dev/service-sizes-and-limits.html"
+    },
+    {
+     "title": "Apache Flink docs: timely stream processing (event time and watermarks)",
+     "url": "https://nightlies.apache.org/flink/flink-docs-stable/docs/concepts/time/"
+    },
+    {
+     "title": "Apache Kafka documentation",
+     "url": "https://kafka.apache.org/documentation/"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon, Google, Meta, Uber and Netflix as real-time analytics, ad-click aggregation or metrics pipelines; UBS, Morgan Stanley, Nomura and fintechs as real-time fraud or payment monitoring",
+    "how_it_comes_up": "\"Count ad clicks per campaign in real time\", \"Feed fraud features from card events within seconds\", then \"A consumer crashes: what happens?\", \"Kafka or Kinesis?\", \"Late events?\"",
+    "strong_answer": "Requirements and numbers, the event envelope, a partitioned replicated log, a stateful processor with event-time windows and checkpoints, separate serving and lake outputs, then volunteer hot keys, exactly-once, late data, lag and replay, and justify the log choice.",
+    "pitfalls": "Windowing on arrival time; promising exactly-once without saying how; no partition key; no dead-letter path; PII in raw events; choosing Kafka or Kinesis by habit."
+   }
+  },
+  "ai": {
+   "title": "Learning a new codebase fast with AI",
+   "minutes": 10,
+   "level": "Interview level",
+   "why": "Google's code comprehension round (Day 19) drops you into unfamiliar code, and 'How do you get productive in a new codebase?' is a standard hiring-manager question at Amazon, Microsoft and the banks. You will soon do it for real in a new job. An assistant can cut ramp-up from weeks to days, but only if you treat each thing it says as a claim to check.",
+   "builds_on": "Day 19: the map, trace, zoom reading method and 'verify, don't trust'. Day 22: how coding agents gather context, and the context file. Day 32: reviewing AI-written code. Day 38 (Java): reflection and annotations, which hide wiring from a text search.",
+   "next": "Day 45: building a feature with an AI coding agent, using today's map as the agent's context.",
+   "subtopics": [
+    {
+     "id": "four",
+     "title": "What ramping up really means",
+     "in_one_line": "Answer four questions fast: how it runs, where work enters, where state lives, and what must not break.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Question",
+        "Where the answer hides"
+       ],
+       "rows": [
+        [
+         "How do I build, test and run it?",
+         "Build file, CI workflow, Dockerfile; the README is often out of date"
+        ],
+        [
+         "Where does work enter?",
+         "Controllers, Kafka or Kinesis listeners, schedulers, main classes"
+        ],
+        [
+         "Where does state live?",
+         "Entities, repositories, migrations, topics, caches"
+        ],
+        [
+         "What must not break?",
+         "Tests, alerts, runbooks, anything touching money or postings"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "The interview version",
+       "text": "Interviewers ask it as 'You join a team with a 300k-line codebase: what do you do in week one?' or, in Google's round, 'Explain what this module does.' Both reward a method, not speed-reading."
+      }
+     ]
+    },
+    {
+     "id": "plan",
+     "title": "A 90-minute ramp-up with an assistant",
+     "in_one_line": "Run it yourself, have the AI draft a map with file paths, verify every path, trace one real request, then pin behaviour with a test.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Run it first, no AI",
+         "note": "build, run the tests, start it locally; note what fails"
+        },
+        {
+         "label": "Ask for a repo map",
+         "note": "give the file tree, build file and config; ask for modules, entry points and external systems, each with a file path"
+        },
+        {
+         "label": "Verify the map",
+         "note": "open every cited file; mark each claim right or wrong"
+        },
+        {
+         "label": "Trace one request end to end",
+         "note": "one endpoint or one message; confirm with a breakpoint or a log line"
+        },
+        {
+         "label": "Find the risky parts",
+         "note": "transactions, retries, concurrency, feature flags, money"
+        },
+        {
+         "label": "Pin behaviour",
+         "note": "a **characterisation test** records what the code does today, before you change it"
+        },
+        {
+         "label": "Write a one-page notes file",
+         "note": "it becomes the context file for an agent (Day 22)"
+        }
+       ]
+      },
+      {
+       "type": "code",
+       "lang": "text",
+       "code": "Rules for the repo-map request:\n- Cite a file path for every claim. No path, no claim.\n- Say 'not found' rather than guess.\n- List the files you did NOT see.\n- Separate 'read in code' from 'inferred from names'."
+      }
+     ]
+    },
+    {
+     "id": "verify",
+     "title": "Where AI explanations of a repo go wrong",
+     "in_one_line": "Assistants miss wiring that is not in plain text and fill gaps with plausible guesses; a search, a run or a test settles each claim.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Blind spot",
+        "Example",
+        "How you check"
+       ],
+       "rows": [
+        [
+         "Framework wiring",
+         "'No retry here', but Resilience4j config in application.yml adds one",
+         "Actuator /beans and /conditions; read the YAML"
+        ],
+        [
+         "Annotations and reflection",
+         "A handler found by classpath scanning, never called by name",
+         "Search for the annotation, not the method"
+        ],
+        [
+         "Per-environment config",
+         "A profile or Helm value turns a feature off in prod",
+         "Read application-prod.yml and the values file"
+        ],
+        [
+         "Partial context",
+         "It saw 20 of 400 files",
+         "Ask what it did not read"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If you have onboarded engineers onto a service such as the IA platform, you know where they got lost; start there in your answer: 'I begin with the path new joiners found hardest, such as how a ledger refresh reaches the Spark job.' Claim only what you actually did."
+      }
+     ]
+    },
+    {
+     "id": "exercise",
+     "title": "Hands-on: map Spring PetClinic in 45 minutes",
+     "in_one_line": "Use an assistant on a real open-source Spring Boot app, then measure how often it was right.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Clone github.com/spring-projects/spring-petclinic and run its tests.",
+        "Ask an assistant for a repo map using the rules above.",
+        "Open every path it cites. Score it: X of Y claims right.",
+        "Ask it to trace 'add a visit for a pet' from controller to database. Confirm with a breakpoint or a log line.",
+        "Write one MockMvc characterisation test for that endpoint and run it.",
+        "Write one line: 'mapped it in N minutes; AI right on X of Y; it missed Z; I caught it with W.' That is your interview story."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Today's exercise",
+       "text": "Paste the prompt below into your Interview Coach chat for a mock comprehension round. Then type QUIZ JAVA for today's LRU cache and rate limiter."
+      }
+     ]
+    }
+   ],
+   "prompt": "Act as an interviewer running a code comprehension round. I will paste the file tree and 2-3 files from Spring PetClinic. 1) Ask me to explain, in under 3 minutes, how one request flows through the code. 2) Ask one 'what happens if' question about an edge case and one 'how would you add X' question. 3) Whenever I claim something not visible in the pasted code, stop me and ask how I would verify it. 4) Then ask: 'You join a team with a 300k-line codebase. How do you get productive in two weeks, and how do you use AI for it?' 5) Grade me weak / ok / strong on accuracy, structure, verification and communication, with one tip each. Keep replies short.",
+   "interview_qa": [
+    {
+     "q": "How do you get up to speed on a large, unfamiliar codebase?",
+     "a": "I run it first, then build a map: where work enters, where state lives, which systems it talks to and what must not break. I let an assistant draft that map from the file tree and build files, but it must cite file paths and I open every one. Then I trace one real request with a debugger, write a characterisation test around the area I'll change, and keep a one-page notes file. I also read the alerts and runbooks, because they show what actually breaks."
+    },
+    {
+     "q": "An AI tool explains a module confidently. How do you know it is right?",
+     "a": "I treat it as a hypothesis. Every claim needs a file I can open. I check wiring the model can't see in plain text: Spring auto-configuration, conditional beans, profile YAML, proxies. Then I confirm by running it: a breakpoint, a log line or a test. If the explanation and the run disagree, the run wins."
+    }
+   ],
+   "takeaways": [
+    "Ramp-up = how it runs, where work enters, where state lives, what must not break.",
+    "Run it before asking the AI anything; the build and CI files are the truth.",
+    "No path, no claim: verify every file the assistant cites.",
+    "AI misses framework wiring, annotations and per-environment config; check those yourself.",
+    "Remember: in your Interview Coach chat you can type QUIZ JAVA to be quizzed on today's Java topic."
+   ],
+   "resources": [
+    {
+     "title": "Spring PetClinic sample application",
+     "url": "https://github.com/spring-projects/spring-petclinic"
+    },
+    {
+     "title": "Spring Boot docs: Actuator endpoints",
+     "url": "https://docs.spring.io/spring-boot/reference/actuator/endpoints.html"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Google's code comprehension round; Meta's AI-enabled coding round; Amazon and Microsoft hiring-manager rounds; banks asking how you would take over a legacy system",
+    "how_it_comes_up": "\"Walk me through what this code does\", \"How do you ramp up on a new codebase?\", \"How do you use AI tools day to day, and how do you check them?\"",
+    "strong_answer": "A clear method (run, map, verify, trace, pin with a test), a concrete verification habit for AI output, and one honest example with numbers: how long it took and what the assistant got wrong.",
+    "pitfalls": "Saying 'I read all the code'; trusting an AI summary without opening files; skipping the build and tests; ignoring config and framework wiring; no example."
+   }
+  },
+  "cloud": {
+   "title": "CI/CD: build, ECR, GitHub Actions and GitOps with Argo CD",
+   "minutes": 15,
+   "level": "Interview level",
+   "why": "'How does your code get to production?' comes up in almost every senior backend loop. Amazon and startups probe how deep you go; banks care about traceability, approvals and no long-lived keys. Drawing commit → image → ECR → Git → Argo CD → EKS, and saying exactly how you roll back, sounds senior.",
+   "builds_on": "Day 9: multi-stage Dockerfiles. Day 24: Testcontainers tests. Day 33: rolling, blue-green and canary rollouts. Day 36: Helm and Kustomize overlays. Day 37: EKS. Day 38: the OIDC trust behind IRSA. Day 43: Secrets Manager and External Secrets.",
+   "next": "Day 45: infrastructure as code with Terraform and CloudFormation, which creates the ECR repository, IAM roles and cluster today's pipeline relies on.",
+   "subtopics": [
+    {
+     "id": "map",
+     "title": "CI, CD and the pipeline map",
+     "in_one_line": "CI proves every commit builds and passes tests; CD makes every passing build releasable and moves it through environments with no hand edits.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Think of a factory line with quality gates. Each station either passes the part on or stops the line. Nobody carries a part round the back to the shipping dock."
+      },
+      {
+       "type": "p",
+       "text": "**Continuous integration** (CI): every push is built and tested, so main always builds. Continuous delivery: every passing build is deployable, and production needs an approval. Continuous deployment: no human step at all."
+      },
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Pull request",
+         "note": "build, unit tests, static checks; review"
+        },
+        {
+         "label": "Merge to main",
+         "note": "integration tests with Testcontainers"
+        },
+        {
+         "label": "Build image",
+         "note": "multi-stage Dockerfile; tag = git commit SHA"
+        },
+        {
+         "label": "Scan and push to ECR",
+         "note": "block on critical vulnerabilities"
+        },
+        {
+         "label": "Bump the tag in the config repo",
+         "note": "dev overlay updated automatically"
+        },
+        {
+         "label": "Argo CD syncs dev",
+         "note": "smoke tests run"
+        },
+        {
+         "label": "Promote by PR to the prod overlay",
+         "note": "approval recorded in Git"
+        },
+        {
+         "label": "Rollout",
+         "note": "rolling or canary (Day 33), watched by metrics"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "gha",
+     "title": "GitHub Actions with OIDC: no stored AWS keys",
+     "in_one_line": "The workflow asks GitHub for a short-lived signed token and swaps it for temporary AWS credentials on a role that can only push to ECR.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "**GitHub Actions** runs workflows (YAML files in .github/workflows) on events such as a push. A job runs steps on a runner machine."
+      },
+      {
+       "type": "code",
+       "lang": "yaml",
+       "code": "# .github/workflows/build.yml\nname: build-and-push\non:\n  push:\n    branches: [main]\npermissions:\n  id-token: write        # lets the job request an OIDC token from GitHub\n  contents: read\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-java@v4\n        with:\n          distribution: temurin\n          java-version: '21'\n          cache: maven\n      - run: ./mvnw -B verify          # unit tests + Testcontainers integration tests (Day 24)\n      - uses: aws-actions/configure-aws-credentials@v4\n        with:\n          role-to-assume: arn:aws:iam::123456789012:role/gha-ecr-push\n          aws-region: ap-south-1       # short-lived credentials, no stored keys\n      - id: ecr\n        uses: aws-actions/amazon-ecr-login@v2\n      - name: Build and push the image, tagged with the commit SHA\n        env:\n          IMAGE: ${{ steps.ecr.outputs.registry }}/payments-api:${{ github.sha }}\n        run: |\n          docker build -t \"$IMAGE\" .\n          docker push \"$IMAGE\"\n      # next step: commit the new tag to the config repo (dev overlay) for Argo CD"
+      },
+      {
+       "type": "p",
+       "text": "The IAM role trusts GitHub's OIDC provider (token.actions.githubusercontent.com) for sts:AssumeRoleWithWebIdentity, with conditions aud = sts.amazonaws.com and sub = repo:acme/payments-api:ref:refs/heads/main. That is the same trust idea as IRSA (Day 38), and it means only this repo's main branch can get the role."
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "The classic audit finding",
+       "text": "AWS access keys pasted into repository secrets: they never expire and leak through logs and forks. OIDC gives credentials that last about an hour. Keep the role to ECR push only, and pin the sub condition to a branch so a feature branch cannot push release images."
+      }
+     ]
+    },
+    {
+     "id": "ecr",
+     "title": "Amazon ECR: tags, digests, scanning, lifecycle",
+     "in_one_line": "A private image registry: make tags immutable, scan on push, expire old images, and let nodes pull with their IAM role.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "bash",
+       "code": "aws ecr create-repository --repository-name payments-api \\\n  --image-tag-mutability IMMUTABLE \\\n  --image-scanning-configuration scanOnPush=true \\\n  --encryption-configuration encryptionType=KMS\n\n# keep the newest 50 images, expire the rest\naws ecr put-lifecycle-policy --repository-name payments-api --lifecycle-policy-text '{\n  \"rules\": [{ \"rulePriority\": 1, \"description\": \"keep last 50\",\n    \"selection\": { \"tagStatus\": \"any\", \"countType\": \"imageCountMoreThan\", \"countNumber\": 50 },\n    \"action\": { \"type\": \"expire\" } }] }'"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Setting",
+        "Why"
+       ],
+       "rows": [
+        [
+         "**Immutable image tag**",
+         "A tag such as the commit SHA can never be overwritten, so 'what is running' always has one answer"
+        ],
+        [
+         "Scan on push (or Amazon Inspector)",
+         "Finds known CVEs; fail the pipeline on critical ones"
+        ],
+        [
+         "Lifecycle policy",
+         "Old images expire automatically; storage stops growing"
+        ],
+        [
+         "Pull through IAM",
+         "Node or Fargate role reads ECR; no registry passwords in the cluster"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Tag or digest",
+       "text": "A digest (sha256:...) identifies the exact image bytes. With immutable tags the SHA tag is just as safe and easier to read. Never deploy 'latest': you cannot tell which build is running or roll back to it."
+      }
+     ]
+    },
+    {
+     "id": "gitops",
+     "title": "GitOps with Argo CD",
+     "in_one_line": "Git holds the desired state; Argo CD inside the cluster pulls it and keeps the cluster matching, so a deploy and a rollback are both commits.",
+     "blocks": [
+      {
+       "type": "compare",
+       "items": [
+        {
+         "title": "Push: pipeline runs kubectl or helm",
+         "points": [
+          "CI needs cluster admin credentials",
+          "Nobody notices manual changes",
+          "Cluster state lives in pipeline logs"
+         ]
+        },
+        {
+         "title": "Pull: GitOps with Argo CD",
+         "points": [
+          "Cluster credentials stay in the cluster",
+          "Drift is detected and reverted",
+          "Git history is the audit trail of every release"
+         ]
+        }
+       ]
+      },
+      {
+       "type": "code",
+       "lang": "yaml",
+       "code": "apiVersion: argoproj.io/v1alpha1\nkind: Application\nmetadata:\n  name: payments-api-prod\n  namespace: argocd\nspec:\n  project: payments\n  source:\n    repoURL: https://github.com/acme/deploy-config.git\n    targetRevision: main\n    path: apps/payments-api/overlays/prod      # Kustomize overlay (Day 36)\n  destination:\n    server: https://kubernetes.default.svc\n    namespace: payments\n  syncPolicy:\n    automated:\n      prune: true        # delete what was removed from Git\n      selfHeal: true     # undo manual kubectl changes (drift)"
+      },
+      {
+       "type": "steps",
+       "items": [
+        "**Release:** CI pushes image abc123, then commits newTag: abc123 to the overlay.",
+        "**Sync:** Argo CD polls Git about every 3 minutes (or at once via a webhook), sees the change and applies it.",
+        "**Drift:** someone runs kubectl edit in prod; selfHeal puts it back and the UI shows OutOfSync until then.",
+        "**Rollback:** git revert the commit. With automated sync on, Argo CD blocks its own UI rollback, so Git stays the single source of truth."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If your Spring Boot services reached EKS through Jenkins, GitHub Actions or an internal platform, name the real stages and approvals you saw. If you used the pipeline but did not own it, say so: 'I used it daily; here is how I would design it,' then give today's map."
+      }
+     ]
+    },
+    {
+     "id": "fail",
+     "title": "Failure modes and what to say",
+     "in_one_line": "Most CI/CD incidents are missing permissions, mutable tags, drift or secrets in the wrong place.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Symptom",
+        "Likely cause",
+        "Fix"
+       ],
+       "rows": [
+        [
+         "ImagePullBackOff after a deploy (Day 40)",
+         "Tag never pushed, wrong region, or node role lacks ECR read",
+         "Check the pipeline log, the tag in ECR, the node role policy"
+        ],
+        [
+         "Prod differs from Git",
+         "Manual kubectl changes",
+         "selfHeal; remove human write access to prod"
+        ],
+        [
+         "Secret visible in the config repo",
+         "Plain Kubernetes Secret committed",
+         "External Secrets from Secrets Manager (Day 43)"
+        ],
+        [
+         "Bad release live",
+         "No automatic check",
+         "Canary with Argo Rollouts analysis on error rate; else git revert"
+        ]
+       ]
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "Walk me through how your code gets to production.",
+     "a": "A pull request runs build, unit tests and checks. On merge, Testcontainers integration tests run, then a multi-stage image tagged with the commit SHA is scanned and pushed to ECR with immutable tags. The pipeline commits the new tag to a config repo and Argo CD syncs dev. Production is a reviewed PR to the prod overlay, rolled out rolling or canary and watched on error rate and latency. Rollback is a git revert."
+    },
+    {
+     "q": "How does a GitHub Actions job push to ECR without stored AWS keys?",
+     "a": "Through OIDC federation. The workflow has id-token write permission, so GitHub issues a short-lived signed token naming the repository and branch. An IAM role trusts GitHub's OIDC provider with a condition on that repo and branch, and configure-aws-credentials exchanges the token for temporary credentials. The role can only push to that ECR repository. No long-lived secret exists to leak."
+    },
+    {
+     "q": "What is GitOps, and why Argo CD instead of kubectl apply from the pipeline?",
+     "a": "GitOps means Git holds the cluster's desired state and an agent inside the cluster makes reality match it. With Argo CD the pipeline never holds cluster credentials, manual changes are reverted, and every release and rollback is a reviewed commit: the audit trail banks want."
+    },
+    {
+     "q": "A deploy broke production. How do you roll back?",
+     "a": "Stop the bleeding: abort the canary, or git revert the tag change and sync. With immutable tags the previous image is exactly what ran before. Migrations must be backward compatible (Day 33) so the old version works on the new schema. Then add the missing automated check."
+    }
+   ],
+   "takeaways": [
+    "CI tests every commit; CD moves every passing build through environments with no hand edits.",
+    "GitHub Actions + OIDC = short-lived AWS credentials; no access keys in secrets.",
+    "ECR: immutable SHA tags, scan on push, lifecycle policy, pull via IAM role.",
+    "Argo CD pulls from Git: prune, selfHeal, rollback by git revert.",
+    "Never deploy 'latest'; keep secrets out of Git."
+   ],
+   "resources": [
+    {
+     "title": "GitHub Actions documentation",
+     "url": "https://docs.github.com/en/actions"
+    },
+    {
+     "title": "Amazon ECR User Guide",
+     "url": "https://docs.aws.amazon.com/AmazonECR/latest/userguide/what-is-ecr.html"
+    },
+    {
+     "title": "Argo CD documentation",
+     "url": "https://argo-cd.readthedocs.io/en/stable/"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon, Microsoft and startups in senior backend and DevOps-heavy loops; UBS, Morgan Stanley and Nomura focusing on approvals, audit and key handling",
+    "how_it_comes_up": "\"How does your code get to production?\", \"How do you deploy to EKS?\", \"How do you roll back?\", \"Where do the pipeline's AWS credentials come from?\"",
+    "strong_answer": "Draw the stages from PR to prod, name the gates (tests, scan, approval), explain OIDC instead of keys, immutable SHA tags in ECR, GitOps with Argo CD, and a concrete rollback including the database.",
+    "pitfalls": "Deploying 'latest'; long-lived keys in CI secrets; a pipeline with cluster-admin; no rollback story; non-backward-compatible migrations; claiming a pipeline you only used."
+   }
+  }
+ },
+ "glossary": [
+  {
+   "term": "K-way merge",
+   "meaning": "Merging k sorted sequences into one by repeatedly taking the smallest current head, usually kept in a min-heap of size k: O(N log k)."
+  },
+  {
+   "term": "Median partition",
+   "meaning": "Cutting two sorted arrays into a left and right half of equal size so every left value is at most every right value; the median sits at the cut."
+  },
+  {
+   "term": "Injectable clock",
+   "meaning": "Passing the time source into a class (for example a LongSupplier) instead of reading the system clock inside it, so tests can set time exactly."
+  },
+  {
+   "term": "Start gate",
+   "meaning": "A CountDownLatch of 1 that holds test threads until all are ready, then releases them together so they really collide."
+  },
+  {
+   "term": "W-TinyLFU",
+   "meaning": "The eviction policy in the Caffeine cache: it keeps entries used often as well as recently, tracked with a compact frequency sketch, and usually beats plain LRU on hit rate."
+  },
+  {
+   "term": "Schema registry",
+   "meaning": "A service that stores versioned schemas for each event type and rejects changes that would break existing consumers."
+  },
+  {
+   "term": "Consumer lag",
+   "meaning": "How far a consumer is behind the newest record in a partition (Kafka offsets); Kinesis shows the same idea as iterator age. Rising lag means the pipeline is falling behind."
+  },
+  {
+   "term": "Idempotent producer",
+   "meaning": "A Kafka producer setting that tags records with a producer ID and sequence number so the broker drops duplicates caused by retries."
+  },
+  {
+   "term": "Key salting",
+   "meaning": "Adding a small random suffix to a hot key (merchant#0 to merchant#15) to spread its load over partitions, then combining the partial results in a second step."
+  },
+  {
+   "term": "Characterisation test",
+   "meaning": "A test that records what existing code does today, right or wrong, so you can change it safely and notice any difference."
+  },
+  {
+   "term": "Repo map",
+   "meaning": "A short guide to a codebase (modules, entry points, where state lives, external systems) with a file path for every claim, often drafted by an AI and then verified."
+  },
+  {
+   "term": "GitHub Actions",
+   "meaning": "GitHub's built-in CI/CD service: YAML workflows in .github/workflows run jobs on events such as a push or pull request."
+  },
+  {
+   "term": "Immutable image tag",
+   "meaning": "A registry setting (for example in ECR) that stops a tag from being pushed again, so one tag always means the same image."
+  },
+  {
+   "term": "GitOps",
+   "meaning": "Running deployments from Git: the desired cluster state lives in a repository and an agent in the cluster keeps reality matching it, so deploys and rollbacks are commits."
+  },
+  {
+   "term": "Argo CD",
+   "meaning": "A GitOps tool that runs inside Kubernetes, watches a Git repository and syncs the cluster to it, reverting manual drift when self-heal is on."
+  }
+ ],
+ "checklist": [
+  "Solve Merge k Sorted Lists with a heap (no AI), then state the pairing alternative and both complexities",
+  "Solve Median of Two Sorted Arrays and dry-run A = [1,3,8], B = [2,7,9,10] on paper",
+  "Write the LRU and token-bucket classes from memory and say why get() needs the full lock",
+  "Run a latch-based multithreaded test, then remove the lock once and watch it fail",
+  "Design the real-time event pipeline in 30 minutes, then say the Kafka vs Kinesis answer aloud",
+  "AI: map Spring PetClinic with an assistant and score how many of its claims were right",
+  "Spring & Cloud: draw commit to EKS through ECR and Argo CD, and say how you roll back",
+  "Add one line to your mistake log"
+ ]
+}

@@ -1,0 +1,1620 @@
+{
+ "day": 34,
+ "date": "2027-01-01",
+ "phase": "Going deeper",
+ "headline": "Dynamic programming basics, behavioural patterns, security fundamentals, your GenAI story and stateful pods",
+ "intro": "Today opens dynamic programming with the recursion, memo, table ladder on Climbing Stairs and the two House Robber problems. Java covers Strategy, Observer and Template Method; design covers authentication, authorisation and encryption; AI turns your GenAI experience into a 60-second answer; and Kubernetes gives pods disks that survive restarts.",
+ "connections": [
+  "Today's harness checks the DP solutions against a brute force on 5,000 random arrays (Coding): that differential check is exactly the kind of verification habit to name in your 'how I use GenAI' answer (AI).",
+  "Spring Security is full of today's patterns (Java): each AuthenticationProvider is a Strategy tried in turn by the ProviderManager, and login success and failure are published as events you can observe for the audit log (Design).",
+  "Encryption at rest (Design) on EKS is one StorageClass line: encrypted: \"true\" makes every EBS volume behind a StatefulSet's PVCs KMS-encrypted (Spring & Cloud).",
+  "Spring events live in memory and vanish if the pod dies (Java); anything that must survive needs durable storage, which is what PVCs give a Kafka StatefulSet (Spring & Cloud)."
+ ],
+ "tracks": {
+  "dsa": {
+   "title": "Dynamic programming: the basics",
+   "minutes": 45,
+   "level": "Intermediate",
+   "why": "Dynamic programming (DP) is the category candidates fear most, and Climbing Stairs and House Robber are the standard warm-ups for it at Amazon, Google, Microsoft and Meta, and in bank online tests (HackerRank-style) at Morgan Stanley, UBS and Nomura. Interviewers are not testing memorised answers: they watch whether you can define a state, write the recurrence and turn slow recursion into a fast loop. Today builds that method on three small problems so Days 35 to 37 feel familiar.",
+   "builds_on": "Days 19 and 20: tree recursion, trusting a smaller call to return the right answer. Days 28 and 29: backtracking, which explores every choice. Day 10: HashMap as a cache. DP is that same recursion, plus remembering answers you have already computed.",
+   "next": "Day 35: harder 1D DP states with Coin Change, Word Break and Longest Palindromic Substring. Day 36 moves to 2D tables (grids, LCS, LIS) and Day 37 to knapsack.",
+   "subtopics": [
+    {
+     "id": "what",
+     "title": "What DP is",
+     "in_one_line": "Solve a problem from answers to smaller versions of itself, and store each answer so it is computed only once.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Climbing Stairs: to reach step 5, your last move came from step 4 or step 3. So ways(5) = ways(4) + ways(3). Plain recursion recomputes ways(3) many times. **Dynamic programming** stores each answer the first time and reuses it. Backtracking (Days 28–29) explores choices whose states differ; DP applies when the states repeat and are few."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Property",
+        "Plain meaning",
+        "In Climbing Stairs"
+       ],
+       "rows": [
+        [
+         "**Overlapping subproblems**",
+         "The same smaller question is asked again and again",
+         "ways(3) is needed by ways(5) and by ways(4)"
+        ],
+        [
+         "**Optimal substructure**",
+         "The best (or total) answer is built from answers to smaller parts",
+         "ways(n) is exactly ways(n−1) + ways(n−2)"
+        ],
+        [
+         "**Recurrence relation**",
+         "A formula giving one answer from smaller ones",
+         "ways(i) = ways(i−1) + ways(i−2)"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Signals that a problem is DP",
+       "text": "'Count the ways', 'minimum cost', 'maximum profit', 'can you reach'; a choice at each step that limits later choices; and constraints like n ≤ 10⁴ where trying every combination (2ⁿ) is impossible."
+      }
+     ]
+    },
+    {
+     "id": "ladder",
+     "title": "Recursion, then memo, then table",
+     "in_one_line": "Use the same four-step ladder on every DP problem; each step is a small, safe change to the one before.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "**State:** say in one sentence what a subproblem is: 'ways(i) = number of ways to reach step i'.",
+        "**Recurrence and base cases:** ways(i) = ways(i−1) + ways(i−2); ways(0) = ways(1) = 1.",
+        "**Top-down (memoisation):** write the plain recursion, then store each result in an array or map before returning it.",
+        "**Bottom-up (tabulation):** fill a table from the base cases upward, in an order where every value you read is already filled.",
+        "**Shrink space:** if each row reads only the last one or two values, keep just those in **rolling variables**."
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Version",
+        "Time",
+        "Space",
+        "When to show it"
+       ],
+       "rows": [
+        [
+         "Plain recursion",
+         "O(2ⁿ): fib(40) makes about 331 million calls",
+         "O(n) stack",
+         "Say it, do not code it"
+        ],
+        [
+         "Top-down memo",
+         "O(n)",
+         "O(n) memo + O(n) stack",
+         "Fastest to write from the recursion"
+        ],
+        [
+         "Bottom-up table",
+         "O(n)",
+         "O(n)",
+         "No recursion depth risk"
+        ],
+        [
+         "Rolling variables",
+         "O(n)",
+         "O(1)",
+         "The polished final answer"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "What to say out loud",
+       "text": "\"The brute force recurses on both choices, which is exponential because the same steps repeat. I'll cache by step index, which gives O(n). Since each value needs only the previous two, I can drop the array and keep two variables.\""
+      }
+     ]
+    },
+    {
+     "id": "templates",
+     "title": "Java templates: top-down and bottom-up",
+     "in_one_line": "Two shapes cover almost every 1D problem; know the Java traps for each.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "// Top-down: recursion + memo. Integer[] uses null for 'not computed yet'.\nprivate Integer[] memo;\n\nint solve(int i) {\n    if (i <= 1) return BASE;                // base cases first\n    if (memo[i] != null) return memo[i];    // reuse\n    int ans = combine(solve(i - 1), solve(i - 2));\n    return memo[i] = ans;                   // store, then return\n}\n\n// Bottom-up: fill the table in dependency order.\nint solveTable(int n) {\n    int[] dp = new int[n + 1];\n    dp[0] = BASE0; dp[1] = BASE1;\n    for (int i = 2; i <= n; i++) dp[i] = combine(dp[i - 1], dp[i - 2]);\n    return dp[n];\n}"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Trap",
+        "What goes wrong",
+        "Fix"
+       ],
+       "rows": [
+        [
+         "int[] memo with 0 as 'empty'",
+         "If 0 is a real answer, it is recomputed forever (still correct, but slow)",
+         "Fill with −1, or use Integer[] and null"
+        ],
+        [
+         "Deep recursion",
+         "Default thread stacks overflow somewhere around 10⁴–10⁵ frames: StackOverflowError",
+         "Go bottom-up for large n"
+        ],
+        [
+         "Multi-part state (i, j, flag)",
+         "Arrays get awkward",
+         "Key a HashMap on a record, e.g. record Key(int i, int j)"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "state",
+     "title": "Choosing the state: the real skill",
+     "in_one_line": "Ask what changes between subproblems and what you must know to decide the next step; that is your state.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Problem",
+        "State dp[i] means",
+        "Recurrence",
+        "Base"
+       ],
+       "rows": [
+        [
+         "70 Climbing Stairs",
+         "Ways to reach step i",
+         "dp[i−1] + dp[i−2]",
+         "dp[0] = dp[1] = 1"
+        ],
+        [
+         "198 House Robber",
+         "Best total from the first i houses",
+         "max(dp[i−1], dp[i−2] + nums[i−1])",
+         "dp[0] = 0, dp[1] = nums[0]"
+        ],
+        [
+         "213 House Robber II",
+         "Same, run on two straight ranges",
+         "max(range without last, range without first)",
+         "n = 1 → nums[0]"
+        ],
+        [
+         "746 Min Cost Climbing Stairs (practice)",
+         "Cheapest cost to stand on step i",
+         "min(dp[i−1] + cost[i−1], dp[i−2] + cost[i−2])",
+         "dp[0] = dp[1] = 0"
+        ]
+       ]
+      },
+      {
+       "type": "list",
+       "items": [
+        "**Prefix state** ('first i items'): the most common 1D state; answer is dp[n].",
+        "**Ending-at state** ('best subarray ending at i'): Kadane on Day 37, LIS on Day 36.",
+        "**Extra dimension** when one index is not enough to decide: capacity in knapsack, a second string in LCS.",
+        "**Cost:** time = number of states × work per state; all three problems today are O(n) time and O(1) space in their final form."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If you ever cached intermediate aggregates in a pipeline so later steps reuse them instead of recomputing from raw ledger rows, that is the memoisation idea at system scale: same input, same answer, compute once. Use it as a one-line analogy only if it is true for your IA work."
+      }
+     ]
+    }
+   ],
+   "problems": [
+    {
+     "num": 70,
+     "title": "Climbing Stairs",
+     "url": "https://leetcode.com/problems/climbing-stairs/",
+     "difficulty": "Easy",
+     "statement": "You are climbing a staircase with n steps. Each time you can climb 1 or 2 steps. Return the number of distinct ways to reach the top. Constraints: 1 ≤ n ≤ 45.",
+     "example": "n = 2 → 2 (1+1, 2). n = 3 → 3 (1+1+1, 1+2, 2+1). n = 1 → 1.",
+     "how_to_think": [
+      "Understand: order matters (1+2 and 2+1 are different), so this is counting sequences, not sets.",
+      "Last move: you arrived at step n either from n−1 (a 1-step) or from n−2 (a 2-step). These cases never overlap, so add them.",
+      "Brute force: recurse on both; the call tree doubles each level, O(2ⁿ), and recomputes the same steps.",
+      "Improve: memoise by step (O(n)), fill a table bottom-up, then notice only two previous values are read and keep two variables (O(1) space)."
+     ],
+     "hints": [
+      "Think about the very last move, not the first.",
+      "ways(n) = ways(n−1) + ways(n−2): it is the Fibonacci sequence shifted by one.",
+      "You only ever need the previous two values."
+     ],
+     "solution": {
+      "approach": [
+       "prev2 = ways(0) = 1, prev1 = ways(1) = 1.",
+       "For i from 2 to n: cur = prev1 + prev2; shift prev2 = prev1, prev1 = cur.",
+       "Return prev1. The memo version below is the bridge from recursion."
+      ],
+      "code": "public int climbStairs(int n) {\n    int prev2 = 1, prev1 = 1;           // ways to reach step 0 and step 1\n    for (int i = 2; i <= n; i++) {\n        int cur = prev1 + prev2;        // last move was 1 step (from i-1) or 2 steps (from i-2)\n        prev2 = prev1;                  // slide the window forward\n        prev1 = cur;\n    }\n    return prev1;                       // n = 1 skips the loop and returns 1\n}\n\n// Top-down bridge: the same recurrence with a cache\nprivate int[] memo;\n\npublic int climbStairsMemo(int n) {\n    memo = new int[n + 1];              // 0 = not computed yet (real answers are >= 1)\n    return ways(n);\n}\n\nprivate int ways(int i) {\n    if (i <= 1) return 1;               // base cases: step 0 and step 1\n    if (memo[i] != 0) return memo[i];   // already solved: O(1)\n    return memo[i] = ways(i - 1) + ways(i - 2);\n}",
+      "time": "O(n)",
+      "space": "O(1) (memo version O(n))"
+     },
+     "alternatives": [
+      {
+       "name": "Plain recursion",
+       "time": "O(2ⁿ)",
+       "space": "O(n) stack",
+       "note": "Times out near n = 40"
+      },
+      {
+       "name": "Memo or table",
+       "time": "O(n)",
+       "space": "O(n)",
+       "note": "Good intermediate step"
+      },
+      {
+       "name": "Two rolling variables",
+       "time": "O(n)",
+       "space": "O(1)",
+       "note": "Expected final answer"
+      }
+     ],
+     "followups": [
+      {
+       "q": "What if you may take 1, 2 or 3 steps, or any step size from a set?",
+       "a": "dp[i] = sum of dp[i − s] for each allowed size s with i − s ≥ 0. Time becomes O(n · k) for k sizes. It is the same 'last move' reasoning."
+      },
+      {
+       "q": "Does the answer fit in an int?",
+       "a": "For n = 45 the answer is 1,836,311,903, just under Integer.MAX_VALUE (2,147,483,647). n = 46 would overflow, so for larger n use long, BigInteger or the modulo the problem gives."
+      }
+     ]
+    },
+    {
+     "num": 198,
+     "title": "House Robber",
+     "url": "https://leetcode.com/problems/house-robber/",
+     "difficulty": "Medium",
+     "statement": "Houses on a street hold nums[i] money. You cannot rob two adjacent houses (the alarm links neighbours). Return the maximum money you can rob. Constraints: 1 ≤ n ≤ 100, 0 ≤ nums[i] ≤ 400.",
+     "example": "[1,2,3,1] → 4 (rob houses 0 and 2: 1 + 3). [2,7,9,3,1] → 12 (2 + 9 + 1). [2,1,1,2] → 4 (houses 0 and 3).",
+     "how_to_think": [
+      "Understand: pick a set of non-adjacent houses with the largest sum.",
+      "Greedy fails: 'take every other house' gives 3 on [2,1,1,2], but the best is 4 (both ends). 'Take the largest first' also fails on other inputs.",
+      "Brute force: at each house, rob it (skip the next) or skip it. O(2ⁿ) with repeated suffixes.",
+      "State: best(i) = most money from the first i houses. Either house i−1 is skipped (best(i−1)) or robbed (best(i−2) + nums[i−1]). Take the max; keep two variables."
+     ],
+     "hints": [
+      "At each house there are only two choices: rob it or skip it.",
+      "If you rob house i, the best you can add it to is the answer for houses up to i−2.",
+      "dp[i] = max(dp[i−1], dp[i−2] + nums[i−1]); then keep only the last two values."
+     ],
+     "solution": {
+      "approach": [
+       "rob2 = best up to two houses back (0), rob1 = best up to the previous house (0).",
+       "For each house: cur = max(rob1, rob2 + money).",
+       "Shift: rob2 = rob1, rob1 = cur. Return rob1.",
+       "Trace [2,7,9,3,1]: 2, 7, 11, 11, 12. The O(n) table version dp[i] = max(dp[i−1], dp[i−2] + nums[i−1]) is easier to trace on a whiteboard."
+      ],
+      "code": "public int rob(int[] nums) {\n    int rob2 = 0, rob1 = 0;             // best total up to two houses back, and one house back\n    for (int money : nums) {\n        int cur = Math.max(rob1,        // skip this house: keep the previous best\n                           rob2 + money); // rob it: add to the best that ends two back\n        rob2 = rob1;\n        rob1 = cur;\n    }\n    return rob1;\n}",
+      "time": "O(n)",
+      "space": "O(1)"
+     },
+     "alternatives": [
+      {
+       "name": "Recursion on rob or skip",
+       "time": "O(2ⁿ)",
+       "space": "O(n)",
+       "note": "State it as the brute force"
+      },
+      {
+       "name": "Table dp[i]",
+       "time": "O(n)",
+       "space": "O(n)",
+       "note": "Easy to trace and to recover the chosen houses"
+      },
+      {
+       "name": "Two rolling variables",
+       "time": "O(n)",
+       "space": "O(1)",
+       "note": "Expected final answer"
+      }
+     ],
+     "followups": [
+      {
+       "q": "How do you return which houses were robbed?",
+       "a": "Keep the dp table. Walk back from i = n: if dp[i] == dp[i−1], house i−1 was skipped, so move to i−1; otherwise it was robbed, record it and jump to i−2."
+      },
+      {
+       "q": "What if the houses form a binary tree (House Robber III, 337)?",
+       "a": "Post-order DFS returning a pair (best if this node is robbed, best if skipped), the Day 20 'return one thing, record another' idea: robbed = val + skip(left) + skip(right); skipped = max of each child's pair, summed."
+      }
+     ]
+    },
+    {
+     "num": 213,
+     "title": "House Robber II",
+     "url": "https://leetcode.com/problems/house-robber-ii/",
+     "difficulty": "Medium",
+     "statement": "Same as House Robber, but the houses are arranged in a circle: the first and last houses are neighbours. Return the maximum money you can rob. Constraints: 1 ≤ n ≤ 100, 0 ≤ nums[i] ≤ 1000.",
+     "example": "[2,3,2] → 3 (houses 0 and 2 are neighbours, so rob house 1). [1,2,3,1] → 4. [1,2,3] → 3. [7] → 7.",
+     "how_to_think": [
+      "Understand: one extra rule compared with 198: you cannot rob both house 0 and house n−1.",
+      "Brute force: try all subsets and check adjacency including the wrap-around. O(2ⁿ · n).",
+      "Key insight: in any valid plan, at least one of house 0 and house n−1 is not robbed. So the best plan lies in nums[0..n−2] or in nums[1..n−1].",
+      "Each of those is a straight line, so run House Robber on both and take the max. Handle n = 1 separately."
+     ],
+     "hints": [
+      "What is the only new conflict the circle adds?",
+      "At least one of the two end houses must be skipped. Try both ways.",
+      "Reuse 198 as a helper on a sub-range; watch the single-house case."
+     ],
+     "solution": {
+      "approach": [
+       "If n == 1, return nums[0].",
+       "A = robRange(0, n−2): the last house is excluded.",
+       "B = robRange(1, n−1): the first house is excluded.",
+       "Return max(A, B). robRange is House Robber with rolling variables on a sub-range."
+      ],
+      "code": "public int rob(int[] nums) {\n    int n = nums.length;\n    if (n == 1) return nums[0];                  // one house: no neighbour to clash with\n    return Math.max(robRange(nums, 0, n - 2),    // case A: never rob the last house\n                    robRange(nums, 1, n - 1));   // case B: never rob the first house\n}\n\nprivate int robRange(int[] nums, int lo, int hi) {   // House Robber 198 on nums[lo..hi]\n    int rob2 = 0, rob1 = 0;\n    for (int i = lo; i <= hi; i++) {\n        int cur = Math.max(rob1, rob2 + nums[i]);\n        rob2 = rob1;\n        rob1 = cur;\n    }\n    return rob1;\n}",
+      "time": "O(n)",
+      "space": "O(1)"
+     },
+     "alternatives": [
+      {
+       "name": "Subsets with wrap-around check",
+       "time": "O(2ⁿ · n)",
+       "space": "O(n)",
+       "note": "Only for checking small cases"
+      },
+      {
+       "name": "Two linear passes",
+       "time": "O(n)",
+       "space": "O(1)",
+       "note": "Expected answer"
+      }
+     ],
+     "followups": [
+      {
+       "q": "Why not a third case where both ends are skipped?",
+       "a": "It is already covered: a plan that skips both ends fits inside nums[0..n−2] (and inside nums[1..n−1]), so either run finds it."
+      },
+      {
+       "q": "Why must n = 1 be special?",
+       "a": "Both ranges would be empty and return 0, but the single house can be robbed because it has no neighbour. With n = 2 the ranges are single houses and the max is correct."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "How do you recognise a dynamic programming problem, and how do you approach it?",
+     "a": "I look for 'count the ways', 'min or max' or 'is it possible', with choices at each step that affect later ones, and constraints too big for brute force. Then I define the state in one sentence, write the recurrence and base cases, start from the recursive version, add a memo to remove repeated work, convert to a bottom-up table, and finally shrink the space if each step reads only a few previous values."
+    },
+    {
+     "q": "What is the difference between memoisation and tabulation, and which do you use in Java?",
+     "a": "Memoisation is top-down: plain recursion plus a cache, computing only states it needs. Tabulation is bottom-up: fill a table from base cases in dependency order, with no recursion. Same time complexity. In Java I often sketch top-down to get the recurrence right, then present bottom-up, because deep recursion can throw StackOverflowError and loops make space optimisation easy."
+    },
+    {
+     "q": "Why doesn't a greedy approach work for House Robber?",
+     "a": "Greedy commits to one local choice, but here taking a valuable house can block two neighbours that together are worth more. [2,1,1,2] shows it: alternating picks give 3, the best is 4. DP compares 'rob' and 'skip' at every house, so it never commits too early."
+    }
+   ],
+   "takeaways": [
+    "DP = recursion + remembering answers to repeated subproblems.",
+    "Always say the state in one sentence before writing code.",
+    "Ladder: recursion → memo → table → rolling variables.",
+    "Time = states × work per state.",
+    "Circular version: fix one decision (skip first or skip last) and solve two straight lines."
+   ],
+   "resources": [
+    {
+     "title": "NeetCode roadmap: 1-D Dynamic Programming",
+     "url": "https://neetcode.io/roadmap"
+    },
+    {
+     "title": "LeetCode: House Robber",
+     "url": "https://leetcode.com/problems/house-robber/"
+    },
+    {
+     "title": "Wikipedia: Dynamic programming",
+     "url": "https://en.wikipedia.org/wiki/Dynamic_programming"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon and Microsoft phone screens (Climbing Stairs, House Robber), Google and Meta as warm-ups before a harder follow-up, bank HackerRank tests at Morgan Stanley, UBS and Nomura",
+    "how_it_comes_up": "\"How many ways can you climb n stairs?\", \"Maximum money without robbing adjacent houses\", then \"Now the houses are in a circle\" or \"Can you do it in O(1) space?\"",
+    "strong_answer": "Name the brute force and why it repeats work, define the state in one sentence, give the recurrence and base cases, code the rolling-variable version, trace a small example, and handle n = 1.",
+    "pitfalls": "Jumping to code without a state definition; trying greedy; forgetting n = 1 in House Robber II; 0 as the memo sentinel when 0 is a real answer; int overflow for larger inputs."
+   }
+  },
+  "java": {
+   "title": "Design patterns 2: Strategy, Observer, Template Method",
+   "minutes": 15,
+   "level": "Intermediate",
+   "why": "Behavioural patterns come up in LLD rounds at Amazon, Microsoft and Uber-style startups ('design a payment fee engine', 'design a notification system') and in bank interviews at UBS, Morgan Stanley and Nomura, where rule engines are everywhere. Interviewers want to hear which pattern removes a growing if/else, how Spring already uses it, and what goes wrong. These three are the most asked after Singleton, Factory and Builder.",
+   "builds_on": "Day 5: interfaces vs abstract classes and composition over inheritance (Template Method was named there). Day 14: lambdas and functional interfaces. Days 31 and 32: SOLID, especially Open/Closed and Dependency Inversion. Day 33: creational patterns (Singleton, Factory, Builder).",
+   "next": "Day 35: Adapter, Decorator and Chain of Responsibility, the patterns behind Spring's adapters, wrapped streams and the security filter chain.",
+   "subtopics": [
+    {
+     "id": "map",
+     "title": "Behavioural patterns: the map",
+     "in_one_line": "These patterns are about how objects share work and talk to each other.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Pattern",
+        "Problem it solves",
+        "In one line",
+        "You already use it in"
+       ],
+       "rows": [
+        [
+         "**Strategy**",
+         "An algorithm that varies by case, growing an if/else",
+         "Put each algorithm behind one interface; pick one at runtime",
+         "Comparator in list.sort, Spring's PasswordEncoder"
+        ],
+        [
+         "**Observer**",
+         "Many parts must react when something happens, without the source knowing them",
+         "Listeners subscribe to a subject; the subject notifies them",
+         "Spring ApplicationEvent and @EventListener; Kafka at system scale"
+        ],
+        [
+         "**Template Method**",
+         "Several jobs share the same steps but differ in a few",
+         "A base class fixes the skeleton; subclasses fill in steps",
+         "HttpServlet.service() calling doGet(); AbstractList"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "strategy",
+     "title": "Strategy: swap the algorithm",
+     "in_one_line": "One interface, many implementations, chosen at runtime; new cases are new classes, not new else-ifs.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "interface FeeStrategy {                               // one job: compute a fee\n    BigDecimal fee(BigDecimal amount);\n}\n\nfinal class PercentFee implements FeeStrategy {\n    private final BigDecimal rate;                    // 0.018 = 1.8%\n    PercentFee(BigDecimal rate) { this.rate = rate; }\n    public BigDecimal fee(BigDecimal amount) {\n        return amount.multiply(rate).setScale(2, RoundingMode.HALF_EVEN);\n    }\n}\n\nfinal class PaymentService {\n    private final Map<String, FeeStrategy> strategies; // chosen at runtime, no if/else\n    PaymentService(Map<String, FeeStrategy> strategies) { this.strategies = strategies; }\n\n    BigDecimal totalFor(String rail, BigDecimal amount) {\n        FeeStrategy s = strategies.get(rail);\n        if (s == null) throw new IllegalArgumentException(\"Unknown rail: \" + rail);\n        return amount.add(s.fee(amount));\n    }\n}\n\n// Wiring: Map.of(\"UPI\", new FlatFee(ZERO), \"CARD\", new PercentFee(new BigDecimal(\"0.018\")),\n//                \"WIRE\", amount -> new BigDecimal(\"25.00\"))   // a lambda is a strategy too\n// totalFor(\"CARD\", 1000.00) = 1018.00"
+      },
+      {
+       "type": "p",
+       "text": "In Spring, mark each strategy `@Component(\"CARD\")` and so on, and inject `Map<String, FeeStrategy>`: Spring fills the map with bean name → bean. Adding a rail is a new class and no edit to PaymentService: the **Open/Closed principle** from Day 31. For two fixed branches, a plain if or an enum method is clearer: patterns cost classes."
+      }
+     ]
+    },
+    {
+     "id": "observer",
+     "title": "Observer: tell everyone who cares",
+     "in_one_line": "The subject keeps a list of listeners and notifies each one; it never needs to know who they are.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "record TradeBooked(String tradeId, BigDecimal notional) {}\n\nfinal class TradeEvents {                                 // the subject\n    private final List<Consumer<TradeBooked>> listeners = new CopyOnWriteArrayList<>();\n\n    Runnable subscribe(Consumer<TradeBooked> l) {\n        listeners.add(l);\n        return () -> listeners.remove(l);                 // keep this to unsubscribe\n    }\n\n    void publish(TradeBooked e) {\n        for (Consumer<TradeBooked> l : listeners) {\n            try { l.accept(e); }\n            catch (RuntimeException ex) { /* log; one bad listener must not stop the rest */ }\n        }\n    }\n}"
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "// Spring Boot 3: the framework is the subject\n@Service\nclass TradeService {\n    private final ApplicationEventPublisher events;\n    TradeService(ApplicationEventPublisher events) { this.events = events; }\n\n    @Transactional\n    public void book(Trade t) {\n        repo.save(t);\n        events.publishEvent(new TradeBooked(t.id(), t.notional()));   // any object can be an event\n    }\n}\n\n@Component\nclass RiskListener {\n    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)  // only if the save committed\n    void on(TradeBooked e) { /* update exposure */ }\n}"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Fact about Spring events",
+        "Why it matters"
+       ],
+       "rows": [
+        [
+         "@EventListener runs **synchronously, on the publisher's thread** by default",
+         "A slow listener slows the request; add @Async (with @EnableAsync) to decouple"
+        ],
+        [
+         "@TransactionalEventListener defaults to AFTER_COMMIT",
+         "Listeners never act on data that later rolls back"
+        ],
+        [
+         "With no active transaction, @TransactionalEventListener is skipped",
+         "Set fallbackExecution = true if it must also run outside a transaction"
+        ],
+        [
+         "Events live in memory",
+         "A crash loses them: use the outbox (Day 26) or Kafka when delivery must be guaranteed"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "template",
+     "title": "Template Method: fixed skeleton, variable steps",
+     "in_one_line": "A final method in a base class defines the order of steps; subclasses supply only the parts that differ.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "abstract class ReconciliationJob {\n    public final void run() {                          // final: the skeleton cannot change\n        List<String> breaks = new ArrayList<>(loadSource());\n        breaks.removeAll(loadTarget());                // shared matching step\n        report(breaks);\n        if (notifyOnBreaks() && !breaks.isEmpty())     // hook: off unless a subclass says so\n            alert(breaks.size());\n    }\n    protected abstract List<String> loadSource();      // steps each job must supply\n    protected abstract List<String> loadTarget();\n    protected void report(List<String> b) { System.out.println(\"breaks: \" + b); } // default step\n    protected boolean notifyOnBreaks() { return false; }                          // hook method\n    private void alert(int n) { System.out.println(\"alert: \" + n + \" breaks\"); }\n}\n\nfinal class LedgerVsSapJob extends ReconciliationJob {\n    protected List<String> loadSource() { return List.of(\"T1\", \"T2\", \"T3\"); }\n    protected List<String> loadTarget() { return List.of(\"T1\", \"T3\"); }\n    @Override protected boolean notifyOnBreaks() { return true; }\n}\n// new LedgerVsSapJob().run() → breaks: [T2], alert: 1 breaks"
+      },
+      {
+       "type": "p",
+       "text": "A **hook method** has a default (often empty or false) that subclasses may override to adjust the skeleton. This is the 'Hollywood principle': don't call us, we'll call you. The base class calls the subclass, not the other way round."
+      },
+      {
+       "type": "compare",
+       "items": [
+        {
+         "title": "Template Method",
+         "points": [
+          "Inheritance: vary steps by subclassing",
+          "Skeleton fixed at compile time",
+          "Good when steps share state and order matters"
+         ]
+        },
+        {
+         "title": "Strategy",
+         "points": [
+          "Composition: vary by injecting an object",
+          "Swap at runtime",
+          "Preferred in Spring code: easier to test and combine"
+         ]
+        }
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Spring's 'templates' are a twist",
+       "text": "JdbcTemplate and RestTemplate keep the fixed skeleton (open connection, run, map, close, translate errors) but take your variable step as a callback such as a RowMapper. That is Template Method's idea delivered through Strategy-style composition."
+      }
+     ]
+    },
+    {
+     "id": "mistakes",
+     "title": "Choosing well and common mistakes",
+     "in_one_line": "Pick the pattern from the symptom, and know the failure mode of each.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Symptom in code",
+        "Pattern",
+        "Common mistake"
+       ],
+       "rows": [
+        [
+         "switch on type that grows every sprint",
+         "Strategy",
+         "A strategy per tiny variation; no default for unknown keys"
+        ],
+        [
+         "Service calls audit, email, risk and cache after every save",
+         "Observer",
+         "Listeners that throw and break the publisher; lapsed listeners never removed (memory leak)"
+        ],
+        [
+         "Jobs copy-paste the same load-validate-post flow",
+         "Template Method",
+         "Non-final run() lets subclasses break the order; deep hierarchies"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If your IA platform applied different attribution rules per business line (Trading, Sales, Payments, Securities) through separate rule classes behind one interface, that is Strategy: say so with the trade-off. If batch steps shared one fixed flow with per-feed loaders, that is Template Method. Describe only what you actually built."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "Explain the Strategy pattern with a real example.",
+     "a": "Strategy puts each variant of an algorithm behind one interface and lets the caller choose one at runtime. For example, a payment service with a FeeStrategy per rail: card is a percentage, UPI is zero, wire is flat. In Spring I make each one a bean and inject a Map of name to strategy, so a new rail is a new class with no change to the service. That follows Open/Closed and each rule is unit-tested alone. The cost is more classes, so I don't use it for two fixed branches."
+    },
+    {
+     "q": "What is the difference between Strategy and Template Method?",
+     "a": "Both vary part of an algorithm. Template Method uses inheritance: a base class has a final method that fixes the order of steps and subclasses override some steps. Strategy uses composition: the whole varying algorithm is an object you inject and can swap at runtime. I prefer Strategy in Spring code because it is easier to test and combine; Template Method fits when the step order must never change."
+    },
+    {
+     "q": "How does Spring implement the Observer pattern? Are events asynchronous?",
+     "a": "ApplicationEventPublisher is the subject: publishEvent sends any object, and methods annotated @EventListener receive it by type. By default listeners run synchronously on the publisher's thread, so a slow or failing listener affects the caller. @Async makes it asynchronous, and @TransactionalEventListener delivers after commit by default. Events are in memory, so for guaranteed delivery across services I use an outbox and Kafka."
+    },
+    {
+     "q": "What can go wrong with the Observer pattern?",
+     "a": "Listeners that throw can break the publisher or stop others in a naive loop; slow synchronous listeners add latency; listeners that are never removed leak memory; order between listeners is not guaranteed; and in-memory events vanish on a crash. Fixes: isolate failures, go async where safe, unsubscribe, and use a durable broker when it must not be lost."
+    }
+   ],
+   "takeaways": [
+    "Strategy: one interface, many algorithms, pick at runtime; kills growing if/else.",
+    "Observer: subject notifies listeners it doesn't know; Spring events are synchronous unless @Async.",
+    "Template Method: final skeleton, abstract steps, optional hooks.",
+    "Template = inheritance, Strategy = composition; Spring prefers composition.",
+    "Give the problem it solved and a trade-off, not just the definition."
+   ],
+   "resources": [
+    {
+     "title": "Refactoring.Guru: Strategy",
+     "url": "https://refactoring.guru/design-patterns/strategy"
+    },
+    {
+     "title": "Refactoring.Guru: Template Method",
+     "url": "https://refactoring.guru/design-patterns/template-method"
+    },
+    {
+     "title": "Baeldung: Spring Events",
+     "url": "https://www.baeldung.com/spring-events"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon and Microsoft LLD rounds, startups' machine-coding rounds, UBS, Morgan Stanley and Nomura Java interviews",
+    "how_it_comes_up": "\"Which design patterns have you used?\", \"Design a fee or discount engine\", \"How would you notify several systems when a trade is booked?\", \"Strategy vs Template Method?\"",
+    "strong_answer": "Name the pattern from the problem, sketch the interface and two implementations, show how Spring wires it (Map injection, @EventListener), and give one trade-off or failure mode.",
+    "pitfalls": "Reciting UML with no real use; patterns for two fixed branches; believing @EventListener is asynchronous; non-final template methods; ignoring listener failures."
+   }
+  },
+  "design": {
+   "title": "Security basics: authentication, authorization, encryption",
+   "minutes": 15,
+   "level": "Intermediate",
+   "why": "Every system design answer is expected to cover security in a minute or two, and banks (UBS, Morgan Stanley, Nomura, JPMorgan's peers) probe it hard because of regulators and audits. Amazon and Google interviewers ask 'how do you authenticate users and services?' or 'how is data encrypted?' as a deep dive. Mixing up authentication and authorisation, or saying 'we encrypt passwords', is an instant red flag.",
+   "builds_on": "Day 2: HTTPS and TLS. Day 2 (Cloud): IAM and least privilege. Day 20: rate limiting at the edge. Days 20 and 21 (Spring & Cloud): the Spring Security filter chain, JWT and OAuth2 resource servers. Day 21: the API gateway. Day 29 (Spring & Cloud): Secrets are only base64.",
+   "next": "Day 35: disaster recovery and multi-region, keeping the system available when a whole region fails.",
+   "subtopics": [
+    {
+     "id": "three",
+     "title": "Three different questions",
+     "in_one_line": "Authentication: who are you? Authorisation: what may you do? Encryption: who can read the data?",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Analogy: a hotel. The front desk checks your ID (**authentication**, AuthN). Your key card opens only your room and the gym (**authorisation**, AuthZ). The safe in the room keeps valuables unreadable even to someone who gets in (**encryption**)."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Concern",
+        "Answers",
+        "Failure response",
+        "Typical tools"
+       ],
+       "rows": [
+        [
+         "Authentication",
+         "Who is calling?",
+         "401 Unauthorized (misnamed: it means 'not authenticated')",
+         "Passwords + MFA, OIDC login, JWT, mTLS, IAM roles"
+        ],
+        [
+         "Authorisation",
+         "Is this caller allowed to do this to this resource?",
+         "403 Forbidden",
+         "Roles (RBAC), attributes (ABAC), ownership checks"
+        ],
+        [
+         "Encryption",
+         "Who can read the bytes in transit and at rest?",
+         "Data is unreadable without the key",
+         "TLS, KMS, disk and field encryption"
+        ]
+       ]
+      },
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Client",
+         "note": "HTTPS (TLS) only"
+        },
+        {
+         "label": "API gateway or ALB",
+         "note": "validate token, rate limit, block obvious abuse"
+        },
+        {
+         "label": "Service",
+         "note": "authorise: role + does this caller own this resource?"
+        },
+        {
+         "label": "Database",
+         "note": "least-privilege DB user, encrypted at rest with KMS"
+        },
+        {
+         "label": "Audit log",
+         "note": "who did what, when; tamper-evident"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "authn",
+     "title": "Authentication: proving who you are",
+     "in_one_line": "Users log in once with a strong method; every later request carries short-lived proof.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Who",
+        "How they prove identity",
+        "Notes"
+       ],
+       "rows": [
+        [
+         "People",
+         "Password + MFA, or single sign-on through an identity provider using OIDC",
+         "**OpenID Connect (OIDC)** adds an ID token on top of OAuth2 so apps learn who logged in"
+        ],
+        [
+         "Service to service",
+         "OAuth2 client credentials, or **mutual TLS (mTLS)**",
+         "mTLS: both sides present certificates, so each proves its identity"
+        ],
+        [
+         "Workloads on AWS",
+         "IAM roles (temporary credentials), never long-lived keys",
+         "Pod-level roles on EKS come on Day 38"
+        ]
+       ]
+      },
+      {
+       "type": "compare",
+       "items": [
+        {
+         "title": "Server-side session",
+         "points": [
+          "Server stores session; cookie holds a random ID",
+          "Revoke instantly by deleting the session",
+          "Needs a shared store (Redis) when scaled out"
+         ]
+        },
+        {
+         "title": "Self-contained JWT (Day 21)",
+         "points": [
+          "Signed token carries the claims; any service can verify it locally",
+          "No lookup per request: scales well",
+          "Hard to revoke: keep expiry short (5–15 min), refresh tokens, or a deny-list"
+         ]
+        }
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Passwords are hashed, never encrypted",
+       "text": "Encryption can be reversed by whoever has the key. Store passwords with a slow, salted hash (bcrypt, scrypt or Argon2). A **salt** is a random value stored with each hash so identical passwords hash differently and precomputed tables are useless. In Spring: PasswordEncoderFactories.createDelegatingPasswordEncoder()."
+      }
+     ]
+    },
+    {
+     "id": "authz",
+     "title": "Authorisation: what you may do",
+     "in_one_line": "Check permissions on every request, at the service, on the specific resource, and deny by default.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Model",
+        "Idea",
+        "Example",
+        "Watch out"
+       ],
+       "rows": [
+        [
+         "**RBAC** (role-based access control)",
+         "Users get roles; roles get permissions",
+         "CONTROLLER may approve adjustments",
+         "Role explosion as rules get specific"
+        ],
+        [
+         "ABAC (attribute-based)",
+         "Rules on attributes of user, resource and context",
+         "Desk = user's desk, amount < limit, working hours",
+         "Harder to audit and test"
+        ],
+        [
+         "Ownership / relationship",
+         "Caller must own or be linked to the resource",
+         "Customer may read only their own accounts",
+         "The check most often forgotten"
+        ]
+       ]
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "@GetMapping(\"/accounts/{id}\")\n@PreAuthorize(\"hasRole('CUSTOMER') and @accountGuard.owns(authentication, #id)\")\npublic AccountView get(@PathVariable String id) {   // needs @EnableMethodSecurity\n    return service.view(id);\n}\n\n@Component(\"accountGuard\")\nclass AccountGuard {\n    boolean owns(Authentication auth, String accountId) {\n        return repo.existsByIdAndOwnerId(accountId, auth.getName());  // ownership, not just login\n    }\n}"
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "The number one API bug: IDOR",
+       "text": "An insecure direct object reference: GET /accounts/123 checks that you are logged in but not that account 123 is yours, so changing the ID leaks other customers' data. OWASP's API Security Top 10 (2023) lists it first as broken object level authorisation. Fix: ownership checks in the service, not only at the gateway."
+      }
+     ]
+    },
+    {
+     "id": "encrypt",
+     "title": "Encryption in transit and at rest",
+     "in_one_line": "TLS protects data on the wire; KMS-managed keys protect data on disk; hashing and encoding are different things.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Operation",
+        "Reversible?",
+        "Use for"
+       ],
+       "rows": [
+        [
+         "Encoding (base64)",
+         "Yes, by anyone",
+         "Format only; never security (Day 29)"
+        ],
+        [
+         "Hashing (SHA-256, bcrypt)",
+         "No",
+         "Passwords (slow + salted), integrity checks"
+        ],
+        [
+         "Encryption (AES, TLS)",
+         "Yes, with the key",
+         "Confidential data that must be read back"
+        ]
+       ]
+      },
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "KMS root key",
+         "note": "never leaves AWS KMS; access controlled by IAM and key policy"
+        },
+        {
+         "label": "GenerateDataKey",
+         "note": "KMS returns a data key in plaintext and encrypted"
+        },
+        {
+         "label": "Encrypt data",
+         "note": "app or service encrypts with the plaintext data key, then discards it"
+        },
+        {
+         "label": "Store together",
+         "note": "ciphertext + encrypted data key"
+        },
+        {
+         "label": "Decrypt later",
+         "note": "KMS decrypts the data key (audited in CloudTrail), then the data is decrypted"
+        }
+       ]
+      },
+      {
+       "type": "p",
+       "text": "That flow is **envelope encryption**: data keys encrypt data, a root key encrypts data keys. S3, EBS and RDS do it for you when encryption is on. Rotating the root key does not mean re-encrypting all data. For card numbers, banks add field-level encryption or tokenisation (replace the number with a meaningless token) to shrink PCI DSS scope."
+      }
+     ]
+    },
+    {
+     "id": "fail",
+     "title": "Failure modes and your 60-second security pass",
+     "in_one_line": "Most breaches come from a missing check or a leaked secret, not broken cryptography.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Mistake",
+        "Consequence",
+        "Fix"
+       ],
+       "rows": [
+        [
+         "Authorise only at the gateway",
+         "Internal calls or a misrouted path skip checks",
+         "Check again in each service; deny by default"
+        ],
+        [
+         "Not verifying the JWT signature or accepting alg 'none'",
+         "Anyone can forge a token",
+         "Use a vetted library with a fixed algorithm and issuer"
+        ],
+        [
+         "Secrets in code, images or logs",
+         "Leaked credentials",
+         "Secrets Manager or Vault; mask logs; rotate"
+        ],
+        [
+         "TLS ends at the load balancer, plain HTTP inside",
+         "Traffic readable inside the network",
+         "Re-encrypt to pods or use mTLS (common bank requirement)"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If the IA platform restricted finance controllers to their own business lines, that is row-level authorisation: say where the rule lived (service layer, database views) and how it was audited. If you used an internal identity provider with SSO, that is OIDC in practice. Only describe controls you actually worked with."
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Say this in any design round",
+       "text": "\"Security pass: TLS everywhere, mTLS between services; users log in through OIDC SSO with MFA; short-lived JWTs validated at the gateway and again in each service; RBAC plus ownership checks; data encrypted at rest with KMS keys; secrets in Secrets Manager; every sensitive action in an audit log.\""
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "What is the difference between authentication and authorization?",
+     "a": "Authentication proves who the caller is, for example a password with MFA, an OIDC login or a client certificate; failing it gives 401. Authorisation decides whether that known caller may perform this action on this resource, using roles, attributes or ownership; failing it gives 403. Authentication comes first, and authorisation must be checked on every request at the service, including whether the caller owns the specific record."
+    },
+    {
+     "q": "How should you store user passwords?",
+     "a": "Never in plain text and never encrypted, because encryption is reversible. Use a slow, salted, adaptive hash such as bcrypt, scrypt or Argon2, with a per-user random salt stored alongside. On login, hash the attempt with the same salt and compare. Slow hashing makes brute force expensive, and the work factor can be raised over time. Add MFA and rate-limit login attempts."
+    },
+    {
+     "q": "JWTs or server-side sessions: what are the trade-offs, and how do you revoke a JWT?",
+     "a": "Sessions keep state on the server, so revocation is instant but every request needs a lookup in a shared store. JWTs are signed and self-contained, so any service can validate them without a lookup, which scales well across microservices, but they are valid until expiry. I keep access tokens short-lived, use refresh tokens that can be revoked, and keep a small deny-list of token IDs for logout or compromise."
+    }
+   ],
+   "takeaways": [
+    "AuthN = who (401); AuthZ = what, on which resource (403); encryption = who can read.",
+    "Hash passwords with bcrypt or Argon2 plus salt; never encrypt them.",
+    "Check ownership on every request in the service: IDOR is the top API bug.",
+    "Short-lived JWTs, refresh tokens and a deny-list solve revocation.",
+    "Envelope encryption: KMS root key protects data keys; data keys protect data."
+   ],
+   "resources": [
+    {
+     "title": "OWASP Password Storage Cheat Sheet",
+     "url": "https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html"
+    },
+    {
+     "title": "OWASP API Security Top 10 (2023)",
+     "url": "https://owasp.org/API-Security/editions/2023/en/0x11-t10/"
+    },
+    {
+     "title": "AWS KMS: concepts (envelope encryption)",
+     "url": "https://docs.aws.amazon.com/kms/latest/developerguide/concepts.html"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Bank design rounds (UBS, Morgan Stanley, Nomura), Amazon and Google deep dives, fintech startups handling payments or KYC",
+    "how_it_comes_up": "\"How do users and services authenticate in your design?\", \"AuthN vs AuthZ?\", \"How do you store passwords?\", \"How is customer data encrypted?\", \"How would you revoke a JWT?\"",
+    "strong_answer": "Separate the three concerns, place each on the request path, name concrete mechanisms (OIDC, short-lived JWT, RBAC plus ownership, TLS and mTLS, KMS envelope encryption) and mention audit logging and secrets handling.",
+    "pitfalls": "Saying 'encrypt passwords'; authorisation only at the gateway; forgetting ownership checks; base64 called encryption; long-lived tokens with no revocation plan."
+   }
+  },
+  "ai": {
+   "title": "Your \"how I use GenAI\" interview story",
+   "minutes": 10,
+   "level": "Intermediate",
+   "why": "\"How do you use AI in your work?\" is now asked in almost every loop: Amazon behavioural rounds, Google and Meta hiring-manager chats, Microsoft (GitHub Copilot is its own product) and banks that are rolling out internal assistants under strict controls. Day 29 built STAR stories for specific moments. Today you build the overview answer: a 60-second picture of how you work with AI, pitched at SDE3 level, that you can tailor per company and defend under follow-ups.",
+   "builds_on": "Day 29: GenAI fluency questions, STAR plus verification. Days 31 to 33: responsible AI in finance, reviewing AI-written code and checking AI-generated SQL, which are your verification evidence. Day 23: when not to use AI. Days 7, 8 and 9: verifying output, AI for tests, AI for debugging. Days 12 to 18: RAG, evals and guardrails, which give you vocabulary for 'have you built with LLMs?'",
+   "next": "Day 35: where GenAI fits in fintech systems, moving from how you use AI to how you would design it into a product.",
+   "subtopics": [
+    {
+     "id": "shape",
+     "title": "The shape of a 60-second answer",
+     "in_one_line": "A headline, three concrete uses, how you check, where you draw the line, one honest result.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Beat",
+        "Time",
+        "What to say (fill with true details only)"
+       ],
+       "rows": [
+        [
+         "Headline",
+         "5 s",
+         "\"I treat AI as a fast junior pair: great for drafts, never the final word.\""
+        ],
+        [
+         "Three uses",
+         "20 s",
+         "One each for writing code or tests, understanding code or logs, and docs or design drafts"
+        ],
+        [
+         "How I check",
+         "15 s",
+         "Run it, read every line on risky paths, compare against a known answer"
+        ],
+        [
+         "Boundary",
+         "10 s",
+         "Approved tools only; no client data or secrets; extra review for money, security and concurrency"
+        ],
+        [
+         "Result",
+         "10 s",
+         "One defensible outcome: a number you measured, or a concrete quality gain"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Template you can adapt",
+       "text": "\"Day to day I use [tool] to [use 1] and [use 2]; I always [check]. I don't use it for [boundary] because [reason]. The clearest result was [true outcome].\" Keep each bracket to a short phrase you could prove."
+      }
+     ]
+    },
+    {
+     "id": "senior",
+     "title": "Pitch it at SDE3 level",
+     "in_one_line": "Senior answers show judgement and team impact, not just personal speed.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Junior signal",
+        "Senior signal"
+       ],
+       "rows": [
+        [
+         "\"It writes my code faster\"",
+         "\"I decide what to delegate; I own the design and the review\""
+        ],
+        [
+         "Uses whatever the tool says",
+         "Has a checking habit: tests first, differential checks, reading diffs"
+        ],
+        [
+         "Personal tips",
+         "Team practice: review rules for AI-written code, shared prompts or context files, what not to paste"
+        ],
+        [
+         "\"Saves loads of time\"",
+         "A measured or carefully hedged result, and what it cost to verify"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If you helped your team agree how to use an approved assistant (for example, AI drafts allowed for tests and scripts, mandatory human review on posting or attribution logic), that is a strong senior signal. If AI tools were restricted on your code, say how you worked within the rule. Do not invent adoption you did not lead."
+      }
+     ]
+    },
+    {
+     "id": "tailor",
+     "title": "Tailor it per company",
+     "in_one_line": "Same true facts, different emphasis.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Company",
+        "What they listen for",
+        "Add one line like"
+       ],
+       "rows": [
+        [
+         "Amazon",
+         "Leadership Principles: Dive Deep, Earn Trust, Deliver Results",
+         "\"Here's how I verified it and the guardrail I added.\""
+        ],
+        [
+         "Google",
+         "Reasoning and reading code (Day 19's code-comprehension round)",
+         "\"I use it to get oriented, then confirm by tracing the code myself.\""
+        ],
+        [
+         "Meta",
+         "Comfort working with an assistant live (AI-enabled round, Days 24 and 30)",
+         "\"I state my plan, delegate a scoped piece, and check it aloud.\""
+        ],
+        [
+         "Microsoft",
+         "Copilot-style workflows, growth mindset",
+         "\"What I changed in how I work after it got something wrong.\""
+        ],
+        [
+         "Banks (UBS, Morgan Stanley, Nomura)",
+         "Controls, data protection, auditability, model risk",
+         "\"Approved tools only, no client data, and human sign-off on anything that touches money.\""
+        ],
+        [
+         "Startups",
+         "Speed with agents and cost awareness",
+         "\"Where agents saved real time, and where I stopped them.\""
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "followups",
+     "title": "Follow-ups and traps",
+     "in_one_line": "Prepare one honest sentence for each; vague or defensive answers lose the point you just won.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Follow-up",
+        "Trap",
+        "Better line"
+       ],
+       "rows": [
+        [
+         "\"Has AI ever made things worse?\"",
+         "\"Not really\"",
+         "A true miss you caught and the check you added"
+        ],
+        [
+         "\"How do you know AI-written tests are good?\"",
+         "\"They pass\"",
+         "\"I write the expected values myself and make sure a test fails on the bug I fear.\""
+        ],
+        [
+         "\"Have you built anything with an LLM?\"",
+         "Overclaiming",
+         "If not at work, say so, then what you'd build and the parts you know: RAG, evals, guardrails"
+        ],
+        [
+         "\"Will AI replace engineers?\"",
+         "Hype or dismissal",
+         "\"It shifts the work toward specifying, reviewing and owning outcomes; that's where I focus.\""
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Credibility rule",
+       "text": "Every number must be one you could explain if asked 'how did you measure that?'. A hedged truth ('roughly halved the time to write test scaffolding, by my own tracking') beats a precise invention."
+      }
+     ]
+    },
+    {
+     "id": "exercise",
+     "title": "Today's exercise",
+     "in_one_line": "Write it, say it, have it critiqued, and check the critique yourself.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Write the 60-second version using the five beats, with true details only.",
+        "Write a 2-minute version that adds one STAR story from Day 29 as evidence.",
+        "Record yourself once; cut filler and any claim you could not defend.",
+        "Paste both into your Interview Coach chat with the prompt below.",
+        "Check its feedback: delete any number, tool or achievement it suggests that did not happen. It does not know your history; you do.",
+        "Type QUIZ JAVA in the same chat to be quizzed on Strategy, Observer and Template Method."
+       ]
+      }
+     ]
+    }
+   ],
+   "prompt": "Act as a hiring manager for a senior Java engineer role. I will paste my 60-second and 2-minute answers to 'How do you use generative AI in your work?'. 1) Ask me the question, then let me answer. 2) Ask three follow-ups, one at a time: how I verify output, a time it was wrong, and what I never use it for. 3) Then tell me which company styles my answer suits best (Amazon, Google, Meta, Microsoft, a bank, a startup) and which beat is weakest: headline, uses, checks, boundary or result. 4) Flag any claim that sounds vague or unverifiable. Do not invent facts or numbers about my work; ask me instead. Keep replies short.",
+   "interview_qa": [
+    {
+     "q": "How do you use generative AI in your day-to-day work?",
+     "a": "Model shape, filled only with true details: \"I treat it as a fast pair for drafts. I use an approved assistant to scaffold unit tests and small scripts, to explain unfamiliar code or stack traces before I change anything, and to draft documentation. I always run what it produces and read every line on money, security or concurrency paths. I never paste client data or secrets, and I own every change it touches. The clearest result was [a true, measured outcome].\""
+    },
+    {
+     "q": "How do you make sure AI-generated code is safe to ship?",
+     "a": "Same bar as any code, plus a few extras. I decide the design first and delegate small, well-specified pieces. I write or check expected values myself, add a test that fails on the bug I worry about, and run static checks and normal code review. For risky paths I compare against a simple, slow reference implementation on many inputs. If I can't explain a line, it doesn't go in."
+    }
+   ],
+   "takeaways": [
+    "Five beats: headline, three uses, how you check, boundary, result.",
+    "Pitch senior: judgement, review habits and team practice.",
+    "Tailor emphasis per company; never change the facts.",
+    "Prepare honest lines for the follow-up traps.",
+    "Remember: in your Interview Coach chat you can type QUIZ JAVA to be quizzed on today's Java topic."
+   ],
+   "resources": [
+    {
+     "title": "Amazon Leadership Principles",
+     "url": "https://www.amazon.jobs/content/en/our-workplace/leadership-principles"
+    },
+    {
+     "title": "Hello Interview: Meta's AI-enabled coding interview",
+     "url": "https://www.hellointerview.com/blog/meta-ai-enabled-coding"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon behavioural and bar-raiser rounds, Google and Meta hiring-manager conversations, Microsoft loops, bank interviews about AI adoption and controls, AI-first startups",
+    "how_it_comes_up": "\"How do you use AI in your work?\", \"What's your take on AI coding tools?\", \"How do you make sure AI-written code is correct?\", often in the first 10 minutes as a warm-up",
+    "strong_answer": "A crisp 60-second overview with concrete uses, a real checking habit, a clear data boundary and one defensible result, then a STAR story as evidence when they dig in.",
+    "pitfalls": "Generic praise of tools; invented metrics; no verification; ignoring confidentiality in a bank context; sounding either anti-AI or uncritically pro-AI."
+   }
+  },
+  "cloud": {
+   "title": "StatefulSets, volumes and PersistentVolumeClaims",
+   "minutes": 15,
+   "level": "Intermediate",
+   "why": "Interviewers who see Kubernetes on your CV ask 'Deployment or StatefulSet?' and 'how does a pod get a disk that survives restarts?'. On EKS the answer touches EBS, availability zones and a CSI driver, and the wrong setup causes pods stuck in Pending or lost data. Banks and Amazon also ask whether you would run a database on Kubernetes at all.",
+   "builds_on": "Day 4: EBS vs EFS vs S3. Day 26: Pods, ReplicaSets and Deployments. Day 27: Services and DNS, including headless Services. Day 29: ConfigMaps and Secrets mounted as volumes. Day 29 (Design): consensus and quorum, which is why Kafka and ZooKeeper need stable identities.",
+   "next": "Day 35: Jobs, CronJobs and batch workloads on Kubernetes, for work that runs to completion instead of forever.",
+   "subtopics": [
+    {
+     "id": "why",
+     "title": "Why Deployments are not enough for state",
+     "in_one_line": "Deployment pods are interchangeable; databases and brokers need a fixed name and their own disk that follows them.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "A Deployment's pods are like hotel rooms: any free room will do, and the room is cleaned when you leave. A database node is like a named office desk with a locked drawer: it must be the same desk, with the same drawer, every time you come back."
+      },
+      {
+       "type": "table",
+       "head": [
+        "",
+        "Deployment",
+        "StatefulSet"
+       ],
+       "rows": [
+        [
+         "Pod names",
+         "Random suffix: api-7d9f-x2k",
+         "Ordinal: kafka-0, kafka-1, kafka-2"
+        ],
+        [
+         "Network identity",
+         "Shared Service IP only",
+         "Stable DNS per pod via a headless Service"
+        ],
+        [
+         "Storage",
+         "Shared or none; one PVC can't serve many RWO pods",
+         "One PVC per pod from volumeClaimTemplates, reattached after restart"
+        ],
+        [
+         "Start and update order",
+         "Any order, in parallel",
+         "Ordered by default (0, 1, 2); updates go from the highest ordinal down"
+        ],
+        [
+         "Typical workloads",
+         "Spring Boot APIs, stateless workers",
+         "Kafka, ZooKeeper, Cassandra, Elasticsearch, Redis with persistence"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "pvc",
+     "title": "Volumes, PV, PVC and StorageClass",
+     "in_one_line": "A pod asks for storage with a claim; a StorageClass tells Kubernetes how to create a real disk for it.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Object",
+        "Plain meaning",
+        "Who creates it"
+       ],
+       "rows": [
+        [
+         "Volume (in the pod spec)",
+         "A directory mounted into containers: emptyDir, configMap, secret, or a PVC",
+         "You, in the pod template"
+        ],
+        [
+         "**PersistentVolumeClaim (PVC)**",
+         "A request: 'I need 20Gi, ReadWriteOnce, class gp3'",
+         "You, or a StatefulSet's template"
+        ],
+        [
+         "**PersistentVolume (PV)**",
+         "The actual piece of storage, e.g. one EBS volume",
+         "Created automatically by dynamic provisioning"
+        ],
+        [
+         "StorageClass",
+         "A recipe: which CSI driver, disk type, encryption, binding mode",
+         "Platform team, once per cluster"
+        ]
+       ]
+      },
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Pod references PVC",
+         "note": "claim: data-kafka-0, 20Gi, RWO"
+        },
+        {
+         "label": "StorageClass gp3",
+         "note": "provisioner ebs.csi.aws.com"
+        },
+        {
+         "label": "CSI driver",
+         "note": "creates an EBS volume in the AZ where the pod is scheduled"
+        },
+        {
+         "label": "PV bound to PVC",
+         "note": "one-to-one"
+        },
+        {
+         "label": "Volume attached and mounted",
+         "note": "/var/lib/kafka survives pod restarts"
+        }
+       ]
+      },
+      {
+       "type": "code",
+       "lang": "yaml",
+       "code": "apiVersion: storage.k8s.io/v1\nkind: StorageClass\nmetadata:\n  name: gp3-encrypted\nprovisioner: ebs.csi.aws.com            # the EBS CSI driver (an EKS add-on)\nparameters:\n  type: gp3\n  encrypted: \"true\"                       # EBS encryption with KMS (default key unless kmsKeyId is set)\nvolumeBindingMode: WaitForFirstConsumer   # create the disk where the pod lands, in that AZ\nreclaimPolicy: Retain                     # keep the EBS volume if the PVC is deleted\nallowVolumeExpansion: true                # PVCs can grow later"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Access mode",
+        "Meaning",
+        "AWS backing"
+       ],
+       "rows": [
+        [
+         "ReadWriteOnce (RWO)",
+         "Mounted read-write by one node",
+         "EBS (also zonal: one AZ)"
+        ],
+        [
+         "ReadWriteMany (RWX)",
+         "Many nodes read-write at once",
+         "EFS (NFS, multi-AZ, slower per operation)"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "sts",
+     "title": "StatefulSet: stable names and own disks",
+     "in_one_line": "A headless Service gives each pod a DNS name; volumeClaimTemplates give each pod its own PVC.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "yaml",
+       "code": "apiVersion: v1\nkind: Service\nmetadata:\n  name: kafka-headless\nspec:\n  clusterIP: None                 # headless: DNS returns pod IPs, no load-balanced IP\n  selector: { app: kafka }\n  ports: [{ name: broker, port: 9092 }]\n---\napiVersion: apps/v1\nkind: StatefulSet\nmetadata:\n  name: kafka\nspec:\n  serviceName: kafka-headless     # gives kafka-0.kafka-headless.<ns>.svc.cluster.local\n  replicas: 3\n  podManagementPolicy: OrderedReady   # default; Parallel starts all at once\n  selector:\n    matchLabels: { app: kafka }\n  template:\n    metadata:\n      labels: { app: kafka }\n    spec:\n      containers:\n        - name: kafka\n          image: <registry>/kafka:3.7\n          volumeMounts:\n            - name: data\n              mountPath: /var/lib/kafka\n  volumeClaimTemplates:           # one PVC per pod: data-kafka-0, data-kafka-1, data-kafka-2\n    - metadata:\n        name: data\n      spec:\n        accessModes: [\"ReadWriteOnce\"]\n        storageClassName: gp3-encrypted\n        resources:\n          requests:\n            storage: 100Gi"
+      },
+      {
+       "type": "list",
+       "items": [
+        "If kafka-1 dies, the new kafka-1 gets the same name, the same DNS entry and the same PVC data-kafka-1.",
+        "Scaling down from 3 to 2 removes kafka-2 but keeps its PVC by default, so scaling up again reuses the old data. Newer Kubernetes versions add persistentVolumeClaimRetentionPolicy to change this.",
+        "Rolling updates replace pods from the highest ordinal down; updateStrategy.rollingUpdate.partition lets you update only ordinals at or above N, a simple canary."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "eks",
+     "title": "On EKS: EBS, EFS and the AZ trap",
+     "in_one_line": "EBS volumes live in one availability zone, so a pod tied to one cannot move to a node in another zone.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Need",
+        "Use",
+        "Trade-off"
+       ],
+       "rows": [
+        [
+         "One fast disk per pod (brokers, DB nodes)",
+         "EBS gp3 via the EBS CSI driver",
+         "Zonal; one node at a time"
+        ],
+        [
+         "Shared files across pods and AZs",
+         "EFS via the EFS CSI driver",
+         "Higher latency; not for database files"
+        ],
+        [
+         "Objects, exports, backups",
+         "S3 from the app (not a volume)",
+         "Not a filesystem"
+        ]
+       ]
+      },
+      {
+       "type": "steps",
+       "items": [
+        "Install the EBS CSI driver as an EKS add-on and give it IAM permissions; without it PVCs stay Pending.",
+        "Use volumeBindingMode: WaitForFirstConsumer so each disk is created in the zone where its pod is scheduled.",
+        "Have node capacity in every zone your volumes live in (a node group per AZ, or Karpenter allowed in each)."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Should the database run on Kubernetes?",
+       "text": "A strong, balanced answer: \"On AWS I'd default to managed services, RDS or Aurora for relational data and MSK for Kafka, because backups, failover and patching are handled. I'd use StatefulSets when the platform team runs the system on Kubernetes deliberately, with operators, PodDisruptionBudgets and tested restores.\""
+      }
+     ]
+    },
+    {
+     "id": "fail",
+     "title": "Failure modes",
+     "in_one_line": "Most StatefulSet incidents are a disk that cannot be created, attached or found.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Symptom",
+        "Likely cause",
+        "Fix"
+       ],
+       "rows": [
+        [
+         "Pod Pending, PVC Pending",
+         "No default StorageClass, CSI driver missing, or driver lacks IAM permissions",
+         "kubectl describe pvc; install or fix the add-on"
+        ],
+        [
+         "Pending with 'volume node affinity conflict'",
+         "Its EBS volume is in an AZ with no schedulable node",
+         "Add capacity in that AZ"
+        ],
+        [
+         "Multi-Attach error on a Deployment rollout",
+         "New pod on another node while the old one still holds the RWO volume",
+         "StatefulSet, or the Recreate strategy for single-replica apps"
+        ],
+        [
+         "Data gone after deleting the app",
+         "reclaimPolicy: Delete removed the EBS volume with the PVC",
+         "Retain for important data, plus snapshots"
+        ],
+        [
+         "Disk full",
+         "Volume sized too small",
+         "allowVolumeExpansion, then raise the PVC request"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If the netting engine or Airflow ran near Kubernetes, ask where their state lived: Airflow's metadata database, Kafka brokers and the ledger store are the stateful parts. If they were managed services (RDS, MSK) or stayed off the cluster, say why that was the safer choice. Describe only the setup you actually used."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "What is the difference between a Deployment and a StatefulSet?",
+     "a": "A Deployment runs interchangeable pods with random names, started and replaced in any order, which suits stateless services like Spring Boot APIs. A StatefulSet gives each pod a stable ordinal name, a stable DNS name through a headless Service, and its own PersistentVolumeClaim that is reattached when the pod is recreated. It starts and updates pods in order. I use it for Kafka, ZooKeeper or Cassandra-style systems that need identity and their own disk."
+    },
+    {
+     "q": "Explain PV, PVC and StorageClass. How does dynamic provisioning work?",
+     "a": "A PVC is a pod's request for storage: size, access mode and class. A PV is the actual storage, such as an EBS volume. A StorageClass is the recipe naming the CSI driver and disk parameters. When a PVC asks for a class, the CSI driver creates a matching volume, Kubernetes creates a PV and binds it to the claim, and the volume is attached to the node and mounted into the pod. With WaitForFirstConsumer the disk is created in the zone where the pod is scheduled."
+    },
+    {
+     "q": "After a node failure on EKS, a StatefulSet pod is stuck in Pending. What do you check?",
+     "a": "kubectl describe on the pod and its PVC. The usual cause is a volume node affinity conflict: the EBS volume lives in one availability zone and no schedulable node is left in that zone. Other causes are a missing or under-permissioned EBS CSI driver, or a volume still attached to the dead node. Fixes: capacity in every zone, WaitForFirstConsumer for new volumes, and checking the attachment is released."
+    }
+   ],
+   "takeaways": [
+    "Deployment = interchangeable pods; StatefulSet = stable name, DNS and disk per pod.",
+    "PVC requests, StorageClass describes, PV is the real disk.",
+    "EBS is RWO and zonal; EFS is RWX and multi-AZ.",
+    "WaitForFirstConsumer and capacity in every AZ prevent stuck pods.",
+    "Retain plus snapshots: a PVC is not a backup."
+   ],
+   "resources": [
+    {
+     "title": "Kubernetes docs: StatefulSets",
+     "url": "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/"
+    },
+    {
+     "title": "Kubernetes docs: Persistent Volumes",
+     "url": "https://kubernetes.io/docs/concepts/storage/persistent-volumes/"
+    },
+    {
+     "title": "Amazon EKS: Amazon EBS CSI driver",
+     "url": "https://docs.aws.amazon.com/eks/latest/userguide/ebs-csi.html"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon (EKS), Microsoft (AKS), banks running Kafka or Cassandra on Kubernetes, platform-heavy startups",
+    "how_it_comes_up": "\"Deployment vs StatefulSet?\", \"How does a pod keep its data after a restart?\", \"Your Kafka pod is Pending after a node died; why?\", \"Would you run Postgres on Kubernetes?\"",
+    "strong_answer": "Explain identity and per-pod storage, walk the PVC to StorageClass to PV chain, name the EBS zonal trap and its fixes, and give a balanced managed-service-first view on databases.",
+    "pitfalls": "Thinking a Deployment with a PVC scales out stateful apps; forgetting EBS is single-AZ; reclaimPolicy Delete on important data; treating a PVC as a backup."
+   }
+  }
+ },
+ "glossary": [
+  {
+   "term": "Overlapping subproblems",
+   "category": "Coding",
+   "meaning": "When solving a problem asks the same smaller question many times, so storing each answer once saves repeated work. One of the two signs that dynamic programming fits."
+  },
+  {
+   "term": "Optimal substructure",
+   "category": "Coding",
+   "meaning": "The best answer to a problem can be built from the best answers to its smaller parts. The second sign that dynamic programming fits."
+  },
+  {
+   "term": "Recurrence relation",
+   "category": "Coding",
+   "meaning": "A formula that gives one answer from answers to smaller inputs, e.g. ways(i) = ways(i−1) + ways(i−2), plus the base cases where it starts."
+  },
+  {
+   "term": "Rolling variables",
+   "category": "Coding",
+   "meaning": "Keeping only the last one or two values of a DP table in plain variables instead of the whole array, cutting space from O(n) to O(1)."
+  },
+  {
+   "term": "Template Method pattern",
+   "category": "LLD & patterns",
+   "meaning": "A base class has a final method that fixes the order of steps; subclasses fill in only the steps that differ."
+  },
+  {
+   "term": "Hook method",
+   "category": "LLD & patterns",
+   "meaning": "A method in a base class with a harmless default (often empty or false) that subclasses may override to adjust a fixed algorithm."
+  },
+  {
+   "term": "Spring application event",
+   "category": "Spring",
+   "meaning": "An object published with ApplicationEventPublisher and received by @EventListener methods: Spring's built-in Observer pattern, synchronous by default."
+  },
+  {
+   "term": "Password salt",
+   "category": "System design",
+   "meaning": "A random value stored with each password hash so identical passwords hash differently and precomputed lookup tables are useless."
+  },
+  {
+   "term": "RBAC (role-based access control)",
+   "category": "System design",
+   "meaning": "Authorisation where users are given roles and roles carry permissions, e.g. only the CONTROLLER role may approve adjustments."
+  },
+  {
+   "term": "Envelope encryption",
+   "category": "System design",
+   "meaning": "Data is encrypted with a data key, and the data key is encrypted with a root key held in a key service such as AWS KMS; only the encrypted data key is stored."
+  },
+  {
+   "term": "OpenID Connect (OIDC)",
+   "category": "System design",
+   "meaning": "A login layer on top of OAuth2 that adds an ID token saying who the user is; the standard behind most single sign-on."
+  },
+  {
+   "term": "Mutual TLS (mTLS)",
+   "category": "System design",
+   "meaning": "TLS where both client and server present certificates, so each side proves its identity; common for service-to-service calls in banks."
+  },
+  {
+   "term": "StatefulSet",
+   "category": "Cloud",
+   "meaning": "A Kubernetes workload that gives each pod a stable ordinal name, stable DNS and its own persistent disk, used for databases and brokers."
+  },
+  {
+   "term": "PersistentVolumeClaim (PVC)",
+   "category": "Cloud",
+   "meaning": "A pod's request for storage (size, access mode, class); Kubernetes binds it to a PersistentVolume, such as an EBS volume, that outlives the pod."
+  },
+  {
+   "term": "Story bank",
+   "category": "Interview",
+   "meaning": "A short written set of true, rehearsed stories and answers (with real numbers) that you reuse and tailor across interviews."
+  }
+ ],
+ "checklist": [
+  "Say the DP ladder out loud: state, recurrence, memo, table, rolling variables",
+  "Solve Climbing Stairs and House Robber (25 minutes total, no AI), then House Robber II",
+  "Trace [2,7,9,3,1] through House Robber by hand: 2, 7, 11, 11, 12",
+  "Refactor an if/else on payment type into Strategy, and explain Strategy vs Template Method",
+  "Explain AuthN vs AuthZ (401 vs 403), password hashing and envelope encryption in 60 seconds each",
+  "Write and record your 60-second 'how I use GenAI' answer; check the coach's feedback for invented details",
+  "Spring & Cloud: write a StatefulSet with volumeClaimTemplates and explain the EBS AZ trap",
+  "Add one line to your mistake log"
+ ]
+}

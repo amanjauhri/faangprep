@@ -1,0 +1,1915 @@
+{
+ "day": 60,
+ "date": "2027-02-01",
+ "phase": "Interview mode",
+ "headline": "Wrap-up: every coding pattern, Java and LLD, system design, your AI pitch and Spring, AWS and Kubernetes on one page each",
+ "intro": "Day 60 turns the whole course into five one-page cheat sheets: coding patterns with their signals and course problems, core Java and LLD, system design, your 60-second AI pitch, and Spring, AWS and Kubernetes. There are no new problems today; read each sheet once, cover it, and recall it out loud. A closing note: sixty days ago you started from Big-O and Contains Duplicate, and you now have a method for every round you will face. Keep these pages, read the right one for 10 minutes before each interview, and trust the practice you have put in.",
+ "connections": [
+  "Signal, pattern, template (Coding) is the same move as requirement, building block, trade-off (Design): recognise the clue, pick the known tool, justify it out loud.",
+  "The LLD patterns sheet (Java) and the Spring sheet (Spring & Cloud) meet at proxies and injection: Strategy implementations are Spring beans, and @Transactional works only through the proxy.",
+  "Your AI pitch (AI) uses the shape of a strong design answer (Design): a clear claim, the mechanism, how you check it, and the cost or boundary you accept."
+ ],
+ "tracks": {
+  "dsa": {
+   "title": "Wrap-up: pattern cheat sheet",
+   "minutes": 40,
+   "level": "Interview level",
+   "why": "Interviewers rarely ask a problem you have seen word for word. What transfers is **pattern recognition**: spotting the clues that match a technique you know. This sheet lists every pattern from the 60 days with its signal, template idea, Big-O and the course problems to redo.",
+   "builds_on": "Day 1: the 4-step method and Big-O. Days 2 to 56: every pattern and problem. Days 48 and 54 to 59: mocks and the mistake log, which show your weak rows.",
+   "next": "This is the last lesson. Before each real round, read the sheet, recheck that company's focus day (Days 49 to 53), and redo one listed problem per weak row.",
+   "subtopics": [
+    {
+     "id": "use",
+     "title": "How to use this sheet on interview day",
+     "in_one_line": "Read the problem, find the signal, name the pattern, then say the brute force before the better idea.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "A **signal word** is a phrase that points to a pattern: 'sorted' suggests binary search or two pointers. Ask these in order; the first yes usually names the pattern."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Ask yourself",
+        "If yes, think"
+       ],
+       "rows": [
+        [
+         "Fast lookups of things seen before?",
+         "Hash map or set"
+        ],
+        [
+         "Sorted input, or an answer I can test yes/no?",
+         "Binary search or two pointers"
+        ],
+        [
+         "Contiguous subarray or substring?",
+         "Sliding window; prefix sum if values can be negative"
+        ],
+        [
+         "Tree, grid or graph?",
+         "DFS to explore, BFS for fewest steps, topological sort for prerequisites"
+        ],
+        [
+         "'k largest', 'k closest', stream median?",
+         "Heap"
+        ],
+        [
+         "All options, or the best or count over overlapping choices?",
+         "All: backtracking. Best or count: DP, or greedy if provable"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "The 40-minute shape (Day 1)",
+       "text": "Clarify with an example (3 min), brute force and its Big-O (2), name the pattern and why (2), code while talking (20), dry-run an example and an edge case (5), fix and state complexity (3). Give each step a **time box** (a fixed slot you do not overrun)."
+      }
+     ]
+    },
+    {
+     "id": "arrays",
+     "title": "Arrays and strings",
+     "in_one_line": "Most first-round problems live here: hash map, prefix sum, two pointers, sliding window.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Pattern",
+        "Signal in the problem",
+        "Template idea",
+        "Big-O (time, space)",
+        "Course: day and problems"
+       ],
+       "rows": [
+        [
+         "Hash map or set",
+         "duplicate, pair sum, anagram, group, count",
+         "Check before insert; key on a canonical form",
+         "O(n), O(n)",
+         "D1: 217. D2: 1, 242. D3: 49, 347. D5: 128, 36. D53: 202, 409"
+        ],
+        [
+         "Prefix sum",
+         "subarray sum = k, range sums",
+         "Running total; map of earlier prefixes (total - k)",
+         "O(n), O(n)",
+         "D4: 238, 560. D42: 528 (with binary search)"
+        ],
+        [
+         "Two pointers",
+         "sorted, palindrome, pair or triplet",
+         "Both ends; move the side that cannot improve",
+         "O(n), O(1); 3Sum O(n^2)",
+         "D7: 125, 167, 15. D8: 11, 42. D50: 680"
+        ],
+        [
+         "Sliding window",
+         "longest or shortest substring, at most k",
+         "Expand right, shrink left while invalid, record",
+         "O(n), O(alphabet)",
+         "D9: 3, 424. D10: 567, 76"
+        ],
+        [
+         "Running best",
+         "max profit, max subarray, majority",
+         "Running min, Kadane, Boyer-Moore count",
+         "O(n), O(1)",
+         "D6: 121, 169. D37: 53"
+        ],
+        [
+         "Strings",
+         "reverse words, atoi, log order",
+         "Split, StringBuilder, overflow guard, Comparator",
+         "O(n) or O(n log n)",
+         "D47: 151, 937. D52: 8"
+        ]
+       ]
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "// Variable sliding window: longest window that stays valid (Day 9, LC 3)\nstatic int longestValid(String s) {\n    int[] count = new int[128];\n    int left = 0, best = 0;\n    for (int right = 0; right < s.length(); right++) {\n        count[s.charAt(right)]++;                  // 1. expand to the right\n        while (count[s.charAt(right)] > 1) {       // 2. shrink while invalid\n            count[s.charAt(left++)]--;\n        }\n        best = Math.max(best, right - left + 1);   // 3. record the answer\n    }\n    return best;\n}\n\n// Binary search on the answer: smallest x in [lo, hi] where feasible(x)\n// is true, given feasible is false...false, true...true (Day 14)\nstatic int minFeasible(int lo, int hi, IntPredicate feasible) {\n    while (lo < hi) {\n        int mid = lo + (hi - lo) / 2;              // no int overflow\n        if (feasible.test(mid)) hi = mid;          // mid works: try smaller\n        else lo = mid + 1;                         // mid fails: go bigger\n    }\n    return lo;\n}\n// Koko (LC 875): minFeasible(1, maxPile, k -> hoursAt(piles, k) <= h)"
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Say the invariant",
+       "text": "A **loop invariant** is a fact true on every pass of a loop: 'after the shrink loop, the window has no repeats'. Saying it is a quick proof."
+      }
+     ]
+    },
+    {
+     "id": "linear",
+     "title": "Stacks, linked lists and binary search",
+     "in_one_line": "Stacks remember what is still open, pointers rewire lists, and binary search halves anything monotonic.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Pattern",
+        "Signal in the problem",
+        "Template idea",
+        "Big-O (time, space)",
+        "Course: day and problems"
+       ],
+       "rows": [
+        [
+         "Stack",
+         "brackets, evaluate, nesting",
+         "Push opens, pop on close; store indexes to remove",
+         "O(n), O(n)",
+         "D11: 20, 155, 150. D42: 1249. D56: 32"
+        ],
+        [
+         "Monotonic stack",
+         "next greater, days until warmer, histogram",
+         "Pop while the new item breaks the order; answer for the popped",
+         "O(n) amortised, O(n)",
+         "D12: 739, 853. D43: 84"
+        ],
+        [
+         "Linked list",
+         "reverse, merge, nth from end, cycle",
+         "Dummy head; prev, curr, next; fast and slow pointers",
+         "O(n), O(1)",
+         "D16: 206, 21. D17: 141, 143, 19. D18: 2. D51: 138"
+        ],
+        [
+         "Binary search",
+         "sorted, O(log n), rotated, timestamps",
+         "mid = lo + (hi - lo) / 2; keep the half with the answer",
+         "O(log n), O(1)",
+         "D13: 704, 74. D15: 33, 153, 981. D44: 4"
+        ],
+        [
+         "Search on the answer",
+         "minimum speed or capacity so that...",
+         "feasible(mid) goes false then true",
+         "O(n log range), O(1)",
+         "D14: 875, 1011"
+        ],
+        [
+         "Map plus list",
+         "O(1) get and put, evict least recent",
+         "HashMap + doubly linked list; array + swap-remove",
+         "O(1) per operation",
+         "D18: 146. D39: 380, 1396"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Two classic slips",
+       "text": "Mixing `lo <= hi` with `hi = mid` loops forever. Overwriting `curr.next` before saving it loses the rest of the list."
+      }
+     ]
+    },
+    {
+     "id": "trees",
+     "title": "Trees, heaps and tries",
+     "in_one_line": "Decide what each recursive call returns; use a heap whenever only the top k matter.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Pattern",
+        "Signal in the problem",
+        "Template idea",
+        "Big-O (time, space)",
+        "Course: day and problems"
+       ],
+       "rows": [
+        [
+         "DFS returning a value",
+         "depth, diameter, balanced, path sum, LCA",
+         "Post-order: return height or best up; update a global",
+         "O(n), O(h)",
+         "D19: 104. D20: 543, 110. D23: 124. D50: 236"
+        ],
+        [
+         "DFS compare or build",
+         "same tree, subtree, build, serialise",
+         "Recurse on node pairs; inorder index map",
+         "O(n), O(h); 572 is O(m x n)",
+         "D19: 226, 100. D20: 572. D23: 105. D43: 297"
+        ],
+        [
+         "BFS by level",
+         "level order, right side view",
+         "Read queue.size() once per level",
+         "O(n), O(width)",
+         "D21: 102, 199"
+        ],
+        [
+         "BST property",
+         "valid BST, kth smallest, BST LCA",
+         "Inorder is sorted; pass min and max bounds",
+         "O(h) to O(n), O(h)",
+         "D22: 98, 230, 235"
+        ],
+        [
+         "Heap",
+         "k largest or closest, top k, median, merge k",
+         "Size-k min-heap; two heaps for the median",
+         "O(n log k), O(k)",
+         "D24: 703, 215, 973. D25: 295, 621. D44: 23. D47: 692"
+        ],
+        [
+         "Trie",
+         "prefix, autocomplete, wildcard",
+         "26 children plus end flag; DFS at '.'",
+         "O(L) per word, O(total chars)",
+         "D26: 208, 211. D49: 1268"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "The tree sentence",
+       "text": "Say first: 'Each call returns X for its subtree; the parent combines left and right like this.' That is most of the solution."
+      }
+     ]
+    },
+    {
+     "id": "graphs",
+     "title": "Graphs, intervals and backtracking",
+     "in_one_line": "Model the graph, pick DFS or BFS, sort intervals first, and backtrack with choose, explore, un-choose.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Pattern",
+        "Signal in the problem",
+        "Template idea",
+        "Big-O (time, space)",
+        "Course: day and problems"
+       ],
+       "rows": [
+        [
+         "Grid or graph DFS/BFS",
+         "islands, regions, clone graph",
+         "Visited set or mark the grid; old-to-new map",
+         "O(V + E), O(V)",
+         "D30: 200, 695. D31: 133, 417"
+        ],
+        [
+         "Multi-source BFS",
+         "minimum minutes or steps",
+         "Seed every source; count levels",
+         "O(V + E), O(V)",
+         "D31: 994. D45: 127"
+        ],
+        [
+         "Weighted graph",
+         "delays, ratios",
+         "Dijkstra with a heap; DFS multiplying ratios",
+         "O(E log V), O(V + E)",
+         "D33: 743. D45: 399"
+        ],
+        [
+         "Topological sort",
+         "prerequisites, directed cycle",
+         "Kahn's: queue zero indegrees; fewer than n popped = cycle",
+         "O(V + E), O(V + E)",
+         "D32: 207, 210"
+        ],
+        [
+         "Union-find, MST",
+         "redundant edge, min cost to connect",
+         "Path compression, union by rank; Prim or Kruskal",
+         "Near O(1) per union; MST O(E log V)",
+         "D33: 684, 1584"
+        ],
+        [
+         "Intervals",
+         "overlap, merge, insert, arrows",
+         "Sort by start to merge, by end to remove; compare with last",
+         "O(n log n), O(n)",
+         "D27: 56, 57, 435. D46: 452"
+        ],
+        [
+         "Backtracking",
+         "all subsets, permutations, combinations",
+         "Choose, recurse, un-choose; prune early",
+         "Subsets O(n x 2^n); permutations O(n x n!)",
+         "D28: 78, 46. D29: 39, 79, 22. D49: 17"
+        ]
+       ]
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "// Backtracking: choose, explore, un-choose (Day 28, LC 78 Subsets)\nstatic void subsets(int[] nums, int start, List<Integer> path,\n                    List<List<Integer>> out) {\n    out.add(new ArrayList<>(path));                // record a copy\n    for (int i = start; i < nums.length; i++) {\n        path.add(nums[i]);                         // choose\n        subsets(nums, i + 1, path, out);           // explore\n        path.remove(path.size() - 1);              // un-choose\n    }\n}"
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Mark when you enqueue",
+       "text": "In BFS, mark a cell visited when you add it to the queue, not when you pop it, or it is queued many times."
+      }
+     ]
+    },
+    {
+     "id": "dp",
+     "title": "DP, greedy and the special rounds",
+     "in_one_line": "DP when choices overlap, greedy only when you can justify the local choice, and know the odd-one-out rounds.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Pattern",
+        "Signal in the problem",
+        "Template idea",
+        "Big-O (time, space)",
+        "Course: day and problems"
+       ],
+       "rows": [
+        [
+         "1D DP",
+         "ways, no two adjacent, fewest coins, split",
+         "dp[i] from dp[i-1], dp[i-2] or each choice",
+         "O(n) or O(n x k), O(1) to O(n)",
+         "D34: 70, 198, 213. D35: 322, 139"
+        ],
+        [
+         "2D DP",
+         "two strings, grid paths",
+         "dp[i][j] from top, left, diagonal; one row of space",
+         "O(m x n), O(n)",
+         "D36: 62, 1143. D56: 72"
+        ],
+        [
+         "Subsequence or centre",
+         "LIS, longest palindrome",
+         "LIS: tails + binary search; palindrome: expand each centre",
+         "O(n log n) or O(n^2)",
+         "D36: 300. D35: 5"
+        ],
+        [
+         "0/1 knapsack",
+         "equal partition, subset sum",
+         "Boolean dp over sums, loop sums downwards",
+         "O(n x sum), O(sum)",
+         "D37: 416"
+        ],
+        [
+         "Greedy",
+         "jump game, arrows, partition labels",
+         "Local best step, justified by an exchange argument",
+         "O(n) or O(n log n)",
+         "D37: 55. D46: 846, 452. D51: 763. D25: 621"
+        ]
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Special round",
+        "Trick to remember",
+        "Course"
+       ],
+       "rows": [
+        [
+         "Matrix",
+         "Rotate: transpose, reverse rows. Spiral: four bounds. Zeroes: first row and column as markers",
+         "D38: 48, 54. D52: 73"
+        ],
+        [
+         "Bits",
+         "XOR cancels pairs; n & (n - 1) clears the lowest set bit",
+         "D38: 136, 191"
+        ],
+        [
+         "SQL",
+         "DENSE_RANK() OVER (PARTITION BY ... ORDER BY ...); IFNULL around a subquery for second highest",
+         "D40: 176, 184, 185"
+        ],
+        [
+         "Concurrency",
+         "Semaphores or CountDownLatch for order; a turn flag with wait and notifyAll",
+         "D41: 1114, 1115"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Final self-quiz",
+       "text": "Cover the Pattern column and name each from its signal. Misses go on your redo list; review them with **spaced repetition** (at growing gaps: tomorrow, in 3 days, in a week)."
+      }
+     ]
+    }
+   ],
+   "problems": [],
+   "interview_qa": [
+    {
+     "q": "How do you decide which approach to use on a problem you have never seen?",
+     "a": "I look for signals. Sorted input or a testable yes/no answer means binary search; a contiguous range means a sliding window or prefix sums; 'all combinations' means backtracking; 'fewest steps' means BFS; 'top k' means a heap; overlapping choices with a best or a count mean DP. I state the brute force and its Big-O first, then the pattern and why it fits."
+    },
+    {
+     "q": "You are stuck ten minutes in. What do you do?",
+     "a": "I say what I have tried and why it fails, then get the brute force working. From there I look for repeated work: a lookup to cache in a map, a window to slide instead of recompute, or a subproblem solved twice. If still stuck, I ask a focused question such as 'is the input always sorted?' rather than going quiet."
+    }
+   ],
+   "takeaways": [
+    "Recognise first: find the signal word, name the pattern, then code the template.",
+    "Always say brute force and its Big-O before the better idea.",
+    "Say the invariant or what each recursive call returns; it doubles as your proof.",
+    "Redo one listed course problem for every row you could not name from the signal."
+   ],
+   "resources": [
+    {
+     "title": "NeetCode roadmap (patterns in order)",
+     "url": "https://neetcode.io/roadmap"
+    },
+    {
+     "title": "Big-O cheat sheet",
+     "url": "https://www.bigocheatsheet.com/"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Every coding round: Google, Meta, Amazon and Microsoft screens and onsites; HackerRank-style tests at UBS, Morgan Stanley and Nomura; startups",
+    "how_it_comes_up": "As an unseen problem, then 'can you do better?' and 'what is the complexity?'",
+    "strong_answer": "Example, brute force with Big-O, the pattern and the signal that gave it away, clean code while talking, a dry run with an edge case, final time and space.",
+    "pitfalls": "Coding before naming the approach; greedy without a reason; forgetting recursion stack space; going silent instead of falling back to brute force."
+   }
+  },
+  "java": {
+   "title": "One-page Java and LLD cheat sheet",
+   "minutes": 15,
+   "level": "Interview level",
+   "why": "Bank Java rounds fire 20 to 30 short core Java questions, and Amazon, Microsoft and Uber-style companies add a low-level design (LLD) round. Both reward a crisp line plus the reason. This is your last-hour sheet for both.",
+   "builds_on": "Days 1 to 19: core Java, collections, JVM and GC. Days 20 to 30: concurrency. Days 31 to 42: SOLID, patterns, money, reflection, I/O. Days 43 to 54: twelve LLD problems. Days 55 to 59: rapid-fire, bank and code review rounds, the LLD mock.",
+   "next": "This is the last lesson. Before a bank round read the first two tables; before an LLD round read the last two and redo the closest problem.",
+   "subtopics": [
+    {
+     "id": "core",
+     "title": "Core Java: the line to say",
+     "in_one_line": "One sentence per topic, with the reason; that is what rapid-fire rounds score.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Topic",
+        "The line to say",
+        "Day"
+       ],
+       "rows": [
+        [
+         "How Java runs",
+         "javac makes bytecode; the JVM interprets it and the JIT compiles hot methods",
+         "1, 39"
+        ],
+        [
+         "Stack vs heap",
+         "Per-thread stack of frames; objects on the shared heap; never compare boxed Integers with ==",
+         "2"
+        ],
+        [
+         "String",
+         "Immutable, so shareable and hash cached; StringBuilder in loops",
+         "3"
+        ],
+        [
+         "equals and hashCode",
+         "Equal objects need equal hash codes; override both",
+         "7"
+        ],
+        [
+         "HashMap",
+         "Buckets by spread hash; doubles past load 0.75; a long bucket becomes a red-black tree",
+         "10"
+        ],
+        [
+         "ArrayList vs LinkedList",
+         "ArrayList almost always; ArrayDeque for stacks and queues",
+         "9"
+        ],
+        [
+         "Generics",
+         "Compile-time checks, erased at run time; PECS",
+         "12"
+        ],
+        [
+         "Exceptions",
+         "Checked: caller must handle; unchecked: bugs; try-with-resources",
+         "13"
+        ],
+        [
+         "Streams",
+         "Lazy until a terminal operation; no side effects",
+         "14, 15"
+        ],
+        [
+         "Modern Java",
+         "Records, sealed types with switch patterns, Optional only as a return type",
+         "16"
+        ],
+        [
+         "GC",
+         "G1 default, ZGC for tiny pauses; leaks are objects still referenced",
+         "17 to 19"
+        ],
+        [
+         "Money and time",
+         "BigDecimal with scale and RoundingMode; Instant for timestamps",
+         "37"
+        ],
+        [
+         "Collections",
+         "TreeMap for ranges, LinkedHashMap for LRU, PriorityQueue for top k, ConcurrentHashMap when shared",
+         "8 to 11, 27"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Shape of a rapid-fire answer",
+       "text": "Claim, reason, example in 20 seconds: 'String is immutable, so it is thread-safe and caches its hash; that makes it a good map key.'"
+      }
+     ]
+    },
+    {
+     "id": "concurrency",
+     "title": "Concurrency: the right tool for each job",
+     "in_one_line": "Every tool has one trap interviewers love to ask about.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Tool",
+        "Use it for",
+        "The trap",
+        "Day"
+       ],
+       "rows": [
+        [
+         "synchronized",
+         "Mutual exclusion plus visibility",
+         "Locking on a public object; holding the lock during I/O",
+         "21"
+        ],
+        [
+         "volatile",
+         "Visibility of a flag",
+         "Not atomic: count++ still races",
+         "22"
+        ],
+        [
+         "Deadlock",
+         "(a failure, not a tool)",
+         "Fix with one global lock order or tryLock with a timeout",
+         "23"
+        ],
+        [
+         "ExecutorService",
+         "Bounded thread pools",
+         "Unbounded queues hide overload; forgetting shutdown",
+         "25"
+        ],
+        [
+         "ReentrantLock, ReadWriteLock",
+         "tryLock, timeouts, many readers",
+         "unlock() must sit in finally",
+         "26"
+        ],
+        [
+         "ConcurrentHashMap, BlockingQueue",
+         "Shared maps, producer-consumer",
+         "Check-then-act across two calls; use computeIfAbsent or merge",
+         "27"
+        ],
+        [
+         "CompletableFuture",
+         "Async pipelines",
+         "Blocking I/O on the common pool; swallowed exceptions",
+         "28"
+        ],
+        [
+         "Atomics and CAS",
+         "Lock-free counters and flags",
+         "Hot counters under contention: prefer LongAdder",
+         "29"
+        ],
+        [
+         "Virtual threads (Java 21)",
+         "Many blocking I/O tasks",
+         "Never pool them; on Java 21, blocking inside synchronized pins the carrier thread",
+         "30"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Write it cold",
+       "text": "Thread-safe counter: `map.computeIfAbsent(key, k -> new AtomicLong()).incrementAndGet()` on a ConcurrentHashMap. Fan-out: `try (var pool = Executors.newVirtualThreadPerTaskExecutor()) { ... }` (Java 21). Both compiled and ran today, the counter under 8 threads."
+      }
+     ]
+    },
+    {
+     "id": "lld",
+     "title": "The LLD round: method and patterns",
+     "in_one_line": "Five steps in 45 minutes, SOLID as the reason, patterns as tools.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Clarify (5 min)",
+         "note": "must-haves, out of scope, concurrency?"
+        },
+        {
+         "label": "Entities (5 min)",
+         "note": "nouns become classes or enums, verbs become methods"
+        },
+        {
+         "label": "Classes (5 min)",
+         "note": "fields, relationships, interfaces for rules that change"
+        },
+        {
+         "label": "Code the core (20 min)",
+         "note": "compilable happy path plus rejection paths"
+        },
+        {
+         "label": "Extend (10 min)",
+         "note": "patterns, thread safety, one new requirement live"
+        }
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Pattern",
+        "Signal",
+        "Course example"
+       ],
+       "rows": [
+        [
+         "Strategy",
+         "A rule that varies: pricing, split type, matching",
+         "Parking fees (43), Splitwise split types (45), elevator dispatch (46)"
+        ],
+        [
+         "State",
+         "Behaviour depends on the current state",
+         "Vending machine (50), elevator (46)"
+        ],
+        [
+         "Observer",
+         "Many parties react to one event",
+         "Notification channels (51), elevator displays (46)"
+        ],
+        [
+         "Factory, Builder",
+         "Create by type; many optional fields",
+         "Notification channel factory (51), order objects (48)"
+        ],
+        [
+         "Decorator, Chain of Responsibility",
+         "Wrap behaviour; a pipeline of checks",
+         "Logging or caching wrappers; validation chains (35)"
+        ],
+        [
+         "Singleton",
+         "Exactly one instance",
+         "Prefer a Spring-managed bean or an enum (33)"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "SOLID in one breath (Days 31, 32)",
+       "text": "One reason to change per class; extend by adding classes; subtypes keep promises; small interfaces; depend on interfaces. Use it to justify choices, not as a recital."
+      }
+     ]
+    },
+    {
+     "id": "problems",
+     "title": "The twelve LLD problems: key idea each",
+     "in_one_line": "Remember the one idea that makes each design work; the rest is ordinary classes.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Problem",
+        "Key idea and the concurrency point",
+        "Day"
+       ],
+       "rows": [
+        [
+         "Parking lot",
+         "Spot sizes as an enum with fits(); SpotFinder and PricingStrategy interfaces; claim a spot with CAS so two gates cannot take it",
+         "43"
+        ],
+        [
+         "LRU cache, rate limiter",
+         "HashMap plus doubly linked list; token bucket per key; one lock, or striped locks per key",
+         "44"
+        ],
+        [
+         "Splitwise",
+         "Balances sum to zero; split types as a Strategy; greedy settle-up in at most n - 1 transfers; one lock per group, client expense IDs for idempotency",
+         "45"
+        ],
+        [
+         "Elevator",
+         "Each car sweeps a TreeSet of stops (LOOK); dispatch cost function as a Strategy; one controller lock or one event loop on a BlockingQueue",
+         "46"
+        ],
+        [
+         "BookMyShow",
+         "Hold with lazy expiry, re-check on confirm; one lock per show (on show seats, not physical seats); the database referees across servers",
+         "47"
+        ],
+        [
+         "Order book",
+         "Sorted map of price levels, FIFO queue per level; prices as long ticks; one writer thread per instrument",
+         "48"
+        ],
+        [
+         "Amazon locker",
+         "Smallest-fit allocation as a Strategy; one-time code with expiry; compareAndSet to claim a compartment",
+         "49"
+        ],
+        [
+         "Vending machine",
+         "State pattern; integer money; synchronized public methods",
+         "50"
+        ],
+        [
+         "Notification service",
+         "Channel interface, factory, retry with backoff; async sends through a queue",
+         "51"
+        ],
+        [
+         "Library",
+         "Book vs copy; fine policy as a strategy; one copy, one borrower at a time",
+         "52"
+        ],
+        [
+         "Ride matching",
+         "Nearby drivers by grid or geohash; trip state machine; CAS on a driver's status during assignment",
+         "53"
+        ],
+        [
+         "Key-value store with TTL",
+         "ConcurrentHashMap plus lazy expiry on read and a periodic sweep; expiry must not race with a fresh put",
+         "54"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If you built services like the netting engine, ledger, idempotent posting and thread-safe state questions are home ground. Say 'in a similar service I...' only for what you actually did."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "How does HashMap work internally?",
+     "a": "An array of buckets. The key's hashCode is spread and masked to pick a bucket; collisions chain in a list, and a chain of 8 (once the table has 64 slots) becomes a red-black tree, so the worst case is O(log n). Past 0.75 load the table doubles and entries move. So keys need consistent equals and hashCode, and should be immutable."
+    },
+    {
+     "q": "What is the difference between synchronized and volatile?",
+     "a": "volatile gives visibility and ordering for one variable, but count++ is still not atomic. synchronized gives mutual exclusion plus visibility, because releasing a lock happens-before the next acquire. I use volatile for a stop flag, and synchronized, a lock or an atomic for read-modify-write."
+    },
+    {
+     "q": "How do you approach a low-level design question?",
+     "a": "Five minutes of requirements and what is out of scope. Entities from the nouns, then classes, with changing rules behind interfaces like Strategy. I code a compilable core with rejection paths, then make shared state thread-safe and add one new requirement live to show it extends cleanly."
+    }
+   ],
+   "takeaways": [
+    "Answer rapid-fire questions as claim, reason, example in under 20 seconds.",
+    "Know HashMap internals, equals and hashCode, and String immutability cold; they open most bank rounds.",
+    "For each concurrency tool, know its one trap.",
+    "In LLD, put changing rules behind interfaces, code a compilable core, and know one key idea per problem."
+   ],
+   "resources": [
+    {
+     "title": "Oracle Java tutorials: Collections",
+     "url": "https://docs.oracle.com/javase/tutorial/collections/"
+    },
+    {
+     "title": "Refactoring Guru: design patterns catalogue",
+     "url": "https://refactoring.guru/design-patterns/catalog"
+    },
+    {
+     "title": "dev.java: learn Java",
+     "url": "https://dev.java/learn/"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "UBS, Morgan Stanley and Nomura rapid-fire Java rounds; Amazon, Microsoft and Uber-style LLD rounds; startup machine-coding rounds",
+    "how_it_comes_up": "\"How does HashMap work?\", \"volatile vs synchronized?\", then \"Design a parking lot\", \"make it thread-safe\", \"add this rule\".",
+    "strong_answer": "Correct one-liners with the reason; in LLD, five clear steps, interfaces for changing rules, compilable code, a concrete thread-safety answer.",
+    "pitfalls": "Definitions without the why; outdated facts (PermGen); patterns for their own sake; ignoring concurrency; double for money."
+   }
+  },
+  "design": {
+   "title": "One-page system design cheat sheet",
+   "minutes": 15,
+   "level": "Interview level",
+   "why": "A design round gives you 45 minutes and no notes, so recall decides it: the framework, key numbers, building blocks with costs, trade-off sentences, and the course designs to reuse.",
+   "builds_on": "Day 24: the framework. Days 3 and 19: numbers and estimation. Days 4 to 38: building blocks. Days 24 to 56: full designs. Day 48: the rubric. Day 57: trade-off language. Days 58 and 59: redo and mock.",
+   "next": "This is the last lesson. Before each design round, read this page and sketch the course design closest to the company's product from memory.",
+   "subtopics": [
+    {
+     "id": "frame",
+     "title": "The framework on one line",
+     "in_one_line": "Seven steps, each with a time box and an output; drive the clock yourself.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Step",
+        "Min",
+        "Say or draw"
+       ],
+       "rows": [
+        [
+         "1. Requirements",
+         "5",
+         "Functional, non-functional, scale, out of scope"
+        ],
+        [
+         "2. Estimates",
+         "3 to 5",
+         "Only numbers that change a decision"
+        ],
+        [
+         "3. API",
+         "3 to 5",
+         "Endpoints, key fields, idempotency key on writes"
+        ],
+        [
+         "4. Data model",
+         "3 to 5",
+         "Keys, access patterns, chosen store"
+        ],
+        [
+         "5. High-level design",
+         "8 to 10",
+         "Write path and read path"
+        ],
+        [
+         "6. Deep dives",
+         "10 to 15",
+         "The hard parts, named by you first"
+        ],
+        [
+         "7. Wrap-up",
+         "3 to 5",
+         "Failures, monitoring, 10x growth"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "The senior signal (Day 48)",
+       "text": "Name the hard part early: 'The interesting problem is fan-out to hot keys; let me get the basics down and spend our time there.' It shows you drive the round."
+      }
+     ]
+    },
+    {
+     "id": "numbers",
+     "title": "Numbers to remember",
+     "in_one_line": "Round hard; the goal is the order of magnitude, not the exact figure.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "**Order of magnitude** means the nearest power of ten: 3,000 and 8,000 are both 'thousands'. Estimates only need that accuracy."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Quantity",
+        "Rough value",
+        "Use it for"
+       ],
+       "rows": [
+        [
+         "Seconds in a day",
+         "86,400, call it 10^5",
+         "Per day to per second"
+        ],
+        [
+         "1 million per day",
+         "about 12 per second",
+         "1 billion a day is about 12,000/s"
+        ],
+        [
+         "Peak vs average",
+         "2 to 5x",
+         "Size for peak, not average"
+        ],
+        [
+         "Memory / SSD random read",
+         "100 ns / 100 microseconds",
+         "Why RAM caches win"
+        ],
+        [
+         "Round trip: data centre / continents",
+         "0.5 ms / 150 ms",
+         "Why chatty cross-region calls hurt"
+        ],
+        [
+         "Simple app server",
+         "1,000 to 10,000 requests/s",
+         "Servers = peak QPS / per server, plus headroom"
+        ],
+        [
+         "Sizes",
+         "long 8 B, UUID 16 B, row 0.5 to 1 KB, photo 0.2 to 2 MB",
+         "Storage = writes/day x size x retention x 3 replicas"
+        ],
+        [
+         "Availability",
+         "99.9%: 8.8 h down a year; 99.99%: 53 min; 99.999%: 5 min",
+         "Each nine needs more redundancy"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "**Little's law**: in flight = arrival rate x time each takes. 2,000 requests/s at 200 ms means about 400 at once, which sizes thread pools and connections. Keep **headroom** (spare capacity above peak, often below 60 to 70% busy) for spikes and lost nodes."
+      }
+     ]
+    },
+    {
+     "id": "blocks",
+     "title": "Building blocks and their trade-offs",
+     "in_one_line": "Every box you draw needs a job and a cost; say both.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Block",
+        "Use when",
+        "The cost to say",
+        "Day"
+       ],
+       "rows": [
+        [
+         "Load balancer",
+         "Spread traffic, health checks",
+         "L7 routes by path but costs more; keep servers stateless",
+         "4, 5"
+        ],
+        [
+         "Cache (Redis) or CDN",
+         "Read-heavy data, hot keys, static media near users",
+         "Staleness, invalidation, stampede",
+         "7 to 9, 55"
+        ],
+        [
+         "SQL database plus indexes",
+         "Transactions, joins, money",
+         "One primary limits writes; each index slows writes",
+         "10, 11, 36"
+        ],
+        [
+         "NoSQL (DynamoDB, Cassandra)",
+         "Huge writes, access by key",
+         "No joins; design tables per query",
+         "10"
+        ],
+        [
+         "Replication",
+         "Read scale, availability",
+         "Replica lag gives stale reads",
+         "12"
+        ],
+        [
+         "Sharding, consistent hashing",
+         "Data or writes beyond one node",
+         "Cross-shard queries, hot shards",
+         "13, 14"
+        ],
+        [
+         "Queue or Kafka",
+         "Decouple, absorb bursts, fan out",
+         "At-least-once needs idempotent consumers; order per partition only",
+         "16, 17"
+        ],
+        [
+         "API gateway",
+         "Auth, routing and limits at the edge",
+         "Extra hop; must be highly available",
+         "21"
+        ],
+        [
+         "Object storage (S3)",
+         "Files and blobs",
+         "Metadata in a DB, bytes in S3",
+         "23"
+        ],
+        [
+         "Saga or outbox",
+         "Consistency across services",
+         "Compensation logic; eventual consistency",
+         "26"
+        ],
+        [
+         "WebSockets or SSE",
+         "Real-time push",
+         "Long-lived connections need a gateway tier",
+         "28"
+        ],
+        [
+         "Stream processing",
+         "Real-time aggregates and alerts",
+         "Late events, windows",
+         "33, 44"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "What to monitor",
+       "text": "Close with the **four golden signals**: latency, traffic, errors and saturation (how full a resource is), per component."
+      }
+     ]
+    },
+    {
+     "id": "map",
+     "title": "The course designs on one page",
+     "in_one_line": "Each design has one hard part; remember it and the rest rebuilds itself.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Design",
+        "The hard part and the answer",
+        "Day"
+       ],
+       "rows": [
+        [
+         "URL shortener",
+         "Unique codes (ID ranges, base62); cache redirects",
+         "24"
+        ],
+        [
+         "Rate limiter",
+         "Token bucket in Redis, atomic script",
+         "30"
+        ],
+        [
+         "Payments and ledger",
+         "Idempotency at every hop, double-entry, outbox, reconciliation",
+         "36"
+        ],
+        [
+         "Notification system",
+         "Accept with 202, Kafka by user, backoff with jitter, dedupe",
+         "40"
+        ],
+        [
+         "News feed",
+         "Fan-out on write, on read for celebrities",
+         "41"
+        ],
+        [
+         "Document assistant (RAG)",
+         "Permission filter inside retrieval; LLM cost",
+         "42"
+        ],
+        [
+         "Job scheduler",
+         "Top-of-hour spikes; SKIP LOCKED claims; leases",
+         "43"
+        ],
+        [
+         "Real-time event pipeline",
+         "Key partitions, watermarks, idempotent sinks",
+         "44"
+        ],
+        [
+         "Chat",
+         "Gateway tier, per-chat order, offline delivery",
+         "45"
+        ],
+        [
+         "LLM chatbot at scale",
+         "GPUs: size by output tokens/s; SSE; admission control",
+         "46"
+        ],
+        [
+         "Collaborative editing",
+         "Convergence: one owner orders ops; OT or CRDTs",
+         "49"
+        ],
+        [
+         "Live comments",
+         "Gateways subscribe per video; select and batch",
+         "50"
+        ],
+        [
+         "Checkout, file sync, trade booking",
+         "Exactly-once orders; chunked sync; ordered, audited trades",
+         "51 to 53"
+        ],
+        [
+         "Top-K, distributed cache, MVP",
+         "Count-min plus heaps; consistent hashing; start simple",
+         "54 to 56"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If asked to design something close to your own platforms (a refresh-triggered reporting pipeline, a netting engine), use Day 47's approach: real constraints you can explain, no invented scale."
+      }
+     ]
+    },
+    {
+     "id": "phrases",
+     "title": "Trade-off phrases that score",
+     "in_one_line": "Name the options, choose one for a stated reason, and own the cost.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Moment",
+        "Say"
+       ],
+       "rows": [
+        [
+         "Choosing",
+         "\"Both work. Given we need X, I'd pick A, and accept B as the cost.\""
+        ],
+        [
+         "Consistency",
+         "\"A like count can be a few seconds stale; a balance cannot, so payments stay strongly consistent.\""
+        ],
+        [
+         "Starting simple",
+         "\"One primary with read replicas first; I'd shard by user ID once writes pass what one node handles.\""
+        ],
+        [
+         "Failure",
+         "\"This keeps the blast radius small: if recommendations fail, checkout still works.\""
+        ],
+        [
+         "Delivery",
+         "\"Kafka gives at-least-once; an idempotency key on the consumer makes the effect exactly once.\""
+        ],
+        [
+         "Bottleneck",
+         "\"The bottleneck is the hot partition; everything else scales by adding instances.\""
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "**Blast radius** means how much breaks when one part fails. Timeouts, bulkheads, circuit breakers and graceful degradation shrink it."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "Walk me through how you approach a system design question.",
+     "a": "Requirements first: features, scale, latency and consistency needs, and what is out of scope. A quick estimate with only numbers that change a decision. Then API, data model, and the write and read paths. I name the two hardest parts myself and spend most of the time there, and finish with failure modes, monitoring and 10x growth."
+    },
+    {
+     "q": "SQL or NoSQL for this?",
+     "a": "It depends on access patterns and consistency. For transactions and joins, like money or orders, a relational database with read replicas, sharding later. For huge write-heavy data always read by a known key, like messages per conversation, DynamoDB or Cassandra with one table per query. Either way I say the cost."
+    },
+    {
+     "q": "How do you make this design highly available?",
+     "a": "Remove single points of failure: two or more stateless instances across availability zones behind a load balancer, a database standby with automatic failover, and queues to absorb bursts. Then limit the blast radius with timeouts, retries with backoff, circuit breakers and graceful degradation. I state the availability target, because each extra nine costs more."
+    }
+   ],
+   "takeaways": [
+    "Run the seven steps on the clock and name the hard part early.",
+    "Estimate to the order of magnitude and say what each number decides.",
+    "Every box needs a job and a cost; say both.",
+    "Remember one hard part per course design; it rebuilds the rest.",
+    "Use trade-off sentences: options, choice, reason, cost, blast radius."
+   ],
+   "resources": [
+    {
+     "title": "System Design Primer",
+     "url": "https://github.com/donnemartin/system-design-primer"
+    },
+    {
+     "title": "Google SRE book: Monitoring distributed systems (golden signals)",
+     "url": "https://sre.google/sre-book/monitoring-distributed-systems/"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Google, Meta, Amazon and Microsoft senior loops; UBS, Morgan Stanley and Nomura senior rounds; startups ('design what we build')",
+    "how_it_comes_up": "\"Design X\", then \"what at 10x traffic?\", \"what if this node dies?\", \"why this database?\"",
+    "strong_answer": "Time-boxed steps, numbers that drive choices, clear paths, the hard part named and explored, every choice with its cost.",
+    "pitfalls": "Drawing before requirements; unused estimates; boxes with no job; one option only; waiting to be led; no failure modes."
+   }
+  },
+  "ai": {
+   "title": "Your 60-second AI pitch",
+   "minutes": 10,
+   "level": "Interview level",
+   "why": "'How do you use AI in your work?' now comes up in almost every loop: Amazon calls it GenAI fluency, Meta and Google test it in AI-enabled rounds, banks ask about safe use. A tight 60-second **elevator pitch** (a short, rehearsed answer that fits a lift ride) shows judgement fast. Today you lock the structure and fill it with true facts only.",
+   "builds_on": "Day 7: verifying AI output. Day 34: the five-beat GenAI story. Days 31 and 46: AI in regulated finance. Day 47: AI on your IA platform. Day 58: drafting your AI pitch. Day 59: the final AI-enabled mock.",
+   "next": "This is the last lesson. Say the pitch aloud daily until your first interview; retune the closing line per company.",
+   "subtopics": [
+    {
+     "id": "shape",
+     "title": "The structure: five beats in 60 seconds",
+     "in_one_line": "Stance, uses, checks, boundary, result: each beat one or two sentences.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Beat",
+        "Seconds",
+        "What it proves",
+        "Fill with"
+       ],
+       "rows": [
+        [
+         "1. Stance",
+         "5",
+         "You have a view, not hype",
+         "How you treat AI in one line"
+        ],
+        [
+         "2. Uses",
+         "20",
+         "Real, specific practice",
+         "Two or three concrete tasks you really use it for"
+        ],
+        [
+         "3. Checks",
+         "15",
+         "You own correctness",
+         "How you verify: tests, reading diffs, known answers"
+        ],
+        [
+         "4. Boundary",
+         "10",
+         "Judgement and governance",
+         "What you never do with it, and why"
+        ],
+        [
+         "5. Result and next",
+         "10",
+         "Impact and direction",
+         "One true outcome, plus what you want to do next"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "Each beat needs a **proof point**: one specific, checkable fact behind the claim, such as a task you did or a check you ran. Interviewers dig into them, so each must be real."
+      }
+     ]
+    },
+    {
+     "id": "template",
+     "title": "Fill-in template",
+     "in_one_line": "The structure is fixed; every bracket is filled with something that really happened.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "text",
+       "code": "STANCE:   \"I treat AI as a fast first draft that I always verify.\"\n\nUSES:     \"Day to day I use [tool you really use, where allowed]\n          for [use 1, e.g. test scaffolding] and [use 2, e.g. reading\n          unfamiliar code or logs]. I also [use 3, optional].\"\n\nCHECKS:   \"I never accept output I haven't run or read: I [your check,\n          e.g. write the expected values myself / read every line on\n          money or concurrency paths / compare with a known answer].\"\n\nBOUNDARY: \"I don't [boundary, e.g. paste client data or secrets, or let\n          it decide anything in the money path], because [reason].\"\n\nRESULT:   \"The clearest result was [true outcome, hedged if you did\n          not measure it]. Next I want to [what you'd build or learn,\n          tied to this role].\""
+      },
+      {
+       "type": "table",
+       "head": [
+        "Version",
+        "When",
+        "What changes"
+       ],
+       "rows": [
+        [
+         "30 seconds",
+         "Recruiter screen, rapid-fire",
+         "Stance, one use, one check"
+        ],
+        [
+         "60 seconds",
+         "Default answer",
+         "All five beats"
+        ],
+        [
+         "2 minutes",
+         "'Tell me more' or a behavioural round",
+         "Add one STAR story as evidence for the uses or checks beat"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Never invent",
+       "text": "No number, tool or adoption you cannot defend. Unmeasured? Say 'by my own rough tracking' or name the quality gain. If AI was restricted at work, say so and describe your own study use."
+      }
+     ]
+    },
+    {
+     "id": "tailor",
+     "title": "Tailor the last line per company",
+     "in_one_line": "Same true facts; change only the emphasis and the closing sentence.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Company",
+        "Listening for",
+        "Closing line idea"
+       ],
+       "rows": [
+        [
+         "Amazon",
+         "Dive Deep, Earn Trust",
+         "How you verified; the guardrail you added"
+        ],
+        [
+         "Google",
+         "Reading code, reasoning",
+         "Orient with AI, confirm by tracing the code"
+        ],
+        [
+         "Meta",
+         "Working live with AI",
+         "Plan, delegate a scoped piece, check aloud"
+        ],
+        [
+         "Microsoft",
+         "Growth mindset",
+         "What you changed after it was wrong"
+        ],
+        [
+         "Banks",
+         "Safety, governance",
+         "Approved tools, no client data; the model drafts, a person decides"
+        ],
+        [
+         "Startups",
+         "Speed with ownership",
+         "Faster, and you still own tests and review"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "A real, shareable use on the IA platform or netting engine is your strongest proof point; keep Day 47's rule that no attribution or posting number passes through a model. No shareable example? Your checked AI-coached study is an honest alternative."
+      }
+     ]
+    },
+    {
+     "id": "drill",
+     "title": "Today's drill: write it, say it, check the AI's critique",
+     "in_one_line": "Rehearse out loud, then let the coach critique it, and delete anything it invents.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Fill the template with true details; time it aloud and cut to 60 seconds.",
+        "Write the 30-second and 2-minute versions.",
+        "Paste the 60-second version into your Interview Coach chat with the prompt below.",
+        "Check its feedback: strike any tool, number or achievement it adds that did not happen.",
+        "Answer its follow-ups aloud, then type QUIZ JAVA for a last Java warm-up."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "The follow-up that decides it",
+       "text": "'Has AI ever got it wrong for you?' Never answer 'not really'. Give a true miss, how you caught it, and the check you added afterwards."
+      }
+     ]
+    }
+   ],
+   "prompt": "Act as a hiring manager for a senior Java backend role. I will paste my 60-second answer to 'How do you use AI in your work?'. 1) Say if it runs over 60 seconds at a normal pace. 2) Label each sentence stance, uses, checks, boundary or result, and name the weakest beat. 3) Ask three follow-ups one at a time, waiting for each answer: a time AI was wrong, how I verify output, what I never use it for. 4) Suggest how to retune only the last sentence for Amazon, Google, Meta, Microsoft and a bank. 5) Flag vague or unverifiable claims. Do not invent tools, numbers or achievements about my work; ask me instead. Keep replies short.",
+   "interview_qa": [
+    {
+     "q": "How do you use AI in your day-to-day work?",
+     "a": "Give your filled 60-second pitch. Shape: 'I treat AI as a fast first draft that I always verify. I use [tool] for [use 1] and [use 2]. I never accept output I haven't run or read: I [check]. I don't [boundary] because [reason]. The clearest result was [true outcome], and next I want to [goal for this role].' Keep every bracket true and specific."
+    },
+    {
+     "q": "Tell me about a time AI gave you a wrong answer.",
+     "a": "A real case in STAR form: the task, what the AI produced, how you caught it (a failing test, reading the code, the docs), what you did, and the habit you kept. A real miss from your own interview prep, such as AI code that failed your test, works fine. The lesson matters more than the size of the mistake."
+    },
+    {
+     "q": "How would you bring AI into our team responsibly?",
+     "a": "Start with one real pain, not a tool. Begin with low-risk uses such as test scaffolding, code explanation and docs, with human review on every change. Agree what data never goes into a prompt, use approved tools only, and review money, security and concurrency paths more strictly. Measure something simple before and after, and share what works."
+    }
+   ],
+   "takeaways": [
+    "Five beats: stance, uses, checks, boundary, result and next; about 60 seconds.",
+    "Every beat needs a true proof point you can explain in detail.",
+    "Keep the facts fixed; tailor only the closing line per company.",
+    "Hedge what you did not measure; never let a coach add facts you do not own."
+   ],
+   "resources": [
+    {
+     "title": "Amazon Leadership Principles",
+     "url": "https://www.amazon.jobs/content/en/our-workplace/leadership-principles"
+    },
+    {
+     "title": "Hello Interview: Meta's AI-enabled coding interview",
+     "url": "https://www.hellointerview.com/blog/meta-ai-enabled-coding"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon (GenAI fluency), Meta and Google (AI-enabled rounds), Microsoft, UBS, Morgan Stanley and Nomura (safe use), most startups",
+    "how_it_comes_up": "\"How do you use AI tools?\", \"Your take on coding assistants?\", \"A time AI helped or hurt\", often in the hiring manager round.",
+    "strong_answer": "A calm 60 seconds: stance, concrete uses, a checking habit, a boundary, one true result; STAR stories ready for follow-ups.",
+    "pitfalls": "Hype or dismissal; vague 'saves loads of time'; invented numbers; no verification; running past two minutes."
+   }
+  },
+  "cloud": {
+   "title": "One-page Spring, AWS and Kubernetes cheat sheet",
+   "minutes": 15,
+   "level": "Interview level",
+   "why": "Backend rounds jump between Spring Boot internals, AWS services and 'the pod keeps restarting, what now?'. Interviewers want a one-line answer with the gotcha, then a calm debugging method. This sheet compresses the whole track: Spring traps, the AWS service per need, Kubernetes objects and a symptom-to-fix playbook.",
+   "builds_on": "Days 1 to 9 and 41 to 49: AWS. Days 10 to 24: Spring Boot. Days 25 to 40: Kubernetes and EKS. Days 51 to 54: production scenarios. Days 55 to 57: rapid-fire rounds. Day 59: the mock backend round.",
+   "next": "This is the last lesson. Before a backend round, say the playbook order aloud once; before an AWS-heavy round, read the service map.",
+   "subtopics": [
+    {
+     "id": "spring",
+     "title": "Spring and Spring Boot: fact plus gotcha",
+     "in_one_line": "Each line is a likely rapid-fire question and the trap behind it.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Topic",
+        "The line to say",
+        "The gotcha",
+        "Day"
+       ],
+       "rows": [
+        [
+         "IoC, DI, scopes",
+         "Container wires beans; constructor injection; singleton by default",
+         "Mutable state in a singleton races",
+         "10, 11"
+        ],
+        [
+         "Auto-configuration",
+         "Conditional beans from starters; your bean wins",
+         "Use the --debug conditions report",
+         "12"
+        ],
+        [
+         "Configuration",
+         "application.yml, profiles; env vars override",
+         "No secrets in yml",
+         "13"
+        ],
+        [
+         "MVC and errors",
+         "@Valid, @RestControllerAdvice with ProblemDetail",
+         "No @Valid, no validation",
+         "14, 15"
+        ],
+        [
+         "JPA",
+         "Fix N+1 with a fetch join or @EntityGraph",
+         "Open-in-view hides N+1",
+         "16, 17"
+        ],
+        [
+         "@Transactional",
+         "Proxy-based; REQUIRED by default",
+         "Checked exceptions commit; self-invocation skips the proxy",
+         "18, 19"
+        ],
+        [
+         "Security",
+         "Filter chain; JWT checked for signature, issuer, expiry",
+         "CSRF off only for stateless APIs",
+         "20, 21"
+        ],
+        [
+         "Spring Kafka",
+         "DefaultErrorHandler, backoff, dead-letter topic",
+         "A poison message blocks its partition",
+         "22"
+        ],
+        [
+         "Cache, resilience",
+         "@Cacheable with TTL; Resilience4j timeout, retry, breaker",
+         "Retries without timeouts worsen outages",
+         "23"
+        ],
+        [
+         "Actuator",
+         "Liveness and readiness groups, Micrometer",
+         "Liveness that calls the DB causes restart storms",
+         "30, 39"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Most 'why doesn't it work' answers are proxies",
+       "text": "@Transactional, @Cacheable and @Async all work through a proxy, so self-calls and private methods skip them. Say 'proxy' and you have usually found the bug."
+      }
+     ]
+    },
+    {
+     "id": "aws",
+     "title": "AWS: the service for each need",
+     "in_one_line": "Name the service, the one fact that matters, and when you would not use it.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Need",
+        "Service and key fact",
+        "Day"
+       ],
+       "rows": [
+        [
+         "Permissions",
+         "IAM roles, least privilege; IRSA or Pod Identity on EKS",
+         "2, 38"
+        ],
+        [
+         "Compute",
+         "EC2 with Auto Scaling; ECS or EKS; Lambda (15-minute limit, cold starts)",
+         "3, 37, 42"
+        ],
+        [
+         "Storage",
+         "S3 objects; EBS disks tied to one AZ; EFS shared files",
+         "4"
+        ],
+        [
+         "Network",
+         "Private subnets plus NAT; security groups stateful, NACLs stateless",
+         "5, 46"
+        ],
+        [
+         "Load balancing",
+         "ALB layer 7 (paths); NLB layer 4 (static IPs, huge throughput)",
+         "6, 28"
+        ],
+        [
+         "Databases",
+         "RDS or Aurora: Multi-AZ for failover, replicas for reads; DynamoDB keys per access pattern",
+         "7, 47"
+        ],
+        [
+         "Messaging",
+         "SQS (visibility timeout, DLQ), SNS fan-out, EventBridge rules, MSK, Kinesis",
+         "41"
+        ],
+        [
+         "Secrets",
+         "Secrets Manager (rotation), Parameter Store, KMS",
+         "43"
+        ],
+        [
+         "Observability",
+         "CloudWatch logs, metrics, alarms; X-Ray or OpenTelemetry",
+         "39"
+        ],
+        [
+         "Delivery",
+         "ECR, GitHub Actions, Argo CD; Terraform or CloudFormation",
+         "44, 45"
+        ],
+        [
+         "Cost",
+         "Savings Plans, Spot (two-minute notice), right-sizing",
+         "49"
+        ],
+        [
+         "Disaster recovery",
+         "Backup, pilot light, warm standby, multi-site; pick by RPO and RTO",
+         "35, 47"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "Pair each service with when not to use it: Lambda is a poor fit for long or steady high-throughput work, where a container on EKS or ECS is simpler and cheaper."
+      }
+     ]
+    },
+    {
+     "id": "k8s",
+     "title": "Kubernetes objects and the Deployment to write from memory",
+     "in_one_line": "Know what each object does and the one setting that bites.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Object",
+        "Job",
+        "The setting that bites",
+        "Day"
+       ],
+       "rows": [
+        [
+         "Pod",
+         "Containers sharing network",
+         "Ephemeral: no state inside",
+         "26"
+        ],
+        [
+         "Deployment",
+         "N replicas, rolling update, rollback",
+         "maxSurge and maxUnavailable",
+         "26, 33"
+        ],
+        [
+         "Service",
+         "Stable name over ready pods",
+         "Selector must match pod labels",
+         "27"
+        ],
+        [
+         "Ingress",
+         "HTTP routing; on EKS becomes an ALB",
+         "Health check path must match",
+         "28"
+        ],
+        [
+         "ConfigMap, Secret",
+         "Config as env vars or files",
+         "Secrets are base64, not encrypted, by default",
+         "29"
+        ],
+        [
+         "Probes",
+         "Startup; readiness stops traffic; liveness restarts",
+         "Slow JVM start needs a startup probe",
+         "30"
+        ],
+        [
+         "Requests, limits",
+         "Scheduling and caps",
+         "Over the memory limit: OOMKilled",
+         "31"
+        ],
+        [
+         "HPA, Karpenter",
+         "More pods, then more nodes",
+         "HPA needs CPU requests set",
+         "32"
+        ],
+        [
+         "StatefulSet, CronJob",
+         "Stable storage; scheduled batch",
+         "concurrencyPolicy: Forbid stops overlaps",
+         "34, 35"
+        ]
+       ]
+      },
+      {
+       "type": "code",
+       "lang": "yaml",
+       "code": "apiVersion: apps/v1\nkind: Deployment\nmetadata: { name: payments-api }\nspec:\n  replicas: 3\n  selector: { matchLabels: { app: payments-api } }\n  template:\n    metadata: { labels: { app: payments-api } }\n    spec:\n      containers:\n        - name: app\n          image: <account>.dkr.ecr.<region>.amazonaws.com/payments-api:1.4.2\n          resources:\n            requests: { cpu: 500m, memory: 1Gi }\n            limits:   { memory: 1Gi }\n          startupProbe:   { httpGet: { path: /actuator/health/liveness, port: 8080 }, failureThreshold: 30, periodSeconds: 5 }\n          readinessProbe: { httpGet: { path: /actuator/health/readiness, port: 8080 }, periodSeconds: 5 }\n          livenessProbe:  { httpGet: { path: /actuator/health/liveness, port: 8080 }, periodSeconds: 10 }"
+      }
+     ]
+    },
+    {
+     "id": "debug",
+     "title": "Production playbook: symptom to fix",
+     "in_one_line": "Same order every time: what changed, events, logs, metrics, then fix or roll back.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "**kubectl** is the command-line tool for a Kubernetes cluster; say the commands as you go. **MTTR** (mean time to recovery) is what counts in an incident, so if a deploy caused it, roll back first."
+      },
+      {
+       "type": "code",
+       "lang": "bash",
+       "code": "kubectl get pods -n payments -o wide                  # status, restarts, node\nkubectl describe pod <pod> -n payments                # events: probe failures, OOMKilled, pull errors\nkubectl logs <pod> -n payments --previous             # logs of the crashed container\nkubectl get endpoints <service> -n payments           # empty means no ready pods match\nkubectl rollout undo deployment/payments-api -n payments"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Symptom",
+        "Look at",
+        "Usual causes",
+        "Day"
+       ],
+       "rows": [
+        [
+         "CrashLoopBackOff",
+         "logs --previous, describe",
+         "Missing config or secret, DB down at start, harsh liveness",
+         "40, 51"
+        ],
+        [
+         "OOMKilled (exit 137)",
+         "describe: Last State",
+         "Heap plus non-heap above the limit",
+         "31"
+        ],
+        [
+         "ImagePullBackOff",
+         "describe events",
+         "Wrong tag; no ECR pull permission",
+         "40"
+        ],
+        [
+         "Running, no traffic",
+         "endpoints, readiness",
+         "Readiness failing; selector mismatch",
+         "27, 30"
+        ],
+        [
+         "Latency spike after deploy",
+         "Golden signals by version, traces",
+         "N+1, small pool, GC; roll back first",
+         "52"
+        ],
+        [
+         "Cannot reach the DB",
+         "DNS, security group, NetworkPolicy, secret",
+         "Missing rule, wrong endpoint or password, pool exhausted",
+         "53"
+        ],
+        [
+         "Kafka consumer lag",
+         "Lag per partition, handler time",
+         "Slow handler, rebalances, too few partitions",
+         "54"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If you have run Spring Boot on EKS with Kafka, prepare one real incident: symptom, checks, root cause, fix, prevention. Claim only steps you took."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "Your Spring Boot pod keeps restarting. How do you debug it?",
+     "a": "First, what changed. Then get pods for restarts, describe for events like OOMKilled or liveness failures, and logs --previous for the crash output. OOMKilled means total JVM memory beats the limit, so I check MaxRAMPercentage and the limit. Liveness failures at start need a startup probe. A missing secret or DB failure shows in the logs. If a deploy caused it, I roll back first, then fix."
+    },
+    {
+     "q": "Why might @Transactional not work?",
+     "a": "It works through a proxy, so a call from another method in the same class, or a private method, skips it. By default it rolls back only on unchecked exceptions, so a checked exception commits unless I set rollbackFor. With several data sources it must use the right transaction manager."
+    },
+    {
+     "q": "ALB or NLB?",
+     "a": "ALB works at layer 7: it routes by host or path and terminates TLS, and on EKS the AWS Load Balancer Controller creates it from an Ingress. NLB works at layer 4: TCP or UDP at very high throughput with static IPs, for non-HTTP protocols or clients that need fixed IPs. For a Spring Boot REST service I default to ALB."
+    }
+   ],
+   "takeaways": [
+    "Give each Spring answer with its gotcha: proxies, rollback rules, N+1, probes.",
+    "Map every need to one AWS service and one key fact.",
+    "Be able to write a Deployment with resources and three probes from memory.",
+    "Debug in a fixed order: what changed, events, logs, metrics, then fix or roll back first."
+   ],
+   "resources": [
+    {
+     "title": "Kubernetes docs: kubectl quick reference",
+     "url": "https://kubernetes.io/docs/reference/kubectl/quick-reference/"
+    },
+    {
+     "title": "Spring Boot reference documentation",
+     "url": "https://docs.spring.io/spring-boot/reference/"
+    },
+    {
+     "title": "Amazon EKS user guide",
+     "url": "https://docs.aws.amazon.com/eks/latest/userguide/what-is-eks.html"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "UBS, Morgan Stanley and Nomura Spring Boot rounds; Amazon and AWS-heavy teams; Kubernetes shops; any production-experience chat",
+    "how_it_comes_up": "\"Why doesn't @Transactional roll back?\", \"ALB vs NLB?\", \"The pod keeps restarting: walk me through it.\"",
+    "strong_answer": "Facts with their gotcha, then an ordered debugging walk-through with real commands, rollback first, and one true story.",
+    "pitfalls": "Guessing before gathering evidence; liveness checks on the DB; service names without trade-offs; claiming incidents you did not handle."
+   }
+  }
+ },
+ "glossary": [
+  {
+   "term": "Pattern recognition",
+   "meaning": "Matching a new problem to a technique you know by spotting its clues."
+  },
+  {
+   "term": "Signal word",
+   "meaning": "A phrase in a problem that points to a pattern, e.g. 'sorted' suggests binary search or two pointers."
+  },
+  {
+   "term": "Loop invariant",
+   "meaning": "A fact true on every pass of a loop, e.g. 'the window has no repeats'. Stating it proves the loop correct."
+  },
+  {
+   "term": "Time box",
+   "meaning": "A fixed time slot for one step, such as 5 minutes for requirements, that you do not overrun."
+  },
+  {
+   "term": "Spaced repetition",
+   "meaning": "Reviewing at growing gaps (tomorrow, in 3 days, in a week) so it sticks."
+  },
+  {
+   "term": "Order of magnitude",
+   "meaning": "The nearest power of ten: 3,000 and 8,000 are both thousands. Estimates need only this accuracy."
+  },
+  {
+   "term": "Little's law",
+   "meaning": "Items in a system = arrival rate x time each spends inside; 2,000/s at 0.2 s is about 400 in flight."
+  },
+  {
+   "term": "Headroom",
+   "meaning": "Spare capacity above expected peak, so a spike or a lost server does not overload you."
+  },
+  {
+   "term": "Four golden signals",
+   "meaning": "Latency, traffic, errors and saturation (how full a resource is): what to monitor for any service."
+  },
+  {
+   "term": "Blast radius",
+   "meaning": "How much breaks when one part fails; timeouts and bulkheads keep it small."
+  },
+  {
+   "term": "Elevator pitch",
+   "meaning": "A short, rehearsed 30 to 60 second answer that makes your main point."
+  },
+  {
+   "term": "Proof point",
+   "meaning": "A specific, checkable fact that backs a claim, such as a task you did."
+  },
+  {
+   "term": "kubectl",
+   "meaning": "The command-line tool for a Kubernetes cluster: pods, logs, events, rollbacks."
+  },
+  {
+   "term": "MTTR (mean time to recovery)",
+   "meaning": "Average time from an incident starting to service restored; rolling back first often cuts it."
+  }
+ ],
+ "checklist": [
+  "Cover the Pattern column of each coding table and name every pattern from its signal",
+  "Write the sliding window, binary-search-on-answer and backtracking templates from memory",
+  "Answer five Java rapid-fire questions aloud as claim, reason, example in under 20 seconds each",
+  "Say the key idea of all twelve LLD problems without looking",
+  "Run the seven design steps on one course design in 15 minutes, saying two trade-off phrases",
+  "Record your 60-second AI pitch, cut it to time and remove anything you cannot prove",
+  "Write the Deployment with three probes from memory and say the pod-restart debugging order",
+  "Pick your three weakest rows across all sheets and schedule a redo before your first interview"
+ ]
+}

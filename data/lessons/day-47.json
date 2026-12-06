@@ -1,0 +1,1405 @@
+{
+ "day": 47,
+ "date": "2027-01-16",
+ "phase": "Design & depth",
+ "headline": "String parsing and comparators, a race-free BookMyShow, and telling the story of your own systems",
+ "intro": "Today mixes precision and storytelling. In Coding and Java you define exactly what happens on a tie or a collision: a comparator with a tie-breaker, a seat hold that is all-or-nothing under a lock. In Design and AI you present your own IA platform and say how you would add AI to it, using only facts you can stand behind, while Spring & Cloud makes a service survive an AZ or a region failing.",
+ "connections": [
+  "A comparator with an explicit tie-breaker (Coding) and an all-or-nothing seat hold (Java) solve the same problem: say exactly what happens on a tie or a collision instead of hoping it never occurs.",
+  "BookMyShow's conditional update and unique constraint (Java) are what make retries safe when an RDS failover drops connections mid-write (Spring & Cloud).",
+  "Presenting the IA platform (Design) and adding AI to it (AI) draw on the same filled-in facts: complete the template once and both rounds get easier.",
+  "Today's layer-by-layer AZ walk (Spring & Cloud) is the 'failure and operations' part of your project presentation (Design); describe only how your platform was really deployed."
+ ],
+ "tracks": {
+  "dsa": {
+   "title": "String practice",
+   "minutes": 45,
+   "level": "Interview level",
+   "why": "String parsing and custom sorting are everywhere in online assessments: Reorder Data in Log Files is a long-standing Amazon favourite, Top K Frequent Words is common at Amazon, Meta and Google, and bank HackerRank tests love 'parse this line, then sort'. None of them needs a clever algorithm. They test whether you can split text cleanly, write a comparator with no bugs, and handle ties exactly as the statement says.",
+   "builds_on": "Day 3: Top K Frequent Elements (count with a map, then heap or buckets). Days 24 and 25: heaps and the 'keep k best in a min-heap' trick. Day 7: two pointers on strings. Java Day 3 (String, StringBuilder) and Day 11 (Comparable vs Comparator).",
+   "next": "Day 48: a full mock loop with two unseen Mediums, where you apply every pattern so far under time. Day 49's Search Suggestions System reuses today's lexicographic sorting.",
+   "subtopics": [
+    {
+     "id": "parse",
+     "title": "The string parsing toolkit",
+     "in_one_line": "Most parsing is one of five moves: walk with an index, find a separator, cut a substring, split on a pattern, build the output with StringBuilder.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Move",
+        "Java",
+        "Watch out for"
+       ],
+       "rows": [
+        [
+         "Walk character by character",
+         "`s.charAt(i)`, `Character.isDigit(c)`, `isLetter(c)`",
+         "Off-by-one at the ends; check `i < n` before every `charAt`"
+        ],
+        [
+         "Find a separator",
+         "`s.indexOf(' ')`, `s.indexOf(' ', from)`",
+         "Returns −1 when not found"
+        ],
+        [
+         "Cut a piece",
+         "`s.substring(a, b)` (b exclusive)",
+         "Each call copies the characters: O(length)"
+        ],
+        [
+         "Split on a pattern",
+         "`s.trim().split(\"\\\\s+\")`",
+         "The argument is a **regex**: `split(\".\")` and `split(\"|\")` do not do what you think; leading spaces give an empty first token unless you trim"
+        ],
+        [
+         "Build output",
+         "`StringBuilder.append(...)`",
+         "`result += word` in a loop is O(n²) because each `+` makes a new String (Java Day 3)"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "**Tokenising** means cutting a string into meaningful pieces (tokens), such as words or the identifier and body of a log line. Every problem today starts by tokenising."
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "The classic walk bug",
+       "text": "Forgetting `i < n` (or `i >= 0`) in an inner loop: input that ends in a word then throws `StringIndexOutOfBoundsException`. Test one string ending in a word and one ending in spaces. `split` is fine for a first version; offer the index walk if they want one pass and no regex."
+      }
+     ]
+    },
+    {
+     "id": "comparator",
+     "title": "Custom sorting with comparators",
+     "in_one_line": "A comparator says which of two items comes first; chain keys with thenComparing and keep the contract.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "A **comparator** returns a negative number if `a` comes first, positive if `b` comes first, and 0 if they tie. **Lexicographic order** is dictionary order, character by character: `\"app\" < \"apple\" < \"apply\"`. `String.compareTo` gives it (by character code, so `\"Z\" < \"a\"`)."
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "// most frequent first, then alphabetical: chain keys from most to least important\nComparator<String> byFreqThenWord =\n    Comparator.comparing((String w) -> count.get(w)).reversed()\n              .thenComparing(Comparator.naturalOrder());\n\n// the same as a lambda: compare the first key, fall through on a tie\nComparator<String> same = (a, b) -> {\n    int c = Integer.compare(count.get(b), count.get(a));   // descending\n    return c != 0 ? c : a.compareTo(b);                    // ascending\n};"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Rule",
+        "Why"
+       ],
+       "rows": [
+        [
+         "Use `Integer.compare(x, y)`, not `x - y`",
+         "Subtraction overflows for large or negative values and silently breaks the order"
+        ],
+        [
+         "`.reversed()` reverses everything before it in the chain",
+         "Put it right after the key you mean to reverse, or the tie-breaker flips too"
+        ],
+        [
+         "Be consistent and transitive",
+         "If a < b and b < c then a < c; otherwise TimSort may throw 'Comparison method violates its general contract'"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Stability",
+       "text": "A **stable sort** keeps items that compare equal in their original order. `Arrays.sort` on objects and `Collections.sort` / `List.sort` are stable (TimSort). Reorder Data in Log Files relies on this: return 0 for two digit-logs and their input order survives."
+      }
+     ]
+    },
+    {
+     "id": "topk",
+     "title": "Top K with ties",
+     "in_one_line": "Count, then either sort all unique items or keep the k best in a min-heap whose comparator is the exact opposite of the answer order.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Approach",
+        "Time",
+        "Space",
+        "When"
+       ],
+       "rows": [
+        [
+         "Sort unique words by (freq desc, word asc), take k",
+         "O(n + m log m)",
+         "O(m)",
+         "Simplest; fine when m (unique words) is small"
+        ],
+        [
+         "Min-heap of size k with the reversed comparator",
+         "O(n + m log k)",
+         "O(m + k)",
+         "Expected answer when k is much smaller than m"
+        ],
+        [
+         "Bucket by frequency, sort each bucket (Day 3)",
+         "O(n + m log m) worst case",
+         "O(m)",
+         "Mention as an alternative; ties still need sorting"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "The heap rule in one line",
+       "text": "The top of the min-heap must be the item you would throw away first. If the answer wants 'higher count first, then alphabetical', the worst item is 'lower count, then alphabetically later', so the heap comparator is count ascending, then word descending. Pop everything and reverse."
+      }
+     ]
+    }
+   ],
+   "problems": [
+    {
+     "num": 151,
+     "title": "Reverse Words in a String",
+     "url": "https://leetcode.com/problems/reverse-words-in-a-string/",
+     "difficulty": "Medium",
+     "statement": "Given a string s, return the words in reverse order joined by single spaces. A word is a run of non-space characters. The input may have leading, trailing or multiple spaces between words; the output must have none.",
+     "example": "\"the sky is blue\" → \"blue is sky the\". \"  hello world  \" → \"world hello\". \"a good   example\" → \"example good a\".",
+     "how_to_think": [
+      "Understand: the job is really 'tokenise, reverse the token order, join with one space'. Spaces are the only trap.",
+      "Brute force: trim, split on one-or-more spaces, reverse the array, join. O(n) time, O(n) extra. Perfectly acceptable as a first answer.",
+      "Improve: walk from the end with an index, copy each word into a StringBuilder. One pass, no regex, no array of tokens."
+     ],
+     "hints": [
+      "What does `\"  a b\".split(\" \")` return? Why is that a problem?",
+      "Walking from the right end gives you the words already in the output order.",
+      "Append a space before every word except the first one you add."
+     ],
+     "solution": {
+      "approach": [
+       "Walk from the last index leftwards with a StringBuilder.",
+       "Skip spaces; mark the word's end; walk left to its start; the word is s[i+1 .. end].",
+       "Append one space before every word except the first, then the word; return the builder."
+      ],
+      "code": "public String reverseWords(String s) {\n    StringBuilder sb = new StringBuilder();\n    int i = s.length() - 1;\n    while (i >= 0) {\n        while (i >= 0 && s.charAt(i) == ' ') i--;   // skip spaces between words\n        if (i < 0) break;\n        int end = i;                                 // last char of this word\n        while (i >= 0 && s.charAt(i) != ' ') i--;   // walk back to the word's start\n        if (sb.length() > 0) sb.append(' ');         // one space between words\n        sb.append(s, i + 1, end + 1);                // copy s[i+1 .. end]\n    }\n    return sb.toString();\n}",
+      "time": "O(n)",
+      "space": "O(n) for the output"
+     },
+     "alternatives": [
+      {
+       "name": "Reverse all, reverse each word, compact (char array)",
+       "time": "O(n)",
+       "space": "O(1) extra",
+       "note": "The in-place follow-up; Java Strings are immutable so it needs a char[]"
+      }
+     ],
+     "followups": [
+      {
+       "q": "How would you do it in O(1) extra space?",
+       "a": "On a char array: reverse the whole array, then reverse each word back in place, then use a write pointer to copy characters while keeping only one space between words, and cut the array at the write pointer."
+      }
+     ]
+    },
+    {
+     "num": 692,
+     "title": "Top K Frequent Words",
+     "url": "https://leetcode.com/problems/top-k-frequent-words/",
+     "difficulty": "Medium",
+     "statement": "Given an array of words and an integer k, return the k most frequent words, sorted by frequency from highest to lowest. Words with the same frequency are sorted in lexicographical (dictionary) order.",
+     "example": "[\"i\",\"love\",\"leetcode\",\"i\",\"love\",\"coding\"], k = 2 → [\"i\",\"love\"] (both appear twice; \"i\" comes first alphabetically). [\"the\",\"day\",\"is\",\"sunny\",\"the\",\"the\",\"the\",\"sunny\",\"is\",\"is\"], k = 4 → [\"the\",\"is\",\"sunny\",\"day\"].",
+     "how_to_think": [
+      "Understand: this is Day 3's Top K Frequent Elements plus an exact tie rule and an ordered output.",
+      "Brute force: count with a HashMap, sort the unique words by (count desc, word asc), take the first k. O(n + m log m).",
+      "Improve: keep only k candidates in a min-heap so each insert costs O(log k). The heap's comparator is the reverse of the answer order, so the top is always the word to drop.",
+      "Finish: pop the heap (worst first) and reverse the list."
+     ],
+     "hints": [
+      "Count first with `count.merge(w, 1, Integer::sum)`.",
+      "For the heap, ask: which of two words would I throw away first?",
+      "Popping a min-heap gives worst to best; you need best to worst."
+     ],
+     "solution": {
+      "approach": [
+       "Count every word in a HashMap.",
+       "Create a min-heap ordered by count ascending, then word descending (the worst candidate on top).",
+       "Offer each unique word; if the heap grows beyond k, poll the top.",
+       "Poll everything into a list and reverse it."
+      ],
+      "code": "public List<String> topKFrequent(String[] words, int k) {\n    Map<String, Integer> count = new HashMap<>();\n    for (String w : words) count.merge(w, 1, Integer::sum);\n\n    // Min-heap whose top is the WORST candidate: lowest count;\n    // on a tie, the alphabetically LATER word is worse.\n    PriorityQueue<String> heap = new PriorityQueue<>((a, b) -> {\n        int c = Integer.compare(count.get(a), count.get(b));\n        return c != 0 ? c : b.compareTo(a);\n    });\n    for (String w : count.keySet()) {\n        heap.offer(w);\n        if (heap.size() > k) heap.poll();          // drop the worst, keep k best\n    }\n    List<String> result = new ArrayList<>();\n    while (!heap.isEmpty()) result.add(heap.poll()); // worst first\n    Collections.reverse(result);                     // best first\n    return result;\n}",
+      "time": "O(n + m log k), m = unique words",
+      "space": "O(m + k)"
+     },
+     "alternatives": [
+      {
+       "name": "Sort unique words with a chained comparator",
+       "time": "O(n + m log m)",
+       "space": "O(m)",
+       "note": "`unique.sort(Comparator.comparing((String w) -> count.get(w)).reversed().thenComparing(Comparator.naturalOrder()))`, then the first k"
+      }
+     ],
+     "followups": [
+      {
+       "q": "Why is the tie-breaker b.compareTo(a) and not a.compareTo(b)?",
+       "a": "The heap keeps the worst candidate on top. Among equal counts, the answer prefers the alphabetically earlier word, so the later word is worse and must sort first in the heap: descending, which is b.compareTo(a). Getting this backwards is the most common bug in this problem."
+      }
+     ]
+    },
+    {
+     "num": 937,
+     "title": "Reorder Data in Log Files",
+     "url": "https://leetcode.com/problems/reorder-data-in-log-files/",
+     "difficulty": "Medium",
+     "statement": "Each log is a string: an identifier, a space, then the body. Letter-logs have bodies of lowercase words; digit-logs have bodies of digits. Return the logs with all letter-logs first, sorted by body and then by identifier when bodies tie. Digit-logs follow in their original order.",
+     "example": "[\"dig1 8 1 5 1\",\"let1 art can\",\"dig2 3 6\",\"let2 own kit dig\",\"let3 art zero\"] → [\"let1 art can\",\"let3 art zero\",\"let2 own kit dig\",\"dig1 8 1 5 1\",\"dig2 3 6\"].",
+     "how_to_think": [
+      "Understand: three rules. Letter-logs before digit-logs; letter-logs by (body, identifier); digit-logs keep input order.",
+      "Option 1: split into two lists, sort the letter list, append the digit list unchanged. Clear and easy to defend.",
+      "Option 2: one comparator plus a stable sort. Return 0 for two digit-logs and stability keeps their order.",
+      "Parse once per comparison: the first space separates identifier and body; the first character of the body tells you the type."
+     ],
+     "hints": [
+      "`log.indexOf(' ')` splits identifier from body; you do not need `split` at all.",
+      "Which Java sorts are stable? Does Arrays.sort on String[] count?",
+      "Compare bodies first; only on a tie compare identifiers."
+     ],
+     "solution": {
+      "approach": [
+       "Sort the array with a comparator (Arrays.sort on objects is a stable TimSort).",
+       "Find each log's first space; the character after it says digit-log or letter-log.",
+       "Two letter-logs: compare bodies, then identifiers.",
+       "Two digit-logs: return 0 so the stable sort keeps input order.",
+       "Mixed: the letter-log comes first."
+      ],
+      "code": "public String[] reorderLogFiles(String[] logs) {\n    Arrays.sort(logs, (a, b) -> {\n        int sa = a.indexOf(' '), sb = b.indexOf(' ');   // end of identifier\n        boolean digA = Character.isDigit(a.charAt(sa + 1));\n        boolean digB = Character.isDigit(b.charAt(sb + 1));\n        if (!digA && !digB) {                            // two letter-logs\n            int c = a.substring(sa + 1).compareTo(b.substring(sb + 1));\n            return c != 0 ? c : a.substring(0, sa).compareTo(b.substring(0, sb));\n        }\n        if (digA && digB) return 0;      // equal: stable sort keeps input order\n        return digA ? 1 : -1;            // letter-log before digit-log\n    });\n    return logs;\n}",
+      "time": "O(n log n · L), L = log length (each comparison may scan a body)",
+      "space": "O(n) for TimSort's buffer, plus substrings"
+     },
+     "alternatives": [
+      {
+       "name": "Two lists: sort letters, append digits",
+       "time": "O(n log n · L)",
+       "space": "O(n)",
+       "note": "Avoids relying on stability; easy to explain"
+      }
+     ],
+     "followups": [
+      {
+       "q": "Would this still be correct with an unstable sort?",
+       "a": "No. Returning 0 for two digit-logs only preserves their order if the sort is stable. With an unstable sort you would compare original indexes as a final tie-breaker, or use the two-list approach."
+      },
+      {
+       "q": "How would you sort a 50 GB log file?",
+       "a": "External merge sort: read chunks that fit in memory, sort each with the same comparator, write sorted runs to disk, then merge the runs with a min-heap (the k-way merge from Day 44's Merge k Sorted Lists)."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "How do you write a comparator that sorts by one key descending and another ascending?",
+     "a": "Compare the most important key first and only fall through on a tie. With a lambda: `int c = Integer.compare(b.count, a.count); return c != 0 ? c : a.name.compareTo(b.name);`. With the API: `Comparator.comparing(...).reversed().thenComparing(...)`, remembering that `reversed()` reverses everything before it. I use `Integer.compare` instead of subtraction to avoid overflow."
+    },
+    {
+     "q": "Which Java sorts are stable, and when does it matter?",
+     "a": "Sorting objects with `Arrays.sort`, `Collections.sort` or `List.sort` uses TimSort, which is stable: equal items keep their input order. Primitive arrays use dual-pivot quicksort, which is not stable, but equal primitives are indistinguishable anyway. It matters when 'equal' items still differ, like digit-logs that must keep input order, or sorting by a second key after a first sort."
+    },
+    {
+     "q": "What is wrong with using split(\" \") to tokenise user input?",
+     "a": "It splits on exactly one space, so repeated spaces give empty tokens and a leading space gives an empty first token. The argument is also a regex, so characters like `.` or `|` mean something else. Use `trim().split(\"\\\\s+\")`, or walk the string with an index, which also avoids building an array of all tokens."
+    }
+   ],
+   "takeaways": [
+    "Tokenise with an index walk or trim + split(\"\\\\s+\"); always test leading, trailing and repeated spaces.",
+    "Comparators: most important key first, `Integer.compare` not subtraction, and watch what `reversed()` covers.",
+    "Object sorts in Java are stable; rely on it knowingly or add an explicit tie-breaker.",
+    "Top K with ties: the heap comparator is the exact opposite of the answer order; pop and reverse."
+   ],
+   "resources": [
+    {
+     "title": "Oracle Java 21 API: Comparator",
+     "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Comparator.html"
+    },
+    {
+     "title": "Oracle Java 21 API: String",
+     "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/String.html"
+    },
+    {
+     "title": "NeetCode practice list",
+     "url": "https://neetcode.io/practice"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon online assessments and phone screens (Reorder Data in Log Files, Top K Frequent Words), Meta and Google phone screens, bank HackerRank tests at UBS, Morgan Stanley and Nomura, startup take-home warm-ups",
+    "how_it_comes_up": "Directly as the LeetCode problem, or disguised: \"parse these log lines and return the top 3 error codes\", \"sort these trades by desk, then by time\", \"normalise the spacing in this string\"",
+    "strong_answer": "Restate the exact tie rules, write the parsing with one clear method, state the comparator's key order aloud, name stability when it matters, and test with ugly input: extra spaces, equal counts, identical bodies.",
+    "pitfalls": "split(\" \") on messy spacing; comparator subtraction; reversing the tie-breaker in the heap; forgetting that digit-logs must keep input order; string concatenation in a loop."
+   }
+  },
+  "java": {
+   "title": "LLD: BookMyShow (concurrent seat booking)",
+   "minutes": 20,
+   "level": "Interview level",
+   "why": "BookMyShow (or 'design a movie ticket booking system') is one of the most asked low-level design questions at Amazon, Microsoft, Flipkart-style Indian product companies and bank LLD rounds, because it combines clean object modelling with a real concurrency problem: two people clicking the same seat at the same moment. Interviewers want to see you find the race yourself, fix it with the smallest correct lock, and explain how the same guarantee holds across many servers.",
+   "builds_on": "Day 43: the shape of an LLD round (requirements, entities, APIs, code, extensions) from the parking lot. Day 44: thread-safe LRU cache and rate limiter. Day 21: check-then-act races. Day 26: ReentrantLock with lock/finally. Day 23: lock ordering to avoid deadlock. Day 29: CAS. Design Day 37: distributed locks and fencing.",
+   "next": "Day 48: an order book and matching engine, where the shared state is a price-ordered book instead of a seat map, plus the week 8 review.",
+   "subtopics": [
+    {
+     "id": "model",
+     "title": "Scope, entities, and the one that gets locked",
+     "in_one_line": "Agree the scope and the one hard rule (no seat sold twice), then find the object that is actually contended.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Scope in two minutes: browse shows and the seat map; select seats; **hold** them while the user pays; confirm or release. All-or-nothing for a group; holds expire. The non-negotiable rule is no **double booking** (two confirmed bookings for one seat in one show). Payments, refunds and pricing are extensions. A **seat hold** is a temporary claim with an expiry, so a seat is neither lost while someone types a card number nor blocked forever if they leave."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Entity",
+        "Key fields",
+        "Note"
+       ],
+       "rows": [
+        [
+         "Movie, Theatre, Screen",
+         "id, name; screen has its seats",
+         "Mostly static catalogue data"
+        ],
+        [
+         "Seat",
+         "id (A7), type (regular, premium)",
+         "Physical seat; never changes per show"
+        ],
+        [
+         "Show",
+         "id, movie, screen, start time, map of ShowSeat",
+         "Owns the lock for its seats"
+        ],
+        [
+         "ShowSeat",
+         "seatId, state (AVAILABLE, HELD, BOOKED), holdId, holdExpiresAt",
+         "**The contended object**: same seat, different state per show"
+        ],
+        [
+         "Hold",
+         "holdId, user, seats, expiresAt",
+         "Created on select, removed on confirm or release"
+        ],
+        [
+         "Booking",
+         "bookingId, holdId, user, seats",
+         "Created only after payment succeeds"
+        ]
+       ]
+      },
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Select seats",
+         "note": "user picks A5, A6"
+        },
+        {
+         "label": "holdSeats",
+         "note": "all-or-nothing under the show's lock; expiry = now + 5 min"
+        },
+        {
+         "label": "Pay",
+         "note": "outside the lock: never hold a lock during a network call"
+        },
+        {
+         "label": "confirm",
+         "note": "re-check the hold is still ours and not expired, then HELD → BOOKED"
+        },
+        {
+         "label": "release / expire",
+         "note": "payment failed or user left: seats go back to AVAILABLE"
+        }
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Say why ShowSeat exists",
+       "text": "\"Seat is physical and shared by every show, so its state cannot live on Seat. ShowSeat is the per-show state, and it is the only thing that needs protecting.\" That one sentence shows you modelled the concurrency, not just the nouns."
+      }
+     ]
+    },
+    {
+     "id": "race",
+     "title": "The race, and the lock choices",
+     "in_one_line": "Booking is check-then-act; without a lock two threads can both see 'free' and both take the seat.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Thread 1 checks A7: AVAILABLE.",
+        "Thread 2 checks A7: AVAILABLE (thread 1 has not written yet).",
+        "Thread 1 marks A7 HELD for user 1.",
+        "Thread 2 marks A7 HELD for user 2, overwriting. Both users pay; the seat is sold twice."
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Option",
+        "Correct?",
+        "Trade-off"
+       ],
+       "rows": [
+        [
+         "`synchronized` on the whole service",
+         "Yes",
+         "Every show in the country waits on one lock; fails the scalability question"
+        ],
+        [
+         "**One lock per show** (chosen)",
+         "Yes",
+         "Shows never block each other; inside a show the critical section is microseconds over a few hundred seats"
+        ],
+        [
+         "One lock per seat",
+         "Yes, if multi-seat holds take locks in sorted seat order",
+         "More concurrency; random order deadlocks (A5 then A6 vs A6 then A5, Day 23)"
+        ],
+        [
+         "Database as referee",
+         "Yes, across servers",
+         "The production answer: conditional update or unique constraint (last subtopic)"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Two mistakes interviewers wait for",
+       "text": "Locking only the single-seat check, so a 4-seat request can end half-held. And calling the payment service while holding the lock, so one slow card blocks the whole show."
+      }
+     ]
+    },
+    {
+     "id": "code",
+     "title": "The code: hold, confirm, release",
+     "in_one_line": "One ReentrantLock per show, a two-phase check-then-take inside it, and lazy expiry so no background thread is needed for correctness.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "import java.util.*;\nimport java.util.concurrent.*;\nimport java.util.concurrent.atomic.*;\nimport java.util.concurrent.locks.*;\nimport java.util.function.LongSupplier;\n\nenum SeatState { AVAILABLE, HELD, BOOKED }\n\nfinal class ShowSeat {                       // one seat for one show; guarded by the Show's lock\n    final String seatId;\n    SeatState state = SeatState.AVAILABLE;\n    String holdId;                           // which hold owns it while HELD or BOOKED\n    long holdExpiresAt;                      // epoch millis; only meaningful while HELD\n    ShowSeat(String seatId) { this.seatId = seatId; }\n}\n\nfinal class Show {\n    final String id;\n    final Map<String, ShowSeat> seats = new HashMap<>();   // only touched under lock\n    final ReentrantLock lock = new ReentrantLock();        // one lock per show\n    Show(String id, List<String> seatIds) {\n        this.id = id;\n        for (String s : seatIds) seats.put(s, new ShowSeat(s));\n    }\n}\n\nrecord Hold(String holdId, String showId, String userId, List<String> seatIds, long expiresAt) {}\nrecord Booking(String bookingId, String holdId, String showId, String userId, List<String> seatIds) {}\n\nclass SeatUnavailableException extends RuntimeException {\n    SeatUnavailableException(String msg) { super(msg); }\n}\n\nclass BookingService {\n    private final Map<String, Show> shows = new ConcurrentHashMap<>();\n    private final Map<String, Hold> holds = new ConcurrentHashMap<>();\n    private final LongSupplier clock;        // injected so tests can move time\n    private final long holdMillis;\n    private final AtomicLong ids = new AtomicLong();\n\n    BookingService(LongSupplier clock, long holdMillis) {\n        this.clock = clock;\n        this.holdMillis = holdMillis;\n    }\n\n    void addShow(Show show) { shows.put(show.id, show); }\n\n    /** All-or-nothing: either every requested seat is held for this user, or none is. */\n    Hold holdSeats(String showId, String userId, List<String> seatIds) {\n        Show show = Objects.requireNonNull(shows.get(showId), \"no such show\");\n        long now = clock.getAsLong();\n        show.lock.lock();\n        try {\n            for (String id : seatIds) {                      // phase 1: check every seat\n                ShowSeat s = show.seats.get(id);\n                if (s == null) throw new IllegalArgumentException(\"no seat \" + id);\n                if (!isFree(s, now)) throw new SeatUnavailableException(id + \" is taken\");\n            }\n            String holdId = \"H\" + ids.incrementAndGet();     // phase 2: take them all\n            long expires = now + holdMillis;\n            for (String id : seatIds) {\n                ShowSeat s = show.seats.get(id);\n                s.state = SeatState.HELD;\n                s.holdId = holdId;\n                s.holdExpiresAt = expires;\n            }\n            Hold h = new Hold(holdId, showId, userId, List.copyOf(seatIds), expires);\n            holds.put(holdId, h);\n            return h;\n        } finally {\n            show.lock.unlock();\n        }\n    }\n\n    /** Called after payment succeeds. Fails if the hold expired and someone else took a seat. */\n    Booking confirm(String holdId) {\n        Hold h = holds.get(holdId);\n        if (h == null) throw new IllegalStateException(\"unknown hold\");\n        Show show = shows.get(h.showId());\n        long now = clock.getAsLong();\n        show.lock.lock();\n        try {\n            for (String id : h.seatIds()) {                  // still ours and still in time?\n                ShowSeat s = show.seats.get(id);\n                if (s.state != SeatState.HELD || !holdId.equals(s.holdId) || s.holdExpiresAt <= now)\n                    throw new SeatUnavailableException(\"hold \" + holdId + \" expired\");\n            }\n            for (String id : h.seatIds()) show.seats.get(id).state = SeatState.BOOKED;\n            holds.remove(holdId);\n            return new Booking(\"B\" + ids.incrementAndGet(), holdId, h.showId(), h.userId(), h.seatIds());\n        } finally {\n            show.lock.unlock();\n        }\n    }\n\n    /** User cancelled or payment failed: give the seats back at once. */\n    void release(String holdId) {\n        Hold h = holds.remove(holdId);\n        if (h == null) return;\n        Show show = shows.get(h.showId());\n        show.lock.lock();\n        try {\n            for (String id : h.seatIds()) {\n                ShowSeat s = show.seats.get(id);\n                if (s.state == SeatState.HELD && holdId.equals(s.holdId)) {\n                    s.state = SeatState.AVAILABLE;\n                    s.holdId = null;\n                }\n            }\n        } finally {\n            show.lock.unlock();\n        }\n    }\n\n    /** Lazy expiry: an expired hold counts as free, so no sweeper is needed for correctness. */\n    private static boolean isFree(ShowSeat s, long now) {\n        return s.state == SeatState.AVAILABLE\n            || (s.state == SeatState.HELD && s.holdExpiresAt <= now);\n    }\n\n    List<String> availableSeats(String showId) {\n        Show show = shows.get(showId);\n        long now = clock.getAsLong();\n        show.lock.lock();\n        try {\n            List<String> out = new ArrayList<>();\n            for (ShowSeat s : show.seats.values()) if (isFree(s, now)) out.add(s.seatId);\n            Collections.sort(out);\n            return out;\n        } finally {\n            show.lock.unlock();\n        }\n    }\n}\n"
+      },
+      {
+       "type": "list",
+       "items": [
+        "**Phase 1 checks every seat, phase 2 takes them all**: nothing is written until the whole group is known to be free, so the hold is all-or-nothing without any undo code.",
+        "**Lazy expiry**: an expired hold simply counts as free the next time anyone looks, so correctness does not depend on a cleanup thread running on time. A scheduled sweeper can still tidy up for the seat-map display.",
+        "**confirm re-checks under the lock**: if the user paid after the hold expired and someone else took a seat, confirm fails and the payment is refunded. Never assume the hold you created is still yours.",
+        "**The clock is injected** (`LongSupplier`), so the expiry test can move time instead of sleeping."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "test",
+     "title": "Proving it: a multithreaded test",
+     "in_one_line": "Release many threads at once against overlapping seats, then assert that no seat appears in two bookings.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "public class BookMyShow {\n    public static void main(String[] args) throws Exception {\n        concurrentTest();   // the full harness also runs an expiry test with a fake clock\n    }\n\n    // 64 users race for overlapping groups of seats in a 10-seat show.\n    static void concurrentTest() throws Exception {\n        List<String> seatIds = new ArrayList<>();\n        for (int i = 1; i <= 10; i++) seatIds.add(\"A\" + i);\n        BookingService svc = new BookingService(System::currentTimeMillis, 60_000);\n        svc.addShow(new Show(\"S1\", seatIds));\n\n        int users = 64;\n        ExecutorService pool = Executors.newFixedThreadPool(16);\n        CountDownLatch start = new CountDownLatch(1);       // release all threads together\n        List<Future<Booking>> results = new ArrayList<>();\n        for (int u = 0; u < users; u++) {\n            final int user = u;\n            results.add(pool.submit(() -> {\n                Random r = new Random(user);\n                int first = r.nextInt(9);                    // 2 or 3 adjacent seats\n                int n = 2 + r.nextInt(2);\n                List<String> want = new ArrayList<>();\n                for (int i = first; i < Math.min(first + n, 10); i++) want.add(\"A\" + (i + 1));\n                start.await();\n                try {\n                    Hold h = svc.holdSeats(\"S1\", \"user\" + user, want);\n                    if (r.nextInt(4) == 0) { svc.release(h.holdId()); return null; } // payment failed\n                    return svc.confirm(h.holdId());\n                } catch (SeatUnavailableException e) {\n                    return null;                             // lost the race: expected\n                }\n            }));\n        }\n        start.countDown();\n        pool.shutdown();                                     // queued tasks still finish\n        Map<String, String> owner = new HashMap<>();\n        int bookings = 0;\n        for (Future<Booking> f : results) {\n            Booking b = f.get();\n            if (b == null) continue;\n            bookings++;\n            for (String seat : b.seatIds()) {\n                String prev = owner.put(seat, b.bookingId());\n                if (prev != null) throw new AssertionError(\"DOUBLE BOOKED \" + seat + \" by \" + prev + \" and \" + b.bookingId());\n            }\n        }\n        int free = svc.availableSeats(\"S1\").size();\n        if (owner.size() + free != 10) throw new AssertionError(\"seat count mismatch\");\n        System.out.println(\"concurrent: \" + bookings + \" bookings, \" + owner.size()\n            + \" seats booked, \" + free + \" free, no seat booked twice\");\n    }\n}\n"
+      },
+      {
+       "type": "table",
+       "head": [
+        "What the test does",
+        "Why"
+       ],
+       "rows": [
+        [
+         "`CountDownLatch` holds 64 tasks at the gate, then releases them together",
+         "Maximises overlap, so a race has every chance to show"
+        ],
+        [
+         "A quarter of users 'fail payment' and release",
+         "Released seats must become bookable again"
+        ],
+        [
+         "Builds seat → booking map and throws on a duplicate",
+         "The invariant itself: no seat in two bookings"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Show the test can fail",
+       "text": "Run it several times; it passed every time here. Then delete the `lock()` and `unlock()` calls and run again: in our runs the lock-free version failed on most attempts, usually with `DOUBLE BOOKED`, and once passed by luck. That is why you run a race test many times. A test that has never failed proves little, and saying 'I checked that it catches the bug' is a strong interview line."
+      }
+     ]
+    },
+    {
+     "id": "scale",
+     "title": "Beyond one JVM: the database is the referee",
+     "in_one_line": "With many app servers, an in-memory lock protects nothing; push the guarantee into one place every server shares.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Technique",
+        "SQL or tool",
+        "Behaviour"
+       ],
+       "rows": [
+        [
+         "Conditional update",
+         "`UPDATE show_seat SET state='HELD', hold_id=?, expires_at=? WHERE show_id=? AND seat_id IN (...) AND (state='AVAILABLE' OR (state='HELD' AND expires_at < now()))`",
+         "Atomic per row; if rows updated is less than seats requested, roll back the transaction: all-or-nothing"
+        ],
+        [
+         "Unique constraint",
+         "`UNIQUE (show_id, seat_id)` on a booked_seat table",
+         "The second insert fails even if application code has a bug; the last line of defence"
+        ],
+        [
+         "Pessimistic lock",
+         "`SELECT ... FOR UPDATE` on the show's seat rows, ordered by seat_id",
+         "Simple; ordering avoids deadlocks between overlapping groups"
+        ],
+        [
+         "Redis hold with TTL",
+         "`SET seat:show:A7 holdId NX PX 300000` per seat",
+         "Fast holds with automatic expiry (Design Day 37); the database still confirms the booking"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If your netting engine or another posting flow used a unique reference, a conditional update or a database constraint so a retried Kafka message could not post twice, say so: it is the same 'let the database refuse the duplicate' idea. Describe only the guard you actually saw; if another team owned it, say you relied on it."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "How do you make sure two users cannot book the same seat?",
+     "a": "Seat state lives on ShowSeat, per show. Holding seats is check-then-act, so I do the check and the write under one lock per show: first check every requested seat is free, then mark them all HELD with an expiry, so it is all-or-nothing. Payment happens outside the lock, and confirm re-checks under the lock that the hold is still ours and unexpired. Across several servers I move the guarantee into the database with a conditional UPDATE and a unique constraint on show and seat."
+    },
+    {
+     "q": "Why a lock per show instead of synchronized methods or a lock per seat?",
+     "a": "A synchronized service method serialises every show everywhere, which does not scale. Per-seat locks give more concurrency but a multi-seat hold must take them in a fixed order, such as sorted seat id, or two overlapping requests deadlock. A per-show lock is correct, simple and fine in practice because the critical section is tiny and shows never block each other. I'd move to finer locking only if measurements showed contention."
+    },
+    {
+     "q": "How do seat holds expire?",
+     "a": "Each held seat stores its hold's expiry time. I use lazy expiry: any check treats an expired hold as free, so correctness never depends on a background job. A scheduled task can clean up for display. Confirm checks expiry too, so a user who pays too late gets a clear failure and a refund rather than a seat someone else now holds. In Redis the same idea is a key with a TTL."
+    },
+    {
+     "q": "Which design patterns would you use here?",
+     "a": "Strategy for pricing (weekday, premium seat, surge) and for payment methods; Observer or an event for 'booking confirmed' so notifications and analytics subscribe without the booking service knowing them; Factory for creating shows from a screen layout. I keep patterns where variation is real and avoid them elsewhere."
+    }
+   ],
+   "takeaways": [
+    "Lock the per-show state (ShowSeat), not the physical Seat; one lock per show is the simple, correct default.",
+    "Hold = check all, then take all, under one lock; never call payment while holding it.",
+    "Lazy expiry plus a re-check on confirm makes holds safe without relying on a cleanup thread.",
+    "Prove it with a latch-started multithreaded test, and show the test fails when the lock is removed.",
+    "Across servers, the database (conditional update, unique constraint) is the final referee."
+   ],
+   "resources": [
+    {
+     "title": "Oracle Java 21 API: ReentrantLock",
+     "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/locks/ReentrantLock.html"
+    },
+    {
+     "title": "Oracle Java 21 API: CountDownLatch",
+     "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/CountDownLatch.html"
+    },
+    {
+     "title": "Baeldung: optimistic locking in JPA",
+     "url": "https://www.baeldung.com/jpa-optimistic-locking"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon and Microsoft LLD rounds, Indian product companies, UBS, Morgan Stanley and Nomura Java design rounds, startups hiring senior backend engineers",
+    "how_it_comes_up": "\"Design BookMyShow\", \"Design a ticket booking system; how do you stop double booking?\", \"Now there are 20 app servers. Does your lock still work?\", \"Write a test that proves it\"",
+    "strong_answer": "Scope quickly, model ShowSeat as the contended state, point out the check-then-act race unprompted, implement all-or-nothing holds under a per-show lock with expiry, keep payment outside the lock, prove it with a concurrent test, then move the guarantee to the database for many servers.",
+    "pitfalls": "Putting state on Seat; locking the whole service; per-seat locks in random order; holding a lock during payment; holds that never expire; trusting an in-memory lock across multiple servers; no test."
+   }
+  },
+  "design": {
+   "title": "Presenting your own project's design",
+   "minutes": 20,
+   "level": "Interview level",
+   "why": "Most senior loops include a **project deep dive** (you present a system you built and get questioned on it): Amazon hiring managers and bar raisers often dig into one project for a whole round, big-tech senior loops ask 'walk me through a system you designed', and bank first rounds open with 'explain your current project'. You are the expert, so the test is whether you really built it, know why it is shaped this way, and can explain it in 15 minutes.",
+   "builds_on": "Day 24: the design framework (requirements, estimates, API, data, high-level design, deep dives). Day 33: batch vs stream, which frames a Kinesis-triggered PySpark job. Day 36: your netting engine inside the payments and ledger design. AI Day 34: the shape of a 60-second story.",
+   "next": "Day 48: a mock design round with a scoring rubric; score today's presentation with it. Day 58 (redo your hardest design) can use your own project.",
+   "subtopics": [
+    {
+     "id": "what",
+     "title": "What this round tests",
+     "in_one_line": "Ownership, depth and judgement, not how impressive the system is.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Signal",
+        "What they listen for",
+        "How it goes wrong"
+       ],
+       "rows": [
+        [
+         "Ownership",
+         "'I' for your decisions, 'we' for the team's",
+         "All 'we', so nobody knows what you did"
+        ],
+        [
+         "Depth",
+         "Three levels down on any box you drew",
+         "Vague once they ask 'how exactly?'"
+        ],
+        [
+         "Trade-offs",
+         "Options rejected and the cost accepted",
+         "'It was the standard choice'"
+        ],
+        [
+         "Judgement",
+         "What you would change now, and why it made sense then",
+         "Claiming nothing would change"
+        ],
+        [
+         "Communication",
+         "Diagram first, then a story in order",
+         "Starting with class names and columns"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Never invent a number, never leak one",
+       "text": "A made-up figure collapses on the second question. Use only figures you measured or saw; otherwise say \"I'd want to check before quoting it\" and give the design reason instead. Keep client names, internal system names and non-public volumes or P&L out: describe the shape, not the secrets."
+      }
+     ]
+    },
+    {
+     "id": "shape",
+     "title": "The 7-part structure in 15 minutes",
+     "in_one_line": "Context, requirements, architecture, two deep dives, trade-offs, results and hindsight.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "1. Context (1 min)",
+         "note": "the business problem and who had it"
+        },
+        {
+         "label": "2. Requirements (2 min)",
+         "note": "users, triggers, correctness, deadlines, out of scope"
+        },
+        {
+         "label": "3. Architecture (3 min)",
+         "note": "draw boxes and arrows before explaining any of them"
+        },
+        {
+         "label": "4-5. Two deep dives (4 min)",
+         "note": "the hardest parts you personally owned"
+        },
+        {
+         "label": "6. Trade-offs (2 min)",
+         "note": "chosen, rejected, cost accepted"
+        },
+        {
+         "label": "7. Results and hindsight (2 min)",
+         "note": "measured outcome if real, failure handling, what you would change"
+        }
+       ]
+      },
+      {
+       "type": "p",
+       "text": "After the architecture, ask: \"Which part would you like me to go deeper on?\" Rehearse by drawing the diagram from memory in three minutes; any box you hesitate on is a gap. Keep a **60-second version** (parts 1, 3 and 7) for behavioural rounds."
+      }
+     ]
+    },
+    {
+     "id": "ia",
+     "title": "Fill-in template: the IA platform",
+     "in_one_line": "The CV facts are filled in; every blank is yours, and blanks you cannot verify stay out.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Fixed facts: you designed it from scratch; a general-ledger refresh triggers a PySpark pipeline through Kinesis; a Spring Boot web app gives finance controllers pivot views; it replaced a manual Excel process across Trading, Sales, Payments and Securities. Everything else is a blank."
+      },
+      {
+       "type": "code",
+       "lang": "text",
+       "code": "1. CONTEXT: I designed the Income Attribution (IA) platform at JPMorgan\n   from scratch. Controllers in Trading, Sales, Payments and Securities\n   attributed income in Excel. The pain was ________.\n2. REQUIREMENTS: users ________; trigger: each general-ledger refresh,\n   about ____ times a ____; must be ________ (exact? auditable? by when?);\n   out of scope ________.\n3. ARCHITECTURE (draw it): GL refresh -> Kinesis event -> PySpark job\n   (runs on ________) -> results in ________ -> Spring Boot app -> pivot views.\n4-5. DEEP DIVES: ________ and ________ (parts you personally owned).\n6. TRADE-OFF: chose ________ over ________ because ________; cost ________.\n7. RESULTS: Excel replaced for the four areas. Measured result, only if\n   real: ________. If I built it again I would change ________."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Likely deep dive",
+        "Answer this for yourself first"
+       ],
+       "rows": [
+        [
+         "Event trigger",
+         "What lands on Kinesis, and what happens if the same refresh event arrives twice?"
+        ],
+        [
+         "Rerun and correctness",
+         "If the job fails halfway, how is it rerun, and how do you know the output is complete?"
+        ],
+        [
+         "Excel to system",
+         "How did you show the new numbers matched the Excel ones before switching?"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "net",
+     "title": "Fill-in template: the netting engine",
+     "in_one_line": "Same structure; the CV gives the technology, you supply what it does and what you owned.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "text",
+       "code": "CONTEXT: a netting engine at JPMorgan that nets ________ so that ________.\nAirflow -> orchestrates ________      Kafka -> carries ________, keyed by ____\nSpring Boot -> services that ________  Kubernetes -> runs ________\nSAP -> receives the final postings via ________\nDEEP DIVE (the one you owned): exactly-once posting to SAP via ________;\nper-key ordering in Kafka because ________; reconciliation by ________.\nMY PART: I owned ________; ________ owned ________."
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If you built a guard so a retried Kafka message could not post to SAP twice, that is your strongest deep dive: it links to idempotency (Design Day 17) and to today's BookMyShow 'let the database refuse the duplicate'. If another team owned it, say you relied on it and explain how it worked."
+      }
+     ]
+    },
+    {
+     "id": "probe",
+     "title": "The follow-ups, and a decision record for each",
+     "in_one_line": "One short decision record per big choice answers most 'why' questions in 30 seconds.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "An **architecture decision record (ADR)** is a short note of one design decision: context, options, choice and cost. Write three before the interview."
+      },
+      {
+       "type": "code",
+       "lang": "text",
+       "code": "DECISION: ________ (e.g. trigger the PySpark job from a Kinesis event)\nCONTEXT:  ________ (what forced a decision)\nOPTIONS:  A ________  B ________  C ________\nCHOSE:    ________ because ________\nCOST WE ACCEPTED: ________     WOULD I CHOOSE IT AGAIN? ________"
+      },
+      {
+       "type": "table",
+       "head": [
+        "They ask",
+        "They test",
+        "Answer shape"
+       ],
+       "rows": [
+        [
+         "\"Why X and not Y?\"",
+         "Reasoning, not fashion",
+         "Context, the option that lost and why, the cost accepted"
+        ],
+        [
+         "\"What was your part?\"",
+         "Ownership",
+         "Your decisions in 'I'; others credited by role"
+        ],
+        [
+         "\"What went wrong in production?\"",
+         "Honesty",
+         "One real incident: symptom, cause, fix, what changed after"
+        ],
+        [
+         "\"How did you know it was correct?\"",
+         "Rigour",
+         "Reconciliation, a parallel run against the old process, tests"
+        ]
+       ]
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "Walk me through a system you designed.",
+     "a": "Fill the blanks and say it in about 60 seconds: \"I designed the Income Attribution platform at JPMorgan from scratch. Controllers in Trading, Sales, Payments and Securities attributed income in Excel, which was ________. Now a general-ledger refresh puts an event on Kinesis that triggers a PySpark job, which ________; results go to ________, and a Spring Boot app gives controllers pivot views. The hardest parts were ________ and ________. Which shall I go into?\""
+    },
+    {
+     "q": "What was the hardest decision, and what did you reject?",
+     "a": "From one decision record: \"The hardest choice was ________. The options were ________ and ________. I chose ________ because ________. The cost was ________, which we handled by ________.\" The rejected option and the accepted cost make it sound senior."
+    },
+    {
+     "q": "What would you change if you built it again?",
+     "a": "\"We chose ________ because ________ at the time. Since then ________, so today I would ________.\" Give one real change and why the original was reasonable. Never say 'nothing'."
+    },
+    {
+     "q": "Which parts were yours and which were the team's?",
+     "a": "\"I designed ________ and wrote ________. ________ owned ________, and I worked with them on ________.\" Amazon in particular follows every 'we' with 'what did you do?', so answer it first."
+    }
+   ],
+   "takeaways": [
+    "Diagram first, then context, requirements, architecture, two deep dives, trade-offs, results and hindsight.",
+    "Ownership, depth and trade-offs are scored, not size.",
+    "Only numbers you can stand behind; 'I'd want to check before quoting it' is a strong answer.",
+    "Three decision records answer most 'why' questions; keep confidential names and figures out."
+   ],
+   "resources": [
+    {
+     "title": "Architecture decision records (adr.github.io)",
+     "url": "https://adr.github.io/"
+    },
+    {
+     "title": "Amazon Leadership Principles (Ownership, Dive Deep)",
+     "url": "https://www.amazon.jobs/content/en/our-workplace/leadership-principles"
+    },
+    {
+     "title": "System Design Primer",
+     "url": "https://github.com/donnemartin/system-design-primer"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon (hiring manager and bar raiser), Google, Microsoft and Meta senior loops, UBS, Morgan Stanley and Nomura first rounds, startup first calls",
+    "how_it_comes_up": "\"Walk me through a system you designed\", \"Draw your current project's architecture\", \"Why Kinesis there?\", \"What would you do differently?\", \"What was your part?\"",
+    "strong_answer": "A clean diagram in three minutes, the 7-part story, two deep dives on parts you owned, rejected options with their cost, honest hindsight, only real numbers.",
+    "pitfalls": "Code-level detail first; all 'we'; guessed numbers; confidential figures; no trade-offs; 'I'd change nothing'; no time left for deep dives."
+   }
+  },
+  "ai": {
+   "title": "How you would add AI to your IA platform",
+   "minutes": 10,
+   "level": "Interview level",
+   "why": "'How would you use AI in your current system?' is now a common senior question: Amazon asks it in GenAI fluency discussions, banks because every team has AI adoption goals, startups to see product thinking. Your own system makes the answer concrete. They score where AI helps, where it must not touch, and how you would prove it works.",
+   "builds_on": "Day 35: GenAI around the core, never in it. Day 33: text-to-SQL risks. Day 31: responsible AI in finance. Day 16: evals. Day 40: an LLM as a side path off a pipeline. Day 46: how banks govern AI use.",
+   "next": "Day 48 reviews week 8's AI topics; Days 58 and 60 (your AI pitch) reuse today's template.",
+   "subtopics": [
+    {
+     "id": "shape",
+     "title": "Problem first, AI second",
+     "in_one_line": "Start from a user's pain on your platform, not from 'I would add a chatbot'.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "**Pain**: whose time, which step.",
+        "**Capability**: language model, classic anomaly detection, or none.",
+        "**Placement**: a side path that reads results; the attribution job is untouched.",
+        "**Guardrails and owner**: what stops a wrong answer, which human decides.",
+        "**Measurement and rollout**: eval set first, shadow pilot, then expand."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "The line that scores",
+       "text": "\"The attribution numbers are computed by deterministic code and never pass through a model. AI helps people find, explain and check them.\" Say it early."
+      }
+     ]
+    },
+    {
+     "id": "ideas",
+     "title": "Four candidate ideas, ranked",
+     "in_one_line": "Pick the one that matches what controllers actually struggle with; refuse the one that touches the numbers.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Idea",
+        "Main risk",
+        "Verdict"
+       ],
+       "rows": [
+        [
+         "Plain-English questions over the pivots, translated to queries over a **semantic layer** (named business measures and dimensions the model must use)",
+         "A wrong query that looks right",
+         "Good: read-only, entitlements in code, query shown"
+        ],
+        [
+         "Draft **variance commentary** (the 'why did this move' note) from computed differences",
+         "Invented numbers or causes",
+         "Good if code inserts every number and a person signs"
+        ],
+        [
+         "Flag unusual attribution results before controllers see them",
+         "False alarms",
+         "Good and cheap; often statistics, no LLM"
+        ],
+        [
+         "Let a model decide or adjust attribution amounts",
+         "Not repeatable or explainable to audit",
+         "Refuse, and say why"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "Only claim a pain that is real. Ask yourself which question controllers emailed you most often; that is your idea."
+      }
+     ]
+    },
+    {
+     "id": "arch",
+     "title": "Where it sits",
+     "in_one_line": "A side path off the existing flow, with checks before and after the model.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "GL refresh -> Kinesis -> PySpark",
+         "note": "unchanged and deterministic"
+        },
+        {
+         "label": "Results store",
+         "note": "the single source of truth for numbers"
+        },
+        {
+         "label": "Question in the Spring Boot app",
+         "note": "user identity attached"
+        },
+        {
+         "label": "Model drafts a query",
+         "note": "using only semantic-layer names"
+        },
+        {
+         "label": "Validator",
+         "note": "read-only, allowed views, the user's entitlement filter added by code"
+        },
+        {
+         "label": "Answer",
+         "note": "numbers from the query result, query shown, everything logged"
+        }
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Guardrail",
+        "Why a bank needs it"
+       ],
+       "rows": [
+        [
+         "**Entitlements** enforced in code, not the prompt",
+         "A prompt cannot be trusted to hide another desk's numbers (Day 18)"
+        ],
+        [
+         "Numbers inserted from query results",
+         "The model writes words; code writes figures"
+        ],
+        [
+         "Source shown, prompts and answers logged",
+         "Controllers check in seconds; audit can replay it (Day 46)"
+        ],
+        [
+         "Model on the bank's approved hosting route",
+         "Data stays inside approved boundaries"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "template",
+     "title": "Fill-in template: your 90-second answer",
+     "in_one_line": "The structure is fixed; the facts are yours.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "text",
+       "code": "PROBLEM: controllers spend time on ________ (e.g. 'why did this move?').\nIDEA: ________ (one idea from the table, not four).\nPLACEMENT: the PySpark attribution job is unchanged; the AI part only reads\nits results. No attribution number passes through the model.\nGUARDRAILS: read-only, the user's entitlements added by code, source shown,\nnumbers inserted by code, everything logged, approved via ________.\nMEASURE: eval set of ____ real controller questions with known answers;\nshadow pilot with ________; success = ________ (agreed with controllers).\nROLLOUT: shadow -> one area -> all four, with a kill switch."
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "No invented outcomes",
+       "text": "Do not say 'this would save 40% of controller time'. Say what you would measure and that you would agree the target with users. If pushed for a guess, call it a hypothesis for the pilot."
+      }
+     ]
+    },
+    {
+     "id": "exercise",
+     "title": "Today's exercise: check the AI's version",
+     "in_one_line": "Ask an AI for ideas, then catch where it puts a model in the money path or invents facts about your platform.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Give any assistant only your CV facts and ask: 'How would you add AI to this platform?'",
+        "Strike every idea where a model computes, adjusts or approves a number.",
+        "Strike every fact it assumed that you did not give it (a database, a team size, a volume).",
+        "Write your own answer from the template and say it aloud in 90 seconds.",
+        "Run the coach prompt below. You can type QUIZ JAVA in that chat any time for a Java quiz."
+       ]
+      }
+     ]
+    }
+   ],
+   "prompt": "Act as a hiring manager at a global bank. Here is my project, in my words: [paste your filled IA template]. Do not invent facts about my platform; if you need one, ask me. 1) Ask: 'How would you add AI to this platform?' 2) Push me on whether any number passes through the model, entitlements, how a controller checks an answer, how I measure before and after launch, rollout and kill switch, and cost. 3) If I quote an outcome I have not measured, call it out. 4) Score me weak / ok / strong on judgement, guardrails, measurement and clarity, with one sharper sentence each. Keep replies short.",
+   "interview_qa": [
+    {
+     "q": "How would you use AI in your current system?",
+     "a": "\"On the Income Attribution platform, controllers spend time on ________. I would add ________ as a side path: the PySpark attribution job stays deterministic and the AI only reads its results. The model drafts a query from approved business measures, code adds the user's entitlements and runs it read-only, and the answer shows its source. I would build an eval set from real controller questions, pilot in shadow mode with one area, and agree the success measure with controllers before rolling out.\""
+    },
+    {
+     "q": "What would you never let a model do on this platform?",
+     "a": "\"Compute, adjust or approve an attribution amount. Those numbers must be repeatable and explainable to audit, and a model is neither. The model can find, explain and flag; code computes; a controller signs off.\""
+    },
+    {
+     "q": "How would you know it works?",
+     "a": "\"Before launch, an eval set of real questions with known answers checked by controllers. In the pilot, shadow mode: compare the AI's answers with what controllers found. After launch, track accepted versus corrected answers and keep a kill switch. I would not quote a time saving until the pilot measured one.\""
+    }
+   ],
+   "takeaways": [
+    "Problem, capability, placement, guardrails, measurement, rollout: in that order.",
+    "Attribution numbers never pass through a model; AI helps people find, explain and check them.",
+    "Entitlements and number insertion live in code, not the prompt.",
+    "Eval set plus shadow pilot; never quote an outcome you have not measured."
+   ],
+   "resources": [
+    {
+     "title": "Amazon Bedrock User Guide",
+     "url": "https://docs.aws.amazon.com/bedrock/latest/userguide/what-is-bedrock.html"
+    },
+    {
+     "title": "NIST AI Risk Management Framework",
+     "url": "https://www.nist.gov/itl/ai-risk-management-framework"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon (GenAI fluency, hiring manager), UBS, Morgan Stanley and Nomura (AI adoption), Microsoft and Google behavioural rounds, AI startups",
+    "how_it_comes_up": "\"How would you use AI in your current project?\", \"Where would AI not belong?\", \"How would you measure it?\"",
+    "strong_answer": "One real user pain, one idea as a read-only side path, the attribution job untouched, guardrails in code, eval set plus shadow pilot, no invented savings.",
+    "pitfalls": "Leading with 'a chatbot'; a model touching the numbers; entitlements in the prompt; made-up savings; five shallow ideas; inventing facts about the platform."
+   }
+  },
+  "cloud": {
+   "title": "High availability and disaster recovery on AWS",
+   "minutes": 15,
+   "level": "Interview level",
+   "why": "Design Day 35 gave the concepts (RPO, RTO, four DR strategies). Today is the AWS build that lets a Spring Boot service on EKS survive an AZ failure, a bad delete and a region outage. Banks ask constantly because regulators expect operational resilience; Amazon's favourite follow-up is 'and when that AZ goes down?'",
+   "builds_on": "Design Day 35: RPO, RTO, DR strategies, data is the hard part. Cloud Day 1: regions and AZs. Day 6: ALB. Day 7: RDS, Aurora, DynamoDB. Day 34: EBS volumes live in one AZ. Day 37: EKS node groups.",
+   "next": "Day 48 deploys a Spring Boot service to EKS end to end, using today's spread constraints and disruption budget.",
+   "subtopics": [
+    {
+     "id": "az",
+     "title": "High availability: survive one AZ",
+     "in_one_line": "Every layer in two or three AZs, with enough spare capacity that losing one needs no action.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Layer",
+        "Multi-AZ setup",
+        "When one AZ fails"
+       ],
+       "rows": [
+        [
+         "ALB",
+         "Subnets in 3 AZs",
+         "Health checks stop traffic to that AZ's targets"
+        ],
+        [
+         "EKS nodes",
+         "Node groups or Karpenter across 3 AZs",
+         "Lost pods are recreated on surviving nodes"
+        ],
+        [
+         "RDS Multi-AZ",
+         "Synchronous standby in another AZ",
+         "Automatic failover, usually 1-2 minutes; endpoint DNS moves; connections drop"
+        ],
+        [
+         "Aurora",
+         "Six storage copies across 3 AZs; replicas in other AZs",
+         "A replica is promoted, usually faster than RDS Multi-AZ"
+        ],
+        [
+         "S3, DynamoDB, SQS, Kinesis",
+         "Regional, multi-AZ built in",
+         "Nothing to do"
+        ],
+        [
+         "MSK (Kafka)",
+         "3 AZs, replication factor 3, `min.insync.replicas=2`",
+         "Leaders move; `acks=all` producers keep writing"
+        ],
+        [
+         "NAT gateway",
+         "One per AZ, each AZ routing to its own",
+         "A single shared NAT gateway takes outbound traffic down with its AZ"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "**Static stability** means surviving a failure without having to change anything, such as launching instances, at that moment. With 3 AZs, keep each below about two-thirds busy so the other two can absorb a lost one."
+      }
+     ]
+    },
+    {
+     "id": "eks",
+     "title": "On EKS: spread the pods, limit the drains",
+     "in_one_line": "Replicas help only if they sit in different AZs and one drain cannot evict them all.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "yaml",
+       "code": "# Deployment excerpt\nspec:\n  replicas: 3                       # at least one per AZ\n  template:\n    spec:\n      topologySpreadConstraints:\n        - maxSkew: 1                # AZ pod counts differ by at most 1\n          topologyKey: topology.kubernetes.io/zone\n          whenUnsatisfiable: ScheduleAnyway   # prefer spread, never block\n          labelSelector:\n            matchLabels: { app: ia-web }\n---\napiVersion: policy/v1\nkind: PodDisruptionBudget\nmetadata:\n  name: ia-web\nspec:\n  maxUnavailable: 1                 # a drain may evict only one pod at a time\n  selector:\n    matchLabels: { app: ia-web }"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Setting",
+        "What it prevents"
+       ],
+       "rows": [
+        [
+         "**Topology spread constraints** on `topology.kubernetes.io/zone`",
+         "All replicas landing in one AZ by chance"
+        ],
+        [
+         "**PodDisruptionBudget** (how many pods voluntary evictions may remove at once)",
+         "A node upgrade or Karpenter consolidation evicting every replica together"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "The EBS trap again",
+       "text": "An EBS volume lives in one AZ (Day 34), so a pod using one can only restart there. Keep EKS pods stateless and put state in RDS, Aurora, DynamoDB or MSK."
+      }
+     ]
+    },
+    {
+     "id": "backup",
+     "title": "Backups: needed even with replicas",
+     "in_one_line": "Replication copies a bad delete in milliseconds; only backups go back in time.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Store",
+        "Back-in-time option"
+       ],
+       "rows": [
+        [
+         "RDS / Aurora",
+         "Automated backups with **point-in-time restore**, up to 35 days"
+        ],
+        [
+         "DynamoDB",
+         "Point-in-time recovery, up to 35 days; enable it per table"
+        ],
+        [
+         "S3",
+         "Versioning, plus Object Lock for write-once copies"
+        ],
+        [
+         "Everything",
+         "**AWS Backup** plans with cross-region and cross-account copies; Vault Lock stops even an admin deleting them early"
+        ]
+       ]
+      },
+      {
+       "type": "code",
+       "lang": "bash",
+       "code": "# Restores into a NEW instance; check it, then repoint the app\naws rds restore-db-instance-to-point-in-time \\\n  --source-db-instance-identifier orders-db \\\n  --target-db-instance-identifier orders-db-restored \\\n  --restore-time 2027-01-15T09:30:00Z"
+      },
+      {
+       "type": "p",
+       "text": "A backup never restored is a hope. Time a restore test: that time is your real RTO for data loss."
+      }
+     ]
+    },
+    {
+     "id": "region",
+     "title": "Cross-region: the AWS pieces",
+     "in_one_line": "Day 35 chose the strategy; these services implement a warm standby.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Route 53 failover routing",
+         "note": "primary record with a health check, secondary in the DR region, short TTL"
+        },
+        {
+         "label": "ALB + EKS in each region",
+         "note": "same images and manifests via Argo CD; DR scaled down"
+        },
+        {
+         "label": "Aurora Global Database",
+         "note": "DR region read-only, about a second behind; switchover or failover promotes it"
+        },
+        {
+         "label": "Supporting data",
+         "note": "S3 Cross-Region Replication, ECR replication, Secrets Manager replica secrets"
+        }
+       ]
+      },
+      {
+       "type": "p",
+       "text": "**Route 53 failover routing** answers with the primary while its health check passes and the secondary when it fails. For a bank an automatic flip can be too jumpy; **Amazon Application Recovery Controller (ARC)** gives an explicit, audited switch an on-call engineer turns."
+      }
+     ]
+    },
+    {
+     "id": "fail",
+     "title": "Failure modes and how to test them",
+     "in_one_line": "HA designs fail on a hidden single dependency, clients that cling to a dead address, or never being tested.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Failure mode",
+        "Fix"
+       ],
+       "rows": [
+        [
+         "One NAT gateway, or all pods in one AZ",
+         "One NAT per AZ; spread constraints; check `kubectl get pods -o wide`"
+        ],
+        [
+         "App keeps failing after RDS failover",
+         "JDBC pool validation and retries; short JVM DNS cache (`networkaddress.cache.ttl`)"
+        ],
+        [
+         "Surviving AZs cannot take the load",
+         "Pre-provisioned headroom, not just autoscaling"
+        ],
+        [
+         "A retried write lands twice after failover",
+         "Idempotency keys or unique constraints, as in BookMyShow"
+        ],
+        [
+         "Nobody has tried it",
+         "AWS Fault Injection Service experiments (it has an AZ outage scenario) and game days"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If your services ran on EKS across AZs, say how replicas were spread and what happened during node upgrades. If you lived through a database failover, describe what the app did. If not, say what you would check first: pool retry settings and the DNS cache."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "What happens to your Spring Boot service on EKS when one AZ goes down?",
+     "a": "\"ALB health checks stop sending traffic to that AZ. Its pods are lost and recreated in the other two AZs, but spread constraints meant replicas were already split, so we keep serving. RDS Multi-AZ fails over to the standby in one to two minutes; the Hikari pool drops dead connections and reconnects to the same endpoint, which now points at the new primary. MSK has brokers in three AZs with replication factor 3, so Kafka carries on. And we run with headroom, so the surviving AZs absorb the load without waiting for new nodes.\""
+    },
+    {
+     "q": "RDS Multi-AZ, a read replica and Aurora Global Database: what is the difference?",
+     "a": "\"Multi-AZ is availability: a synchronous standby in another AZ, no reads from it, automatic failover. A read replica is asynchronous and scales reads; it can be promoted but may lag. Aurora Global Database is regional DR: storage-level replication to another region, usually about a second behind, with managed switchover or failover. Multi-AZ for an AZ outage, global database for a region outage.\""
+    },
+    {
+     "q": "Design DR for a bank service with an RPO of one minute and an RTO of 15 minutes.",
+     "a": "\"Warm standby. Aurora Global Database keeps data about a second behind, well inside the RPO. The DR region runs a scaled-down EKS deployment from the same manifests, with images and secrets replicated. Failover is a runbook: promote the database, scale up the DR deployment, flip traffic with an explicit ARC switch. Replication does not protect against a bad delete, so point-in-time backups with cross-account copies sit alongside. We drill and time it regularly to prove we are inside 15 minutes.\""
+    }
+   ],
+   "takeaways": [
+    "HA means three AZs at every layer, including one NAT gateway per AZ, plus headroom (static stability).",
+    "On EKS: three or more replicas, zone spread constraints, a PodDisruptionBudget; no state in EBS-backed pods.",
+    "Replication is not backup: point-in-time recovery, AWS Backup with cross-account copies, tested restores.",
+    "After a failover, the client side (connection pool, JVM DNS cache, idempotent retries) decides how fast you recover."
+   ],
+   "resources": [
+    {
+     "title": "AWS whitepaper: Disaster recovery of workloads on AWS",
+     "url": "https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-workloads-on-aws.html"
+    },
+    {
+     "title": "Amazon RDS: Multi-AZ deployments",
+     "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZ.html"
+    },
+    {
+     "title": "Kubernetes: Pod topology spread constraints",
+     "url": "https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "UBS, Morgan Stanley and Nomura (operational resilience), Amazon and Microsoft backend rounds, fintech startups on AWS",
+    "how_it_comes_up": "\"What happens when an AZ fails?\", \"How is your database highly available?\", \"Why backups if you replicate?\", \"Design DR with RPO X and RTO Y\"",
+    "strong_answer": "Walk the layers (ALB, pods, database, Kafka, NAT) with the AWS feature and failover time for each, add headroom and backups, then the cross-region pieces and how you drill them.",
+    "pitfalls": "Read replicas confused with Multi-AZ; one NAT gateway; replicas in one AZ; no backups 'because we replicate'; ignoring pools and DNS caching; never testing."
+   }
+  }
+ },
+ "glossary": [
+  {
+   "term": "Stable sort",
+   "meaning": "A sort that keeps items that compare as equal in their original order. Java's Arrays.sort on objects and List.sort are stable."
+  },
+  {
+   "term": "Tokenising",
+   "meaning": "Cutting a string into meaningful pieces (tokens), such as the words of a sentence or the identifier and body of a log line."
+  },
+  {
+   "term": "Seat hold",
+   "meaning": "A temporary, time-limited claim on seats while the user pays; it becomes a booking on success or is released on failure or expiry."
+  },
+  {
+   "term": "Lazy expiry",
+   "meaning": "Treating an expired item as gone the next time anyone reads it, instead of relying on a background job to remove it on time."
+  },
+  {
+   "term": "Double booking",
+   "meaning": "Two confirmed bookings for the same seat in the same show; the one invariant a booking system must never break, however many users race."
+  },
+  {
+   "term": "Conditional update",
+   "meaning": "A database write that only applies if a condition still holds (WHERE state = 'AVAILABLE'), so two racing writers cannot both succeed."
+  },
+  {
+   "term": "Project deep dive",
+   "meaning": "An interview round where you present a system you built and are questioned on your decisions, trade-offs and personal part in it."
+  },
+  {
+   "term": "Entitlements",
+   "meaning": "The rules for which data each user may see, such as only their own desk's numbers; in an AI feature they are enforced in code, never by the prompt."
+  },
+  {
+   "term": "Semantic layer",
+   "meaning": "A curated set of named business measures and dimensions that tools, or a model writing queries, must use instead of raw tables."
+  },
+  {
+   "term": "Variance commentary",
+   "meaning": "The written explanation of why a financial number changed between periods; a common target for LLM drafting, with numbers inserted by code."
+  },
+  {
+   "term": "Static stability",
+   "meaning": "A system's ability to keep working through a failure without making changes, such as launching capacity, at that moment."
+  },
+  {
+   "term": "Topology spread constraints",
+   "meaning": "Kubernetes pod settings that spread replicas evenly across zones or nodes, so one failure cannot take them all."
+  },
+  {
+   "term": "Point-in-time restore",
+   "meaning": "Restoring a database to its state at any chosen second within the backup retention window, into a new instance or cluster."
+  },
+  {
+   "term": "Route 53 failover routing",
+   "meaning": "A DNS routing policy that answers with the primary endpoint while its health check passes, and a secondary endpoint when it fails."
+  }
+ ],
+ "checklist": [
+  "Solve Reverse Words in a String two ways (split, then the index walk) without AI",
+  "Solve Top K Frequent Words with a size-k min-heap and say the comparator aloud",
+  "Solve Reorder Data in Log Files and explain why a stable sort matters",
+  "Type the BookMyShow hold and confirm code from memory, run the multithreaded test, then remove the lock and watch it fail",
+  "Fill in the IA platform template with facts you can verify and present it aloud in 15 minutes",
+  "Write your 90-second 'AI in the IA platform' answer and run the coach prompt",
+  "Spring & Cloud: walk each layer of a Spring Boot on EKS service through an AZ failure from memory",
+  "Add one line to your mistake log"
+ ]
+}

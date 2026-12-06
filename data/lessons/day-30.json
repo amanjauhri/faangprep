@@ -1,0 +1,1441 @@
+{
+ "day": 30,
+ "date": "2026-12-28",
+ "phase": "Going deeper",
+ "headline": "Graphs, virtual threads, a full rate-limiter design, your second AI mock and Kubernetes probes, plus week 5 review",
+ "intro": "Today opens the graph block with flood fill on grids, and Java finishes the concurrency run with Java 21's virtual threads. Design turns Day 20's algorithms into a full rate-limiter answer, the AI mock builds the same limiter in code, and Spring & Cloud teaches the probes that tell Kubernetes when a pod is alive and ready. Every track ends with a week 5 review.",
+ "connections": [
+  "The AI mock (AI) builds the single-server form of today's rate limiter (Design): the per-key bucket you check line by line is the same refill-check-take logic as the Redis Lua script.",
+  "Virtual threads (Java) make waiting on Redis cheap for every request, but the limiter's per-key state still needs an atomic update, on one server or in a Lua script (Design).",
+  "A 429 from the limiter (Design) and a failing readiness probe (Spring & Cloud) are both load shedding: one tells a client to back off, the other tells the Service to stop sending traffic to a pod.",
+  "Marking a cell when you enqueue it in BFS (Coding) is exactly the kind of one-line bug to hunt for when an assistant writes code in the mock (AI)."
+ ],
+ "tracks": {
+  "dsa": {
+   "title": "Graphs + week 5 review",
+   "minutes": 50,
+   "level": "Intermediate",
+   "why": "Number of Islands is one of the most asked coding questions at Amazon, Google, Meta and Microsoft. It is the doorway to graphs: once you can flood-fill a grid with DFS or BFS, the next graph days are variations on the same loop.",
+   "builds_on": "Day 21: BFS with a queue. Days 19–20: recursion that returns a value up the tree. Day 29: walking a grid in Word Search.",
+   "next": "Day 31: multi-source BFS (Rotting Oranges), cloning a graph and flowing in from the borders (Pacific Atlantic Water Flow).",
+   "subtopics": [
+    {
+     "id": "vocab",
+     "title": "Graph vocabulary",
+     "in_one_line": "A graph is things (nodes) and connections (edges); a tree is just a graph with no cycles.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "A **graph** is **nodes** (vertices) joined by **edges**. Trees (Days 19–23) are a special case with no cycles, so general graphs need a **visited** set to avoid going round in circles."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Term",
+        "Plain meaning"
+       ],
+       "rows": [
+        [
+         "Undirected / directed",
+         "Edges work both ways (friends) / one way, A → B (prerequisites)"
+        ],
+        [
+         "Weighted",
+         "Each edge has a cost (latency, price)"
+        ],
+        [
+         "Neighbour / degree",
+         "Nodes one edge away / how many there are"
+        ],
+        [
+         "Path / cycle",
+         "A route along edges / one that returns to its start"
+        ],
+        [
+         "Connected component",
+         "A group of nodes all reachable from each other: one island"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Signals that it is a graph",
+       "text": "Grids and boards; dependencies (Day 32); words like connected, reachable, regions, fewest steps."
+      }
+     ]
+    },
+    {
+     "id": "adj",
+     "title": "Storing a graph: adjacency lists",
+     "in_one_line": "For each node keep a list of its neighbours; it is compact and makes 'visit my neighbours' fast.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Representation",
+        "Space",
+        "List neighbours",
+        "Is A–B an edge?",
+        "Use when"
+       ],
+       "rows": [
+        [
+         "Adjacency list",
+         "O(V + E)",
+         "O(degree)",
+         "O(degree)",
+         "Default for interview problems"
+        ],
+        [
+         "Adjacency matrix",
+         "O(V²)",
+         "O(V)",
+         "O(1)",
+         "Small, dense graphs"
+        ],
+        [
+         "Implicit grid",
+         "Nothing extra",
+         "O(1): 4 directions",
+         "O(1)",
+         "Grid problems like today's"
+        ]
+       ]
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "// n nodes labelled 0..n-1, edges like {{0,1},{1,2},{3,4}}\nList<List<Integer>> graph = new ArrayList<>();\nfor (int i = 0; i < n; i++) graph.add(new ArrayList<>());\nfor (int[] e : edges) {\n    graph.get(e[0]).add(e[1]);\n    graph.get(e[1]).add(e[0]);        // leave this line out for a directed graph\n}\n\nvoid dfs(List<List<Integer>> graph, int v, boolean[] seen) {   // visit v's whole component\n    seen[v] = true;\n    for (int next : graph.get(v)) if (!seen[next]) dfs(graph, next, seen);\n}"
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Graph traversal Big-O",
+       "text": "DFS and BFS both visit every node once and look along every edge once (twice if undirected): **O(V + E)** time, **O(V)** space for the visited set plus the stack or queue. For an m × n grid, V = m·n and E ≈ 4·m·n, so it is **O(m·n)**."
+      }
+     ]
+    },
+    {
+     "id": "grid",
+     "title": "BFS vs DFS on grids",
+     "in_one_line": "A grid is a graph whose neighbours you compute with a directions array; both DFS and BFS flood a region in O(m·n).",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "**Flood fill**: spread from one cell to every connected cell of the same kind, like a paint bucket, marking each visited. If you may not modify the grid, use a boolean[][] visited."
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "private static final int[][] DIRS = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};\n\nint bfsIslandSize(char[][] grid, int sr, int sc) {\n    int rows = grid.length, cols = grid[0].length, size = 0;\n    Deque<int[]> queue = new ArrayDeque<>();\n    queue.offer(new int[]{sr, sc});\n    grid[sr][sc] = '0';                        // mark when you ENQUEUE, not when you dequeue\n    while (!queue.isEmpty()) {\n        int[] cell = queue.poll();\n        size++;\n        for (int[] d : DIRS) {\n            int r = cell[0] + d[0], c = cell[1] + d[1];\n            if (r >= 0 && c >= 0 && r < rows && c < cols && grid[r][c] == '1') {\n                grid[r][c] = '0';\n                queue.offer(new int[]{r, c});\n            }\n        }\n    }\n    return size;\n}"
+      },
+      {
+       "type": "table",
+       "head": [
+        "",
+        "DFS (recursive)",
+        "BFS (queue)"
+       ],
+       "rows": [
+        [
+         "Extra memory",
+         "Call stack up to m·n deep",
+         "Queue: the frontier, often ~min(m, n)"
+        ],
+        [
+         "Risk",
+         "StackOverflowError on huge grids",
+         "Marking on poll, so cells are queued twice"
+        ],
+        [
+         "Fewest steps",
+         "No",
+         "Yes: explores in rings"
+        ],
+        [
+         "Pick it for",
+         "Counting or sizing regions",
+         "Distances, huge grids"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Checked today: recursion depth is real",
+       "text": "Recursive DFS on a 300 × 300 all-land grid threw StackOverflowError on a default Java thread stack; BFS finished. LeetCode lets recursion pass, but saying 'on a huge grid I'd use BFS or an explicit stack' is a strong senior signal."
+      }
+     ]
+    },
+    {
+     "id": "review",
+     "title": "Week 5 review: which pattern?",
+     "in_one_line": "Going deeper so far: heaps, tries, intervals, backtracking, and now graphs.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Problem says…",
+        "Pattern",
+        "Day"
+       ],
+       "rows": [
+        [
+         "Median of a stream",
+         "Two heaps",
+         "25"
+        ],
+        [
+         "Tasks with a cooldown",
+         "Frequency counts + greedy, or a max-heap",
+         "25"
+        ],
+        [
+         "Prefix search, wildcard '.'",
+         "Trie",
+         "26"
+        ],
+        [
+         "Overlapping ranges",
+         "Sort by start, merge",
+         "27"
+        ],
+        [
+         "Fewest removals to stop overlap",
+         "Sort by end, greedy",
+         "27"
+        ],
+        [
+         "All subsets or orderings",
+         "Backtracking",
+         "28"
+        ],
+        [
+         "Target sums, word in grid, brackets",
+         "Backtracking with pruning",
+         "29"
+        ],
+        [
+         "Count or size regions",
+         "Flood fill (DFS/BFS)",
+         "30"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Self-quiz",
+       "text": "Cover the middle column and say each pattern. Then: why two heaps, not re-sorting? Why un-mark cells in Word Search? Re-solve one problem per day from Days 25–29 in 15 minutes each."
+      }
+     ]
+    }
+   ],
+   "problems": [
+    {
+     "num": 200,
+     "title": "Number of Islands",
+     "url": "https://leetcode.com/problems/number-of-islands/",
+     "difficulty": "Medium",
+     "statement": "Given an m × n grid of '1' (land) and '0' (water), return the number of islands. An island is land connected horizontally or vertically (not diagonally) and surrounded by water. Assume the grid's edges are water.",
+     "example": "[[\"1\",\"1\",\"1\",\"1\",\"0\"],[\"1\",\"1\",\"0\",\"1\",\"0\"],[\"1\",\"1\",\"0\",\"0\",\"0\"],[\"0\",\"0\",\"0\",\"0\",\"0\"]] → 1. [[\"1\",\"1\",\"0\",\"0\",\"0\"],[\"1\",\"1\",\"0\",\"0\",\"0\"],[\"0\",\"0\",\"1\",\"0\",\"0\"],[\"0\",\"0\",\"0\",\"1\",\"1\"]] → 3.",
+     "how_to_think": [
+      "Understand: islands are connected components of '1' cells in 4 directions; the grid holds chars. Ask if you may modify it.",
+      "Brute force: search from every land cell without remembering visits, recounting each island many times: up to O((m·n)²).",
+      "Improve: scan; on unvisited land, count one island and flood-fill it so it is marked. Each cell is touched a constant number of times: O(m·n)."
+     ],
+     "hints": [
+      "Count each island when you first step on any of its cells.",
+      "Then 'sink' the whole island so the scan never counts it again; mark before exploring."
+     ],
+     "solution": {
+      "approach": [
+       "Loop over every cell (r, c).",
+       "If it is '1', increase the count and call sink(r, c).",
+       "sink: stop if off the grid or not '1'; otherwise set it to '0' and recurse into the 4 neighbours.",
+       "Return the count."
+      ],
+      "code": "public int numIslands(char[][] grid) {\n    int rows = grid.length, cols = grid[0].length, islands = 0;\n    for (int r = 0; r < rows; r++) {\n        for (int c = 0; c < cols; c++) {\n            if (grid[r][c] == '1') {       // unvisited land: a new island\n                islands++;\n                sink(grid, r, c);          // mark the whole island as visited\n            }\n        }\n    }\n    return islands;\n}\n\nprivate void sink(char[][] grid, int r, int c) {\n    if (r < 0 || c < 0 || r >= grid.length || c >= grid[0].length) return;   // off the grid\n    if (grid[r][c] != '1') return;         // water or already visited\n    grid[r][c] = '0';                      // mark visited in place\n    sink(grid, r + 1, c);\n    sink(grid, r - 1, c);\n    sink(grid, r, c + 1);\n    sink(grid, r, c - 1);\n}",
+      "time": "O(m · n)",
+      "space": "O(m · n) recursion depth in the worst case (all land)"
+     },
+     "alternatives": [
+      {
+       "name": "BFS flood fill with a queue",
+       "time": "O(m · n)",
+       "space": "O(min(m, n)) typical frontier",
+       "note": "No recursion; safe on huge grids"
+      },
+      {
+       "name": "Union-find over land cells",
+       "time": "O(m · n · α(m·n))",
+       "space": "O(m · n)",
+       "note": "Best when land is added over time"
+      }
+     ],
+     "followups": [
+      {
+       "q": "Land is added one cell at a time; return the count after each add.",
+       "a": "Re-running flood fill is O(k · m · n). Use union-find: each new cell adds 1, and each successful union with a land neighbour subtracts 1. That is Number of Islands II (LeetCode 305)."
+      }
+     ]
+    },
+    {
+     "num": 695,
+     "title": "Max Area of Island",
+     "url": "https://leetcode.com/problems/max-area-of-island/",
+     "difficulty": "Medium",
+     "statement": "Given an m × n binary grid of 0 (water) and 1 (land), an island is a group of 1s connected horizontally or vertically. The area of an island is the number of cells in it. Return the largest area, or 0 if there is no island.",
+     "example": "LeetCode's 8 × 13 example grid → 6. [[0,0,0,0,0,0,0,0]] → 0. [[1,1],[1,0]] → 3.",
+     "how_to_think": [
+      "Understand: same islands, but you need each island's size, not the count.",
+      "Return a value up (Day 20): area(cell) = 1 + the four neighbours' areas; water, visited and off-grid cells give 0."
+     ],
+     "hints": [
+      "Make sink() return an int instead of void.",
+      "Mark the cell before recursing, or two neighbours count each other forever."
+     ],
+     "solution": {
+      "approach": [
+       "best = 0; loop over every cell.",
+       "If the cell is 1, best = max(best, area(r, c)).",
+       "area: off-grid or not 1 → 0; else set to 0 and return 1 + the four neighbour areas.",
+       "Return best."
+      ],
+      "code": "public int maxAreaOfIsland(int[][] grid) {\n    int best = 0;\n    for (int r = 0; r < grid.length; r++)\n        for (int c = 0; c < grid[0].length; c++)\n            if (grid[r][c] == 1) best = Math.max(best, area(grid, r, c));\n    return best;\n}\n\nprivate int area(int[][] grid, int r, int c) {   // returns the size of the island at (r, c)\n    if (r < 0 || c < 0 || r >= grid.length || c >= grid[0].length || grid[r][c] != 1) return 0;\n    grid[r][c] = 0;                               // visit each land cell once\n    return 1 + area(grid, r + 1, c) + area(grid, r - 1, c)\n             + area(grid, r, c + 1) + area(grid, r, c - 1);\n}",
+      "time": "O(m · n)",
+      "space": "O(m · n) recursion in the worst case"
+     },
+     "alternatives": [
+      {
+       "name": "BFS counting cells as they are polled",
+       "time": "O(m · n)",
+       "space": "O(min(m, n)) typical",
+       "note": "Today's bfsIslandSize template returns exactly this"
+      }
+     ],
+     "followups": [
+      {
+       "q": "You may turn one 0 into a 1. What is the largest island you can make (LeetCode 827, Hard)?",
+       "a": "Label each island with an id and store its size. For each 0, sum 1 plus the sizes of the distinct ids around it (a set avoids double counting). Take the best, or m·n if all land."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "How do you count the islands in a grid, and what is the complexity?",
+     "a": "Scan every cell. On unvisited land I count one island and flood-fill it with DFS or BFS, marking cells visited so it is never counted again. Each cell is handled a constant number of times: O(m·n) time, and O(m·n) recursion space in the worst case, less with BFS."
+    },
+    {
+     "q": "BFS or DFS for grid problems: which do you pick and why?",
+     "a": "For counting or sizing regions either works and DFS is shortest. I pick BFS for fewest steps, because it explores in rings, or for huge grids, where recursion can overflow the stack. In BFS I mark a cell when I enqueue it, so it is never queued twice."
+    },
+    {
+     "q": "How would you handle a grid too big for memory, or one where land arrives over time?",
+     "a": "For land arriving over time, union-find: each new cell adds an island and each merge removes one, nearly O(1) per update. For a huge grid, flood-fill tile by tile, then union components that touch across tile borders."
+    }
+   ],
+   "takeaways": [
+    "A grid is a graph whose neighbours come from a directions array.",
+    "Flood fill: count on first sight, then mark the whole region.",
+    "DFS and BFS are O(V + E): O(m·n) on a grid.",
+    "BFS: mark on enqueue; use it for fewest steps or huge grids."
+   ],
+   "resources": [
+    {
+     "title": "LeetCode: Number of Islands",
+     "url": "https://leetcode.com/problems/number-of-islands/"
+    },
+    {
+     "title": "NeetCode roadmap: Graphs",
+     "url": "https://neetcode.io/roadmap"
+    },
+    {
+     "title": "Baeldung: Graphs in Java",
+     "url": "https://www.baeldung.com/java-graphs"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon (phone screens and online assessments), Google, Meta, Microsoft; Morgan Stanley and UBS as a first graph question",
+    "how_it_comes_up": "\"Count the islands\", \"Largest region?\", or disguised as 'count connected servers' or 'flood-fill this image'",
+    "strong_answer": "Call it connected components, give scan-and-flood-fill with O(m·n), write clean DFS with one bounds check, then volunteer BFS for huge grids and union-find for the streaming follow-up.",
+    "pitfalls": "Counting diagonals; marking visited after recursing (infinite recursion); marking on poll in BFS; comparing chars with 1 instead of '1'; mutating input without asking."
+   }
+  },
+  "java": {
+   "title": "Virtual threads (Java 21) + week 5 review",
+   "minutes": 15,
+   "level": "Interview level",
+   "why": "Virtual threads are the biggest change to Java concurrency in years: final in Java 21, and one Spring Boot 3.2+ property runs every request on one. Panels ask what they are, when they help and what pinning is, to check your Java is current.",
+   "builds_on": "Day 20: platform threads and their lifecycle. Day 25: thread pools and ExecutorService. Days 26 and 29: locks, blocking and producer-consumer.",
+   "next": "Day 31 moves from concurrency to design principles with SOLID part 1: single responsibility and open/closed.",
+   "subtopics": [
+    {
+     "id": "why",
+     "title": "The problem virtual threads solve",
+     "in_one_line": "Platform threads are expensive OS threads, so thread-per-request apps run out of threads long before they run out of CPU.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Spring MVC uses **thread-per-request**. Each **platform thread** wraps an OS thread with a large reserved stack (often ~1 MB). Requests mostly wait on I/O, so 200 threads cap you at ~200 requests in flight while the CPU idles."
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Analogy",
+       "text": "Platform threads are waiters who stand at one table until the food comes. Virtual threads take the order, serve other tables, and return when the kitchen rings."
+      }
+     ]
+    },
+    {
+     "id": "how",
+     "title": "How they work: mount, unmount, carrier",
+     "in_one_line": "The JVM runs many virtual threads on a few carrier threads and parks a virtual thread's stack on the heap while it waits.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Mount",
+         "note": "runs on a carrier: a platform thread from a ForkJoinPool sized to the cores"
+        },
+        {
+         "label": "Blocking call",
+         "note": "socket read, sleep, lock wait"
+        },
+        {
+         "label": "Unmount",
+         "note": "stack saved to the heap; the carrier runs another virtual thread"
+        },
+        {
+         "label": "I/O ready",
+         "note": "rescheduled, maybe on a different carrier"
+        }
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "",
+        "Platform thread",
+        "Virtual thread"
+       ],
+       "rows": [
+        [
+         "Backed by",
+         "One OS thread for life",
+         "A carrier, only while running"
+        ],
+        [
+         "How many",
+         "Thousands",
+         "Millions (small, growable heap stacks)"
+        ],
+        [
+         "Pool them?",
+         "Yes (Day 25)",
+         "No: one per task"
+        ],
+        [
+         "Best for",
+         "CPU-heavy work",
+         "Many blocking I/O tasks"
+        ]
+       ]
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "try (ExecutorService pool = Executors.newVirtualThreadPerTaskExecutor()) {\n    IntStream.range(0, 10_000).forEach(i ->\n        pool.submit(() -> {\n            Thread.sleep(Duration.ofSeconds(1));   // blocking: the virtual thread unmounts\n            return i;\n        }));\n}                                                  // close() waits for every task\n// Run today on Java 21: ~1.2 s in total. 200 pooled platform threads would need ~50 s."
+      },
+      {
+       "type": "p",
+       "text": "Plain Java: Executors.newVirtualThreadPerTaskExecutor() or Thread.ofVirtual().start(task). **Spring Boot 3.2+**: spring.threads.virtual.enabled=true runs Tomcat requests, @Async and scheduled tasks on virtual threads."
+      }
+     ]
+    },
+    {
+     "id": "pitfalls",
+     "title": "Pinning and other pitfalls",
+     "in_one_line": "A virtual thread that cannot unmount pins its carrier; on Java 21 the common cause is blocking inside synchronized.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "private final Object monitor = new Object();\nprivate final ReentrantLock lock = new ReentrantLock();\n\nString pinned(String id) {\n    synchronized (monitor) {              // Java 21-23: a blocking call in here pins the carrier\n        return repo.find(id);             // e.g. a JDBC call\n    }\n}\n\nString notPinned(String id) {\n    lock.lock();                          // j.u.c locks park the virtual thread, freeing the carrier\n    try {\n        return repo.find(id);\n    } finally {\n        lock.unlock();\n    }\n}"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Pitfall",
+        "Why it hurts",
+        "Fix"
+       ],
+       "rows": [
+        [
+         "Blocking in synchronized (Java 21–23)",
+         "Pins carriers; a few starve the rest. A quick non-blocking update is harmless",
+         "ReentrantLock, or Java 24+ (JEP 491)"
+        ],
+        [
+         "Pooling virtual threads",
+         "Defeats the point",
+         "One per task"
+        ],
+        [
+         "CPU-bound work",
+         "Nothing to gain",
+         "Platform pool sized to cores"
+        ],
+        [
+         "Unbounded concurrency",
+         "10,000 threads hit a 20-connection pool",
+         "Semaphore sized to the resource"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If you have run Spring Boot services on EKS that mostly wait on Oracle, Postgres or REST calls, that is the sweet spot: more requests in flight with no reactive rewrite. Say the caveat too: the connection pool becomes the real limit."
+      }
+     ]
+    },
+    {
+     "id": "review",
+     "title": "Week 5 Java review",
+     "in_one_line": "Answer each in under 60 seconds, out loud.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Day",
+        "Question to answer cold"
+       ],
+       "rows": [
+        [
+         "25",
+         "Core vs max pool size; why newFixedThreadPool's unbounded queue risks OutOfMemoryError"
+        ],
+        [
+         "26",
+         "synchronized vs ReentrantLock (tryLock, fairness, Condition); when ReadWriteLock helps"
+        ],
+        [
+         "27",
+         "How ConcurrentHashMap avoids one big lock; offer vs put vs take on a BlockingQueue"
+        ],
+        [
+         "28",
+         "thenApply vs thenCompose; exceptionally vs handle; the default async pool"
+        ],
+        [
+         "29",
+         "Compare-and-set and its retry loop; AtomicLong vs LongAdder; producer-consumer"
+        ],
+        [
+         "30",
+         "Virtual vs platform threads; mount/unmount; pinning; capping concurrency"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Self-quiz",
+       "text": "Write producer-consumer with ArrayBlockingQueue from memory. Then type QUIZ JAVA in your Interview Coach chat for a mixed quiz on Days 25–30."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "What are virtual threads and when would you use them?",
+     "a": "Lightweight threads managed by the JVM, final in Java 21. Many share a few carrier platform threads; when one blocks on I/O it unmounts and the carrier runs another. I use them for I/O-bound, high-concurrency work like thread-per-request services: simple blocking code, far more requests in flight. They don't help CPU-bound work."
+    },
+    {
+     "q": "What is pinning?",
+     "a": "A virtual thread that cannot unmount while it blocks, so its carrier is stuck too. In Java 21–23 the main cause is blocking inside synchronized; native calls also pin. Fix with a ReentrantLock or Java 24+, where JEP 491 removed synchronized pinning. Detect it with the jdk.VirtualThreadPinned JFR event."
+    },
+    {
+     "q": "With virtual threads, how do you stop 10,000 requests overwhelming the database?",
+     "a": "Virtual threads remove the thread limit, so limit the resource: the connection pool's max size and timeout, or a Semaphore sized to what the database can take. Not a small thread pool. And they don't make one request faster; they raise throughput."
+    }
+   ],
+   "takeaways": [
+    "Virtual threads: JVM-managed, mounted on a few carrier threads, unmounted while blocked.",
+    "Never pool them; cap the resource with a Semaphore or the connection pool.",
+    "Java 21–23: blocking inside synchronized pins the carrier; use ReentrantLock or Java 24+.",
+    "Spring Boot 3.2+: spring.threads.virtual.enabled=true."
+   ],
+   "resources": [
+    {
+     "title": "JEP 444: Virtual Threads",
+     "url": "https://openjdk.org/jeps/444"
+    },
+    {
+     "title": "Oracle Java 21 docs: Virtual Threads",
+     "url": "https://docs.oracle.com/en/java/javase/21/core/virtual-threads.html"
+    },
+    {
+     "title": "JEP 491: Synchronize Virtual Threads without Pinning",
+     "url": "https://openjdk.org/jeps/491"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Core-Java rounds at Morgan Stanley, UBS and Nomura; Amazon and Microsoft senior Java; Spring Boot 3 startups",
+    "how_it_comes_up": "\"What's new in Java 21?\", \"What is pinning?\", \"Would you move our service to virtual threads?\"",
+    "strong_answer": "Explain mount/unmount on carriers, say they raise throughput for blocking I/O, name pinning and its fix, and end with the real limit: the connection pool.",
+    "pitfalls": "Saying they are faster; pooling them; forgetting pinning; ignoring downstream limits."
+   }
+  },
+  "design": {
+   "title": "Full design: rate limiter + week 5 review",
+   "minutes": 30,
+   "level": "Interview level",
+   "why": "'Design a rate limiter' is among the most asked system design questions at Google, Amazon, Meta, Stripe and Uber, and banks ask it for gateways and OTP abuse. Day 20 gave you the algorithms; today is the full 45-minute answer, where marks come from requirements, numbers, placement, atomicity and failure handling.",
+   "builds_on": "Day 20: token bucket, sliding window and Redis counters. Day 24: the interview framework. Day 19: estimation. Day 21: API gateway. Day 23 (Spring & Cloud): circuit breakers with Resilience4j.",
+   "next": "Day 31: Bloom filters and other probabilistic structures, the next tool for 'remember a lot with very little memory'.",
+   "subtopics": [
+    {
+     "id": "reqs",
+     "title": "Requirements and estimates",
+     "in_one_line": "Pin down who is limited, by what rule, how strictly, and at what scale before drawing anything.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "**Clarify:** server-side for a public API? Key by API key, user or IP? Limits per tier and endpoint? Is slight over-admission OK? Reject, queue or slow down? One region or many?",
+        "**Functional:** check each request against several rules (100/min per key, 10/s on POST /payments); reject with 429 and headers; change rules without a deploy.",
+        "**Non-functional:** ≤ 2 ms added at p99; highly available (never takes the API down); roughly accurate (a few % over is fine, not for login or OTP).",
+        "**Out of scope:** monthly billing quotas; network-layer DDoS (CDN, AWS Shield)."
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Estimate",
+        "Working",
+        "Result"
+       ],
+       "rows": [
+        [
+         "Peak traffic",
+         "10M clients, avg 50k req/s × peak factor 4",
+         "~200k req/s"
+        ],
+        [
+         "Limiter checks",
+         "~2 rules per request",
+         "~400k checks/s"
+        ],
+        [
+         "Memory",
+         "10M × 2 buckets × ~100 B (key, 2 numbers, overhead)",
+         "~2 GB: fits in RAM"
+        ],
+        [
+         "Redis shards",
+         "~50k Lua calls/s per shard, with headroom",
+         "~8–10 primaries: so shard by client key"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "api",
+     "title": "API, rules and data model",
+     "in_one_line": "Clients see 429 and headers; inside, rules live in config and counters live in Redis keyed by rule and client.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "text",
+       "code": "Client-facing (on every response from the gateway)\n  200 OK    X-RateLimit-Limit: 100   X-RateLimit-Remaining: 37   X-RateLimit-Reset: 23\n  429 Too Many Requests   Retry-After: 2   {\"error\":\"rate_limited\",\"retryAfterMs\":1850}\nInternal (if the limiter is its own service)\n  POST /v1/limits:check {\"api_key\":\"k_123\",\"route\":\"POST /v1/payments\",\"cost\":1}\n  -> {\"allowed\":false,\"remaining\":0,\"retryAfterMs\":850}"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Data",
+        "Store",
+        "Shape",
+        "Why"
+       ],
+       "rows": [
+        [
+         "Rules",
+         "Config DB, cached in each gateway",
+         "match (key, tier, route), limit, burst, failMode, shadow flag, version",
+         "Read per request, so local; refresh ~30 s"
+        ],
+        [
+         "Buckets",
+         "Redis Cluster",
+         "rl:{k_123}:create-payment → {tokens, ts}, TTL",
+         "Atomic scripts; TTL drops idle clients"
+        ],
+        [
+         "Blocked cache",
+         "Gateway memory",
+         "clientKey → blockedUntil",
+         "Skip Redis for clients already over"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Why the braces in rl:{k_123}:…",
+       "text": "In Redis Cluster the part inside { } is a **hash tag**: only it picks the shard, so all of one client's buckets share a shard and one Lua script can check several rules atomically."
+      }
+     ]
+    },
+    {
+     "id": "hld",
+     "title": "High-level design",
+     "in_one_line": "Enforce at the gateway, before any expensive work, with rules in local memory and counters in a sharded Redis.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Client → load balancer",
+         "note": "API key or JWT"
+        },
+        {
+         "label": "Gateway rate-limit filter",
+         "note": "identify client (key, user, else IP); match rules from local cache"
+        },
+        {
+         "label": "Local blocked cache",
+         "note": "already over? 429 with no network call"
+        },
+        {
+         "label": "Redis shard (by hash tag)",
+         "note": "one Lua script: refill, check, take"
+        },
+        {
+         "label": "Allowed → backend",
+         "note": "X-RateLimit headers on the response"
+        },
+        {
+         "label": "Denied → 429 + Retry-After",
+         "note": "decision event to Kafka, async"
+        }
+       ]
+      },
+      {
+       "type": "compare",
+       "items": [
+        {
+         "title": "Gateway (default)",
+         "points": [
+          "One place for all services",
+          "Rejects before any work",
+          "Coarse: per key, tier, IP"
+         ]
+        },
+        {
+         "title": "Inside the service",
+         "points": [
+          "Business rules: per account",
+          "Knows request details",
+          "Repeated per service"
+         ]
+        }
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If you have built Spring Boot APIs behind a gateway, describe two layers: coarse per-client limits at the gateway, and a business cap inside the service (say, postings per account) where the account is known. It sounds like production experience."
+      }
+     ]
+    },
+    {
+     "id": "deep",
+     "title": "Deep dives the interviewer will push on",
+     "in_one_line": "Atomic updates, hot keys, Redis failure, multiple regions and safe rule changes.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "lua",
+       "code": "-- KEYS[1] = bucket key; ARGV = capacity, refill per second, cost\nlocal capacity = tonumber(ARGV[1])\nlocal rate     = tonumber(ARGV[2])\nlocal cost     = tonumber(ARGV[3])\nlocal t        = redis.call('TIME')                     -- one clock for every app server\nlocal now      = tonumber(t[1]) * 1000 + math.floor(tonumber(t[2]) / 1000)   -- ms\nlocal b        = redis.call('HMGET', KEYS[1], 'tokens', 'ts')\nlocal tokens   = tonumber(b[1]) or capacity             -- new key starts full\nlocal ts       = tonumber(b[2]) or now\ntokens = math.min(capacity, tokens + (now - ts) * rate / 1000)\nlocal allowed, retryMs = 0, 0\nif tokens >= cost then\n  tokens = tokens - cost\n  allowed = 1\nelse\n  retryMs = math.ceil((cost - tokens) * 1000 / rate)    -- feeds Retry-After\nend\nredis.call('HSET', KEYS[1], 'tokens', tokens, 'ts', now)\nredis.call('PEXPIRE', KEYS[1], math.ceil(capacity * 1000 / rate) + 1000)  -- idle keys vanish\nreturn {allowed, math.floor(tokens), retryMs}"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Push",
+        "Answer"
+       ],
+       "rows": [
+        [
+         "Two gateways take the last token",
+         "GET then SET lets both through. Redis runs a script without interleaving, so the Lua refill-check-take is atomic."
+        ],
+        [
+         "Whose clock?",
+         "Server clocks drift; Redis TIME inside the script gives one clock per key."
+        ],
+        [
+         "One client floods one shard",
+         "Local blocked cache; for very hot keys each gateway grabs a batch of tokens and spends locally (slight over-admission)."
+        ],
+        [
+         "Redis slow or down",
+         "~5 ms timeout and a circuit breaker; then fail-open with a local limit (limit ÷ gateways) for normal APIs, fail-closed for login, OTP and payments."
+        ],
+        [
+         "Two regions",
+         "No cross-region call per request: per-region buckets with the limit split by traffic, or async sync with some over-admission."
+        ],
+        [
+         "Risky new rule",
+         "Shadow mode first: log would-block decisions, review, enforce. Version rules for rollback."
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Tested today",
+       "text": "Run against a local Redis with capacity 5 and refill 1/s: calls 1–5 allowed, call 6 denied with retry ≈ 970 ms, and allowed again 2 s later."
+      }
+     ]
+    },
+    {
+     "id": "tradeoffs",
+     "title": "Trade-offs and failure modes",
+     "in_one_line": "Every choice trades accuracy against latency and availability; say which side you pick and why.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Decision",
+        "Option A",
+        "Option B",
+        "Pick"
+       ],
+       "rows": [
+        [
+         "Algorithm",
+         "Token bucket (bursts)",
+         "Sliding window counter (smooth)",
+         "Bucket; window for strict 'N per minute' contracts"
+        ],
+        [
+         "Accuracy vs latency",
+         "Redis every request",
+         "Local limits / token batches",
+         "Redis + local blocked cache; batches for hot keys"
+        ],
+        [
+         "Redis fails",
+         "Fail-open",
+         "Fail-closed",
+         "Per rule, by risk"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Two more failure modes",
+       "text": "Retry storms (fix: Retry-After plus backoff with jitter) and unfair IP limits that punish everyone behind one corporate NAT (prefer API key or user ID)."
+      }
+     ]
+    },
+    {
+     "id": "review",
+     "title": "Week 5 design review",
+     "in_one_line": "Tell one payments story using Days 25–29, in five minutes.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Snowflake-style payment IDs: time-ordered, no central counter (Day 25).",
+        "A saga across accounts, ledger and notifications, events via a transactional outbox, not 2PC (Day 26).",
+        "Ledger as an append-only event log; balances from a CQRS read model (Day 27).",
+        "Status pushed over WebSocket or SSE, polling as fallback (Day 28).",
+        "Nightly settlement on one node, chosen by leader election with a lease (Day 29).",
+        "Today's rate limiter in front of POST /payments, fail-closed."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Self-quiz",
+       "text": "Why is 2PC rare across microservices? What does a fencing token stop? (Blocking on a failed coordinator; an old leader writing after its lease expired.)"
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "Design a rate limiter for a public API.",
+     "a": "Clarify keys, rules and strictness, then estimate: ~400k checks/s and ~2 GB of state, so sharded in-memory Redis. The gateway identifies the client, matches rules from a local cache, runs a token-bucket Lua script on the client's shard, and returns 429 with Retry-After when denied. Then deep dives: atomicity, hot keys, Redis failure, regions."
+    },
+    {
+     "q": "How do you keep the counters correct when many gateway servers update them at once?",
+     "a": "Make the read-modify-write atomic in the store: INCR with EXPIRE for a fixed window, or a Lua script for a token bucket, since Redis runs a script without interleaving. Redis TIME inside the script removes clock drift between servers."
+    },
+    {
+     "q": "What happens if Redis goes down?",
+     "a": "A short timeout behind a circuit breaker, so the limiter never adds seconds. Then per rule: normal traffic fails open with a rough local limit, because blocking everyone is worse than brief over-admission; login, OTP and payments fail closed, because abuse there costs money."
+    }
+   ],
+   "takeaways": [
+    "Clarify keys, rules, strictness and scale; let the numbers pick Redis and sharding.",
+    "Enforce at the gateway; repeat business rules inside the service.",
+    "Atomic Lua script with Redis TIME; hash tags keep one client's keys on one shard.",
+    "Decide fail-open vs fail-closed per rule, and use shadow mode for new rules.",
+    "Per-region buckets beat synchronous global counters."
+   ],
+   "resources": [
+    {
+     "title": "Stripe engineering: Scaling your API with rate limiters",
+     "url": "https://stripe.com/blog/rate-limiters"
+    },
+    {
+     "title": "Envoy's open-source rate limit service",
+     "url": "https://github.com/envoyproxy/ratelimit"
+    },
+    {
+     "title": "System Design Primer",
+     "url": "https://github.com/donnemartin/system-design-primer"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Google, Amazon, Meta, Stripe and Uber as a full design; Morgan Stanley, UBS and Nomura for gateways and fraud controls",
+    "how_it_comes_up": "\"Design a rate limiter\", \"Limit OTP attempts across 50 servers\", then \"What if Redis dies?\"",
+    "strong_answer": "Requirements and numbers first, a gateway-plus-Redis diagram, the atomic Lua script, then volunteer hot keys, per-rule failure mode, regions and shadow mode, ending with trade-offs.",
+    "pitfalls": "Algorithm before requirements; non-atomic GET then SET; a limiter that fails the API when Redis is down; synchronous global counters."
+   }
+  },
+  "ai": {
+   "title": "Second AI-enabled mock + week 5 review",
+   "minutes": 15,
+   "level": "Intermediate",
+   "why": "Meta's AI-enabled onsite round and Google's pilot judge how you work with an assistant under time pressure, not whether the AI can code. A second timed mock, on a problem that mixes coding, concurrency and design, shows whether the habits from Day 24 hold when the problem grows mid-interview.",
+   "builds_on": "Day 24: first AI-enabled mock. Day 20: narrating plan, ask, check, decide. Days 25–29: LLM caching, serving cost, fine-tuning vs RAG, the AWS GenAI stack and Amazon's GenAI fluency questions.",
+   "next": "Day 31: responsible AI in regulated finance, the AI-risk questions banks ask.",
+   "subtopics": [
+    {
+     "id": "mock",
+     "title": "The mock: a per-key rate limiter in 45 minutes",
+     "in_one_line": "Build an in-memory limiter with an assistant, then handle the interviewer's 'now make it distributed'.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Problem: tryAcquire(String key) allows a burst of capacity requests per key, refills at rate per second, and is safe under many threads. Like real AI-enabled rounds, a base task is followed by an extension."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Minutes",
+        "You do",
+        "Say out loud"
+       ],
+       "rows": [
+        [
+         "0–5",
+         "Clarify: burst, threads, clock",
+         "\"Let me pin down the rules first.\""
+        ],
+        [
+         "5–10",
+         "Own design: key → bucket map, lazy refill, lock per bucket",
+         "\"I'll ask the assistant for just the bucket.\""
+        ],
+        [
+         "10–28",
+         "One scoped prompt, then read every line against the checklist",
+         "\"That's check-then-act; switching to computeIfAbsent.\""
+        ],
+        [
+         "28–36",
+         "Ask for tests, including 10,000 threads on one key",
+         "\"With no refill, exactly 100 must pass.\""
+        ],
+        [
+         "36–45",
+         "Extension: across servers",
+         "\"Same logic as a Redis Lua script.\""
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "verify",
+     "title": "Check the AI's code yourself",
+     "in_one_line": "Six bugs assistants often produce on this problem; look for each one by name.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Look for",
+        "Why it is wrong",
+        "Fix"
+       ],
+       "rows": [
+        [
+         "containsKey then put",
+         "Two threads create two buckets",
+         "computeIfAbsent"
+        ],
+        [
+         "currentTimeMillis()",
+         "Wall clock can jump",
+         "nanoTime() for elapsed time"
+        ],
+        [
+         "elapsedMs / 1000 * rate on longs",
+         "Integer division refills 0",
+         "double arithmetic"
+        ],
+        [
+         "No Math.min(capacity, …)",
+         "Idle keys bank unlimited tokens",
+         "Cap the refill"
+        ],
+        [
+         "One synchronized limiter method",
+         "Every key shares one lock",
+         "Lock per bucket"
+        ],
+        [
+         "No idle-key cleanup",
+         "Map grows forever (Day 19 leak)",
+         "Expire idle buckets"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Your reference answer",
+       "text": "Compiled and run today: computeIfAbsent into a ConcurrentHashMap, each bucket with a short synchronized take() using nanoTime and a capped refill. 10,000 virtual threads, capacity 100: exactly 100 passed, every run."
+      }
+     ]
+    },
+    {
+     "id": "score",
+     "title": "Score yourself",
+     "in_one_line": "Grade the process, not whether the code ran.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Area",
+        "Weak",
+        "Strong"
+       ],
+       "rows": [
+        [
+         "Plan",
+         "Prompted before any approach",
+         "Design first; scoped delegation"
+        ],
+        [
+         "Verification",
+         "Couldn't explain a line",
+         "Named each bug and why"
+        ],
+        [
+         "Testing",
+         "'It compiles'",
+         "A test that fails on the race"
+        ],
+        [
+         "Extension",
+         "Froze or re-prompted blindly",
+         "Mapped it to Redis; named the failure mode"
+        ],
+        [
+         "Talk",
+         "Silent prompting",
+         "Plan → ask → check → decide, aloud"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "Score within 10 minutes of finishing, while the moments are fresh. Compare with your Day 24 scores: the area that did not improve is next week's focus."
+      }
+     ]
+    },
+    {
+     "id": "review",
+     "title": "Week 5 AI review",
+     "in_one_line": "Say each answer in about 20 seconds.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Day",
+        "Question",
+        "Hit these points"
+       ],
+       "rows": [
+        [
+         "25",
+         "Caching in LLM apps?",
+         "Exact cache, semantic cache with a threshold, prompt caching for shared prefixes"
+        ],
+        [
+         "26",
+         "What drives serving latency and cost?",
+         "Time to first token, tokens/s, input vs output tokens, model size"
+        ],
+        [
+         "27",
+         "Fine-tune, RAG or prompt?",
+         "Prompt first; RAG for fresh or private facts; fine-tune for style at scale"
+        ],
+        [
+         "28",
+         "Bedrock vs SageMaker vs Q?",
+         "Managed model APIs; build and host your own; an assistant"
+        ],
+        [
+         "29",
+         "How have you used GenAI?",
+         "STAR with a measured result and how you checked output"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Today's exercise",
+       "text": "Run the mock with the prompt below (45 minutes), score it, log the weakest area. Then type QUIZ JAVA in your Interview Coach chat for virtual threads."
+      }
+     ]
+    }
+   ],
+   "prompt": "Act as an interviewer running a 45-minute AI-enabled coding round. Problem: a thread-safe, per-key token-bucket rate limiter in Java, tryAcquire(String key). 1) Answer my clarifying questions briefly. 2) When I paste my prompt to the AI assistant and its code, don't fix it; ask what I checked. 3) At minute 36 add: 'now it must work across 20 servers'. 4) At the end grade plan, verification, testing, extension and communication (weak / ok / strong), list bugs I missed, one tip each. Keep replies short.",
+   "interview_qa": [
+    {
+     "q": "Walk me through how you'll use the AI assistant on this problem.",
+     "a": "I'll state my design first: a concurrent map of buckets, lazy refill, a lock per bucket. Then I'll ask for one scoped piece, the bucket class, with signature and constraints, read every line aloud for races and clock bugs, fix them, and ask for tests that I confirm would fail on the bug I fear."
+    },
+    {
+     "q": "The AI's code passes your tests. Are you done?",
+     "a": "Not yet. Green tests only cover cases I thought of. I check the tests would catch a race (many threads, one key, no refill, exact count), then review idle keys, the clock and memory growth."
+    }
+   ],
+   "takeaways": [
+    "Design first, then one scoped prompt with constraints.",
+    "Hunt for named bugs: check-then-act, wall clock, integer division, no cap, one global lock, no cleanup.",
+    "A good test fails on the bug you fear.",
+    "Grade process: plan, verification, testing, extension, talk.",
+    "Remember: in your Interview Coach chat you can type QUIZ JAVA to be quizzed on today's Java topic."
+   ],
+   "resources": [
+    {
+     "title": "interviewing.io: Using AI in Meta's AI-assisted coding interview",
+     "url": "https://interviewing.io/blog/how-to-use-ai-in-meta-s-ai-assisted-coding-interview-with-real-prompts-and-examples"
+    },
+    {
+     "title": "Hello Interview: Meta's AI-enabled coding interview",
+     "url": "https://www.hellointerview.com/blog/meta-ai-enabled-coding"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Meta's AI-enabled onsite round, Google's AI-assisted pilot, AI-first startups",
+    "how_it_comes_up": "\"You may use the assistant; talk me through it\", then a mid-interview extension such as \"now make it work across servers\"",
+    "strong_answer": "Own the design, delegate a scoped piece, verify aloud by naming bugs, prove it with a failing-then-passing test, and reason through the extension.",
+    "pitfalls": "Prompting for the whole solution; silent prompting; trusting green tests; blind re-prompting at the extension."
+   }
+  },
+  "cloud": {
+   "title": "Probes (liveness, readiness, startup) and Spring Actuator + week 5 review",
+   "minutes": 15,
+   "level": "Intermediate",
+   "why": "Every Kubernetes interview asks liveness vs readiness, and wrong probes cause real outages: restart storms, crash loops and errors on every deploy. For Spring Boot on EKS, Actuator already exposes the right endpoints; you need to know how to wire them and what not to check.",
+   "builds_on": "Day 5: load balancer health checks. Day 12: Actuator. Days 26–28: Deployments and rolling updates, Services, Ingress with the AWS Load Balancer Controller.",
+   "next": "Day 31: requests, limits, JVM memory in pods and OOMKilled.",
+   "subtopics": [
+    {
+     "id": "three",
+     "title": "Three probes, three questions",
+     "in_one_line": "Startup: has it finished booting? Liveness: is it stuck for good? Readiness: can it take traffic right now?",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "A **probe** is a check the kubelet (the agent on each node) runs on a timer: HTTP GET, TCP, gRPC or a command. In a restaurant: startup asks 'still setting up?', liveness 'is the chef conscious?', readiness 'taking orders?'"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Probe",
+        "If it fails",
+        "Check only"
+       ],
+       "rows": [
+        [
+         "Startup",
+         "Restart after failureThreshold × periodSeconds; others wait for it",
+         "Finished starting"
+        ],
+        [
+         "Liveness",
+         "Container restarted",
+         "Broken internal state only a restart fixes"
+        ],
+        [
+         "Readiness",
+         "Removed from Service endpoints and LB targets; no restart",
+         "Can serve now (not warming or shutting down)"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "actuator",
+     "title": "Spring Boot Actuator wiring",
+     "in_one_line": "Boot exposes /actuator/health/liveness and /readiness, driven by its own availability state.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "yaml",
+       "code": "server:\n  shutdown: graceful                 # finish in-flight requests (the default from Boot 3.4)\nspring:\n  lifecycle:\n    timeout-per-shutdown-phase: 20s\nmanagement:\n  server:\n    port: 8081                       # Actuator on its own port, not exposed by the Service\n  endpoint:\n    health:\n      probes:\n        enabled: true                # automatic on Kubernetes; explicit is clearer\n        add-additional-paths: true   # also serve /livez and /readyz on the main port 8080\n      group:\n        readiness:\n          include: readinessState    # add external checks (db) only deliberately\n  endpoints:\n    web:\n      exposure:\n        include: health, prometheus"
+      },
+      {
+       "type": "p",
+       "text": "Liveness and readiness are **health groups**: named sets of health indicators with their own endpoints. Boot tracks **LivenessState** (CORRECT/BROKEN) and **ReadinessState** (ACCEPTING_TRAFFIC/REFUSING_TRAFFIC). Readiness turns on after startup runners finish and off when shutdown starts. Your code can flip them with AvailabilityChangeEvent.publish(publisher, source, LivenessState.BROKEN)."
+      }
+     ]
+    },
+    {
+     "id": "deploy",
+     "title": "Probes in the Deployment and graceful shutdown",
+     "in_one_line": "Startup gives the JVM time; preStop plus graceful shutdown stops 502s during rolling deploys.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "yaml",
+       "code": "spec:\n  terminationGracePeriodSeconds: 45   # must cover preStop + Spring's shutdown phase\n  containers:\n    - name: payments-api\n      image: <account>.dkr.ecr.ap-south-1.amazonaws.com/payments-api:1.4.2\n      ports:\n        - containerPort: 8080\n      startupProbe:\n        httpGet: { path: /livez, port: 8080 }\n        periodSeconds: 5\n        failureThreshold: 30          # up to 150 s to start; then liveness takes over\n      livenessProbe:\n        httpGet: { path: /livez, port: 8080 }\n        periodSeconds: 10\n        timeoutSeconds: 2             # default 1 s is tight for a JVM in a GC pause\n        failureThreshold: 3           # restart after ~30 s of failures\n      readinessProbe:\n        httpGet: { path: /readyz, port: 8080 }\n        periodSeconds: 5\n        failureThreshold: 2           # out of the Service after ~10 s\n      lifecycle:\n        preStop:\n          exec: { command: [\"sh\", \"-c\", \"sleep 10\"] }   # let endpoints and the ALB catch up"
+      },
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Terminating",
+         "note": "endpoint removal starts; preStop runs"
+        },
+        {
+         "label": "preStop sleep 10 s",
+         "note": "kube-proxy and ALB deregistration catch up"
+        },
+        {
+         "label": "SIGTERM",
+         "note": "readiness off; in-flight requests finish (≤ 20 s)"
+        },
+        {
+         "label": "Context closes",
+         "note": "Kafka consumers commit, pools close"
+        },
+        {
+         "label": "SIGKILL",
+         "note": "only if still alive at 45 s"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "fail",
+     "title": "Failure modes",
+     "in_one_line": "Most probe outages come from checking the wrong thing or timing it too tightly.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Mistake",
+        "What happens",
+        "Fix"
+       ],
+       "rows": [
+        [
+         "Liveness checks the DB",
+         "A DB blip restarts every pod: restart storm",
+         "Internal state only"
+        ],
+        [
+         "No startup probe",
+         "Slow JVM killed repeatedly: CrashLoopBackOff",
+         "startupProbe with budget"
+        ],
+        [
+         "Shared DB in readiness",
+         "DB down → all pods unready → vague 503s",
+         "Only if other pods could serve"
+        ],
+        [
+         "No preStop or graceful shutdown",
+         "502s on every rolling deploy",
+         "preStop sleep + graceful"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If you ran Spring Boot or Kafka consumers (like the netting engine) on Kubernetes, tell the shutdown story: readiness off, in-flight work finishes, consumers commit and leave the group, pod exits. Duplicates or 502s during deploys usually trace back here."
+      }
+     ]
+    },
+    {
+     "id": "review",
+     "title": "Week 5 Kubernetes review",
+     "in_one_line": "Answer each in under 60 seconds.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Day",
+        "Question to answer cold"
+       ],
+       "rows": [
+        [
+         "25",
+         "Control plane (API server, etcd, scheduler, controllers) vs node (kubelet, kube-proxy, runtime)"
+        ],
+        [
+         "26",
+         "Pod vs ReplicaSet vs Deployment; maxSurge and maxUnavailable"
+        ],
+        [
+         "27",
+         "ClusterIP vs NodePort vs LoadBalancer; resolving payments.prod.svc.cluster.local"
+        ],
+        [
+         "28",
+         "Ingress vs Service; what the AWS Load Balancer Controller creates"
+        ],
+        [
+         "29",
+         "ConfigMap vs Secret; env vs mounted files; Secrets are only base64 unless encrypted"
+        ],
+        [
+         "30",
+         "The three probes; why liveness must not check the DB"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Self-quiz",
+       "text": "Trace a request from the ALB through Ingress and Service to a pod, naming each part; then write today's probes from memory."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "What is the difference between liveness and readiness probes?",
+     "a": "Liveness asks if the container is stuck beyond repair; on failure the kubelet restarts it. Readiness asks if the pod can take traffic now; on failure it leaves the Service's endpoints but is not restarted. A startup probe holds both off until a slow JVM has started."
+    },
+    {
+     "q": "Why shouldn't a liveness probe check the database?",
+     "a": "A restart doesn't fix the database. A DB blip would fail every pod's liveness at once and restart them all, turning a short dependency issue into a full outage. Liveness reflects only the app's own state."
+    },
+    {
+     "q": "How do you avoid errors during a rolling deploy?",
+     "a": "Readiness so new pods get traffic only when ready; a preStop sleep so routing stops before shutdown; server.shutdown=graceful so in-flight requests finish; and a grace period longer than preStop plus the shutdown phase."
+    }
+   ],
+   "takeaways": [
+    "Startup = finished booting; liveness = restart me; readiness = send me traffic.",
+    "Actuator: /actuator/health/liveness and /readiness (or /livez and /readyz).",
+    "Never check shared dependencies in liveness.",
+    "preStop sleep + graceful shutdown + enough grace period = clean rolling deploys."
+   ],
+   "resources": [
+    {
+     "title": "Kubernetes docs: Configure liveness, readiness and startup probes",
+     "url": "https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/"
+    },
+    {
+     "title": "Spring Boot docs: Actuator endpoints (Kubernetes probes)",
+     "url": "https://docs.spring.io/spring-boot/reference/actuator/endpoints.html"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Any role with Kubernetes on the CV: Amazon (EKS), Microsoft (AKS), banks and startups",
+    "how_it_comes_up": "\"Liveness vs readiness?\", \"Your pods keep restarting after deploy; why?\", \"How do you get zero-downtime deploys?\"",
+    "strong_answer": "Define each probe by what happens on failure, show the Actuator wiring, warn against dependencies in liveness, and walk the shutdown sequence.",
+    "pitfalls": "One meaning for liveness and readiness; DB in liveness; no startup probe for a slow JVM; no preStop or grace period."
+   }
+  }
+ },
+ "glossary": [
+  {
+   "term": "Connected component",
+   "meaning": "A group of nodes that can all reach each other, such as one island in a grid."
+  },
+  {
+   "term": "Flood fill",
+   "meaning": "Spreading from one cell to every connected cell of the same kind and marking them, like a paint bucket tool."
+  },
+  {
+   "term": "Directed / undirected graph",
+   "meaning": "Directed edges go one way (A → B); undirected edges work both ways."
+  },
+  {
+   "term": "Carrier thread",
+   "meaning": "A platform thread that runs virtual threads; a virtual thread is mounted on it only while running."
+  },
+  {
+   "term": "Pinning (virtual threads)",
+   "meaning": "When a blocked virtual thread cannot unmount, so it holds its carrier thread; in Java 21–23, mainly blocking inside synchronized."
+  },
+  {
+   "term": "Lua script (Redis)",
+   "meaning": "A small program Redis runs atomically, with no other command in between, used for read-check-write logic like a token bucket."
+  },
+  {
+   "term": "Hash tag (Redis Cluster)",
+   "meaning": "The part of a key inside { } that alone decides its shard, so related keys land together."
+  },
+  {
+   "term": "Shadow mode",
+   "meaning": "Running a new rule or system that only logs what it would do, so you can check it before it takes effect."
+  },
+  {
+   "term": "Startup probe",
+   "meaning": "A Kubernetes check that holds off liveness and readiness probes until a slow app has finished starting."
+  },
+  {
+   "term": "Graceful shutdown",
+   "meaning": "Stopping new work, finishing in-flight requests and closing resources cleanly before the process exits."
+  },
+  {
+   "term": "Health group (Actuator)",
+   "meaning": "A named set of Spring Boot health indicators exposed at its own endpoint, such as /actuator/health/readiness."
+  },
+  {
+   "term": "Scoring rubric",
+   "meaning": "The fixed list of areas, such as plan, verification and communication, that an interviewer grades you on."
+  }
+ ],
+ "checklist": [
+  "Solve Number of Islands with DFS (20 minutes, no AI), then rewrite the fill as BFS",
+  "Solve Max Area of Island and say its complexity out loud",
+  "Week 5 coding review: re-solve one problem each from Days 25–29",
+  "Explain mount, unmount and pinning for virtual threads in 60 seconds",
+  "Design the rate limiter on paper in 30 minutes, then compare with today's walkthrough",
+  "Run the second AI-enabled mock and score yourself on the rubric",
+  "Spring & Cloud: write the three probes for a Spring Boot Deployment from memory",
+  "Add this week's slowest problem and weakest answer to your mistake log"
+ ]
+}

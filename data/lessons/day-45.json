@@ -1,0 +1,1162 @@
+{
+ "day": 45,
+ "date": "2027-01-14",
+ "phase": "Design & depth",
+ "headline": "Hidden graphs, a Splitwise LLD, a full chat-system design, building with an AI agent, and infrastructure as code",
+ "intro": "Coding practises graphs you have to build yourself: BFS on words for Word Ladder and a weighted graph for Evaluate Division. Java designs Splitwise with exact money splitting, one lock per group and debt simplification, and Design walks through WhatsApp-style chat end to end. AI shows a feature loop with a coding agent where you stay in charge, and Spring & Cloud covers Terraform and CloudFormation.",
+ "connections": [
+  "Evaluate Division multiplies ratios along a path in a weighted graph (Coding); Splitwise debts are also a weighted graph, and simplification collapses it to one net number per person, much as union-find collapses a path to one ratio per root (Java).",
+  "A Splitwise expense ID makes a retried add harmless (Java), exactly like the client message ID the chat service dedupes on when a phone resends (Design).",
+  "Today's AI exercise builds the Splitwise settle-up slice (AI) on the classes from the LLD (Java), with the zero-sum invariant as your own test.",
+  "Terraform turns references between resources into a dependency graph and creates them in topological order, Day 32's idea (Coding), and the chat system's Kafka, Redis and gateway fleet are what you would provision with it (Spring & Cloud)."
+ ],
+ "tracks": {
+  "dsa": {
+   "title": "Graph practice",
+   "minutes": 45,
+   "level": "Interview level",
+   "why": "Word Ladder is one of Amazon's most repeated graph questions and also appears at Google, Meta and Microsoft; Evaluate Division is a Google and Uber favourite. Both hide the graph: the test is whether you build it yourself, then pick BFS for fewest steps and DFS or union-find for path products.",
+   "builds_on": "Day 30: adjacency lists and BFS vs DFS. Day 31: multi-source BFS and the visited map. Day 33: union-find with path compression, and Dijkstra for weighted shortest paths.",
+   "next": "Day 46: greedy practice (Hand of Straights, Minimum Number of Arrows), where sorting plus one local rule replaces graph search.",
+   "subtopics": [
+    {
+     "id": "implicit",
+     "title": "Graphs nobody drew for you",
+     "in_one_line": "An implicit graph has nodes and edges you work out from the rules of the problem; name them before you write code.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "An **implicit graph** is a graph that is never given as a list of edges. You discover the neighbours of a node by applying a rule: change one letter, turn one wheel of a lock, use one known ratio."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Problem says",
+        "Node",
+        "Edge",
+        "Question",
+        "Tool"
+       ],
+       "rows": [
+        [
+         "'Transform word A into B, one letter at a time'",
+         "a word",
+         "words differing in one letter",
+         "fewest steps",
+         "BFS"
+        ],
+        [
+         "'a / b = 2, b / c = 3; what is a / c?'",
+         "a variable",
+         "known ratio, both directions",
+         "path product",
+         "DFS or weighted union-find"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Say this before coding",
+       "text": "'Nodes are words, edges join words one letter apart, all edges cost 1, I want the fewest steps: BFS.' This one sentence earns more credit than the code."
+      }
+     ]
+    },
+    {
+     "id": "bfs-words",
+     "title": "BFS on words: generating neighbours",
+     "in_one_line": "Either try every letter at every position, or bucket words by wildcard patterns; both make each word's neighbours cheap to find.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Comparing every pair of words costs O(N² · L) for N words of length L. Instead, generate candidates from the current word: try a–z at each position and look each one up in a HashSet, O(26 · L²) per word. For a large alphabet, pre-bucket words by wildcard pattern (`h*t` → [hot, hit]) so neighbours share a key."
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Mark visited when you enqueue",
+       "text": "Remove a word from the set (or add it to visited) the moment you put it in the queue. Marking on dequeue lets the same word enter the queue many times from one level, which can blow up memory on a large dictionary."
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Follow-up: bidirectional BFS",
+       "text": "With branching b and depth d, one BFS touches about b^d words; two searches meeting in the middle touch about 2 · b^(d/2). Keep `front` and `back` sets, always expand the **smaller** one, and check `back.contains(next)` before the dictionary. Offer it after plain BFS works."
+      }
+     ]
+    },
+    {
+     "id": "weighted",
+     "title": "Weighted graph queries",
+     "in_one_line": "Store a / b on the edge a→b and b / a on the way back; the answer to a query is the product of weights along any path.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Evaluate Division is a **weighted graph**: each edge carries a number. Because a / c = (a / b) · (b / c), the product along any path gives the answer, and every path gives the same product when the input is consistent."
+      },
+      {
+       "type": "steps",
+       "items": [
+        "**Graph + DFS (default):** edges a→b = value and b→a = 1 / value; DFS from the source multiplying weights until you hit the target. O(V + E) per query.",
+        "**Weighted union-find (many queries):** each variable stores `weight[x] = x / parent[x]`. `find` compresses the path and multiplies weights so that afterwards `weight[x] = x / root`.",
+        "**Union a / b = v:** find both roots; attach root(a) under root(b) with weight `v · weight[b] / weight[a]`.",
+        "**Query a / b:** unknown variable or different roots → -1.0; otherwise `weight[a] / weight[b]`. Both operations are almost O(1)."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Say the invariant out loud",
+       "text": "'Each node stores its ratio to its parent; after find, its ratio to the root.' The union and query formulas follow from that one sentence, and interviewers mainly check that you can derive them."
+      }
+     ]
+    }
+   ],
+   "problems": [
+    {
+     "num": 127,
+     "title": "Word Ladder",
+     "url": "https://leetcode.com/problems/word-ladder/",
+     "difficulty": "Hard",
+     "statement": "Given beginWord, endWord and a dictionary wordList, return the number of words in the shortest transformation sequence from beginWord to endWord, where each step changes exactly one letter and every intermediate word (and endWord) must be in wordList. Return 0 if no sequence exists. beginWord need not be in the list.",
+     "example": "beginWord = \"hit\", endWord = \"cog\", wordList = [\"hot\",\"dot\",\"dog\",\"lot\",\"log\",\"cog\"] → 5 (hit → hot → dot → dog → cog). Same input without \"cog\" → 0.",
+     "how_to_think": [
+      "Understand: the answer counts words, not steps, so a direct neighbour gives 2. endWord must be in the list.",
+      "Model: words are nodes, one-letter changes are edges, every edge costs 1: fewest steps means BFS.",
+      "Brute force: compare every pair to build the graph, O(N² · L). Too slow for 5,000 words.",
+      "Improve: generate neighbours on the fly and look them up in a HashSet; remove words as you enqueue them."
+     ],
+     "hints": [
+      "Process the queue level by level and count levels, starting at 1 for beginWord.",
+      "Use the dictionary set as your visited set: removing a word means it can never be enqueued again."
+     ],
+     "solution": {
+      "approach": [
+       "Put wordList in a HashSet; if endWord is missing, return 0.",
+       "BFS from beginWord with steps = 1; process one level at a time.",
+       "For each word, try every letter at every position; if the candidate equals endWord, return steps + 1.",
+       "If the candidate is still in the set, remove it and enqueue it.",
+       "After each level, steps++. If the queue empties, return 0."
+      ],
+      "code": "public int ladderLength(String beginWord, String endWord, List<String> wordList) {\n    Set<String> words = new HashSet<>(wordList);     // O(1) \"is this a real word?\"\n    if (!words.contains(endWord)) return 0;          // unreachable target\n    Deque<String> queue = new ArrayDeque<>();\n    queue.offer(beginWord);\n    words.remove(beginWord);                         // removing = marking visited\n    int steps = 1;                                   // count words, not edges\n    while (!queue.isEmpty()) {\n        for (int size = queue.size(); size > 0; size--) {   // one BFS level\n            char[] w = queue.poll().toCharArray();\n            for (int i = 0; i < w.length; i++) {\n                char original = w[i];\n                for (char c = 'a'; c <= 'z'; c++) {\n                    if (c == original) continue;\n                    w[i] = c;\n                    String next = new String(w);\n                    if (next.equals(endWord)) return steps + 1;\n                    if (words.remove(next)) queue.offer(next);   // unseen real word\n                }\n                w[i] = original;                     // undo before the next position\n            }\n        }\n        steps++;\n    }\n    return 0;\n}",
+      "time": "O(N · 26 · L²)",
+      "space": "O(N · L)"
+     },
+     "alternatives": [
+      {
+       "name": "Wildcard bucket map (h*t → words)",
+       "time": "O(N · L²)",
+       "space": "O(N · L²)",
+       "note": "Faster neighbour lookup; more memory"
+      },
+      {
+       "name": "Bidirectional BFS",
+       "time": "Same worst case, far less in practice",
+       "space": "O(N · L)",
+       "note": "The usual follow-up"
+      }
+     ],
+     "followups": [
+      {
+       "q": "How would you return the actual sequence (Word Ladder II)?",
+       "a": "During BFS record a parent map (or all parents at the previous level for every shortest path), stop after the level that reaches endWord, then walk back from endWord to beginWord and reverse. Keep BFS layered so you only link words from level k to level k + 1."
+      }
+     ]
+    },
+    {
+     "num": 399,
+     "title": "Evaluate Division",
+     "url": "https://leetcode.com/problems/evaluate-division/",
+     "difficulty": "Medium",
+     "statement": "You are given equations [Ai, Bi] with values[i] meaning Ai / Bi = values[i], and queries [Cj, Dj]. Return Cj / Dj for each query, or -1.0 if it cannot be determined. Inputs are consistent, values are positive and there is no division by zero.",
+     "example": "equations = [[\"a\",\"b\"],[\"b\",\"c\"]], values = [2.0, 3.0], queries = [[\"a\",\"c\"],[\"b\",\"a\"],[\"a\",\"e\"],[\"a\",\"a\"],[\"x\",\"x\"]] → [6.0, 0.5, -1.0, 1.0, -1.0]. Note a / a = 1.0 but x / x = -1.0 because x never appears.",
+     "how_to_think": [
+      "Understand: a / c is not given, but a / b and b / c chain. Unknown variables give -1.0, even x / x.",
+      "Model: variables are nodes; a / b = 2 gives a→b weight 2 and b→a weight 0.5. A query is the product along a path.",
+      "Simple is fine: DFS from the source carrying the product, O(V + E) per query.",
+      "Many queries: weighted union-find makes each query two finds and one division."
+     ],
+     "hints": [
+      "Add the reverse edge with weight 1 / value.",
+      "Check both variables exist before searching, and keep a visited set per query so cycles do not loop forever."
+     ],
+     "solution": {
+      "approach": [
+       "Build an adjacency map: graph[a][b] = value and graph[b][a] = 1 / value.",
+       "For each query: if either variable is missing, answer -1.0.",
+       "Otherwise DFS from the source carrying the running product; on reaching the target, return the product.",
+       "If every branch fails, return -1.0 (a valid product is always positive, so -1.0 is a safe 'not found' marker)."
+      ],
+      "code": "public double[] calcEquation(List<List<String>> equations, double[] values,\n                             List<List<String>> queries) {\n    // graph.get(a).get(b) = a / b\n    Map<String, Map<String, Double>> graph = new HashMap<>();\n    for (int i = 0; i < equations.size(); i++) {\n        String a = equations.get(i).get(0), b = equations.get(i).get(1);\n        graph.computeIfAbsent(a, k -> new HashMap<>()).put(b, values[i]);\n        graph.computeIfAbsent(b, k -> new HashMap<>()).put(a, 1.0 / values[i]); // reverse edge\n    }\n    double[] ans = new double[queries.size()];\n    for (int i = 0; i < queries.size(); i++) {\n        String src = queries.get(i).get(0), dst = queries.get(i).get(1);\n        if (!graph.containsKey(src) || !graph.containsKey(dst)) ans[i] = -1.0; // unknown variable\n        else ans[i] = dfs(graph, src, dst, 1.0, new HashSet<>());\n    }\n    return ans;\n}\n\nprivate double dfs(Map<String, Map<String, Double>> graph, String node, String dst,\n                   double product, Set<String> visited) {\n    if (node.equals(dst)) return product;\n    visited.add(node);\n    for (Map.Entry<String, Double> e : graph.get(node).entrySet()) {\n        if (visited.contains(e.getKey())) continue;\n        double r = dfs(graph, e.getKey(), dst, product * e.getValue(), visited);\n        if (r != -1.0) return r;\n    }\n    return -1.0;                                    // no path in this direction\n}",
+      "time": "O(Q · (V + E))",
+      "space": "O(V + E)"
+     },
+     "alternatives": [
+      {
+       "name": "Weighted union-find",
+       "time": "O((E + Q) · α(V))",
+       "space": "O(V)",
+       "note": "Best when queries are many"
+      },
+      {
+       "name": "Floyd–Warshall on all pairs",
+       "time": "O(V³) once, O(1) per query",
+       "space": "O(V²)",
+       "note": "Only for small V"
+      }
+     ],
+     "followups": [
+      {
+       "q": "What about floating-point error on long chains?",
+       "a": "Products of doubles drift slightly; LeetCode accepts small error. In a real system such as currency conversion, store rates as BigDecimal or work in logarithms (sum of log rates), and round once at the end."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "How do you solve Word Ladder, and what is the complexity?",
+     "a": "Treat each word as a node and connect words that differ by one letter. All steps cost one, so BFS from the start word gives the shortest sequence. I generate neighbours by trying 26 letters at each position and checking a HashSet, and I remove words when I enqueue them so each is visited once. That is O(N · 26 · L²) time and O(N · L) space. A bidirectional BFS from both ends cuts the explored space a lot in practice."
+    },
+    {
+     "q": "How would you answer many division queries quickly?",
+     "a": "Weighted union-find. Each variable stores its ratio to its parent; find compresses the path and multiplies the ratios so each node holds its ratio to the root. A query is two finds: if the roots differ, the answer is unknown, otherwise a / b = weight[a] / weight[b]. Both union and find are almost constant time, so it beats a DFS per query when queries are many."
+    }
+   ],
+   "takeaways": [
+    "Name the node, the edge, whether edges are weighted, and the question; the algorithm follows.",
+    "Unweighted fewest steps: BFS level by level, marking visited on enqueue.",
+    "Generate neighbours from the rules instead of comparing all pairs.",
+    "Ratios and exchange rates are weighted graphs: multiply along a path, or keep ratio-to-root in a weighted union-find."
+   ],
+   "resources": [
+    {
+     "title": "NeetCode roadmap: Graphs and Advanced Graphs",
+     "url": "https://neetcode.io/roadmap"
+    },
+    {
+     "title": "CP-Algorithms: Breadth-first search",
+     "url": "https://cp-algorithms.com/graph/breadth-first-search.html"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon (Word Ladder is a long-standing favourite), Google and Uber (Evaluate Division, currency-conversion variants), Meta and Microsoft; banks ask exchange-rate versions of 399",
+    "how_it_comes_up": "\"Transform one word into another, changing one letter at a time\", \"Given exchange rates USD→EUR and EUR→INR, convert USD to INR\", or \"open the lock in the fewest turns\"",
+    "strong_answer": "State the graph in one sentence, choose BFS or DFS from the question, code it cleanly, test 'no path' and 'unknown variable', then offer bidirectional BFS or weighted union-find as the scale-up.",
+    "pitfalls": "Using DFS for shortest steps; marking visited on dequeue; forgetting the reverse edge 1 / value; returning 1.0 for x / x when x is unknown; counting edges instead of words."
+   }
+  },
+  "java": {
+   "title": "LLD: Splitwise",
+   "minutes": 20,
+   "level": "Interview level",
+   "why": "'Design Splitwise' is a top LLD question at Amazon, Microsoft, Flipkart, PhonePe and Indian fintechs, and banks like it because it is a small ledger. In 45 minutes it tests modelling, Strategy for split types, exact money, a stated invariant, thread safety and one algorithm.",
+   "builds_on": "Day 43: the LLD round method from the parking lot. Day 44: one lock per object (thread-safe LRU). Day 34: Strategy. Day 36: records, defensive copies, and the ledger design (entries are the truth, balances are derived). Day 37: BigDecimal and rounding.",
+   "next": "Day 46: LLD of an elevator system, where state transitions and a scheduling strategy replace today's ledger.",
+   "subtopics": [
+    {
+     "id": "scope",
+     "title": "Requirements and entities in five minutes",
+     "in_one_line": "Agree the features and the one invariant first: in every group, all balances add up to zero.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "**Ask:** groups or only friends? Which split types? One currency? Settle-up and debt simplification? Edits? Concurrent users?",
+        "**Agree a scope:** groups; equal, exact and percent splits; one currency; settle-ups; balances; simplify; safe under concurrent adds.",
+        "**State the invariant:** an expense adds +total to the payer and -share to each participant, so a group's balances always sum to zero. Your tests check it.",
+        "**Out of scope:** real payments, notifications, multi-currency (mention as extensions)."
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Entity",
+        "Holds"
+       ],
+       "rows": [
+        [
+         "User",
+         "id, name only; no balance on the user"
+        ],
+        [
+         "Group",
+         "members, expenses, net per member, a lock: the unit of consistency"
+        ],
+        [
+         "Expense (record)",
+         "id, payer, total, shares: an immutable ledger entry"
+        ],
+        [
+         "Split (sealed interface)",
+         "Equal, Exact, Percent: the Strategy that turns a total into shares"
+        ],
+        [
+         "Transfer (record)",
+         "from, to, amount: output of settle-up and simplify"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "split",
+     "title": "Split types with the Strategy pattern",
+     "in_one_line": "Each split type turns a total into shares that add up exactly; a new type is a new class, not a new if-else.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "/** Strategy: turns a total into each person's share. Shares always add up to the total. */\nsealed interface Split permits EqualSplit, ExactSplit, PercentSplit {\n    Map<String, BigDecimal> shares(BigDecimal total);\n}\n\nrecord EqualSplit(List<String> users) implements Split {\n    public Map<String, BigDecimal> shares(BigDecimal total) {\n        Map<String, BigDecimal> w = new LinkedHashMap<>();\n        for (String u : users) w.put(u, BigDecimal.ONE);       // equal weights\n        return Money.allocate(total, w);\n    }\n}\n\nrecord ExactSplit(Map<String, BigDecimal> amounts) implements Split {\n    public Map<String, BigDecimal> shares(BigDecimal total) {\n        BigDecimal sum = amounts.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add);\n        if (sum.compareTo(total) != 0)                          // compareTo, not equals: 10.0 vs 10.00\n            throw new IllegalArgumentException(\"exact shares \" + sum + \" != total \" + total);\n        return new LinkedHashMap<>(amounts);\n    }\n}\n\nrecord PercentSplit(Map<String, BigDecimal> percents) implements Split {\n    public Map<String, BigDecimal> shares(BigDecimal total) {\n        BigDecimal sum = percents.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add);\n        if (sum.compareTo(BigDecimal.valueOf(100)) != 0)\n            throw new IllegalArgumentException(\"percents must add to 100, got \" + sum);\n        return Money.allocate(total, new LinkedHashMap<>(percents));\n    }\n}"
+      },
+      {
+       "type": "p",
+       "text": "The **sealed interface** (Day 16) lists every permitted split, so a switch over splits is checked for completeness. Equal and percent splits share one rounding helper. Compare amounts with `compareTo`, never `equals` (10.0 vs 10.00), and never use double (Day 37)."
+      }
+     ]
+    },
+    {
+     "id": "money",
+     "title": "Splitting 100 three ways",
+     "in_one_line": "Give everyone the floor in paise, then hand out the leftover paise to the largest remainders, so shares always sum to the total.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "100.00 / 3 = 33.333... Rounding each share gives 33.33 × 3 = 99.99: a paisa vanishes. The **largest remainder method** works in paise, floors every share, then gives leftover paise one each to the biggest fractional parts: 33.34, 33.33, 33.33. Ties go to the first person in input order (stable sort), so pass a LinkedHashMap and say who gets the extra paisa."
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "static final class Money {\n    private Money() {}\n    /** Split total (2 dp) by weights so the parts add up exactly; leftover paise go to the largest remainders. */\n    static Map<String, BigDecimal> allocate(BigDecimal total, Map<String, BigDecimal> weights) {\n        long paise = total.movePointRight(2).longValueExact();  // throws if more than 2 dp\n        BigDecimal sumW = weights.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add);\n        Map<String, Long> base = new LinkedHashMap<>();\n        Map<String, BigDecimal> rem = new LinkedHashMap<>();\n        long given = 0;\n        for (var e : weights.entrySet()) {\n            BigDecimal exact = BigDecimal.valueOf(paise).multiply(e.getValue())\n                    .divide(sumW, 10, RoundingMode.HALF_EVEN);\n            long floor = exact.setScale(0, RoundingMode.FLOOR).longValueExact();\n            base.put(e.getKey(), floor);\n            rem.put(e.getKey(), exact.subtract(BigDecimal.valueOf(floor)));\n            given += floor;\n        }\n        List<String> order = new ArrayList<>(weights.keySet());\n        order.sort((a, b) -> rem.get(b).compareTo(rem.get(a)));  // stable: ties keep input order\n        for (int i = 0; i < paise - given; i++) base.merge(order.get(i), 1L, Long::sum);\n        Map<String, BigDecimal> out = new LinkedHashMap<>();\n        base.forEach((u, p) -> out.put(u, BigDecimal.valueOf(p, 2)));\n        return out;\n    }\n}"
+      }
+     ]
+    },
+    {
+     "id": "ledger",
+     "title": "The group ledger and thread safety",
+     "in_one_line": "Expenses are immutable entries; the net balance map is derived from them, and one lock per group keeps the two in step.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "record Expense(String id, String paidBy, BigDecimal total, Map<String, BigDecimal> shares, String note) {\n    Expense {\n        if (total.signum() <= 0) throw new IllegalArgumentException(\"amount must be positive\");\n        shares = Map.copyOf(shares);                             // defensive copy (Day 36)\n    }\n}\n\nrecord Transfer(String from, String to, BigDecimal amount) {\n    @Override public String toString() { return from + \" pays \" + to + \" \" + amount; }\n}\n\n/** One group's ledger. All mutation goes through synchronized methods: one lock per group. */\nstatic final class Group {\n    final String id;\n    private final Set<String> members = new LinkedHashSet<>();\n    private final Map<String, Expense> expenses = new LinkedHashMap<>();   // source of truth\n    private final Map<String, BigDecimal> net = new HashMap<>();           // + gets money, - owes\n\n    Group(String id, Collection<String> members) { this.id = id; this.members.addAll(members); }\n\n    synchronized boolean addExpense(String expenseId, String paidBy, BigDecimal total, Split split, String note) {\n        if (expenses.containsKey(expenseId)) return false;      // idempotent retry: already applied\n        Map<String, BigDecimal> shares = split.shares(total);\n        if (!members.contains(paidBy) || !members.containsAll(shares.keySet()))\n            throw new IllegalArgumentException(\"everyone must be in the group\");\n        expenses.put(expenseId, new Expense(expenseId, paidBy, total, shares, note));\n        net.merge(paidBy, total, BigDecimal::add);              // payer is owed the total...\n        shares.forEach((u, s) -> net.merge(u, s.negate(), BigDecimal::add)); // ...each person owes their share\n        return true;\n    }\n\n    /** Settle-up is just an expense: 'from' pays 'to', and only 'to' consumed it. */\n    boolean settle(String paymentId, String from, String to, BigDecimal amount) {\n        return addExpense(paymentId, from, amount, new ExactSplit(Map.of(to, amount)), \"settle-up\");\n    }\n\n    synchronized Map<String, BigDecimal> balances() {\n        Map<String, BigDecimal> out = new TreeMap<>();\n        net.forEach((u, b) -> { if (b.signum() != 0) out.put(u, b); });\n        return out;\n    }\n    // simplify() below\n}"
+      },
+      {
+       "type": "list",
+       "items": [
+        "**One lock per group:** synchronized methods, so different groups never block each other.",
+        "**Idempotent adds:** the client sends an expense ID; a repeat is ignored (Day 17).",
+        "**Settle-up** is stored as an exact expense; **edits** are a reversing entry plus a new one, so history stays explainable."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "simplify",
+     "title": "Simplifying debts",
+     "in_one_line": "Pair the biggest debtor with the biggest creditor, settle the smaller amount, repeat: at most n - 1 transfers.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "synchronized List<Transfer> simplify() {\n    Comparator<Map.Entry<String, BigDecimal>> big = (a, b) -> b.getValue().compareTo(a.getValue());\n    PriorityQueue<Map.Entry<String, BigDecimal>> creditors = new PriorityQueue<>(big);\n    PriorityQueue<Map.Entry<String, BigDecimal>> debtors = new PriorityQueue<>(big);\n    net.forEach((u, b) -> {\n        if (b.signum() > 0) creditors.add(new AbstractMap.SimpleEntry<>(u, b));\n        if (b.signum() < 0) debtors.add(new AbstractMap.SimpleEntry<>(u, b.negate()));\n    });\n    List<Transfer> plan = new ArrayList<>();\n    while (!creditors.isEmpty() && !debtors.isEmpty()) {\n        var c = creditors.poll();\n        var d = debtors.poll();\n        BigDecimal x = c.getValue().min(d.getValue());       // settle as much as possible\n        plan.add(new Transfer(d.getKey(), c.getKey(), x));\n        BigDecimal cLeft = c.getValue().subtract(x), dLeft = d.getValue().subtract(x);\n        if (cLeft.signum() > 0) creditors.add(new AbstractMap.SimpleEntry<>(c.getKey(), cLeft));\n        if (dLeft.signum() > 0) debtors.add(new AbstractMap.SimpleEntry<>(d.getKey(), dLeft));\n    }\n    return plan;\n}"
+      },
+      {
+       "type": "p",
+       "text": "Each round clears at least one person, so n people need at most n - 1 transfers, in O(n log n). Example: A paid 1,200 for four; B paid 300 for C and D. Nets: A +900, C -400, D -500. Plan: D pays A 500, C pays A 400."
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Do not claim it is optimal",
+       "text": "The true minimum is NP-hard in general (it means finding the most zero-sum subgroups; LeetCode 465 backtracks for about 12 people). Say: 'greedy gives at most n - 1 transfers, which is what the app needs; the exact minimum is exponential.'"
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If your netting engine reduced many gross obligations to one net posting per counterparty, say 'debt simplification is netting; I built a netting engine that posts net amounts to SAP.' Claim only the parts you built."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "Walk me through your Splitwise design.",
+     "a": "Entities: User, Group, an immutable Expense record, a Split strategy and a Transfer record. A sealed Split interface has Equal, Exact and Percent implementations that turn a total into shares adding up exactly; rounding uses the largest remainder method in paise. The Group keeps the expense list as the source of truth and a derived net balance per member, with the invariant that nets sum to zero. Methods on Group are synchronized, one lock per group, and expense IDs make adds idempotent. Simplify uses two heaps for at most n - 1 transfers."
+    },
+    {
+     "q": "How do you split 100 between three people?",
+     "a": "Work in paise: 10,000. Floor each share to 3,333, which hands out 9,999. The leftover 1 paisa goes to the share with the largest remainder, and on a tie to the first person in a fixed order. So 33.34, 33.33, 33.33, and the total is exact. I never round each share independently, and I never use double."
+    },
+    {
+     "q": "How do you make it safe when two people add expenses at once?",
+     "a": "All changes to a group go through synchronized methods on that Group, so adding the expense and updating the nets is atomic, and different groups run in parallel. Retries are safe because the client sends an expense ID and duplicates are ignored. In a real service the same rule moves to the database: one transaction per expense, optimistic locking on a group version or a unique constraint on the expense ID."
+    }
+   ],
+   "takeaways": [
+    "Start with scope and the invariant: balances in a group sum to zero.",
+    "Strategy for split types; one largest-remainder allocator so shares always add up.",
+    "One lock per group plus client expense IDs gives atomic, idempotent adds.",
+    "Greedy simplification: at most n - 1 transfers; the exact minimum is NP-hard."
+   ],
+   "resources": [
+    {
+     "title": "Refactoring Guru: Strategy pattern",
+     "url": "https://refactoring.guru/design-patterns/strategy"
+    },
+    {
+     "title": "Java 21 API: BigDecimal",
+     "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/math/BigDecimal.html"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon and Microsoft LLD rounds, Flipkart, PhonePe, Razorpay, CRED and other Indian fintechs; Morgan Stanley and UBS use ledger-style LLD questions",
+    "how_it_comes_up": "\"Design Splitwise\", \"Design an expense-sharing app\", or as a coding round: \"implement addExpense, showBalances and simplify\" in 45 minutes with runnable code",
+    "strong_answer": "Scope in five minutes, state the zero-sum invariant, list entities, then code Split strategies, the allocator, the Group with one lock and idempotent IDs, and greedy simplification. Run 100 / 3 by hand.",
+    "pitfalls": "Using double; rounding each share separately; balances on User with no history; one global lock; mutating expenses; calling greedy simplification optimal; 20 minutes of UML before any code."
+   }
+  },
+  "design": {
+   "title": "Full design: chat system",
+   "minutes": 30,
+   "level": "Interview level",
+   "why": "'Design WhatsApp' or 'design Messenger' is a top-five system design question at Meta, Amazon, Google and Microsoft, and banks ask it as internal trader chat. It packs millions of open connections, ordering, delivery guarantees, offline sync, group fan-out and presence into one problem, so the interviewer sees quickly whether you understand stateful systems.",
+   "builds_on": "Day 28: WebSockets and the gateway tier. Day 25: unique IDs. Day 16: Kafka keeps per-key order. Day 17: idempotency. Day 40: notification system for offline users. Day 34: encryption basics.",
+   "next": "Day 46: Full design: LLM chatbot at scale, which reuses today's streaming connection and conversation store but adds model serving, token streaming and cost.",
+   "subtopics": [
+    {
+     "id": "reqs",
+     "title": "Requirements and estimates",
+     "in_one_line": "Pin down 1:1 vs group, receipts, presence, multi-device and retention; the connection count drives the design more than storage.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "**Clarify:** 1:1 and groups (how big)? Media? Sent, delivered and read receipts? Presence? Multi-device? Keep history? End-to-end encrypted?",
+        "**Functional:** real-time send and receive; history; offline delivery; receipts; presence; groups up to 500.",
+        "**Non-functional:** p99 under 300 ms when both are online; no lost messages; per-conversation order; no visible duplicates; highly available.",
+        "**Out of scope:** calls; media processing (object storage, Day 23, and send a link)."
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Estimate",
+        "Working",
+        "Result"
+       ],
+       "rows": [
+        [
+         "Messages",
+         "500M daily users × 40 a day",
+         "20B a day ≈ 230k/s, peak ~700k/s"
+        ],
+        [
+         "Storage",
+         "20B × ~200 B",
+         "~4 TB a day: a wide-column store, partitioned"
+        ],
+        [
+         "Open connections",
+         "~200M online at peak, ~100k sockets per gateway",
+         "~2,000 gateway servers"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "api",
+     "title": "API and data model",
+     "in_one_line": "One WebSocket carries send, ack, deliver and receipt frames; REST serves history; messages are partitioned by conversation and ordered by sequence number.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "text",
+       "code": "WebSocket frames (after login over HTTPS)\n  client -> server  SEND    {clientMsgId:\"c-7f3\", convId:\"g42\", body:\"...\"}\n  server -> client  ACK     {clientMsgId:\"c-7f3\", msgId:\"m-01J..\", seq:1031}   (one tick)\n  server -> client  MSG     {convId:\"g42\", seq:1031, msgId, from, body, sentAt}\n  client -> server  RECEIPT {convId:\"g42\", upToSeq:1031, type:\"DELIVERED\"|\"READ\"}\n  both ways         PING / PONG every ~30 s (heartbeat)\n\nREST\n  GET  /v1/conversations?cursor=...                 conversation list, newest first\n  GET  /v1/conversations/{id}/messages?afterSeq=990 sync or scroll history\n  POST /v1/conversations                            create group, add members"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Data",
+        "Store",
+        "Key",
+        "Why"
+       ],
+       "rows": [
+        [
+         "Messages",
+         "Cassandra / DynamoDB",
+         "(convId, month) partition, seq sort",
+         "Write-heavy, read in order; buckets cap partition size"
+        ],
+        [
+         "Conversation list",
+         "Same store",
+         "userId partition, lastActivity sort",
+         "Opening the app is one read"
+        ],
+        [
+         "Read and delivered marks",
+         "Same store",
+         "(userId, convId) → lastDeliveredSeq, lastReadSeq",
+         "One number per pair, not a row per message"
+        ],
+        [
+         "Sessions",
+         "Redis",
+         "userId → {deviceId: gatewayId}, TTL",
+         "Routing; expires if a gateway dies"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "hld",
+     "title": "High-level design: following one message",
+     "in_one_line": "Gateway → chat service (check, sequence, store, ack) → Kafka by conversation → delivery workers → recipients' gateways, or push if offline.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Sender's app",
+         "note": "keeps one WebSocket to a gateway, picked by an L4 load balancer"
+        },
+        {
+         "label": "Gateway (stateful)",
+         "note": "holds sockets only; no business logic; registers userId → gatewayId in Redis"
+        },
+        {
+         "label": "Chat service (stateless)",
+         "note": "auth, membership check, dedupe on (convId, clientMsgId)"
+        },
+        {
+         "label": "Sequencer",
+         "note": "next seq for the conversation, e.g. Redis INCR conv:g42"
+        },
+        {
+         "label": "Message store",
+         "note": "write the row, then ACK the sender (one tick)"
+        },
+        {
+         "label": "Kafka, keyed by convId",
+         "note": "one conversation stays on one partition, so order holds"
+        },
+        {
+         "label": "Delivery workers",
+         "note": "look up each member's devices in Redis; send to their gateway"
+        },
+        {
+         "label": "Recipient online",
+         "note": "gateway pushes MSG; device replies DELIVERED (two ticks)"
+        },
+        {
+         "label": "Recipient offline",
+         "note": "notification service sends a push (Day 40); the app syncs history on open"
+        }
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Say why the gateway is separate",
+       "text": "Sockets are stateful and long-lived; business logic is stateless and changes weekly. Splitting them lets you deploy the chat service daily without dropping 200M connections (Day 28)."
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If you have designed Cassandra tables, say 'partition by conversation and month so no partition grows without limit, cluster by sequence so the latest page is one read.' If you keyed Kafka by account for per-account order, keying by conversation is the same idea."
+      }
+     ]
+    },
+    {
+     "id": "deep",
+     "title": "Deep dives the interviewer will push on",
+     "in_one_line": "Ordering, duplicates, offline sync, groups, presence and encryption: have a one-line answer for each.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Push",
+        "Answer"
+       ],
+       "rows": [
+        [
+         "Order",
+         "A **per-conversation sequence number** from the server; clients sort by seq, never device clocks. A gap (1029, 1031) means fetch 1030."
+        ],
+        [
+         "Duplicates",
+         "Retries reuse clientMsgId and the server dedupes; delivery is at-least-once, so the app also dedupes by msgId."
+        ],
+        [
+         "Offline and multi-device",
+         "Each device keeps its last seq per conversation and asks afterSeq on reconnect. The store is the truth; the socket is the fast path."
+        ],
+        [
+         "Groups",
+         "A few hundred members: fan out on write. Huge channels: fan out on read. Read receipts aggregate ('read by 12')."
+        ],
+        [
+         "Presence",
+         "Heartbeat every ~30 s refreshes a Redis key with 60 s TTL; expiry = offline, sets last-seen. Send only to people with that chat open."
+        ],
+        [
+         "Gateway crash",
+         "Clients reconnect with jittered backoff to another gateway and sync from their last seq; Redis entries expire."
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "End-to-end encryption, and the bank twist",
+       "text": "With **end-to-end encryption (E2EE)** (WhatsApp uses the Signal protocol) the sender encrypts per recipient device and the server stores only ciphertext: no server-side search. Banks are the opposite: regulators require business messages to be kept and supervised, and US regulators have fined many banks over unapproved messaging apps. A bank chat encrypts in transit and at rest with KMS keys, keeps everything, and feeds compliance surveillance. Volunteer this at a bank."
+      }
+     ]
+    },
+    {
+     "id": "tradeoffs",
+     "title": "Trade-offs and failure modes",
+     "in_one_line": "Say which way you lean and why; most choices trade simplicity against scale or privacy.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Decision",
+        "Option A",
+        "Option B",
+        "Pick"
+       ],
+       "rows": [
+        [
+         "Transport",
+         "Long polling",
+         "WebSocket (or MQTT on mobile)",
+         "WebSocket: two-way, low overhead; long polling as fallback"
+        ],
+        [
+         "Ordering ID",
+         "Snowflake ID (Day 25)",
+         "Per-conversation seq",
+         "Seq: gap detection and cheap 'since' queries; Snowflake for msgId"
+        ],
+        [
+         "Group fan-out",
+         "On write",
+         "On read",
+         "Write for normal groups, read for huge channels"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Failure modes to name",
+       "text": "Reconnect storm after a zone failure (jittered backoff, admission limits); a 100k-member group flooding one partition (fan out on read, rate limit); a stale Redis session pointing at a dead gateway (TTL, fall back to push); the sequencer as a single point of failure (shard by convId and replicate)."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "How does a message get from one user to another when they are connected to different servers?",
+     "a": "Every user keeps a WebSocket to a gateway, and the gateway records userId → gatewayId in Redis. The sender's gateway passes the message to a stateless chat service, which checks membership, assigns a per-conversation sequence number, stores the message and acks the sender. It then publishes to Kafka keyed by conversation. A delivery worker looks up the recipient's gateway in Redis and forwards it; the recipient's device acks, which becomes the delivered receipt. If the recipient is offline, we send a push and they sync on open."
+    },
+    {
+     "q": "How do you guarantee ordering and no duplicates?",
+     "a": "Order is per conversation, not global. The server gives each message the next sequence number for its conversation, Kafka is keyed by conversation so one partition keeps it in order, and clients sort by sequence, never by phone clocks. For duplicates, the client retries with the same client message ID and the server dedupes on (conversation, clientMsgId); delivery is at-least-once, so clients also drop a msgId they already have."
+    },
+    {
+     "q": "How do offline users and multiple devices get their messages?",
+     "a": "The message store is the source of truth. Each device keeps the last sequence it has per conversation; on reconnect it asks for everything after that, page by page. Offline users get a push via the notification service, but the push is only a nudge. Delivered and read state is one number per user and conversation, so it is cheap to store and sync across devices."
+    }
+   ],
+   "takeaways": [
+    "Stateful gateways hold sockets; stateless services hold logic; Redis maps users to gateways.",
+    "Per-conversation sequence numbers give order, gap detection and cheap sync.",
+    "Store first, then ack; the socket is a fast path and the store is the truth.",
+    "Presence is heartbeats with a TTL; E2EE and bank retention pull in opposite directions."
+   ],
+   "resources": [
+    {
+     "title": "System Design Primer",
+     "url": "https://github.com/donnemartin/system-design-primer"
+    },
+    {
+     "title": "Signal protocol documentation",
+     "url": "https://signal.org/docs/"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Meta (Messenger and WhatsApp style, very common), Amazon, Google, Microsoft (Teams), Slack and Discord-style startups; banks ask it as internal trader chat with compliance archiving",
+    "how_it_comes_up": "\"Design WhatsApp\", \"Design a chat app with groups and read receipts\", \"How do you show who is online?\", or a follow-up: \"what happens when a gateway dies?\"",
+    "strong_answer": "Clarify scope, estimate connections as well as messages, separate gateways from services, trace one message end to end with store-then-ack, then go deep on ordering with sequence numbers, dedupe, offline sync, group fan-out and presence, and close with failure modes.",
+    "pitfalls": "Ordering by client timestamps; acking before storing; trusting the socket; broadcasting presence to every contact; a row per receipt; forgetting multi-device and reconnect storms; promising E2EE at a bank without retention."
+   }
+  },
+  "ai": {
+   "title": "Building a feature with an AI coding agent",
+   "minutes": 10,
+   "level": "Interview level",
+   "why": "Interviewers now ask 'walk me through a feature you built with an AI agent'. Meta's AI-enabled round, startup take-homes and Amazon's GenAI fluency questions reward a repeatable loop where you stay the engineer; banks add 'how do you keep it safe?'.",
+   "builds_on": "Day 21: spec-first prompting. Day 22: how agents work on a repo, context files and permissions. Day 32: reviewing code that AI wrote. Day 44: learning a new codebase fast with AI.",
+   "next": "Day 46: how banks govern AI use: what you may paste into an agent, approved tools, and audit, which sets the limits on today's loop at a bank.",
+   "subtopics": [
+    {
+     "id": "loop",
+     "title": "The feature loop",
+     "in_one_line": "Slice, brief, plan, test first, build in small steps, review the diff, verify yourself, then open the PR.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Slice",
+         "note": "a **vertical slice**: one thin path through API, service, store and test"
+        },
+        {
+         "label": "Brief",
+         "note": "goal, acceptance criteria, constraints, non-goals (Day 21)"
+        },
+        {
+         "label": "Plan",
+         "note": "ask for a plan before edits (**plan mode**); fix the plan, not the code"
+        },
+        {
+         "label": "Tests first",
+         "note": "agent writes failing tests from the criteria; you read them"
+        },
+        {
+         "label": "Build in steps",
+         "note": "one step per prompt, tests after each, commit when green"
+        },
+        {
+         "label": "Review and verify",
+         "note": "Day 32's review order, then run it with an input the agent never saw"
+        },
+        {
+         "label": "PR",
+         "note": "say what the agent wrote and what you changed"
+        }
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Why plan mode matters",
+       "text": "Reading a ten-line plan takes a minute; unpicking 400 lines built on a wrong assumption takes an hour. Correct the plan, then let it build."
+      }
+     ]
+    },
+    {
+     "id": "brief",
+     "title": "A brief an agent can work from",
+     "in_one_line": "Goal, files to read, acceptance criteria, constraints, non-goals and the command that proves it works.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "text",
+       "code": "Goal: add settle-up to the Splitwise service.\nRead first: Group.java, ExpenseService.java, ExpenseController.java, GroupTest.java.\nAcceptance criteria:\n  1. POST /groups/{id}/settlements {paymentId, from, to, amount} -> 201.\n  2. Afterwards from's balance rises and to's falls by amount; group total stays 0.\n  3. Same paymentId twice -> second call returns 200 and changes nothing.\n  4. amount <= 0, or more than 2 decimal places -> 400 ProblemDetail.\n  5. from or to not in the group -> 404.\nConstraints: BigDecimal only; no new dependencies; do not change Split classes.\nNon-goals: real payments, notifications.\nVerify: ./mvnw test passes; show me the diff before committing.\nStop and ask if a criterion is ambiguous."
+      },
+      {
+       "type": "p",
+       "text": "Numbered criteria become test names, so 'is criterion 3 covered?' takes seconds. 'Stop and ask' stops guessing."
+      }
+     ]
+    },
+    {
+     "id": "control",
+     "title": "Staying in control",
+     "in_one_line": "Agents fail fast and confidently; each typical failure has a cheap guard.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "What goes wrong",
+        "Guard"
+       ],
+       "rows": [
+        [
+         "Edits files outside the task",
+         "Name the files in the brief; check `git diff --stat` before reading lines"
+        ],
+        [
+         "Changes a test to make it pass",
+         "Review test diffs first; never accept a weakened assertion"
+        ],
+        [
+         "Invents a method or library",
+         "Compile and run; reject new dependencies you did not ask for"
+        ],
+        [
+         "Sees secrets or client data",
+         "Never paste production data or keys; deny-list `.env` and credentials in the agent's permissions"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "Tests passing is not done: the agent wrote the code and maybe the tests, so they share its blind spots. Write at least one test yourself and watch it fail first."
+      }
+     ]
+    },
+    {
+     "id": "exercise",
+     "title": "Today's exercise",
+     "in_one_line": "Build one slice of today's Splitwise with an agent and catch at least one mistake yourself.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Put today's Splitwise.java classes in a small project with one JUnit test.",
+        "Give an agent the brief above and ask for a plan only; edit the plan.",
+        "Write criterion 3 (idempotent paymentId) as a test yourself, then let the agent write its tests and code.",
+        "Review the diff in Day 32's order; note one thing you rejected and why.",
+        "Write a three-line story: what you asked for, what you caught, how you verified. That is your interview answer."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Practise the story",
+       "text": "Paste the prompt below into your Interview Coach chat to rehearse explaining your agent workflow. Then type QUIZ JAVA for today's Splitwise LLD."
+      }
+     ]
+    }
+   ],
+   "prompt": "Act as a hiring manager at a fintech. Ask me: 'Walk me through a feature you built with an AI coding agent.' 1) Let me answer for about 90 seconds. 2) Probe: how I scoped it, what I put in the brief, whether I used a plan step, how I knew the tests were meaningful, one mistake the agent made and how I caught it, and what data I kept away from the tool. 3) If I say 'the tests passed' as proof, push back. 4) Grade me weak / ok / strong on workflow, verification, judgement and communication, with one tip each. Keep replies short.",
+   "interview_qa": [
+    {
+     "q": "How do you use AI coding agents to build features?",
+     "a": "I work in thin vertical slices. I write a short brief with numbered acceptance criteria, constraints and non-goals, and ask the agent for a plan before any edits. Once the plan is right, it writes failing tests from the criteria, which I read, then the code in small steps with tests after each. I review the diff myself, add at least one test of my own, and run the feature before opening a PR. The agent types faster than me; I own the design and the verification."
+    },
+    {
+     "q": "The agent produced 400 lines and all tests pass. Do you merge?",
+     "a": "Not yet. I check which files changed and whether any test was edited or weakened, then review in order: does it meet each criterion, edge cases, error handling and security, then style. I run it with an input the agent never saw and add one test of my own. If the change is too big to review properly, I ask for it in smaller steps."
+    }
+   ],
+   "takeaways": [
+    "Slice thin, brief with numbered acceptance criteria, and plan before editing.",
+    "Tests first, small steps, a checkpoint commit after each green run.",
+    "Review the test diff first; write at least one test yourself.",
+    "Your interview story is the loop plus one mistake you caught."
+   ],
+   "resources": [
+    {
+     "title": "Anthropic: Claude Code best practices",
+     "url": "https://www.anthropic.com/engineering/claude-code-best-practices"
+    },
+    {
+     "title": "GitHub Copilot documentation",
+     "url": "https://docs.github.com/en/copilot"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Meta (AI-enabled coding round), Amazon (GenAI fluency and 'tell me about a time' questions), Google and Microsoft behavioural rounds, startups' take-home tasks; banks probe controls",
+    "how_it_comes_up": "\"How do you use AI tools day to day?\", \"Walk me through a feature you built with an agent\", \"How do you know AI-generated code is correct?\"",
+    "strong_answer": "A concrete loop (slice, brief, plan, tests first, small steps, diff review, own verification) told through one real example with a mistake you caught, plus the data and permission limits you keep.",
+    "pitfalls": "'I just ask it and it works'; trusting tests the agent wrote; no plan step; giant unreviewed diffs; pasting client data; hiding that you used it."
+   }
+  },
+  "cloud": {
+   "title": "Infrastructure as code: Terraform and CloudFormation",
+   "minutes": 15,
+   "level": "Interview level",
+   "why": "Banks and big-tech teams build AWS from code, not console clicks, so 'what is Terraform state?', 'Terraform or CloudFormation?' and 'someone changed it in the console, now what?' come up in backend rounds at Amazon, banks and startups.",
+   "builds_on": "Day 2: IAM roles and least privilege. Day 5: VPCs and subnets. Day 36: Helm and Kustomize for Kubernetes manifests. Day 37: EKS. Day 43: Secrets Manager and KMS. Day 44: CI/CD with GitHub Actions and Argo CD.",
+   "next": "Day 46: security for AWS and Kubernetes (private subnets, network policies, Pod Security), most of which you would write as today's code.",
+   "subtopics": [
+    {
+     "id": "why",
+     "title": "What infrastructure as code is",
+     "in_one_line": "Describe the servers, queues and permissions you want in files, keep them in Git, and let a tool make AWS match.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "**Infrastructure as code (IaC)** means writing your cloud setup as text files in Git instead of clicking in the console. Like an architect's drawing versus building from memory: anyone can review it, rebuild it, or see what changed."
+      },
+      {
+       "type": "p",
+       "text": "Both tools are **declarative**: you describe the end state ('a queue with a DLQ') and the tool works out the create, update or delete calls. Running it twice changes nothing; an imperative script would try to create the queue again."
+      },
+      {
+       "type": "list",
+       "items": [
+        "Every change is a reviewed pull request with an author.",
+        "Dev and prod use the same code with different variables.",
+        "Disaster recovery is re-running the code in another region (Day 35)."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "tf",
+     "title": "Terraform: providers, resources and the plan",
+     "in_one_line": "Write resources in HCL, run init, plan and apply; references between resources form a graph Terraform builds in order.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "hcl",
+       "code": "terraform {\n  required_providers {\n    aws = { source = \"hashicorp/aws\", version = \"~> 6.0\" }\n  }\n  backend \"s3\" {                         # where state lives (next subtopic)\n    bucket       = \"acme-tfstate-prod\"\n    key          = \"notifications/terraform.tfstate\"\n    region       = \"ap-south-1\"\n    encrypt      = true\n    use_lockfile = true                    # S3-native lock (Terraform 1.10+)\n  }\n}\n\nprovider \"aws\" { region = \"ap-south-1\" }\n\nresource \"aws_sqs_queue\" \"dlq\" {\n  name                      = \"notifications-dlq\"\n  message_retention_seconds = 1209600      # 14 days\n}\n\nresource \"aws_sqs_queue\" \"main\" {\n  name = \"notifications\"\n  redrive_policy = jsonencode({\n    deadLetterTargetArn = aws_sqs_queue.dlq.arn   # reference = dependency\n    maxReceiveCount     = 5\n  })\n}\n\noutput \"queue_url\" { value = aws_sqs_queue.main.url }"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Command",
+        "What it does"
+       ],
+       "rows": [
+        [
+         "terraform init",
+         "Downloads providers (plugins for AWS, Kubernetes, Datadog) and connects the backend"
+        ],
+        [
+         "terraform plan -out=tfplan",
+         "Compares code, state and real AWS; prints + create, ~ update, - destroy, -/+ replace"
+        ],
+        [
+         "terraform apply tfplan",
+         "Applies exactly the reviewed plan"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "A **module** is a reusable folder of resources with inputs and outputs, for example one module for 'Spring Boot service: ECR repo, IAM role, SQS queue', called once per service."
+      }
+     ]
+    },
+    {
+     "id": "state",
+     "title": "State: the part interviewers probe",
+     "in_one_line": "Terraform remembers what it created in a state file; share it remotely, lock it, protect it and never edit it by hand.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "**Terraform state** maps each resource in your code to the real thing in AWS (its ID and last known attributes). Without it Terraform cannot tell 'create' from 'already exists'."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Problem",
+        "What to do"
+       ],
+       "rows": [
+        [
+         "Two engineers apply at once",
+         "Remote state in S3 with locking: `use_lockfile` (Terraform 1.10+) or a DynamoDB lock table in older setups"
+        ],
+        [
+         "State holds secrets in plain text",
+         "Encrypt the bucket with KMS, restrict who can read it, keep secrets in Secrets Manager (Day 43) and pass ARNs"
+        ],
+        [
+         "Someone changed it in the console (**drift**)",
+         "The next plan shows the difference; either revert it with apply or put the change into code"
+        ],
+        [
+         "Renaming a resource would destroy it",
+         "Add a `moved` block from the old address to the new one"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Read every -/+ in the plan",
+       "text": "-/+ means destroy and recreate. On a database, an EKS cluster or an S3 bucket that is an outage or data loss. Changing an immutable field (an RDS identifier, a subnet's CIDR) causes it. Use prevent_destroy on anything stateful, and make plan output part of PR review."
+      }
+     ]
+    },
+    {
+     "id": "cfn",
+     "title": "CloudFormation, and choosing between them",
+     "in_one_line": "AWS's own IaC: templates become stacks; AWS keeps the state, previews with change sets and rolls back failures.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "**CloudFormation** is AWS's own IaC. A YAML or JSON **template** declares resources (`AWS::SQS::Queue`), links them with `!Ref` and `!GetAtt`, and becomes a **stack**. AWS keeps the state, shows a **change set** (a preview of creates, updates and deletes) before you execute, and rolls the stack back if an update fails. `DeletionPolicy: Retain` keeps a resource even when the stack is deleted."
+      },
+      {
+       "type": "table",
+       "head": [
+        "",
+        "Terraform",
+        "CloudFormation"
+       ],
+       "rows": [
+        [
+         "State",
+         "A file you store and lock",
+         "Kept by AWS for each stack"
+        ],
+        [
+         "Scope",
+         "AWS plus Kubernetes, GitHub, Datadog and more",
+         "AWS only"
+        ],
+        [
+         "Failure mid-apply",
+         "Stops; state records what was made; fix and re-apply",
+         "Rolls the stack back to the last good state"
+        ],
+        [
+         "Higher-level code",
+         "Modules",
+         "AWS CDK (Java, TypeScript) generates templates"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "Pick by context: CloudFormation (or CDK) for an AWS-only shop that wants AWS to own state and rollback; Terraform for many providers or an existing Terraform estate. Terraform's licence is source-available since 2023; OpenTofu is the open-source fork."
+      }
+     ]
+    },
+    {
+     "id": "prod",
+     "title": "In production",
+     "in_one_line": "Plan on the pull request, apply from the pipeline with a role, split by blast radius, and check for drift.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Pull request",
+         "note": "fmt, validate, a policy scan, and terraform plan posted as a PR comment"
+        },
+        {
+         "label": "Review",
+         "note": "a second engineer reads the plan, especially destroys and IAM changes"
+        },
+        {
+         "label": "Apply from CI",
+         "note": "the pipeline assumes an AWS role via OIDC; no human keys; prod needs approval"
+        },
+        {
+         "label": "Scheduled drift check",
+         "note": "nightly plan that alerts if anything changed outside code"
+        }
+       ]
+      },
+      {
+       "type": "p",
+       "text": "Split state by blast radius: network, then the EKS cluster, then each service's AWS resources (ECR, SQS, IAM roles for pods, Day 38), each with its own state. Kubernetes manifests change daily and go through Helm and Argo CD (Days 36, 44), not Terraform."
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If your EKS clusters, Kinesis streams or Airflow environments were created from Terraform or CloudFormation, say which tool, how changes were reviewed, and who could apply. If a platform team owned it, say 'I raised changes through the platform team's Terraform repo' rather than claiming you built it."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "What is Terraform state, and how do you manage it in a team?",
+     "a": "State is Terraform's record of which real resource each block in the code maps to, with its IDs and attributes. Plan compares code, state and AWS to work out changes. In a team it lives remotely, in S3 with encryption and versioning, with locking so two applies cannot run at once: the S3 lock file in Terraform 1.10 and later, or a DynamoDB table in older setups. Access is restricted because state can hold secrets, applies run from CI, and nobody edits state by hand: we use moved and import blocks instead."
+    },
+    {
+     "q": "Terraform or CloudFormation: which would you choose?",
+     "a": "If the team is AWS-only and wants AWS to keep state and roll back failed deployments, CloudFormation, ideally through CDK so we write Java. If we also manage Kubernetes, GitHub, monitoring or another cloud, or already have Terraform modules, Terraform. Either way the workflow matters more: code in Git, preview on the PR, apply from the pipeline, drift checks."
+    },
+    {
+     "q": "Someone changed a security group in the console. What happens next?",
+     "a": "That is drift. The next terraform plan, or CloudFormation drift detection, shows the difference. If the change was an emergency fix, we put it into code and apply so code and AWS agree; if not, apply reverts it. Then the process fix: read-only console access in prod, changes only through the pipeline, and a nightly drift check that alerts."
+    }
+   ],
+   "takeaways": [
+    "IaC: declarative files in Git, reviewed like code, applied by a pipeline.",
+    "Terraform state maps code to real resources: remote, encrypted, locked, never hand-edited.",
+    "Read every plan; -/+ on anything stateful is an outage.",
+    "CloudFormation keeps state for you, previews with change sets and rolls back; Terraform spans providers."
+   ],
+   "resources": [
+    {
+     "title": "Terraform: State",
+     "url": "https://developer.hashicorp.com/terraform/language/state"
+    },
+    {
+     "title": "AWS CloudFormation User Guide",
+     "url": "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/Welcome.html"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon (CloudFormation and CDK are used heavily inside AWS), JPMorgan, Morgan Stanley, UBS and Nomura platform-aware backend roles, startups that expect engineers to own their infrastructure",
+    "how_it_comes_up": "\"How is your infrastructure provisioned?\", \"What is Terraform state?\", \"Terraform vs CloudFormation?\", \"Someone changed prod in the console, what now?\"",
+    "strong_answer": "Explain declarative IaC in one line, describe state and remote locking, walk the PR → plan → review → pipeline apply flow, name drift and destroy-recreate risks with their guards, and choose a tool with a reason.",
+    "pitfalls": "State on a laptop or in Git; applying from a laptop with admin keys; skimming the plan; secrets in .tf files; one giant state for everything; using Terraform for daily app deployments."
+   }
+  }
+ },
+ "glossary": [
+  {
+   "term": "Implicit graph",
+   "meaning": "A graph that is never given as an edge list; you find each node's neighbours by applying the problem's rule, such as changing one letter."
+  },
+  {
+   "term": "Bidirectional BFS",
+   "meaning": "Running BFS from the start and the goal at the same time and stopping when the two frontiers meet; it explores far fewer nodes than one-sided BFS."
+  },
+  {
+   "term": "Weighted union-find",
+   "meaning": "Union-find where each node also stores a number relating it to its parent, such as the ratio node / parent, kept correct during path compression."
+  },
+  {
+   "term": "Largest remainder method",
+   "meaning": "A way to split an amount into parts that add up exactly: floor every part in the smallest unit, then give leftover units to the parts with the biggest fractional remainders."
+  },
+  {
+   "term": "Debt simplification",
+   "meaning": "Replacing many 'who owes whom' debts with fewer transfers based on each person's net balance; the greedy version needs at most n - 1 transfers."
+  },
+  {
+   "term": "Per-conversation sequence number",
+   "meaning": "A counter the server assigns to each message within one chat, giving a reliable order and letting clients spot missing messages."
+  },
+  {
+   "term": "Reconnect storm",
+   "meaning": "Huge numbers of clients reconnecting at the same moment after a server or zone failure, which can knock over the servers that are left; prevented with random backoff (jitter) and connection admission limits."
+  },
+  {
+   "term": "End-to-end encryption (E2EE)",
+   "meaning": "Encryption where only the sender's and recipients' devices hold the keys, so the server stores and forwards ciphertext it cannot read."
+  },
+  {
+   "term": "Vertical slice",
+   "meaning": "A thin piece of a feature that goes through every layer (API, logic, storage, tests) so it can be built and verified end to end."
+  },
+  {
+   "term": "Infrastructure as code (IaC)",
+   "meaning": "Defining cloud resources such as networks, queues and permissions in version-controlled files that a tool applies, instead of clicking in a console."
+  },
+  {
+   "term": "Terraform state",
+   "meaning": "Terraform's record of which real cloud resource each block of code manages; kept remotely, encrypted and locked in a team."
+  },
+  {
+   "term": "Configuration drift",
+   "meaning": "A difference between what the infrastructure code says and what actually exists, usually caused by manual changes."
+  },
+  {
+   "term": "CloudFormation change set",
+   "meaning": "A preview of the creates, updates and deletes CloudFormation will make to a stack, which you review before executing."
+  }
+ ],
+ "checklist": [
+  "Say the node, edge and question for Word Ladder and Evaluate Division before coding",
+  "Solve Word Ladder (25 minutes, no AI), then Evaluate Division with DFS; sketch weighted union-find",
+  "Code the Splitwise core from memory: Split strategies, allocate, Group, simplify",
+  "Split 100.00 three ways by hand with the largest remainder method",
+  "Design the chat system on paper in 30 minutes, then compare with today's walkthrough",
+  "Do the AI exercise and write your three-line agent story",
+  "Spring & Cloud: explain Terraform state, locking and drift out loud in 60 seconds",
+  "Add one line to your mistake log"
+ ]
+}

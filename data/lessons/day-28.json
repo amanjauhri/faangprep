@@ -1,0 +1,1124 @@
+{
+ "day": 28,
+ "date": "2026-12-25",
+ "phase": "Going deeper",
+ "headline": "Backtracking, CompletableFuture, real-time push, the AWS GenAI stack and Ingress on EKS",
+ "intro": "Coding opens backtracking with its core template: choose, explore, un-choose, applied to Subsets and Permutations. Java turns blocking Futures into non-blocking CompletableFuture pipelines, design compares polling, server-sent events and WebSockets, AI maps everything you have learned onto Bedrock, SageMaker and Amazon Q, and Spring & Cloud shows how an Ingress becomes an ALB in front of your pods.",
+ "connections": [
+  "allOf fans out independent calls and waits for all of them (Java), the same fan-out a connection gateway does when one event must reach many open sockets (Design).",
+  "WebSocket and SSE connections (Design) are cut by the ALB's 60-second idle timeout unless you raise it with an Ingress annotation and send heartbeats (Spring & Cloud).",
+  "A Bedrock model call takes seconds (AI), so run it in a CompletableFuture on its own executor with orTimeout instead of blocking a request thread (Java).",
+  "Subsets has 2ⁿ answers, so you estimate before you generate (Coding), the same habit as estimating connections per gateway before choosing a server count (Design)."
+ ],
+ "tracks": {
+  "dsa": {
+   "title": "Backtracking",
+   "minutes": 45,
+   "level": "Intermediate",
+   "why": "Backtracking is the pattern behind every \"generate all ...\" question. Subsets and Permutations are on the Blind 75 and NeetCode 150 and come up at Meta, Amazon, Google and Microsoft, often as a warm-up before a harder search. Interviewers watch for a clean template, a correct copy of the path, and the exponential Big-O stated without hesitation.",
+   "builds_on": "Days 19-20: recursion on trees and the leap of faith. Day 23: carrying a path down a tree. Day 26: trie wildcard search tried each child and backed off. Day 1: Big-O.",
+   "next": "Day 29 (Backtracking 2) adds pruning: Combination Sum, Word Search on a grid, and Generate Parentheses.",
+   "subtopics": [
+    {
+     "id": "what",
+     "title": "What backtracking is",
+     "in_one_line": "Build an answer one choice at a time, and when a branch is finished, undo the last choice and try the next one.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Think of a maze walked with chalk: at each fork pick a path and mark it; at a dead end walk back, rub out the mark, try the next path. **Backtracking** is that walk done by recursion, a depth-first search (Day 19) over the **decision tree** of all choice sequences. The tree is never built in memory."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Signal in the problem",
+        "Example wording"
+       ],
+       "rows": [
+        [
+         "Return **all** answers, not one number",
+         "\"Return all possible subsets\", \"list every permutation\""
+        ],
+        [
+         "Answers are built from choices",
+         "pick or skip each item; which item goes next; which digit or letter"
+        ],
+        [
+         "Small input limits",
+         "n ≤ 10 for permutations, n ≤ 20 for subsets: a hint that exponential time is expected"
+        ],
+        [
+         "Count or best value instead?",
+         "Then think dynamic programming, not backtracking"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "template",
+     "title": "Choose, explore, un-choose",
+     "in_one_line": "One template covers most backtracking problems: change the state, recurse, then put the state back exactly as it was.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "void backtrack(State state, List<Answer> result) {\n    if (isComplete(state)) {               // 1. record an answer (often a COPY of the path)\n        result.add(copyOf(state));\n        return;\n    }\n    for (Choice c : choicesFrom(state)) {  // 2. try each option at this level\n        if (!isValid(state, c)) continue;  //    (pruning goes here, Day 29)\n        apply(state, c);                   // 3. choose\n        backtrack(state, result);          // 4. explore the smaller problem\n        undo(state, c);                    // 5. un-choose: restore the state\n    }\n}"
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "The number one bug: storing the path itself",
+       "text": "`result.add(path)` stores a reference to the one list you keep changing; at the end every entry points to the same, now empty, list. Store `new ArrayList<>(path)`, a **defensive copy**. Saying this out loud shows you understand Java references (Day 2)."
+      }
+     ]
+    },
+    {
+     "id": "shapes",
+     "title": "Two shapes: subsets and permutations",
+     "in_one_line": "Subsets move forward with a start index and record every node; permutations can pick any unused item and record only full-length leaves.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "",
+        "Subsets (78)",
+        "Permutations (46)"
+       ],
+       "rows": [
+        [
+         "Question at each level",
+         "Which later element do I add next?",
+         "Which unused element goes in this position?"
+        ],
+        [
+         "Loop starts at",
+         "start (only elements after the last pick)",
+         "0 (any position)"
+        ],
+        [
+         "Avoid reuse with",
+         "the start index",
+         "a boolean[] used array"
+        ],
+        [
+         "When to record",
+         "At **every** node, including the empty root",
+         "Only at leaves, when path.size() == n"
+        ],
+        [
+         "Number of answers",
+         "2ⁿ",
+         "n!"
+        ]
+       ]
+      },
+      {
+       "type": "steps",
+       "items": [
+        "Trace [1,2,3]: record []; choose 1 → [1]; choose 2 → [1,2]; choose 3 → [1,2,3]; un-choose 3 and 2.",
+        "In [1], choose 3 → [1,3]; un-choose back to [].",
+        "Choose 2 → [2]; choose 3 → [2,3]; back. Choose 3 → [3]. Total 8 = 2³."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "bigo",
+     "title": "Big-O: count the answers, then multiply by the copy",
+     "in_one_line": "Time is roughly (number of answers) × (cost to build and copy one); space is the recursion depth plus the output.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Problem",
+        "Answers",
+        "Time",
+        "Extra space (excluding output)",
+        "Safe n"
+       ],
+       "rows": [
+        [
+         "Subsets",
+         "2ⁿ",
+         "O(n · 2ⁿ)",
+         "O(n)",
+         "≤ 20 (2²⁰ ≈ 1 million)"
+        ],
+        [
+         "Permutations",
+         "n!",
+         "O(n · n!)",
+         "O(n)",
+         "≤ 10 (10! ≈ 3.6 million)"
+        ],
+        [
+         "Combinations of size k",
+         "C(n, k)",
+         "O(k · C(n, k))",
+         "O(k)",
+         "depends on k"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "Time = number of answers × cost to copy one. When you see those limits, say: \"n is small, so exponential search is intended; the output alone is 2ⁿ, so we cannot beat that.\""
+      }
+     ]
+    }
+   ],
+   "problems": [
+    {
+     "num": 78,
+     "title": "Subsets",
+     "url": "https://leetcode.com/problems/subsets/",
+     "difficulty": "Medium",
+     "statement": "Given an integer array nums of unique elements, return all possible subsets (the power set). The answer must not contain duplicate subsets and may be in any order.",
+     "example": "nums = [1,2,3] → [[],[1],[2],[1,2],[3],[1,3],[2,3],[1,2,3]]. nums = [0] → [[],[0]].",
+     "how_to_think": [
+      "Understand: every element is in or out, so there are 2ⁿ answers including []. Elements are unique, so no duplicate handling.",
+      "Pick/skip view: a binary decision per element is already a backtracking tree of depth n.",
+      "Cleaner: loop from a start index and add each later element; every node is a subset, so record at every call. Recursing with i + 1 stops [2,1] appearing after [1,2]."
+     ],
+     "hints": [
+      "How many subsets do n distinct elements have?",
+      "Pass a start index; record new ArrayList<>(path) at the top of every call."
+     ],
+     "solution": {
+      "approach": [
+       "backtrack(start): add a copy of path to result.",
+       "For i from start to n − 1: add nums[i], backtrack(i + 1), remove the last element.",
+       "Call backtrack(0)."
+      ],
+      "code": "public List<List<Integer>> subsets(int[] nums) {\n    List<List<Integer>> result = new ArrayList<>();\n    backtrack(nums, 0, new ArrayList<>(), result);\n    return result;\n}\n\nprivate void backtrack(int[] nums, int start, List<Integer> path, List<List<Integer>> result) {\n    result.add(new ArrayList<>(path));          // every node of the tree is a subset: store a COPY\n    for (int i = start; i < nums.length; i++) {\n        path.add(nums[i]);                      // choose nums[i]\n        backtrack(nums, i + 1, path, result);   // explore: only elements after i (no reordering)\n        path.remove(path.size() - 1);           // un-choose: undo before trying the next i\n    }\n}",
+      "time": "O(n · 2ⁿ): 2ⁿ subsets, each copied in up to O(n)",
+      "space": "O(n) extra for recursion and path; O(n · 2ⁿ) for the output"
+     },
+     "alternatives": [
+      {
+       "name": "Pick / skip recursion",
+       "time": "O(n · 2ⁿ)",
+       "space": "O(n)",
+       "note": "At index i, recurse once with nums[i] and once without; record at i == n. Same tree, easy to explain."
+      },
+      {
+       "name": "Bitmask",
+       "time": "O(n · 2ⁿ)",
+       "space": "O(n · 2ⁿ) output",
+       "note": "Masks 0 to 2ⁿ − 1; bit b set means include nums[b]. Neat for small n."
+      }
+     ],
+     "followups": [
+      {
+       "q": "What changes in Subsets II (LeetCode 90), where nums can contain duplicates?",
+       "a": "Sort nums, then skip nums[i] when i > start and nums[i] == nums[i − 1], so each level branches only on the first copy of a value."
+      },
+      {
+       "q": "Can you return only subsets of size k?",
+       "a": "Same loop, but record only when path.size() == k and stop going deeper: Combinations (LeetCode 77)."
+      }
+     ]
+    },
+    {
+     "num": 46,
+     "title": "Permutations",
+     "url": "https://leetcode.com/problems/permutations/",
+     "difficulty": "Medium",
+     "statement": "Given an array nums of distinct integers, return all the possible permutations (orderings). You can return the answer in any order.",
+     "example": "nums = [1,2,3] → [[1,2,3],[1,3,2],[2,1,3],[2,3,1],[3,1,2],[3,2,1]]. nums = [0,1] → [[0,1],[1,0]]. nums = [1] → [[1]].",
+     "how_to_think": [
+      "Understand: the first position has n options, the next n − 1, and so on: n! orderings.",
+      "Brute force: all n-length sequences with repetition (nⁿ), then filter. Far too many.",
+      "Improve: only choose unused numbers (boolean[] used), record at leaves, and un-choose both the path and the flag."
+     ],
+     "hints": [
+      "Any unused number can go next, so the loop starts at 0; track use with boolean[] used.",
+      "Undo both pieces of state after the recursive call."
+     ],
+     "solution": {
+      "approach": [
+       "If path has n elements, add a copy and return.",
+       "For each unused i: mark used, add nums[i], recurse, then remove it and unmark.",
+       "Call backtrack() once."
+      ],
+      "code": "public List<List<Integer>> permute(int[] nums) {\n    List<List<Integer>> result = new ArrayList<>();\n    backtrack(nums, new boolean[nums.length], new ArrayList<>(), result);\n    return result;\n}\n\nprivate void backtrack(int[] nums, boolean[] used, List<Integer> path, List<List<Integer>> result) {\n    if (path.size() == nums.length) {           // leaf: a complete ordering\n        result.add(new ArrayList<>(path));      // store a COPY\n        return;\n    }\n    for (int i = 0; i < nums.length; i++) {     // any unused number can go next\n        if (used[i]) continue;\n        used[i] = true;                         // choose\n        path.add(nums[i]);\n        backtrack(nums, used, path, result);    // explore\n        path.remove(path.size() - 1);           // un-choose (both pieces of state)\n        used[i] = false;\n    }\n}",
+      "time": "O(n · n!): n! permutations, each copied in O(n)",
+      "space": "O(n) extra for recursion, path and used[]; O(n · n!) for the output"
+     },
+     "alternatives": [
+      {
+       "name": "Swap in place",
+       "time": "O(n · n!)",
+       "space": "O(n) recursion",
+       "note": "At depth k, swap each a[i] (i ≥ k) into position k, recurse on k + 1, swap back. No used[] array, but output order is less tidy."
+      },
+      {
+       "name": "Insert into every gap",
+       "time": "O(n · n!)",
+       "space": "O(n · n!)",
+       "note": "Build permutations of the first k numbers, then insert the next number into every position. Iterative, more allocation."
+      }
+     ],
+     "followups": [
+      {
+       "q": "How do you handle duplicates (Permutations II, LeetCode 47)?",
+       "a": "Sort nums and skip nums[i] when it equals nums[i − 1] and used[i − 1] is false: the earlier copy was already tried in this position."
+      },
+      {
+       "q": "How would you produce the next permutation without generating them all?",
+       "a": "LeetCode 31: from the right find the first i with a[i] < a[i + 1], swap a[i] with the smallest larger element to its right, reverse the suffix. O(n) time, O(1) space."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "How do you generate all subsets of an array, and what is the time complexity?",
+     "a": "Backtracking with a start index: record a copy of the path at each call, then for each later element add it, recurse with i + 1, and remove it. There are 2ⁿ subsets and each copy costs up to O(n), so O(n · 2ⁿ) time and O(n) extra space besides the output. You cannot beat it: the output is that big."
+    },
+    {
+     "q": "Why do you add new ArrayList<>(path) instead of path to the result?",
+     "a": "path is one list I keep changing. Adding it stores a reference, so every entry ends up pointing to the same list, empty at the end. A copy freezes the current state."
+    },
+    {
+     "q": "What is the difference between the subsets and permutations templates?",
+     "a": "Subsets ignore order, so the loop moves forward from a start index and every node is an answer: 2ⁿ results. Permutations care about order, so the loop starts at 0 with a used array, and only full-length paths count: n! results."
+    }
+   ],
+   "takeaways": [
+    "Backtracking = DFS over a decision tree: choose, explore, un-choose.",
+    "Always store a copy of the path, never the path itself.",
+    "Subsets: start index, record at every node, O(n · 2ⁿ).",
+    "Permutations: used[] array, record at leaves, O(n · n!).",
+    "Small limits (n ≤ 10 or 20) tell you exponential time is expected."
+   ],
+   "resources": [
+    {
+     "title": "NeetCode roadmap: Backtracking",
+     "url": "https://neetcode.io/roadmap"
+    },
+    {
+     "title": "LeetCode: Subsets",
+     "url": "https://leetcode.com/problems/subsets/"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Meta and Amazon phone screens; Google and Microsoft onsites (often before Word Search or N-Queens); bank online assessments",
+    "how_it_comes_up": "\"Return all subsets\", \"Print every ordering\", then \"What if there are duplicates?\" or \"What is the complexity?\"",
+    "strong_answer": "Name the pattern, draw three levels of the tree for [1,2,3], write choose, explore, un-choose with a defensive copy, state O(n · 2ⁿ) or O(n · n!) from the output size, and handle duplicates by sorting and skipping equal neighbours at the same level.",
+    "pitfalls": "Adding path instead of a copy; not un-choosing the used flag; recording subsets only at leaves; saying O(2ⁿ) without the copy factor."
+   }
+  },
+  "java": {
+   "title": "CompletableFuture and async code",
+   "minutes": 15,
+   "level": "Interview level",
+   "why": "Senior Java rounds at UBS, Morgan Stanley, Nomura, Amazon and Microsoft ask how to call several slow services at once without blocking. Follow-ups: Future vs CompletableFuture, thenApply vs thenCompose, which thread runs a callback, how errors and timeouts behave.",
+   "builds_on": "Day 25: ExecutorService and Future. Day 20: threads. Day 14: lambdas. Day 19 (Spring & Cloud): proxies, which is why @Async breaks on self-invocation.",
+   "next": "Day 29: atomics, CAS and producer-consumer. Day 30: virtual threads, which make plain blocking code cheap again.",
+   "subtopics": [
+    {
+     "id": "why",
+     "title": "From Future to CompletableFuture",
+     "in_one_line": "A Future is a receipt you must wait on; a CompletableFuture is a receipt you attach the next steps to.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "A plain **Future** (Day 25) is a token at a food court: you stand at the counter, because `get()` blocks. A **CompletableFuture** is a buzzer with instructions: 'when ready, add sauce, bring it to table 4'. Each method returns a new stage, so you describe the pipeline up front and no thread waits."
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "ExecutorService io = Executors.newFixedThreadPool(8);   // your own pool for blocking I/O\nCompletableFuture<BigDecimal> price = CompletableFuture.supplyAsync(() -> fetchPrice(\"INE001\"), io);\nCompletableFuture<BigDecimal> fx    = CompletableFuture.supplyAsync(() -> fetchFxRate(\"USDINR\"), io);"
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Always pass an executor for blocking calls",
+       "text": "Without one, supplyAsync uses `ForkJoinPool.commonPool()`: about (cores − 1) threads shared with every parallel stream in the JVM. Slow HTTP or JDBC calls there stall everything. In a 1-CPU container it even falls back to a new thread per task (Day 9)."
+      }
+     ]
+    },
+    {
+     "id": "chain",
+     "title": "Chaining and combining stages",
+     "in_one_line": "thenApply transforms, thenCompose chains another async call, thenCombine and allOf join parallel work.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Method",
+        "Takes",
+        "Use it when"
+       ],
+       "rows": [
+        [
+         "thenApply(fn)",
+         "T → U",
+         "Transform the result (like map)"
+        ],
+        [
+         "thenCompose(fn)",
+         "T → CompletableFuture<U>",
+         "Next step is itself async (like flatMap)"
+        ],
+        [
+         "thenCombine(other, fn)",
+         "two results → U",
+         "Two independent calls, then merge"
+        ],
+        [
+         "allOf(...) / anyOf(...)",
+         "many futures",
+         "Wait for all / first answer wins"
+        ]
+       ]
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "BigDecimal inr = price.thenCombine(fx, BigDecimal::multiply)   // ~max(300, 200) ms, not 500\n                      .orTimeout(2, TimeUnit.SECONDS)\n                      .join();\n\nCompletableFuture<Quote> quote = CompletableFuture.supplyAsync(() -> lookupIsin(\"RELIANCE\"), io)\n    .thenCompose(isin -> CompletableFuture.supplyAsync(() -> fetchQuote(isin), io));\n// thenApply here would give CompletableFuture<CompletableFuture<Quote>>"
+      },
+      {
+       "type": "p",
+       "text": "Plain callbacks run on the thread that completed the previous stage (or the caller, if already done); `...Async` variants hop to a pool. Keep callbacks short and non-blocking."
+      }
+     ]
+    },
+    {
+     "id": "errors",
+     "title": "Exceptions and timeouts",
+     "in_one_line": "A failure skips later stages until a handler recovers it, and it arrives wrapped in CompletionException.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "List<CompletableFuture<Optional<Quote>>> calls = isins.stream()\n    .map(i -> CompletableFuture.supplyAsync(() -> fetchQuote(i), io)\n            .completeOnTimeout(null, 1, TimeUnit.SECONDS)   // slow → null, not a hang\n            .thenApply(Optional::ofNullable)\n            .exceptionally(ex -> Optional.empty()))         // ex is a CompletionException\n    .toList();\nCompletableFuture.allOf(calls.toArray(new CompletableFuture[0])).join();\nList<Quote> quotes = calls.stream().map(CompletableFuture::join).flatMap(Optional::stream).toList();"
+      },
+      {
+       "type": "list",
+       "items": [
+        "**exceptionally** runs only on failure; **handle** runs always and sees value or error; **whenComplete** is for side effects like metrics.",
+        "**join()** throws unchecked CompletionException; **get()** throws checked ExecutionException. Read getCause().",
+        "**orTimeout** fails with TimeoutException; **completeOnTimeout** uses a default. Neither stops the underlying task, and cancel(true) does not interrupt it either.",
+        "A failed stage nobody joins or handles fails **silently**, and allOf fails if any one future fails: add a per-call exceptionally when partial results are fine."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "spring",
+     "title": "In Spring Boot: @Async",
+     "in_one_line": "@Async can return CompletableFuture, but needs a named bounded pool, a call through the proxy and context propagation.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "@Async(\"pricingExecutor\")      // a bounded ThreadPoolTaskExecutor bean; needs @EnableAsync\npublic CompletableFuture<BigDecimal> price(String isin) {\n    return CompletableFuture.completedFuture(\n        restClient.get().uri(\"/prices/{isin}\", isin).retrieve().body(BigDecimal.class));\n}"
+      },
+      {
+       "type": "list",
+       "items": [
+        "@Async works through a proxy (Day 19): calling price() from the same class runs it synchronously.",
+        "MDC and trace IDs are ThreadLocals; they vanish on the pool thread unless a TaskDecorator (e.g. Spring 6.1's ContextPropagatingTaskDecorator) copies them.",
+        "Give each slow dependency its own bounded pool (a bulkhead)."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If a screen or job of yours called several systems (balances, FX rates, reference data) one after another, that is the textbook case: supplyAsync on a dedicated pool, allOf, a timeout per call. Claim it only if you did it; otherwise present it as how you would speed such a page up."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "What is the difference between Future and CompletableFuture?",
+     "a": "A Future only lets you poll or block with get(). CompletableFuture also implements CompletionStage, so you attach non-blocking steps (thenApply, thenCompose), combine results (thenCombine, allOf), recover from errors (exceptionally, handle), add timeouts, and can complete it manually. You build a pipeline instead of parking a thread."
+    },
+    {
+     "q": "thenApply vs thenCompose?",
+     "a": "thenApply takes a function from T to U and is like map. thenCompose takes a function from T to CompletableFuture<U> and flattens it, like flatMap. If the next step is another async call, use thenCompose, otherwise you get a nested CompletableFuture<CompletableFuture<U>>."
+    },
+    {
+     "q": "How do you call three services in parallel and combine the results?",
+     "a": "supplyAsync each on a dedicated executor with a timeout and fallback, then allOf(...).join() (or thenCombine for two). join() on each then returns at once. Latency becomes the slowest call, not the sum."
+    }
+   ],
+   "takeaways": [
+    "CompletableFuture = a Future you can chain, combine, time out and recover.",
+    "thenApply is map; thenCompose is flatMap; thenCombine and allOf join parallel work.",
+    "Pass your own executor for blocking I/O; the common pool is shared and small.",
+    "Errors arrive wrapped in CompletionException; recover per call."
+   ],
+   "resources": [
+    {
+     "title": "Java 21 API: CompletableFuture",
+     "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/CompletableFuture.html"
+    },
+    {
+     "title": "Baeldung: Guide to CompletableFuture",
+     "url": "https://www.baeldung.com/java-completablefuture"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Core-Java and senior rounds at UBS, Morgan Stanley, Nomura; Amazon and Microsoft senior Java; backend roles at startups",
+    "how_it_comes_up": "\"Future vs CompletableFuture?\", \"thenApply vs thenCompose?\", \"This endpoint calls four services one by one; make it faster\", \"What if one throws?\"",
+    "strong_answer": "Draw the pipeline: supplyAsync on a dedicated executor, thenCombine or allOf, a timeout and fallback per call; explain where callbacks run and how CompletionException wraps errors; name virtual threads as the modern alternative.",
+    "pitfalls": "Blocking calls on the common pool; get() straight after supplyAsync; swallowed exceptions; thinking orTimeout or cancel(true) stops the work; self-invoking @Async."
+   }
+  },
+  "design": {
+   "title": "Real-time: WebSockets, server-sent events, polling",
+   "minutes": 15,
+   "level": "Intermediate",
+   "why": "Chat, notifications, live dashboards and price tickers need the server to push. 'Design WhatsApp' or 'a notification system' is common at Meta, Amazon, Google and Microsoft; banks ask about streaming prices and trade status. The test is choosing the simplest option and scaling millions of open connections.",
+   "builds_on": "Day 2: HTTP. Days 5-6: L7 load balancers and the ALB. Day 4: stateless services. Day 16: pub/sub. Day 17: idempotency.",
+   "next": "Day 29: consensus and leader election. The connection-gateway pattern returns in the full chat and notification designs.",
+   "subtopics": [
+    {
+     "id": "options",
+     "title": "Four ways for the server to speak first",
+     "in_one_line": "Plain HTTP only answers when asked; real-time techniques either ask often or keep a connection open.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Short polling is a child asking 'are we there yet?' every minute. Long polling is asking once and the driver answering only on arrival. **Server-sent events (SSE)** are the driver announcing each town on the radio. A **WebSocket** is a phone call where both sides talk at any time."
+      },
+      {
+       "type": "table",
+       "head": [
+        "",
+        "Short polling",
+        "Long polling",
+        "SSE",
+        "WebSocket"
+       ],
+       "rows": [
+        [
+         "Direction",
+         "Client pulls",
+         "Client pulls; server answers late",
+         "Server → client",
+         "Both ways"
+        ],
+        [
+         "Freshness",
+         "Up to one interval late",
+         "Near real-time",
+         "Real-time",
+         "Real-time"
+        ],
+        [
+         "Resume after drop",
+         "Not needed",
+         "Client re-asks",
+         "Built in (Last-Event-ID)",
+         "You build it"
+        ],
+        [
+         "Best for",
+         "Updates minutes apart",
+         "Fallback",
+         "Feeds, dashboards, LLM token streams",
+         "Chat, games, co-editing, trading UIs"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Rule of thumb",
+       "text": "Pick the simplest option that meets the need. One-way pushes (prices, notifications, job progress) → SSE. Frequent two-way traffic (chat with typing indicators) → WebSocket. Updates every few minutes → plain polling."
+      }
+     ]
+    },
+    {
+     "id": "wire",
+     "title": "How each works on the wire",
+     "in_one_line": "Long polling holds a request, SSE streams text events, WebSocket switches protocol after one handshake.",
+     "blocks": [
+      {
+       "type": "compare",
+       "items": [
+        {
+         "title": "Long polling",
+         "points": [
+          "GET /updates?since=42; server waits up to ~30 s.",
+          "Replies with events 43-45 (or empty).",
+          "Client asks again with since=45."
+         ]
+        },
+        {
+         "title": "SSE",
+         "points": [
+          "GET /stream, response Content-Type text/event-stream.",
+          "Server writes `id: 46` and `data: {...}` lines.",
+          "On a drop the browser reconnects with Last-Event-ID: 46."
+         ]
+        },
+        {
+         "title": "WebSocket",
+         "points": [
+          "GET /ws with Upgrade: websocket.",
+          "Server answers 101 Switching Protocols.",
+          "Both sides send framed messages; ping/pong is the heartbeat."
+         ]
+        }
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "In Spring",
+       "text": "Spring MVC returns an `SseEmitter` from a controller for SSE (set each event's id so clients can resume); Spring's WebSocket support (often with STOMP) handles two-way messaging."
+      }
+     ]
+    },
+    {
+     "id": "scale",
+     "title": "Scaling millions of open connections",
+     "in_one_line": "Put sockets on a stateful gateway tier, keep services stateless, and route between them with pub/sub.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Only one server holds user B's socket, but a message for B can be produced anywhere. So add a **connection gateway** tier and a pub/sub backplane."
+      },
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Client",
+         "note": "wss:// via an L7 load balancer"
+        },
+        {
+         "label": "Connection gateway",
+         "note": "holds sockets; registers 'B is on gateway-17'"
+        },
+        {
+         "label": "Registry (Redis)",
+         "note": "user → gateway, TTL refreshed by heartbeats"
+        },
+        {
+         "label": "Chat service",
+         "note": "stateless; stores the message, then publishes"
+        },
+        {
+         "label": "Pub/sub (Kafka or Redis)",
+         "note": "delivers to gateway-17, which pushes to B"
+        }
+       ]
+      },
+      {
+       "type": "p",
+       "text": "Estimate out loud: 10 million peak connections ÷ about 50,000 per mostly idle gateway = 200 gateways, plus headroom for a zone loss: about 300."
+      },
+      {
+       "type": "list",
+       "items": [
+        "**Heartbeat** every 20-30 s, or load balancers and NATs drop idle sockets (ALB default idle timeout: 60 s).",
+        "Deploys drop thousands of sockets at once: clients reconnect with exponential backoff plus random jitter, or the reconnect storm floods the new servers.",
+        "**Sticky sessions** (same client → same server) are not needed for one long WebSocket, but long-polling fallbacks benefit from them."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "delivery",
+     "title": "Not losing messages",
+     "in_one_line": "The socket is only a fast path; the source of truth is a stored, ordered log the client can catch up from.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Persist the message with a per-conversation sequence number before pushing.",
+        "Push if connected; otherwise mark pending and send a push notification.",
+        "Client acknowledges; unacknowledged messages are retried (at-least-once), and the client drops duplicates by message ID (Day 17).",
+        "On reconnect the client sends its last sequence number and the server replays the gap."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If you built screens showing pipeline or batch status (a refresh finishes, a report is ready), that is a natural SSE case: subscribe once and let the server push 'refresh complete'. If you used polling, say why it was enough, such as updates minutes apart."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "WebSocket vs server-sent events vs long polling: how do you choose?",
+     "a": "By direction and frequency. Server-only pushes (notifications, prices, job progress) → SSE: plain HTTP with built-in reconnect and resume. Frequent two-way traffic (chat with typing indicators, co-editing) → WebSocket. Long polling is a fallback; plain polling is fine for updates minutes apart."
+    },
+    {
+     "q": "How would you scale WebSockets to millions of users?",
+     "a": "Put sockets on a gateway tier that only holds connections and keep business services stateless. Store user → gateway in Redis with a TTL refreshed by heartbeats, and route messages to the right gateway via Kafka or Redis pub/sub. Size it: 10 million connections at 50 thousand per box is about 200 gateways plus headroom. Plan for reconnect storms with jittered backoff."
+    },
+    {
+     "q": "How do you make sure a user does not miss messages while disconnected?",
+     "a": "The socket is only a fast path. Store each message with a per-conversation sequence number before pushing, have the client acknowledge, and on reconnect replay everything after the client's last sequence number. Delivery is at-least-once, so the client de-duplicates by message ID."
+    }
+   ],
+   "takeaways": [
+    "Short polling, long polling, SSE, WebSocket: pick the simplest that meets the need.",
+    "SSE for one-way push; WebSocket for frequent two-way traffic.",
+    "Scale with a stateful gateway tier, a user → gateway registry and pub/sub.",
+    "Persist first, push second, replay on reconnect."
+   ],
+   "resources": [
+    {
+     "title": "MDN: The WebSocket API",
+     "url": "https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API"
+    },
+    {
+     "title": "MDN: Using server-sent events",
+     "url": "https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Meta (Messenger, WhatsApp), Amazon and Microsoft (notifications, live tracking), Google (collaborative docs); UBS, Morgan Stanley, Nomura (streaming prices, trade status); startups",
+    "how_it_comes_up": "\"How does the client learn about a new message?\", \"Why not poll?\", \"How many servers for 10 million online users?\", \"What if a gateway dies?\"",
+    "strong_answer": "Compare the four options, choose with a reason, draw gateway + registry + pub/sub with an estimate, and cover heartbeats, jittered reconnects and persist-then-push with replay.",
+    "pitfalls": "WebSocket for one-way updates; treating connection servers as stateless; ignoring the idle timeout; no plan for offline users; reconnect storms after deploys."
+   }
+  },
+  "ai": {
+   "title": "The AWS GenAI stack: Bedrock, SageMaker, Amazon Q",
+   "minutes": 10,
+   "level": "Intermediate",
+   "why": "Amazon now probes GenAI fluency, and banks and fintechs on AWS often build their first LLM features on these services. You should say in one minute what each service is for, map ideas you already know (RAG, tool calling, guardrails, caching, fine-tuning) onto them, and explain how data stays private in a regulated firm.",
+   "builds_on": "Days 12-15: RAG, tool calling and agents. Days 16 and 18: evals and guardrails. Days 25-27: caching, serving cost, fine-tuning. Day 2 (Cloud): IAM roles.",
+   "next": "Day 29: Amazon's GenAI fluency questions, answered with today's map.",
+   "subtopics": [
+    {
+     "id": "map",
+     "title": "The map: three layers",
+     "in_one_line": "Bedrock rents models through an API, SageMaker AI trains and hosts your own, Amazon Q is a ready-made assistant.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Bedrock is ordering from a menu and paying per plate. SageMaker is renting a professional kitchen to cook your own recipes. Amazon Q is a meal delivered to your desk. (Since late 2024 AWS calls the ML service **SageMaker AI**.)"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Service",
+        "What it is",
+        "Typical use"
+       ],
+       "rows": [
+        [
+         "Amazon Bedrock",
+         "Serverless API to foundation models from several providers (e.g. Claude, Llama, Mistral, Nova); pay per token",
+         "Chatbots, RAG, summaries, agents"
+        ],
+        [
+         "Amazon SageMaker AI",
+         "Build, train, fine-tune and host your own models",
+         "Fraud scores, tuned open-weight models, classic ML"
+        ],
+        [
+         "Amazon Q Developer",
+         "Coding assistant in IDE, CLI and console",
+         "Code help, Java version upgrades"
+        ],
+        [
+         "Amazon Q Business",
+         "Assistant over company documents, respecting permissions",
+         "Staff Q&A over policies"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "bedrock",
+     "title": "Bedrock features are ideas you already know",
+     "in_one_line": "Each AI-track concept has a managed Bedrock feature, so you can describe a design in AWS terms.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Concept (day)",
+        "Bedrock feature"
+       ],
+       "rows": [
+        [
+         "RAG (12-13)",
+         "Knowledge Bases: chunking, embeddings, vector store, retrieval"
+        ],
+        [
+         "Tool calling, agents (14-15)",
+         "Agents and AgentCore"
+        ],
+        [
+         "Guardrails (18)",
+         "Guardrails: content filters, denied topics, PII masking"
+        ],
+        [
+         "Caching and cost (25-26)",
+         "Prompt caching; on-demand vs Provisioned Throughput; batch inference"
+        ]
+       ]
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "BedrockRuntimeClient bedrock = BedrockRuntimeClient.builder()\n        .region(Region.EU_WEST_2).build();          // credentials from the pod's IAM role\nConverseResponse resp = bedrock.converse(r -> r\n        .modelId(modelId)                           // copy the exact ID from the Bedrock console\n        .messages(Message.builder().role(ConversationRole.USER)\n                .content(ContentBlock.fromText(\"Summarise this trade break: \" + breakText)).build())\n        .inferenceConfig(c -> c.maxTokens(400).temperature(0.2f)));\nString summary = resp.output().message().content().get(0).text();"
+      },
+      {
+       "type": "p",
+       "text": "The **Converse API** uses one request shape across models, so switching models is a config change. Calls take seconds: wrap them in a CompletableFuture with its own executor and a timeout (today's Java)."
+      }
+     ]
+    },
+    {
+     "id": "choose",
+     "title": "Choosing, and the bank questions",
+     "in_one_line": "Default to Bedrock, use SageMaker AI when you own the model, Q when you only need an assistant, and always answer the privacy question.",
+     "blocks": [
+      {
+       "type": "list",
+       "items": [
+        "**Network**: a VPC interface endpoint (PrivateLink, Day 5) keeps traffic on the AWS network.",
+        "**Identity**: an IAM role per service (on EKS, the pod's role) allowed only the model IDs it needs.",
+        "**Data**: AWS states Bedrock does not train base models on your prompts and outputs; add KMS, CloudTrail and a region that meets residency rules."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If you have run Spring Boot services on EKS with IAM roles and private networking, say the same controls carry over: 'Bedrock via a VPC endpoint, a pod role limited to one model, Guardrails for PII, CloudTrail for audit.'"
+      }
+     ]
+    },
+    {
+     "id": "exercise",
+     "title": "Today's exercise: design, then verify",
+     "in_one_line": "Let the AI draft an AWS design, then check every service and feature it names against the AWS docs yourself.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Ask your assistant: 'Design an internal chatbot on AWS answering questions from 5,000 policy PDFs for bank staff. Name each AWS service and feature.'",
+        "Underline every service and feature it names; confirm each one on docs.aws.amazon.com. Mark anything invented, renamed or outdated. Models often mix up AWS names; 'I would confirm in the docs' beats naming a feature that does not exist.",
+        "Rewrite it as five lines you can say in 60 seconds: ingest → Knowledge Base → retrieve → model → Guardrails → answer with citations.",
+        "Paste the prompt below into your Interview Coach chat; type QUIZ JAVA there to be quizzed on CompletableFuture."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "What a good answer covers",
+       "text": "Ingest and chunk, Knowledge Base retrieval, the model call, Guardrails on input and output, citations in the answer, an eval set, and the security line: VPC endpoint, scoped IAM role, audit."
+      }
+     ]
+    }
+   ],
+   "prompt": "Act as an Amazon interviewer testing GenAI fluency for a senior backend engineer. 1) Ask me to design a GenAI feature on AWS for a bank. 2) Follow up on Bedrock vs SageMaker AI vs Amazon Q, RAG with Knowledge Bases, data privacy (VPC endpoints, IAM, Guardrails, audit), cost and evaluation. 3) If I name an AWS feature, ask what it does and flag anything that sounds invented. 4) Score me out of 10 for clarity, correctness and trade-offs, with one improvement each. Keep replies short.",
+   "interview_qa": [
+    {
+     "q": "How would you build a GenAI feature on AWS?",
+     "a": "Start with Bedrock: managed access to several foundation models through one API, no servers. For answers grounded in our documents, a Knowledge Base for RAG, Guardrails for PII and denied topics, and an eval set before launch. The service calls Bedrock through a VPC endpoint with a narrow IAM role. SageMaker AI only if we must train or host our own model."
+    },
+    {
+     "q": "Bedrock vs SageMaker: when do you use which?",
+     "a": "Bedrock to use existing foundation models as an API, paying per token, no infrastructure. SageMaker AI when you own the model: training, heavy fine-tuning, custom containers or classic ML like a fraud score, and you size and scale the endpoint. Many teams start on Bedrock and move a workload only when control or steady-state cost justifies it."
+    }
+   ],
+   "takeaways": [
+    "Bedrock = models as an API; SageMaker AI = build and host your own; Amazon Q = ready-made assistants.",
+    "Bank answer: VPC endpoint, scoped IAM role, Guardrails, KMS, CloudTrail, the right region.",
+    "Remember: in your Interview Coach chat you can type QUIZ JAVA to be quizzed on today's Java topic."
+   ],
+   "resources": [
+    {
+     "title": "AWS docs: What is Amazon Bedrock?",
+     "url": "https://docs.aws.amazon.com/bedrock/latest/userguide/what-is-bedrock.html"
+    },
+    {
+     "title": "AWS docs: What is Amazon SageMaker AI?",
+     "url": "https://docs.aws.amazon.com/sagemaker/latest/dg/whatis.html"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon (GenAI fluency in loops, including non-ML roles); banks, fintechs and startups building on AWS",
+    "how_it_comes_up": "\"Have you used Bedrock?\", \"How would you add an AI assistant on AWS?\", \"Bedrock or SageMaker?\", \"How do you stop customer data leaking?\"",
+    "strong_answer": "Give the three-layer map in one breath, choose Bedrock with a reason, describe Knowledge Bases + Guardrails + evals, then security and cost. Be honest about hands-on depth.",
+    "pitfalls": "Confusing Bedrock and SageMaker; inventing feature names; skipping privacy and IAM; overclaiming production experience; ignoring cost and latency."
+   }
+  },
+  "cloud": {
+   "title": "Ingress and the AWS Load Balancer Controller",
+   "minutes": 15,
+   "level": "Intermediate",
+   "why": "On EKS, HTTP traffic usually reaches a Spring Boot pod through an ALB that the AWS Load Balancer Controller builds from a Kubernetes Ingress. Interviewers ask you to trace a request from DNS to pod, compare Ingress with a LoadBalancer Service, and debug 502s and 504s. It joins Day 6's ALB with Day 27's Services.",
+   "builds_on": "Day 27: Services and cluster DNS. Day 6: ALB, target groups, health checks. Day 5: subnets and security groups. Day 2: IAM roles.",
+   "next": "Day 29: ConfigMaps and Secrets with Spring Boot.",
+   "subtopics": [
+    {
+     "id": "why",
+     "title": "Why Ingress exists",
+     "in_one_line": "An Ingress is a set of HTTP rules (host and path → Service), so many apps share one load balancer.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "With only Services, every app exposed outside needs `type: LoadBalancer`: one cloud load balancer each, with its own cost, DNS name and certificate. An **Ingress** is the office reception desk: one front door that reads each visitor's request and sends them to the right department (Service)."
+      },
+      {
+       "type": "table",
+       "head": [
+        "",
+        "Service type LoadBalancer",
+        "Ingress"
+       ],
+       "rows": [
+        [
+         "Layer",
+         "L4; on AWS usually an NLB",
+         "L7; on AWS an ALB"
+        ],
+        [
+         "Routing",
+         "One port → one Service",
+         "Host and path rules → many Services"
+        ],
+        [
+         "Cost",
+         "One load balancer per Service",
+         "One ALB shared by many"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "A resource does nothing on its own",
+       "text": "An Ingress is only a wish; an **Ingress controller** in the cluster must watch it and build the load balancer. The Ingress API is stable but frozen: new features go to the **Gateway API**, worth naming as the successor."
+      }
+     ]
+    },
+    {
+     "id": "lbc",
+     "title": "The AWS Load Balancer Controller",
+     "in_one_line": "A controller in the cluster that turns Ingresses into ALBs (and annotated Services into NLBs) through AWS APIs.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Apply an Ingress",
+         "note": "ingressClassName: alb"
+        },
+        {
+         "label": "Controller notices",
+         "note": "a Deployment in kube-system, installed with Helm"
+        },
+        {
+         "label": "Calls AWS",
+         "note": "with its IAM role (IRSA or EKS Pod Identity)"
+        },
+        {
+         "label": "Builds the ALB",
+         "note": "listeners, rules, target groups, security groups"
+        },
+        {
+         "label": "Syncs targets",
+         "note": "registers pod IPs as pods come and go; writes the ALB DNS name back"
+        }
+       ]
+      },
+      {
+       "type": "list",
+       "items": [
+        "**IAM role** for the controller: it creates and deletes load balancers for you.",
+        "**Subnet tags**: kubernetes.io/role/elb (public) or kubernetes.io/role/internal-elb (private) tell it where to put the ALB.",
+        "**Security groups** must allow ALB → pod port, or health checks fail (502/503)."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "yaml",
+     "title": "A real Ingress for a Spring Boot service",
+     "in_one_line": "Rules route paths to Services; annotations tell the controller how to build the ALB.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "yaml",
+       "code": "apiVersion: networking.k8s.io/v1\nkind: Ingress\nmetadata:\n  name: payments\n  annotations:\n    alb.ingress.kubernetes.io/scheme: internal               # private ALB\n    alb.ingress.kubernetes.io/target-type: ip                # straight to pod IPs\n    alb.ingress.kubernetes.io/certificate-arn: arn:aws:acm:eu-west-2:111122223333:certificate/example\n    alb.ingress.kubernetes.io/healthcheck-path: /actuator/health/readiness   # default is \"/\"\n    alb.ingress.kubernetes.io/group.name: internal-apis      # several Ingresses share one ALB\n    alb.ingress.kubernetes.io/load-balancer-attributes: idle_timeout.timeout_seconds=120\nspec:\n  ingressClassName: alb\n  rules:\n    - host: payments.example.internal\n      http:\n        paths:\n          - path: /api\n            pathType: Prefix\n            backend:\n              service:\n                name: payments-api      # a ClusterIP Service (Day 27)\n                port:\n                  number: 8080"
+      },
+      {
+       "type": "list",
+       "items": [
+        "**target-type: ip** sends traffic straight to pod IPs (EKS's VPC CNI gives pods VPC addresses): one hop fewer than **instance** mode's NodePort → kube-proxy path, health checks on the real pods, and the only option on Fargate.",
+        "Health check: Actuator's readiness endpoint, not the default '/', which a Spring app may 404 (probes on Day 30).",
+        "Idle timeout defaults to 60 s; SSE and WebSockets (today's design topic) need more, plus heartbeats."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "debug",
+     "title": "Failure modes and debugging",
+     "in_one_line": "Usually a missing prerequisite, a failing health check, or pods stopping before the ALB stops sending to them.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Symptom",
+        "Likely cause",
+        "Fix"
+       ],
+       "rows": [
+        [
+         "Ingress has no ADDRESS",
+         "No controller, wrong class, IAM or subnet tags missing",
+         "kubectl describe ingress; controller logs"
+        ],
+        [
+         "502 on every deploy",
+         "Pod stops before the ALB deregisters it",
+         "preStop sleep, longer grace period, graceful shutdown"
+        ],
+        [
+         "504 on long calls",
+         "60 s idle timeout",
+         "Raise it, or make the work async"
+        ]
+       ]
+      },
+      {
+       "type": "code",
+       "lang": "yaml",
+       "code": "lifecycle:\n  preStop:\n    exec:\n      command: [\"sh\", \"-c\", \"sleep 15\"]   # serve until the ALB deregisters the pod\n# plus terminationGracePeriodSeconds: 45 and server.shutdown=graceful in Spring Boot"
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If your Spring Boot services on EKS sat behind an internal ALB, trace it: Route 53 → internal ALB (from an Ingress) → pod-IP target group → port 8080, readiness from Actuator. A real story of fixing deploy-time 502s with preStop and graceful shutdown is strong; tell it only if it happened."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "What is a Kubernetes Ingress, and how is it different from a Service of type LoadBalancer?",
+     "a": "An Ingress is L7 rules that route HTTP by host and path to Services, built by an Ingress controller. A LoadBalancer Service exposes one Service through its own L4 load balancer. On EKS, the AWS Load Balancer Controller turns Ingresses into an ALB serving many Services with TLS and path routing; a LoadBalancer Service usually gets its own NLB."
+    },
+    {
+     "q": "Walk me through how an HTTPS request reaches a pod on EKS.",
+     "a": "DNS (Route 53) resolves to the ALB. The ALB terminates TLS with an ACM certificate, matches the Ingress host and path rule, and forwards to a target group. In IP mode the targets are pod IPs, registered and health-checked via the AWS Load Balancer Controller, so the request lands directly on the Spring Boot container port."
+    },
+    {
+     "q": "Instance vs IP target type: which do you choose?",
+     "a": "IP mode where possible: no NodePort and kube-proxy hop, health checks on the actual pods, and it is required for Fargate. Instance mode registers nodes behind a NodePort; it is the fallback when pods lack VPC-routable IPs."
+    },
+    {
+     "q": "After each deployment you see a burst of 502 errors. Why, and how do you fix it?",
+     "a": "Old pods stop while the ALB still sends them traffic, because deregistration takes seconds. Add a preStop sleep, set terminationGracePeriodSeconds above that plus shutdown time, enable Spring Boot graceful shutdown, and keep readiness honest. The controller's pod readiness gates help on rollout."
+    }
+   ],
+   "takeaways": [
+    "Ingress = L7 routing rules; a controller makes them real.",
+    "On EKS the AWS Load Balancer Controller builds ALBs; group.name shares one ALB.",
+    "Prefer target-type ip and an Actuator readiness health check.",
+    "Deploy 502s → preStop sleep + graceful shutdown; long-call 504s → idle timeout."
+   ],
+   "resources": [
+    {
+     "title": "Kubernetes docs: Ingress",
+     "url": "https://kubernetes.io/docs/concepts/services-networking/ingress/"
+    },
+    {
+     "title": "AWS Load Balancer Controller documentation",
+     "url": "https://kubernetes-sigs.github.io/aws-load-balancer-controller/latest/"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Banks and fintechs that run Kubernetes on AWS, Amazon, AWS-heavy startups; DevOps-leaning backend roles",
+    "how_it_comes_up": "\"How do users reach your service on Kubernetes?\", \"Ingress vs LoadBalancer Service?\", \"Users see 502s during deployments; why?\"",
+    "strong_answer": "Trace DNS → ALB → target group → pod, explain that the Ingress is rules and the controller builds the ALB, choose IP mode with reasons, and give fixes for 502, 503 and 504.",
+    "pitfalls": "Thinking an Ingress works without a controller; leaving the health check on '/'; missing subnet tags or IAM role; ignoring the 60-second idle timeout."
+   }
+  }
+ },
+ "glossary": [
+  {
+   "term": "Decision tree (backtracking)",
+   "meaning": "The tree of all choice sequences: each edge is a choice, each root-to-node path a partial answer."
+  },
+  {
+   "term": "Power set",
+   "meaning": "All subsets of a set, including the empty set; n elements give 2ⁿ subsets."
+  },
+  {
+   "term": "Choose, explore, un-choose",
+   "meaning": "The backtracking template: make a choice, recurse, then undo it before trying the next."
+  },
+  {
+   "term": "Defensive copy",
+   "meaning": "A fresh copy of a mutable object so later changes cannot affect what you stored, e.g. new ArrayList<>(path)."
+  },
+  {
+   "term": "thenApply vs thenCompose",
+   "meaning": "thenApply transforms a result (like map); thenCompose chains a step that returns a CompletableFuture and flattens it (like flatMap)."
+  },
+  {
+   "term": "ForkJoinPool.commonPool()",
+   "meaning": "The JVM-wide shared pool (about cores − 1 threads) used by parallel streams and async calls without an executor."
+  },
+  {
+   "term": "CompletionException",
+   "meaning": "The unchecked wrapper join() throws when a stage failed; the real error is getCause()."
+  },
+  {
+   "term": "Short polling",
+   "meaning": "The client asks for updates at a fixed interval, whether or not anything changed."
+  },
+  {
+   "term": "Heartbeat",
+   "meaning": "A small periodic message, such as a WebSocket ping, proving a connection is alive and beating idle timeouts."
+  },
+  {
+   "term": "Sticky session",
+   "meaning": "A load balancer setting that keeps sending one client to the same server, usually via a cookie."
+  },
+  {
+   "term": "Amazon SageMaker AI",
+   "meaning": "AWS's service for building, training, fine-tuning and hosting your own ML models."
+  },
+  {
+   "term": "Amazon Q",
+   "meaning": "AWS's ready-made assistants: Q Developer for coding, Q Business for questions over company data."
+  },
+  {
+   "term": "Bedrock Knowledge Bases",
+   "meaning": "Managed RAG in Bedrock: chunks, embeds and stores your documents, then retrieves passages for the model."
+  },
+  {
+   "term": "Ingress",
+   "meaning": "A Kubernetes object with L7 rules routing HTTP by host and path to Services; a controller implements it."
+  },
+  {
+   "term": "AWS Load Balancer Controller",
+   "meaning": "An in-cluster controller that creates ALBs for Ingresses and NLBs for Services through AWS APIs."
+  }
+ ],
+ "checklist": [
+  "Draw the decision tree for subsets of [1,2,3] and trace choose, explore, un-choose",
+  "Solve Subsets (20 minutes, no AI), then Permutations; say the Big-O out loud",
+  "Explain why result.add(path) is a bug and what a defensive copy fixes",
+  "Write a thenCombine plus allOf example from memory with your own executor and a timeout",
+  "Compare polling, SSE and WebSocket in one table and pick one for a live dashboard",
+  "Do the AI exercise: verify every AWS feature the assistant names against the docs",
+  "Spring & Cloud: write an Ingress with target-type ip and an Actuator health check path",
+  "Add one line to your mistake log"
+ ]
+}

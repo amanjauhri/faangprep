@@ -1,0 +1,1577 @@
+{
+ "day": 48,
+ "date": "2027-01-18",
+ "phase": "Design & depth",
+ "headline": "A full mock loop: two unseen Mediums and a scored design round, an order book in Java, and one Spring Boot service taken all the way to EKS",
+ "intro": "Today closes the Design & depth phase with a dress rehearsal. Coding and Design together form a timed slice of a real loop: two Mediums you have not seen, a short break, a 45-minute design mock, then scoring from the recording. Java builds a price-time priority matching engine, AI reviews week 8 and grades your mock, and Spring & Cloud joins every Kubernetes and AWS day into one deployment story.",
+ "connections": [
+  "The price alert evaluator (Design) is an order book in disguise (Java): thresholds rest in a TreeMap like resting orders, and each tick is an incoming price that fires a contiguous range.",
+  "One writer thread per instrument (Java) is the same idea as Kafka keyed by symbol with one evaluator per partition (Design): ordering comes from ownership, not from locks.",
+  "Scoring your coding round from the recording with written evidence (Coding) is exactly what you ask the AI grader to do, and you then check its evidence the same way (AI).",
+  "A preStop pause plus Spring's graceful shutdown (Spring & Cloud) is what lets a single-threaded matching lane drain its queue before the pod dies (Java); without it, accepted orders are lost on every deploy."
+ ],
+ "tracks": {
+  "dsa": {
+   "title": "Full mock loop + week 8 review",
+   "minutes": 55,
+   "level": "Interview level",
+   "why": "An onsite is not one problem with a friendly timer: it is four or five rounds back to back, often two coding problems in 45 minutes, with someone writing notes on everything you say. Today you run a real slice of that loop (one coding round, a short break, one design round) and score yourself the way a hiring committee reads the notes. The two problems are ones the curriculum has never shown you, so you practise the hardest skill: spotting the pattern cold.",
+   "builds_on": "Day 6: how to run a mock on yourself and the four scoring areas. Day 20 (AI track): thinking aloud while you work. Day 24: the design interview framework. Days 43 to 47: the hard, graph, greedy and string sets you review today. Stack ideas from the monotonic stack days and counting overlaps from Day 27 (intervals).",
+   "next": "Day 49 starts Interview mode with a Google-focus set: Search Suggestions System (1268) and Letter Combinations of a Phone Number (17), both under Google-style timing and follow-ups.",
+   "subtopics": [
+    {
+     "id": "loop",
+     "title": "What a real loop looks like, and today's slice",
+     "in_one_line": "Several 45-minute rounds in one day; today you run coding, break, design, debrief.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "A **loop** (the set of interviews in one onsite or virtual onsite) usually has 4 to 5 rounds of about 45 minutes. Each interviewer scores you alone, then a debrief or hiring committee reads all the notes together. So every round needs its own clear evidence. Shapes differ: Meta often asks two Mediums per round, Google one problem with follow-ups, Amazon adds Leadership Principle stories, and banks add core Java questions."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Clock (today)",
+        "Round",
+        "Rule"
+       ],
+       "rows": [
+        [
+         "0:00 to 0:45",
+         "Coding: two unseen Mediums below",
+         "No AI, no notes, timer visible, record audio"
+        ],
+        [
+         "0:45 to 0:55",
+         "Break",
+         "Water, stand up; do not review the problems"
+        ],
+        [
+         "0:55 to 1:40",
+         "Design: the mock in the Design track",
+         "Paper or a whiteboard tool, same recording"
+        ],
+        [
+         "1:40 to 2:00",
+         "Debrief",
+         "Score both rounds from the recording, then the mistake log"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Do not open the problems early",
+       "text": "Read only the titles in the list below. Statements, hints and solutions are for the timed round and after it. If you have solved either before, swap in 134 Gas Station or 394 Decode String (both Medium, not in this plan) and keep the same clock."
+      }
+     ]
+    },
+    {
+     "id": "clock",
+     "title": "The 45-minute clock for two problems",
+     "in_one_line": "About 20 minutes each, with checkpoints so one problem cannot eat the round.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Minute",
+        "Checkpoint"
+       ],
+       "rows": [
+        [
+         "0 to 6",
+         "Problem 1: restate, 2 to 3 questions, two examples"
+        ],
+        [
+         "6 to 9",
+         "Brute force and its Big-O, then the better idea and its Big-O"
+        ],
+        [
+         "9 to 21",
+         "Code with narration, then dry-run an example and an edge case"
+        ],
+        [
+         "21 to 40",
+         "Problem 2: the same four steps, compressed"
+        ],
+        [
+         "40 to 45",
+         "Follow-ups and your questions for them"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "The 25-minute rule",
+       "text": "If Problem 1 is not working at minute 25, say so, finish the simplest correct version (even the brute force), state how you would improve it, and move on. Two working answers beat one perfect answer and a blank."
+      },
+      {
+       "type": "p",
+       "text": "Interviewers often stop you at 'good enough' to save time. If they say 'that's fine, let's move on', stop polishing. That is a signal you are on track, not a trick."
+      }
+     ]
+    },
+    {
+     "id": "narrate",
+     "title": "Narration: what to say at each checkpoint",
+     "in_one_line": "Say the decision and the reason; never read the syntax aloud.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Moment",
+        "Say something like"
+       ],
+       "rows": [
+        [
+         "Start",
+         "\"So the input is…, I return…. Can it be empty? Can values be negative?\""
+        ],
+        [
+         "Brute force",
+         "\"Simplest is O(n²): for each…. That repeats work on…\""
+        ],
+        [
+         "Plan",
+         "\"I'll use a stack because each new item only interacts with the most recent survivor. O(n) time.\""
+        ],
+        [
+         "Testing",
+         "\"Walking [10, 2, −5]: −5 beats 2, loses to 10, so [10].\""
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "When you are stuck for 2 to 3 minutes",
+       "text": "Say what you tried and why it fails, then ask a narrow question: 'I think the order matters here; is it fair to sort the trips by start?' A narrow ask costs little; silence or 'can I have a hint?' costs more. Using one hint well still allows a Hire."
+      }
+     ]
+    },
+    {
+     "id": "score",
+     "title": "Self-scoring: from recording to verdict",
+     "in_one_line": "Four areas scored 1 to 4 with evidence, then a verdict like a debrief.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Area",
+        "What a 4 looks like"
+       ],
+       "rows": [
+        [
+         "Problem solving",
+         "Found the optimal idea unaided and explained why it works"
+        ],
+        [
+         "Coding",
+         "Clean, compiles in your head, good names, no dead code"
+        ],
+        [
+         "Communication",
+         "Explained before and while coding; no silence over 60 s"
+        ],
+        [
+         "Testing",
+         "Dry-ran, found and fixed own bug, named edge cases"
+        ]
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Total of 16",
+        "Verdict",
+        "What it usually means"
+       ],
+       "rows": [
+        [
+         "14 to 16",
+         "Strong hire",
+         "Both problems optimal and tested, ahead of the clock"
+        ],
+        [
+         "12 to 13",
+         "Hire",
+         "Both working, maybe one hint or one bug you caught"
+        ],
+        [
+         "9 to 11",
+         "Lean no hire",
+         "One problem not working, or optimal only after hints"
+        ],
+        [
+         "8 or less",
+         "No hire",
+         "No working code, or a correctness bug left unfound"
+        ]
+       ]
+      },
+      {
+       "type": "steps",
+       "items": [
+        "Play the recording at 1.5x and note the time of every silence over 60 seconds and every hint.",
+        "Write one line of evidence per area before you pick the number: 'At 14:20 I found the pop bug myself.'",
+        "Score, pick the verdict, then write one mistake-log line per lost point with the rule that fixes it.",
+        "Track the totals across mocks. Real interviewers write evidence and a vote, not a sum; the sum just keeps you honest, and the recording is never as kind as memory."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "review",
+     "title": "Week 8 review: which pattern?",
+     "in_one_line": "Design & depth, weeks 7 to 8: hard sets, graphs, greedy and strings.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Problem says…",
+        "Pattern",
+        "Day"
+       ],
+       "rows": [
+        [
+         "Largest rectangle under bars",
+         "Monotonic stack of increasing heights",
+         "43"
+        ],
+        [
+         "Turn a tree into a string and back",
+         "Pre-order DFS with null markers (or BFS)",
+         "43"
+        ],
+        [
+         "Merge k sorted lists",
+         "Min-heap of list heads, O(N log k)",
+         "44"
+        ],
+        [
+         "Median of two sorted arrays in log time",
+         "Binary search on the partition of the smaller array",
+         "44"
+        ],
+        [
+         "Fewest one-letter changes from word A to B",
+         "BFS on words, wildcard buckets like h*t",
+         "45"
+        ],
+        [
+         "a/b = 2, b/c = 3; what is a/c?",
+         "Weighted graph, DFS multiplying edges (or weighted union-find)",
+         "45"
+        ],
+        [
+         "Split a hand into runs of W cards",
+         "Greedy from the smallest card, TreeMap counts",
+         "46"
+        ],
+        [
+         "Fewest arrows for overlapping balloons",
+         "Sort by end, shoot at the earliest end",
+         "46"
+        ],
+        [
+         "Reverse words, squash spaces",
+         "Trim and split, or reverse all then each word",
+         "47"
+        ],
+        [
+         "Top k words by count, ties by alphabet",
+         "Count map + heap with a two-key comparator",
+         "47"
+        ],
+        [
+         "Letter logs before digit logs, stable",
+         "Custom comparator; stable sort keeps digit order",
+         "47"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Self-quiz",
+       "text": "Cover the middle column and name each pattern in 10 seconds. Why sort balloons by end and not start? Why must the heap comparator in 692 reverse the alphabetical tie-break when you keep a size-k min-heap? Then re-solve one of 84, 4 or 127 in 25 minutes as a second mock."
+      }
+     ]
+    }
+   ],
+   "problems": [
+    {
+     "num": 735,
+     "title": "Asteroid Collision",
+     "url": "https://leetcode.com/problems/asteroid-collision/",
+     "difficulty": "Medium",
+     "statement": "Asteroids sit in a row. The absolute value is the size; the sign is the direction (positive moves right, negative moves left), all at the same speed. When two meet, the smaller explodes; equal sizes both explode. Asteroids moving the same way never meet. Return the state after all collisions.",
+     "example": "[5, 10, −5] → [5, 10] (−5 meets 10 and explodes). [8, −8] → [] (both explode). [10, 2, −5] → [10] (−5 beats 2, then loses to 10).",
+     "how_to_think": [
+      "Understand: only a right-mover followed later by a left-mover can meet. [−2, −1, 1, 2] never collides.",
+      "Brute force: scan for any adjacent (positive, negative) pair, resolve it, repeat until none. Up to O(n²).",
+      "Notice: a new left-mover only ever hits the most recent survivor, and may keep going. 'Most recent, possibly repeatedly' is a stack.",
+      "Improve: push survivors; for each left-mover, pop smaller right-movers until it dies, ties, or finds none. Each asteroid is pushed and popped at most once: O(n)."
+     ],
+     "hints": [
+      "Which pairs can actually collide? Draw [10, 2, −5] as arrows.",
+      "Process left to right. A new asteroid can only hit the last survivor so far. Which structure gives you 'the last one'?",
+      "Use a loop, not an if: one big left-mover can destroy several right-movers in a row."
+     ],
+     "solution": {
+      "approach": [
+       "Use an int array as a stack of survivors (faster than Deque<Integer> and no boxing).",
+       "For each asteroid a, assume it survives.",
+       "While it is a left-mover and the top is a right-mover: if the top is smaller, pop and continue; if equal, pop and a dies; if bigger, a dies.",
+       "If a survived, push it. Return the stack contents."
+      ],
+      "code": "public int[] asteroidCollision(int[] asteroids) {\n    int[] stack = new int[asteroids.length]; // survivors so far, used as a stack\n    int top = 0;                             // stack size\n    for (int a : asteroids) {\n        boolean alive = true;\n        // only a left-mover (a < 0) can hit a right-mover (> 0) on top of the stack\n        while (alive && a < 0 && top > 0 && stack[top - 1] > 0) {\n            int last = stack[top - 1];\n            if (last < -a) {\n                top--;                       // right-mover explodes; a keeps going left\n            } else if (last == -a) {\n                top--;                       // same size: both explode\n                alive = false;\n            } else {\n                alive = false;               // a explodes; the stack is unchanged\n            }\n        }\n        if (alive) stack[top++] = a;\n    }\n    return Arrays.copyOf(stack, top);\n}",
+      "time": "O(n): each asteroid is pushed once and popped at most once",
+      "space": "O(n) for the stack (it is also the answer)"
+     },
+     "alternatives": [
+      {
+       "name": "`ArrayDeque<Integer>` as the stack",
+       "time": "O(n)",
+       "space": "O(n)",
+       "note": "Same logic, clearer to some interviewers; mention boxing cost, then convert to int[] at the end"
+      }
+     ],
+     "followups": [
+      {
+       "q": "Asteroids arrive as a stream; return the survivors at any moment.",
+       "a": "The stack is already the live state. Each arrival costs amortised O(1). Left-movers that reach an empty stack (or only left-movers) are final and can be emitted."
+      }
+     ]
+    },
+    {
+     "num": 1094,
+     "title": "Car Pooling",
+     "url": "https://leetcode.com/problems/car-pooling/",
+     "difficulty": "Medium",
+     "statement": "A car with capacity seats drives east only. trips[i] = [numPassengers, from, to]: pick up numPassengers at kilometre from and drop them at kilometre to. Locations are between 0 and 1000. Return true if every trip can be served without ever exceeding capacity.",
+     "example": "trips = [[2,1,5],[3,3,7]], capacity = 4 → false (5 people between km 3 and 5). Same trips, capacity = 5 → true. [[2,1,5],[3,5,7]], capacity = 3 → true: the 2 get off at km 5 before the 3 get on.",
+     "how_to_think": [
+      "Understand: this is 'do overlapping intervals ever sum above a limit?'. Clarify that a drop-off at km 5 frees seats for a pickup at km 5.",
+      "Brute force: for every location 0..1000, add the passengers of every trip covering it. O(1000 · n).",
+      "Notice: the load only changes at a from or a to. Record +p at from and −p at to (a **difference array**), then a running sum gives the load everywhere.",
+      "Improve: one pass to record changes, one sweep of 1001 slots. O(n + 1001). If locations were up to 10⁹, sort the events instead (sweep line, Day 27)."
+     ],
+     "hints": [
+      "At which points can the number of people in the car change?",
+      "Instead of adding p to every km of a trip, write +p where it starts and −p where it ends.",
+      "A running sum over those changes is the load at each km. Process the drop-off before the pickup at the same km: the −p and +p land in the same slot, so this is automatic."
+     ],
+     "solution": {
+      "approach": [
+       "Make diff of size 1001, one slot per location.",
+       "For each trip, diff[from] += p and diff[to] −= p (they are out of the car at to).",
+       "Sweep left to right with a running sum; if it ever exceeds capacity, return false.",
+       "Otherwise return true."
+      ],
+      "code": "public boolean carPooling(int[][] trips, int capacity) {\n    int[] diff = new int[1001];              // locations are 0..1000\n    for (int[] t : trips) {\n        diff[t[1]] += t[0];                  // passengers get on at 'from'\n        diff[t[2]] -= t[0];                  // and are off by 'to'\n    }\n    int load = 0;\n    for (int change : diff) {                // sweep left to right\n        load += change;                      // running sum = people in the car here\n        if (load > capacity) return false;\n    }\n    return true;\n}",
+      "time": "O(n + L), L = 1001 locations",
+      "space": "O(L)"
+     },
+     "alternatives": [
+      {
+       "name": "Sort by start + min-heap of drop-offs",
+       "time": "O(n log n)",
+       "space": "O(n)",
+       "note": "Use when locations are huge or unbounded: before each pickup, pop every trip whose to is ≤ this from"
+      }
+     ],
+     "followups": [
+      {
+       "q": "Return the minimum capacity that works.",
+       "a": "It is just the maximum running sum during the same sweep. No binary search needed."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "Walk me through how you approach a coding problem in an interview.",
+     "a": "I restate it and ask about sizes, empty input and edge cases, then write two small examples. I say the brute force and its cost, look for the repeated work, and pick a better structure with a reason, giving the complexity before I code. While coding I narrate intent, then I dry-run an example and an edge case and fix bugs out loud. I finish with the final complexity and one likely follow-up."
+    },
+    {
+     "q": "You have 45 minutes and two problems. How do you manage the time?",
+     "a": "About 20 minutes each with checkpoints: approach agreed by minute 9, code by 17, tested by 21. If the first is not working at 25, I finish the simplest correct version, say how I'd optimise it, and move on, because two working answers score better than one perfect one. I leave the last five minutes for follow-ups and my questions."
+    }
+   ],
+   "takeaways": [
+    "A loop is several independent rounds; each one needs its own evidence of solving, coding, communicating and testing.",
+    "Two problems in 45 minutes: about 20 minutes each, with the 25-minute rule to protect the second.",
+    "Narrate decisions and reasons, not syntax; ask narrow questions when stuck.",
+    "Asteroid Collision is 'react to the most recent survivor' (stack); Car Pooling is 'changes at points' (difference array or sweep)."
+   ],
+   "resources": [
+    {
+     "title": "LeetCode: Asteroid Collision",
+     "url": "https://leetcode.com/problems/asteroid-collision/"
+    },
+    {
+     "title": "LeetCode: Car Pooling",
+     "url": "https://leetcode.com/problems/car-pooling/"
+    },
+    {
+     "title": "Tech Interview Handbook: coding interview rubrics",
+     "url": "https://www.techinterviewhandbook.org/coding-interview-rubrics/"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Every loop: Meta (two Mediums per round), Google (one problem plus follow-ups), Amazon (problem plus Leadership Principles), Microsoft; UBS, Morgan Stanley and Nomura after the online test. Asteroid Collision is a known Amazon and Meta favourite; Car Pooling appears at Amazon, Google and Uber-style startups.",
+    "how_it_comes_up": "\"Here's the first problem; we'll try to get to a second one\", then \"Can you do better than O(n²)?\", \"What if the locations were up to a billion?\", \"Is there an edge case you haven't tested?\"",
+    "strong_answer": "Clarify in two minutes, say the brute force, name the pattern with a one-line reason ('each new item only meets the most recent survivor'), code cleanly with narration, dry-run on the given example plus an edge case, state complexity, and leave time for the second problem.",
+    "pitfalls": "Spending 30 minutes on problem one; using if instead of while in Asteroid Collision so a big left-mover only destroys one asteroid; forgetting that a drop-off at km 5 frees seats for a pickup at km 5; coding before saying the approach; scoring yourself from memory instead of the recording."
+   }
+  },
+  "java": {
+   "title": "LLD: order book / matching engine + week 8 review",
+   "minutes": 20,
+   "level": "Interview level",
+   "why": "The order book is the low-level design question banks love: Morgan Stanley, Nomura, UBS and JPMorgan's own markets teams ask it, and Google and Amazon use it as a 'design the core data structure' round. It tests whether you pick structures by their operations (best price in O(1), FIFO within a price), keep money exact, and know why real engines are single-threaded per instrument.",
+   "builds_on": "Day 11: TreeMap and Comparator. Day 27: concurrent collections. Day 37: money as long minor units or BigDecimal. Day 43: the LLD round method (clarify, entities, APIs, core code, concurrency, extensions). Days 44 to 47: LRU cache, Splitwise, elevator and BookMyShow, reviewed below.",
+   "next": "Day 49: LLD of an Amazon locker system: sizes, assignment strategy, pickup codes and expiry.",
+   "subtopics": [
+    {
+     "id": "domain",
+     "title": "The domain from zero",
+     "in_one_line": "Buyers and sellers post prices; the engine matches the best price first, and the oldest order first at that price.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "An **order book** is the list of open buy orders (**bids**) and sell orders (**asks**) for one instrument, say INFY. The **matching engine** takes each new order, trades it against the book if prices cross, and rests whatever is left."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Term",
+        "Plain meaning",
+        "Example"
+       ],
+       "rows": [
+        [
+         "Limit order",
+         "Trade at this price or better; rest the rest",
+         "Buy 100 at 1,650 or less"
+        ],
+        [
+         "Market order",
+         "Trade now at whatever is available; never rests",
+         "Buy 100 at any price"
+        ],
+        [
+         "Cross",
+         "A buy at or above the best ask (or a sell at or below the best bid)",
+         "Buy at 1,651 crosses"
+        ],
+        [
+         "Partial fill",
+         "Only part of the quantity trades; the remainder stays open",
+         "Buy 100, only 40 available"
+        ],
+        [
+         "Maker / taker",
+         "Resting order / incoming order that takes liquidity",
+         "Trade price is the maker's"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Price-time priority, in one line",
+       "text": "Better price first; at the same price, earlier order first. That single rule tells you the data structures, so say it in the first two minutes."
+      }
+     ]
+    },
+    {
+     "id": "model",
+     "title": "Clarify, then pick structures by their operations",
+     "in_one_line": "A sorted map of price levels, each a FIFO queue, plus an id map for cancel.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Clarify: one instrument or many? Limit and market only, or also IOC/FOK? Cancel and modify? Integer prices in ticks? Single process?",
+        "Operations: submit (match, then rest), cancel by id, best bid/ask, depth at a price.",
+        "Entities: Order (id, side, type, price, remaining), Trade (buyId, sellId, price, qty), OrderBook per instrument.",
+        "Agree scope: limit and market, cancel, one book per symbol, in memory. Persistence and risk checks are extensions."
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Need",
+        "Structure",
+        "Cost"
+       ],
+       "rows": [
+        [
+         "Best price on each side",
+         "`TreeMap<Long, Deque<Order>>`: asks ascending, bids `reverseOrder()`",
+         "firstEntry O(log P)"
+        ],
+        [
+         "Oldest first at one price",
+         "ArrayDeque per level (FIFO)",
+         "add / poll O(1)"
+        ],
+        [
+         "Find an order to cancel",
+         "`HashMap<Long, Order>` by id",
+         "O(1)"
+        ],
+        [
+         "Remove from the middle of a level",
+         "Deque.remove(o)",
+         "O(k) at that level"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Prices are long ticks, never double",
+       "text": "Store price as a long number of ticks (paise, or 0.05 steps). 0.1 + 0.2 != 0.3 in double, and two orders at '1650.10' must land in the same TreeMap key. Day 37's rule: integer minor units for matching, BigDecimal at the edges."
+      }
+     ]
+    },
+    {
+     "id": "code",
+     "title": "The core code (compiles, Java 17+)",
+     "in_one_line": "submit walks the opposite side while prices cross; trades at the maker's price; rests the remainder.",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "import java.util.*;\n\nenum Side { BUY, SELL }\nenum OrderType { LIMIT, MARKET }\n\nrecord Trade(long buyOrderId, long sellOrderId, long price, long qty) {}\n\nfinal class Order {\n    final long id;\n    final Side side;\n    final OrderType type;\n    final long price;        // in ticks (e.g. paise); ignored for MARKET\n    long remaining;          // quantity still open\n\n    Order(long id, Side side, OrderType type, long price, long qty) {\n        if (qty <= 0) throw new IllegalArgumentException(\"qty must be > 0\");\n        if (type == OrderType.LIMIT && price <= 0) throw new IllegalArgumentException(\"price must be > 0\");\n        this.id = id; this.side = side; this.type = type; this.price = price; this.remaining = qty;\n    }\n    static Order limit(long id, Side s, long price, long qty) { return new Order(id, s, OrderType.LIMIT, price, qty); }\n    static Order market(long id, Side s, long qty) { return new Order(id, s, OrderType.MARKET, 0, qty); }\n}\n\n/** One instrument. Not thread-safe by design: exactly one thread calls it (see MatchingEngine). */\npublic final class OrderBook {\n    // best price first: highest bid, lowest ask. Each level is a FIFO queue = time priority.\n    private final NavigableMap<Long, Deque<Order>> bids = new TreeMap<>(Comparator.reverseOrder());\n    private final NavigableMap<Long, Deque<Order>> asks = new TreeMap<>();\n    private final Map<Long, Order> resting = new HashMap<>();   // id -> order, for O(1) lookup on cancel\n\n    public List<Trade> submit(Order in) {\n        if (resting.containsKey(in.id)) throw new IllegalArgumentException(\"duplicate id \" + in.id);\n        List<Trade> trades = new ArrayList<>();\n        NavigableMap<Long, Deque<Order>> opposite = in.side == Side.BUY ? asks : bids;\n\n        while (in.remaining > 0 && !opposite.isEmpty()) {\n            Map.Entry<Long, Deque<Order>> best = opposite.firstEntry();\n            long px = best.getKey();\n            if (!crosses(in, px)) break;                   // best price is not good enough: stop\n            Deque<Order> level = best.getValue();\n            Order maker = level.peekFirst();               // oldest order at the best price\n            long qty = Math.min(in.remaining, maker.remaining);\n            in.remaining -= qty;\n            maker.remaining -= qty;\n            trades.add(in.side == Side.BUY\n                    ? new Trade(in.id, maker.id, px, qty)   // trade at the resting (maker) price\n                    : new Trade(maker.id, in.id, px, qty));\n            if (maker.remaining == 0) {\n                level.pollFirst();\n                resting.remove(maker.id);\n                if (level.isEmpty()) opposite.remove(px);  // no empty levels left behind\n            }\n        }\n        if (in.remaining > 0 && in.type == OrderType.LIMIT) {   // rest the remainder; MARKET leftovers are dropped\n            NavigableMap<Long, Deque<Order>> own = in.side == Side.BUY ? bids : asks;\n            own.computeIfAbsent(in.price, p -> new ArrayDeque<>()).addLast(in);\n            resting.put(in.id, in);\n        }\n        return trades;\n    }\n\n    public boolean cancel(long id) {\n        Order o = resting.remove(id);\n        if (o == null) return false;                       // unknown or already filled\n        NavigableMap<Long, Deque<Order>> own = o.side == Side.BUY ? bids : asks;\n        Deque<Order> level = own.get(o.price);\n        level.remove(o);                                   // O(orders at this level)\n        if (level.isEmpty()) own.remove(o.price);\n        return true;\n    }\n\n    public OptionalLong bestBid() { return bids.isEmpty() ? OptionalLong.empty() : OptionalLong.of(bids.firstKey()); }\n    public OptionalLong bestAsk() { return asks.isEmpty() ? OptionalLong.empty() : OptionalLong.of(asks.firstKey()); }\n    public long depthAt(Side side, long price) {\n        Deque<Order> level = (side == Side.BUY ? bids : asks).get(price);\n        return level == null ? 0 : level.stream().mapToLong(o -> o.remaining).sum();\n    }\n\n    private static boolean crosses(Order in, long bestOpposite) {\n        if (in.type == OrderType.MARKET) return true;\n        return in.side == Side.BUY ? bestOpposite <= in.price : bestOpposite >= in.price;\n    }\n}",
+       "lang": "java"
+      }
+     ]
+    },
+    {
+     "id": "tests",
+     "title": "Tests that prove price-time priority",
+     "in_one_line": "Four small JUnit 5 tests pin the rules; one random-order invariant check guards everything else.",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "import static org.junit.jupiter.api.Assertions.*;\nimport java.util.*;\nimport org.junit.jupiter.api.Test;\n\nclass OrderBookTest {\n    @Test void betterPriceFirstThenOlderOrderFirst() {\n        OrderBook book = new OrderBook();\n        book.submit(Order.limit(1, Side.SELL, 101, 50));\n        book.submit(Order.limit(2, Side.SELL, 101, 50));\n        book.submit(Order.limit(3, Side.SELL, 100, 30));\n        List<Trade> t = book.submit(Order.limit(9, Side.BUY, 101, 60));\n        assertEquals(List.of(new Trade(9, 3, 100, 30), new Trade(9, 1, 101, 30)), t);\n        assertEquals(70, book.depthAt(Side.SELL, 101));       // 20 left of #1, then all of #2\n    }\n\n    @Test void partialFillRestsTheRemainderAtItsLimit() {\n        OrderBook book = new OrderBook();\n        book.submit(Order.limit(1, Side.BUY, 99, 40));\n        List<Trade> t = book.submit(Order.limit(2, Side.SELL, 98, 100));\n        assertEquals(List.of(new Trade(1, 2, 99, 40)), t);  // price is the maker's, 99\n        assertEquals(OptionalLong.of(98), book.bestAsk());\n        assertEquals(60, book.depthAt(Side.SELL, 98));\n        assertEquals(OptionalLong.empty(), book.bestBid());\n    }\n\n    @Test void cancelRemovesAndEmptyLevelDisappears() {\n        OrderBook book = new OrderBook();\n        book.submit(Order.limit(1, Side.BUY, 99, 40));\n        assertTrue(book.cancel(1));\n        assertFalse(book.cancel(1));                          // second cancel is a no-op\n        assertEquals(OptionalLong.empty(), book.bestBid());\n    }\n\n    @Test void marketOrderSweepsLevelsAndNeverRests() {\n        OrderBook book = new OrderBook();\n        book.submit(Order.limit(1, Side.SELL, 100, 10));\n        book.submit(Order.limit(2, Side.SELL, 102, 10));\n        List<Trade> t = book.submit(Order.market(3, Side.BUY, 25));\n        assertEquals(2, t.size());\n        assertEquals(OptionalLong.empty(), book.bestAsk());\n        assertEquals(OptionalLong.empty(), book.bestBid());   // the 5 left over is dropped\n    }\n}",
+       "lang": "java"
+      },
+      {
+       "type": "p",
+       "text": "These run green against the code above. The first test fails if you used a HashMap of levels, a LIFO stack, or the taker's price. Then add one invariant test with random orders: after every submit the book is never crossed (best bid below best ask), bought quantity equals sold quantity, and nothing goes negative."
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Say the edge cases before they ask",
+       "text": "Empty opposite side, exact fill that empties a level, one order sweeping several levels, cancel of a filled order, duplicate id, zero quantity."
+      }
+     ]
+    },
+    {
+     "id": "threads",
+     "title": "Concurrency: one writer per instrument",
+     "in_one_line": "Do not lock the book; give each symbol its own single thread and queue.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Matching is a long read-modify-write across several levels, so fine-grained locks are hard to get right and slow. Real engines follow the **single-writer principle**: one thread owns each book, and everything else sends it messages through a queue. Order of arrival is then the order of matching, which is exactly time priority."
+      },
+      {
+       "type": "code",
+       "code": "import java.util.*;\nimport java.util.concurrent.*;\n\n/** One single-threaded executor per symbol: no locks inside OrderBook, and arrival order is preserved. */\npublic final class MatchingEngine implements AutoCloseable {\n    private final Map<String, OrderBook> books = new ConcurrentHashMap<>();\n    private final Map<String, ExecutorService> lanes = new ConcurrentHashMap<>();\n\n    public CompletableFuture<List<Trade>> submit(String symbol, Order order) {\n        OrderBook book = books.computeIfAbsent(symbol, s -> new OrderBook());\n        ExecutorService lane = lanes.computeIfAbsent(symbol, s -> Executors.newSingleThreadExecutor());\n        return CompletableFuture.supplyAsync(() -> book.submit(order), lane);\n    }\n\n    @Override public void close() { lanes.values().forEach(ExecutorService::shutdown); }\n}",
+       "lang": "java"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Option",
+        "For",
+        "Against"
+       ],
+       "rows": [
+        [
+         "synchronized submit()",
+         "Simplest correct answer",
+         "All symbols' threads contend if you share one lock; still one book at a time"
+        ],
+        [
+         "Single thread per symbol (above)",
+         "No locks inside the book, deterministic order, easy to replay",
+         "A hot symbol is limited to one core"
+        ],
+        [
+         "Ring buffer (LMAX Disruptor style)",
+         "Millions of orders per second, no garbage per message",
+         "More moving parts; say it as the 'at scale' answer"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If the netting engine processed postings for one account or book in order, say: 'it's the same idea as partitioning a Kafka topic by key: one consumer owns a key, so ordering holds without locks.' Do not claim trading experience you do not have; the analogy is enough."
+      }
+     ]
+    },
+    {
+     "id": "review",
+     "title": "Week 8 Java review: the LLD set",
+     "in_one_line": "Five designs from Days 43 to 47, each with the one idea that wins the round.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Day",
+        "Design",
+        "The idea to say first"
+       ],
+       "rows": [
+        [
+         "43",
+         "LLD round method + parking lot",
+         "Clarify, use cases, entities, class diagram, core code, concurrency, extensions; spot types via Factory, allocation via Strategy"
+        ],
+        [
+         "44",
+         "Thread-safe LRU cache and rate limiter",
+         "HashMap + doubly linked list for O(1) get/put; token bucket per key with lazy refill"
+        ],
+        [
+         "45",
+         "Splitwise",
+         "Split strategies (equal, exact, percent) behind one interface; net balances, then settle debts greedily"
+        ],
+        [
+         "46",
+         "Elevator",
+         "State per car (idle, moving up, moving down, doors open); dispatcher strategy such as nearest car or SCAN"
+        ],
+        [
+         "47",
+         "BookMyShow",
+         "Seat hold with expiry; a unique constraint or optimistic version so two users cannot book one seat"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Self-quiz",
+       "text": "For each design: name the core entities in 20 seconds, the one structure or pattern that does the work, and the race condition plus its fix. Then redo today's OrderBook from a blank file in 25 minutes and run the four tests."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "Design an order book for a matching engine. What data structures do you use?",
+     "a": "Price-time priority drives it. Each side is a sorted map from price to a FIFO queue of orders: asks ascending, bids in reverse, so the first entry is always the best price. A new order loops over the opposite side's first level while prices cross, trades against the oldest order at the resting price, and removes empty levels. Any remainder of a limit order joins the back of its own level. A HashMap from order id to order gives O(1) lookup for cancel. Prices are long ticks, not doubles."
+    },
+    {
+     "q": "How do you make it thread-safe and fast?",
+     "a": "I don't lock inside the book. Each instrument gets a single writer thread with a queue in front, so arrival order is matching order and there are no races. Different symbols run in parallel. At very high rates you replace the queue with a ring buffer and avoid allocation per message, which is the LMAX approach, and you journal inputs so the book can be rebuilt by replay."
+    },
+    {
+     "q": "Cancel is O(k) in your design. How would you make it O(1)?",
+     "a": "Make each price level an intrusive doubly linked list: each Order holds prev and next pointers and a reference to its level. The id map finds the order, and unlinking is O(1). If the level becomes empty, remove it from the TreeMap in O(log P). The alternative is lazy cancel: mark the order dead and skip it when it reaches the front."
+    }
+   ],
+   "takeaways": [
+    "Price-time priority means a sorted map of price levels, each a FIFO queue.",
+    "Trade at the resting order's price; never leave empty levels; market orders never rest.",
+    "Prices are long ticks; cancel uses an id map, and an intrusive linked list makes it O(1).",
+    "One writer thread per instrument beats locks: ordering and simplicity for free."
+   ],
+   "resources": [
+    {
+     "title": "Java 21 API: TreeMap",
+     "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/TreeMap.html"
+    },
+    {
+     "title": "Martin Fowler: The LMAX Architecture",
+     "url": "https://martinfowler.com/articles/lmax.html"
+    },
+    {
+     "title": "Java 21 API: ArrayDeque",
+     "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ArrayDeque.html"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Morgan Stanley, Nomura, UBS, JPMorgan markets teams, exchanges and trading firms; Google and Amazon as a 'design the data structure' LLD round; fintech startups building brokerage features",
+    "how_it_comes_up": "\"Design a stock exchange's matching engine\", \"Implement addOrder, cancelOrder and getBestBid\", \"What happens with a partial fill?\", then \"Now many threads are submitting orders\"",
+    "strong_answer": "State price-time priority, derive TreeMap of FIFO levels plus an id map, write submit and cancel cleanly with the trade at the maker's price, list edge cases, test the priority rule, then explain single-writer-per-symbol and the O(1) cancel upgrade.",
+    "pitfalls": "double prices; a PriorityQueue of individual orders (cancel becomes O(n) and ties lose time order); trading at the taker's price; leaving empty levels so best price is wrong; letting market orders rest; locking the whole engine with one global lock across symbols."
+   }
+  },
+  "design": {
+   "title": "Mock design round + scoring rubric",
+   "minutes": 45,
+   "level": "Interview level",
+   "why": "Design rounds decide your level: the same candidate is offered SDE2 or SDE3 (L4 or L5) largely on this round. Today you run a full 45-minute mock on an unseen prompt, then score it on the five areas interviewers actually write about. The prompt, a stock price alert service, is a real bank and brokerage question and reuses ideas you already own: Kafka partitioning, the notification system and idempotency.",
+   "builds_on": "Day 16: Kafka. Day 17: idempotency. Day 19: estimation. Day 24: the design framework. Day 26: the outbox. Day 40: the notification system, which you plug in here. Days 43 to 47: job scheduler, event pipeline, chat, LLM chatbot and presenting your own project, reviewed below.",
+   "next": "Day 49: Google-style collaborative document editing, where the hard part is merging concurrent edits (operational transforms or CRDTs).",
+   "subtopics": [
+    {
+     "id": "rubric",
+     "title": "How a design round is scored",
+     "in_one_line": "Five areas; seniority is mostly about driving, depth and trade-offs.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Area",
+        "Strong signal (4)",
+        "Weak signal (1 to 2)"
+       ],
+       "rows": [
+        [
+         "Requirements and scope",
+         "Asks the questions that change the design; writes functional and non-functional lists; agrees scope",
+         "Starts drawing boxes in minute one"
+        ],
+        [
+         "Estimates, API, data model",
+         "Numbers that drive a decision (memory, QPS, burst); clean API; keys and access patterns",
+         "Numbers never used; tables with no keys"
+        ],
+        [
+         "High-level design",
+         "End-to-end flow that meets every requirement; each box has a reason",
+         "Generic boxes (cache, queue) with no job"
+        ],
+        [
+         "Deep dives and trade-offs",
+         "Picks the hard part unprompted; names two options and why one wins; failure modes",
+         "Only goes deep when pushed; one option only"
+        ],
+        [
+         "Communication and driving",
+         "Leads the clock, checks in, adapts to hints",
+         "Waits to be led; ignores hints"
+        ]
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Level",
+        "Interviewer expects"
+       ],
+       "rows": [
+        [
+         "Mid (SDE2, L4)",
+         "A working design with prompting; reasonable trade-offs when asked"
+        ],
+        [
+         "Senior (SDE3, L5)",
+         "Drives the whole round; finds the bottleneck and failure modes unprompted; numbers justify choices"
+        ],
+        [
+         "Staff (L6+)",
+         "Also scope cuts, phasing, cost, operations and organisational impact"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Aim at senior",
+       "text": "With your 8 years, interviewers will mostly judge you against the senior bar. The quickest win is to say the hard part yourself: 'The interesting problem here is evaluating 50 million alerts per tick; let me go deep on that.'"
+      }
+     ]
+    },
+    {
+     "id": "run",
+     "title": "Running the mock: 45 minutes",
+     "in_one_line": "Timer on, record, draw as you talk; answer the prompt before reading the reference.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "0 to 5: requirements",
+         "note": "Functional, non-functional, scope; write them down"
+        },
+        {
+         "label": "5 to 10: estimates and API",
+         "note": "Only numbers that change a decision"
+        },
+        {
+         "label": "10 to 15: data model",
+         "note": "Entities, keys, which store and why"
+        },
+        {
+         "label": "15 to 25: high-level design",
+         "note": "One end-to-end path, then the write path for alert changes"
+        },
+        {
+         "label": "25 to 40: deep dives",
+         "note": "The hard part first, then reliability and hot spots"
+        },
+        {
+         "label": "40 to 45: wrap-up",
+         "note": "Bottlenecks, what you'd do next, a one-line summary"
+        }
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "The prompt (cover the next two subtopics first)",
+       "text": "'Design a service that lets users of a brokerage app set price alerts, such as notify me when INFY goes above 1,650 or below 1,500, and notifies them quickly when the price crosses.' Interviewer facts if you ask: 10M users, 50M active alerts, about 5,000 symbols, notify within 2 seconds, alerts fire once then stop."
+      }
+     ]
+    },
+    {
+     "id": "reference1",
+     "title": "Reference answer, part 1: requirements to data model",
+     "in_one_line": "Scope first, then numbers that say 'fits in memory, partition by symbol'.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Requirements",
+        "Choice"
+       ],
+       "rows": [
+        [
+         "Functional",
+         "Create, list, delete alerts; ABOVE or BELOW a price; notify by push, SMS or email; one-shot"
+        ],
+        [
+         "Non-functional",
+         "Fire within 2 s of the crossing tick; never fire twice; never miss one; available in market hours"
+        ],
+        [
+         "Out of scope (say it)",
+         "Percentage-move alerts, indicators, the market data feed itself"
+        ]
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Estimate",
+        "Number",
+        "So…"
+       ],
+       "rows": [
+        [
+         "Active alerts",
+         "50M × ~100 bytes ≈ 5 GB",
+         "An in-memory index fits, split across a few nodes"
+        ],
+        [
+         "Ticks",
+         "5,000 symbols, conflated to 10 per second each ≈ 50k/s",
+         "Partition the tick stream by symbol"
+        ],
+        [
+         "Alert writes",
+         "~1M/day ≈ 12/s, peaks ~200/s",
+         "Any database copes"
+        ],
+        [
+         "Trigger bursts",
+         "A 5% index move can fire millions in a minute",
+         "Queue the triggers; notifications drain at their own rate"
+        ]
+       ]
+      },
+      {
+       "type": "code",
+       "code": "POST   /v1/alerts        {symbol, direction: ABOVE|BELOW, pricePaise, channel}\n                         Idempotency-Key header -> 201 {alertId, status: ACTIVE}\nGET    /v1/alerts?status=ACTIVE&cursor=...\nDELETE /v1/alerts/{alertId}                     -> 204\n\nalerts(alert_id PK, user_id, symbol, direction, threshold_paise,\n       status ACTIVE|TRIGGERED|CANCELLED, version, created_at, triggered_at)\nindex on (user_id, status) for listing; changes published via the outbox",
+       "lang": "text"
+      },
+      {
+       "type": "p",
+       "text": "**Conflating** ticks (keeping only the latest price per symbol per 100 ms) is the first big lever: alerts care about the price, not every trade. Say it, because it cuts load by an order of magnitude."
+      }
+     ]
+    },
+    {
+     "id": "reference2",
+     "title": "Reference answer, part 2: design and deep dives",
+     "in_one_line": "Ticks and alert changes both keyed by symbol; an in-memory sorted index per symbol; a conditional update makes firing exactly once.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Market data feed",
+         "note": "Exchange or vendor ticks"
+        },
+        {
+         "label": "Conflator",
+         "note": "Latest price per symbol every 100 ms; drops bad ticks outside a sanity band"
+        },
+        {
+         "label": "Kafka: ticks, keyed by symbol",
+         "note": "One partition owns a symbol, so its ticks stay in order"
+        },
+        {
+         "label": "Alert evaluators (consumer group)",
+         "note": "Per symbol: two sorted maps of thresholds; also consume alert-changes keyed by symbol"
+        },
+        {
+         "label": "Kafka: alert-triggered, keyed by alertId",
+         "note": "At-least-once"
+        },
+        {
+         "label": "Trigger service",
+         "note": "UPDATE alerts SET status = 'TRIGGERED' WHERE alert_id = ? AND status = 'ACTIVE'; 1 row means send"
+        },
+        {
+         "label": "Notification system (Day 40)",
+         "note": "Preferences, rate limits, push/SMS/email"
+        }
+       ]
+      },
+      {
+       "type": "code",
+       "code": "// Inside one evaluator, per symbol. Thresholds in paise.\nNavigableMap<Long, List<Long>> above = new TreeMap<>(); // fire when price >= key\nNavigableMap<Long, List<Long>> below = new TreeMap<>(); // fire when price <= key\n\nList<Long> onTick(long price) {\n    List<Long> fired = new ArrayList<>();\n    SortedMap<Long, List<Long>> up = above.headMap(price, true);   // keys <= price\n    up.values().forEach(fired::addAll);\n    up.clear();                                                    // one-shot alerts\n    SortedMap<Long, List<Long>> down = below.tailMap(price, true); // keys >= price\n    down.values().forEach(fired::addAll);\n    down.clear();\n    return fired;                                                  // O(log n + fired)\n}",
+       "lang": "java"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Deep dive",
+        "Answer"
+       ],
+       "rows": [
+        [
+         "Evaluating 50M alerts per tick",
+         "Never scan. Sorted thresholds per symbol: one tick fires a contiguous range, O(log n + fired). It is an order book where the alerts are resting orders and the tick is the incoming price."
+        ],
+        [
+         "Fire exactly once",
+         "Delivery is at-least-once; the conditional ACTIVE to TRIGGERED update is the dedupe. A replay after a crash finds 0 rows and sends nothing."
+        ],
+        [
+         "Evaluator crash or rebalance",
+         "New owner loads ACTIVE alerts for its symbols from the database, then reads alert-changes from the stored offset; ticks resume from the latest price"
+        ],
+        [
+         "Hot symbols and burst fan-out",
+         "A tick is cheap even for NIFTY; the burst is in notifications, so the trigger topic absorbs it and Day 40's workers scale out"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If the IA platform reacted to general-ledger refresh events from Kinesis, say: 'the evaluators are the same shape as my Kinesis-triggered pipeline: partitioned by key, stateless code with state rebuilt from a store on restart.' Keep the claim to what you built."
+      }
+     ]
+    },
+    {
+     "id": "selfscore",
+     "title": "Score your mock, then week 8 design review",
+     "in_one_line": "Score each area 1 to 4 with evidence; 16+ of 20 is a senior-level round.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Replay the recording. For each rubric area write one line of evidence with a timestamp, then a score from 1 to 4.",
+        "Check against the reference: did you conflate ticks, avoid scanning, dedupe triggers, rebuild state on restart, and name the burst?",
+        "Total of 20: 17+ strong, 14 to 16 hire at senior, 11 to 13 mid-level, under 11 redo next week.",
+        "Log the biggest miss and the sentence you will say next time."
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Day",
+        "Design",
+        "The deep dive to lead with"
+       ],
+       "rows": [
+        [
+         "43",
+         "Job scheduler",
+         "Exactly-once runs: lease with fencing tokens, idempotent jobs, retries with backoff"
+        ],
+        [
+         "44",
+         "Real-time event pipeline",
+         "Partitioning, event time vs processing time, watermarks, back-pressure"
+        ],
+        [
+         "45",
+         "Chat system",
+         "WebSocket gateways, per-conversation ordering, offline delivery, read receipts"
+        ],
+        [
+         "46",
+         "LLM chatbot at scale",
+         "Token cost and latency: streaming, caching, model routing, rate limits per user"
+        ],
+        [
+         "47",
+         "Presenting your own project",
+         "Context, your decisions with trade-offs, numbers, what you'd change"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Self-quiz",
+       "text": "For each row, say the hard part in one sentence and its main trade-off in a second. If any takes more than 30 seconds, that design is your next mock."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "How do you structure a 45-minute system design interview?",
+     "a": "I spend five minutes on requirements and scope and write them down, five on estimates and the API, five on the data model, ten on a high-level design that meets every requirement, fifteen on deep dives into the hardest parts and failure modes, and the last five on bottlenecks and next steps. I keep the clock myself and check in at each step, so the interviewer can steer me to what they care about."
+    },
+    {
+     "q": "How would you evaluate 50 million price alerts as ticks arrive?",
+     "a": "Never scan. Partition by symbol so one evaluator owns each symbol's ticks and alerts. For each symbol keep two sorted maps of thresholds, one for 'above' and one for 'below'. A tick at price p fires every 'above' threshold at or below p and every 'below' threshold at or above p: one range query, O(log n plus the alerts fired). Conflating ticks to the latest price every 100 ms cuts the load further."
+    },
+    {
+     "q": "How do you make sure an alert fires once and only once?",
+     "a": "Delivery through Kafka is at-least-once, so I make the effect idempotent. The trigger service does a conditional update from ACTIVE to TRIGGERED, and only the call that changes one row sends the notification. Replays and duplicate evaluations then do nothing. On the notification side the alert id is the idempotency key, so a retried send is also deduplicated."
+    }
+   ],
+   "takeaways": [
+    "Five scored areas: requirements, estimates and API and data, high-level design, deep dives and trade-offs, driving.",
+    "The senior bar is driving the clock and naming the hard part yourself.",
+    "Use only numbers that change a decision: '5 GB fits in memory', 'partition by symbol'.",
+    "Price alerts: conflate ticks, sorted thresholds per symbol, conditional update for exactly-once firing."
+   ],
+   "resources": [
+    {
+     "title": "System Design Primer (GitHub)",
+     "url": "https://github.com/donnemartin/system-design-primer"
+    },
+    {
+     "title": "Tech Interview Handbook: system design interviews",
+     "url": "https://www.techinterviewhandbook.org/system-design/"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Every senior loop: Google and Meta (one or two design rounds, decisive for level), Amazon (design plus Leadership Principles), Microsoft; banks such as Morgan Stanley, UBS and Nomura ask market-data and alerting designs; brokerage and fintech startups ask price alerts directly",
+    "how_it_comes_up": "\"Design a price alert system for our trading app\", then \"How do you avoid checking every alert on every tick?\", \"What if an evaluator crashes?\", \"A user gets the same alert twice; why?\", \"What breaks first on a market crash day?\"",
+    "strong_answer": "Scope and numbers in ten minutes, a clean flow with Kafka keyed by symbol, then lead the deep dive on the sorted threshold index, exactly-once via a conditional update, recovery from the database plus the change log, and the notification burst. Close with bottlenecks and what you would build next.",
+    "pitfalls": "Polling the database every second for all alerts; no partitioning so every node sees every tick; ignoring duplicates on replay; spending 20 minutes on the API and none on the hard part; never checking the clock."
+   }
+  },
+  "ai": {
+   "title": "Week 8 review",
+   "minutes": 15,
+   "level": "Interview level",
+   "why": "Week 8 moved AI from concepts to working habits: grading mocks, reading code you didn't write, building features with an agent, the governance banks require, and a concrete AI idea for your own platform. Interviewers now ask these as practical questions ('How do you get productive in a new codebase?', 'How would you use AI safely here?'), and today's mock gives you real material to practise on.",
+   "builds_on": "Day 20: narrating AI use. Day 24 and Day 30: AI-enabled mocks and their rubric. Day 31: responsible AI in finance. Day 32: reviewing AI-written code. Days 43 to 47: grading a mock with AI, learning a codebase fast, building with an AI coding agent, how banks govern AI, adding AI to your IA platform.",
+   "next": "Day 49: simulating Google's code comprehension round, where you read and extend unfamiliar code with and without an assistant.",
+   "subtopics": [
+    {
+     "id": "how",
+     "title": "How to run today's review",
+     "in_one_line": "Answer each question out loud in about 30 seconds, then score it 0 to 3.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Mark",
+        "You earn it when you…"
+       ],
+       "rows": [
+        [
+         "Claim",
+         "Say what you do, in one sentence"
+        ],
+        [
+         "Mechanism",
+         "Say how, with a concrete step or tool"
+        ],
+        [
+         "Check or risk",
+         "Say how you verify it, or what can go wrong and the control"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "Ten questions, 30 marks. 25+ is ready; under 20, redo the weakest day's exercise before Day 51's GenAI fluency drill. Answer cold before reading the right-hand column."
+      }
+     ]
+    },
+    {
+     "id": "quiz",
+     "title": "The week 8 questions",
+     "in_one_line": "Two questions per day, the way interviewers phrase them.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Day",
+        "Question",
+        "Hit these points"
+       ],
+       "rows": [
+        [
+         "43",
+         "How would you use AI to review your mock interview?",
+         "Give it the rubric and the transcript or code; ask for evidence per score; you check each claim against the recording"
+        ],
+        [
+         "43",
+         "Can you trust an AI's score?",
+         "No: it is lenient and anchors on confident wording; spot-check against your own scoring; it is a second opinion"
+        ],
+        [
+         "44",
+         "How do you get productive in a new codebase fast?",
+         "Ask for a map (entry points, modules, data flow), then verify by running tests and tracing one request with a debugger"
+        ],
+        [
+         "44",
+         "What do you never trust AI with there?",
+         "Claims about behaviour you have not run; invented classes or config keys; anything security-related"
+        ],
+        [
+         "45",
+         "How do you build a feature with a coding agent?",
+         "Spec and tests first, small scoped tasks, review every diff, run the suite, keep commits small"
+        ],
+        [
+         "45",
+         "What goes wrong with agents?",
+         "Drifting scope, deleted tests, plausible but wrong code, secrets in prompts; mitigate with a context file, reviews and CI"
+        ],
+        [
+         "46",
+         "How do banks govern AI use?",
+         "Approved tools only, data classification (no client data in public tools), model risk review, logging, human accountability"
+        ],
+        [
+         "46",
+         "Who is accountable for AI-written code in a bank?",
+         "The engineer who merges it and the reviewer, as with any code; the tool is never the owner"
+        ],
+        [
+         "47",
+         "Where would AI help a finance reporting platform?",
+         "Explaining variances in plain language, natural-language queries over curated views, anomaly triage; humans approve numbers"
+        ],
+        [
+         "47",
+         "And where not?",
+         "Producing the numbers themselves, postings, anything that changes a ledger or a regulatory report without review"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "The bank line, again",
+       "text": "'The model drafts, a person or a deterministic rule decides, and everything is logged.' It answers most governance follow-ups before they are asked."
+      }
+     ]
+    },
+    {
+     "id": "exercise",
+     "title": "Hands-on: let an AI grade today's mock, then grade the grader",
+     "in_one_line": "Use AI as a second opinion on your coding round, and check every claim it makes.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Paste your Asteroid Collision and Car Pooling code, your notes on what you said, and the four-area rubric from the Coding track.",
+        "Ask for a score per area with a quoted line of evidence for each, plus the single biggest improvement.",
+        "Check each piece of evidence: is the quoted line really in your code or notes? Does a 'bug' it reports really fail? Run its claimed failing input in your harness.",
+        "Compare its total with yours. If it is two or more points kinder, write down which evidence it ignored; if harsher, decide whether it is right.",
+        "Add any real miss to your mistake log, labelled 'AI found' or 'I found'."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Then type QUIZ JAVA",
+       "text": "After the exercise, type QUIZ JAVA in your Interview Coach chat to be quizzed on today's order book, then run the prompt below for the full week 8 review."
+      }
+     ]
+    }
+   ],
+   "prompt": "Act as a senior interviewer at a bank or big tech company running a week 8 AI review for a Java backend engineer with 8 years of experience. Ask me 10 questions, one at a time, and wait for my spoken-style answer before the next. Cover: using AI to grade a mock interview and why its score can't be trusted alone; getting productive in an unfamiliar codebase with AI and verifying what it says; building a feature with an AI coding agent (spec, tests, small tasks, reviewing diffs); risks of coding agents; how banks govern AI use (approved tools, data classification, model risk review, logging, accountability); and where AI does and does not belong in a finance reporting platform. Include one question where you show me a short AI-written Java method with exactly one subtle bug and I must find it. Score each answer 0-3 (claim, mechanism, check or risk) with one line of feedback. At the end list my three weakest answers with a model 30-second answer for each. Keep your turns short.",
+   "interview_qa": [
+    {
+     "q": "How do you get productive quickly in an unfamiliar codebase, and where does AI help?",
+     "a": "I ask the assistant for a map: entry points, main modules, how a request flows and where data is stored. I treat that as a hypothesis. Then I run the build and tests, pick one real request and trace it with a debugger, and read the code at each step. AI is fast at summarising and finding where things live; I verify behaviour by running it, because it will confidently describe classes or config that don't exist."
+    },
+    {
+     "q": "How should a bank control engineers' use of AI coding tools?",
+     "a": "Only approved tools, with enterprise terms so code and prompts aren't used for training; clear data rules, so no client or confidential data goes into prompts; generated code goes through the same review, tests and security scans as any other, and the merging engineer is accountable. Usage is logged, and AI features in products go through model risk review. The point is to keep the speed while keeping auditability."
+    },
+    {
+     "q": "You used an AI coding agent to build a feature. How did you make sure the result was right?",
+     "a": "I wrote the spec and acceptance tests first, then gave the agent small, scoped tasks with the relevant files. I read every diff, rejected changes outside the scope, and ran the full test suite plus a manual check of the edge cases. One thing I watch for is an agent weakening or deleting a test to make it pass, so test changes get extra scrutiny."
+    }
+   ],
+   "takeaways": [
+    "AI grading is a second opinion: demand evidence per score and check it against the recording.",
+    "In a new codebase, AI gives the map; running tests and tracing a request gives the truth.",
+    "With agents: spec and tests first, small tasks, review every diff, watch for weakened tests.",
+    "Bank governance: approved tools, data classification, same review and tests, logging, human accountability.",
+    "Remember: in your Interview Coach chat you can type QUIZ JAVA to be quizzed on today's Java topic."
+   ],
+   "resources": [
+    {
+     "title": "NIST AI Risk Management Framework",
+     "url": "https://www.nist.gov/itl/ai-risk-management-framework"
+    },
+    {
+     "title": "OWASP Top 10 for Large Language Model Applications",
+     "url": "https://owasp.org/www-project-top-10-for-large-language-model-applications/"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Meta and Google (AI-enabled rounds and follow-ups about tool use), Amazon (GenAI fluency questions in any round), Microsoft (Copilot habits); UBS, Morgan Stanley and Nomura (governance and data handling); startups (how fast you ship with agents)",
+    "how_it_comes_up": "\"How do you use AI in your day-to-day work?\", \"How would you onboard onto our codebase?\", \"What would you never let an AI do here?\", \"Tell me about a time an AI tool got something wrong\"",
+    "strong_answer": "A concrete workflow (map, verify, small tasks, review), one real example of catching an AI mistake, and the controls a regulated firm needs, all said in plain words with no hype.",
+    "pitfalls": "Claiming AI writes most of your code with no mention of review; trusting an AI's summary of code you have not run; putting confidential data in a public tool; vague answers with no example; dismissing AI entirely, which reads as out of date."
+   }
+  },
+  "cloud": {
+   "title": "End to end: deploying a Spring Boot service to EKS + week 8 review",
+   "minutes": 15,
+   "level": "Interview level",
+   "why": "'Walk me through how your code gets to production' is asked in almost every backend loop, and on EKS it is where all your Kubernetes and AWS days meet. A strong answer is one clean path (build, image, registry, GitOps, cluster, load balancer, secrets, permissions) with the reason for each step and what breaks at each step. Today you put that path together once, in order.",
+   "builds_on": "Day 9: Dockerising a Java app. Days 26 to 31: Deployments, Services, Ingress with the AWS Load Balancer Controller, ConfigMaps and Secrets, probes with Actuator, requests and limits. Day 32: autoscaling. Day 33: rollouts. Days 37 and 38: EKS and IRSA or Pod Identity. Days 43 to 47: secrets and KMS, CI/CD with Argo CD, Terraform, security, HA and DR.",
+   "next": "Day 49: cloud cost basics: on-demand, savings plans, spot and right-sizing, using the requests you set today.",
+   "subtopics": [
+    {
+     "id": "path",
+     "title": "The whole path in one picture",
+     "in_one_line": "Code to pod in eight steps; each one has an owner and a failure mode.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "1. Push to main",
+         "note": "Pull request reviewed, merged"
+        },
+        {
+         "label": "2. CI: build and test",
+         "note": "GitHub Actions runs mvn verify, including Testcontainers"
+        },
+        {
+         "label": "3. Image to ECR",
+         "note": "Tagged with the git SHA; pushed using an OIDC role, no stored keys"
+        },
+        {
+         "label": "4. GitOps commit",
+         "note": "CI bumps the tag in the deploy repo (Helm values or Kustomize)"
+        },
+        {
+         "label": "5. Argo CD sync",
+         "note": "Sees the change and applies it to the EKS cluster"
+        },
+        {
+         "label": "6. Rolling update",
+         "note": "New pods start; readiness gates traffic; old pods drain"
+        },
+        {
+         "label": "7. ALB to pods",
+         "note": "AWS Load Balancer Controller registers pod IPs as targets"
+        },
+        {
+         "label": "8. Runtime access",
+         "note": "DB credentials from Secrets Manager; AWS calls through IRSA or Pod Identity"
+        }
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Say it like a story",
+       "text": "In the interview, walk one commit through these eight steps in 60 seconds, then offer to go deep on any of them. The interviewer will pick one; that is where your detail goes."
+      }
+     ]
+    },
+    {
+     "id": "build",
+     "title": "Build and push: Dockerfile and CI",
+     "in_one_line": "A small non-root JRE image tagged by commit, pushed with short-lived credentials.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "The Dockerfile is Day 9's multi-stage build: a JDK stage runs `mvnw package`, and a JRE stage copies only the jar, runs as a numeric non-root user and sets `JAVA_TOOL_OPTIONS=-XX:MaxRAMPercentage=75`. CI then builds and pushes it."
+      },
+      {
+       "type": "code",
+       "code": "# .github/workflows/release.yml (core steps)\npermissions:\n  id-token: write        # lets the job get a GitHub OIDC token\n  contents: read\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-java@v4\n        with: { distribution: temurin, java-version: '21', cache: maven }\n      - run: ./mvnw -B verify                       # unit + Testcontainers tests\n      - uses: aws-actions/configure-aws-credentials@v4\n        with:\n          role-to-assume: arn:aws:iam::111122223333:role/ci-ecr-push\n          aws-region: ap-south-1                    # no long-lived AWS keys\n      - id: ecr\n        uses: aws-actions/amazon-ecr-login@v2\n      - run: |\n          IMAGE=${{ steps.ecr.outputs.registry }}/orders-api:${{ github.sha }}\n          docker build -t \"$IMAGE\" . && docker push \"$IMAGE\"\n      # last step: commit the new tag to the GitOps repo; Argo CD syncs it",
+       "lang": "yaml"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Choice",
+        "Why"
+       ],
+       "rows": [
+        [
+         "Tag = git SHA, not latest",
+         "Every pod runs a known commit; rollback is a tag change; ECR tag immutability can enforce it"
+        ],
+        [
+         "OIDC role, not access keys",
+         "No long-lived secret in GitHub; the role's trust policy names this repo and branch"
+        ],
+        [
+         "MaxRAMPercentage=75",
+         "Heap sized from the container limit, leaving room for metaspace, threads and buffers (Day 31)"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "manifests",
+     "title": "The manifests that matter",
+     "in_one_line": "Deployment, Service, Ingress and a PodDisruptionBudget; HPA as on Day 32.",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "apiVersion: apps/v1\nkind: Deployment\nmetadata: { name: orders-api, namespace: orders }\nspec:\n  replicas: 3\n  selector: { matchLabels: { app: orders-api } }\n  template:\n    metadata: { labels: { app: orders-api } }\n    spec:\n      serviceAccountName: orders-api        # IRSA role or Pod Identity association (Day 38)\n      terminationGracePeriodSeconds: 45\n      topologySpreadConstraints:\n        - { maxSkew: 1, topologyKey: topology.kubernetes.io/zone,\n            whenUnsatisfiable: ScheduleAnyway, labelSelector: { matchLabels: { app: orders-api } } }\n      securityContext: { runAsNonRoot: true }\n      containers:\n        - name: app\n          image: 111122223333.dkr.ecr.ap-south-1.amazonaws.com/orders-api:3f9c2ab   # git SHA, never latest\n          ports: [{ containerPort: 8080 }]\n          env: [{ name: SPRING_PROFILES_ACTIVE, value: prod }]\n          envFrom: [{ secretRef: { name: orders-db } }]   # synced from Secrets Manager\n          resources:\n            requests: { cpu: 500m, memory: 1Gi }\n            limits:   { memory: 1Gi }\n          startupProbe:   { httpGet: { path: /actuator/health/liveness, port: 8080 }, periodSeconds: 5, failureThreshold: 30 }\n          livenessProbe:  { httpGet: { path: /actuator/health/liveness, port: 8080 }, periodSeconds: 10 }\n          readinessProbe: { httpGet: { path: /actuator/health/readiness, port: 8080 }, periodSeconds: 5 }\n          lifecycle: { preStop: { sleep: { seconds: 10 } } }   # let the ALB deregister first\n# plus a ClusterIP Service orders-api: port 80 -> targetPort 8080 (Day 27)\n---\napiVersion: networking.k8s.io/v1\nkind: Ingress\nmetadata:\n  name: orders-api\n  namespace: orders\n  annotations:\n    alb.ingress.kubernetes.io/scheme: internal\n    alb.ingress.kubernetes.io/target-type: ip\n    alb.ingress.kubernetes.io/healthcheck-path: /actuator/health/readiness\nspec:\n  ingressClassName: alb\n  rules:\n    - http:\n        paths: [{ path: /, pathType: Prefix, backend: { service: { name: orders-api, port: { number: 80 } } } }]\n---\napiVersion: policy/v1\nkind: PodDisruptionBudget\nmetadata: { name: orders-api, namespace: orders }\nspec: { minAvailable: 2, selector: { matchLabels: { app: orders-api } } }",
+       "lang": "yaml"
+      },
+      {
+       "type": "list",
+       "items": [
+        "**Probes**: startup protects slow Spring boots; liveness restarts a stuck JVM; readiness takes a pod out of the ALB while it warms up or loses the database.",
+        "**preStop sleep plus graceful shutdown**: the ALB needs a few seconds to stop sending to a terminating pod, so drain before Spring stops accepting. The sleep action needs Kubernetes 1.30+; on older clusters use an exec of sleep, which needs a shell in the image.",
+        "**Memory request = limit, no CPU limit**: avoids OOM surprises and CPU throttling of the JIT and GC at startup.",
+        "**Topology spread + PDB**: pods across three AZs, and node drains or upgrades never take more than one at a time."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "spring",
+     "title": "The Spring Boot side, and checking the rollout",
+     "in_one_line": "Graceful shutdown, probe groups, secrets from env, then verify before you call it done.",
+     "blocks": [
+      {
+       "type": "code",
+       "code": "# application-prod.yml\nserver:\n  shutdown: graceful                       # finish in-flight requests on SIGTERM\nspring:\n  lifecycle:\n    timeout-per-shutdown-phase: 25s        # < terminationGracePeriodSeconds - preStop\n  datasource:\n    url: ${DB_URL}                         # from the synced secret\n    username: ${DB_USER}\n    password: ${DB_PASSWORD}\n    hikari: { maximum-pool-size: 10 }      # x pods must stay under the DB's connection limit\nmanagement:\n  endpoint.health.probes.enabled: true     # /liveness and /readiness groups\n  endpoints.web.exposure.include: health,info,prometheus",
+       "lang": "yaml"
+      },
+      {
+       "type": "code",
+       "code": "kubectl -n orders rollout status deploy/orders-api --timeout=5m\nkubectl -n orders get pods -o wide            # spread across zones? all Ready?\nkubectl -n orders get ingress orders-api      # ADDRESS = the ALB DNS name\ncurl -s http://<alb-dns>/actuator/health      # smoke test from inside the VPC\n# rollback: git revert the tag commit; Argo CD syncs the old image back",
+       "lang": "bash"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Symptom",
+        "Usual cause on EKS"
+       ],
+       "rows": [
+        [
+         "ImagePullBackOff",
+         "Wrong tag, node role lacks ECR read, or an amd64-only image on arm64 (Graviton) nodes"
+        ],
+        [
+         "CrashLoopBackOff, exit 1",
+         "Missing secret or env var; DB URL wrong; read the previous logs"
+        ],
+        [
+         "Running but never Ready",
+         "Readiness fails: DB unreachable (security group), or probe path wrong"
+        ],
+        [
+         "ALB returns 502 or 504",
+         "No healthy targets: health check path, pod security group, or target type"
+        ],
+        [
+         "AccessDenied calling AWS",
+         "IRSA trust policy names a different namespace or service account"
+        ],
+        [
+         "OOMKilled under load",
+         "Limit too small for heap plus non-heap; lower MaxRAMPercentage or raise the limit"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If your Spring Boot services ran on EKS, describe your real pipeline in these eight steps and name what you owned. If a platform team owned parts (Argo CD, the ALB controller), say so and explain what you configured: interviewers value honest boundaries."
+      }
+     ]
+    },
+    {
+     "id": "review",
+     "title": "Week 8 cloud review",
+     "in_one_line": "Secrets, CI/CD, infrastructure as code, security, HA and DR: one line each.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Day",
+        "Topic",
+        "Say this first"
+       ],
+       "rows": [
+        [
+         "43",
+         "Secrets Manager, Parameter Store, KMS",
+         "Secrets Manager rotates and costs per secret; Parameter Store is cheap config; KMS encrypts both with envelope encryption"
+        ],
+        [
+         "44",
+         "CI/CD, ECR, GitHub Actions, Argo CD",
+         "CI builds and pushes an immutable image; Git holds desired state; Argo CD pulls it into the cluster"
+        ],
+        [
+         "45",
+         "Terraform and CloudFormation",
+         "Declarative infrastructure in code: plan, review, apply; remote state with locking"
+        ],
+        [
+         "46",
+         "Private subnets, network policies, Pod Security",
+         "Nodes in private subnets; default-deny NetworkPolicy; restricted Pod Security standard"
+        ],
+        [
+         "47",
+         "HA and DR on AWS",
+         "Multi-AZ for availability; backups and a second region for disaster; RPO and RTO pick the pattern"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Self-quiz",
+       "text": "Without notes: draw today's eight-step path, then mark where each week 8 topic plugs in (KMS at step 8, Argo CD at step 5, Terraform builds the cluster and ALB controller, network policies around step 7, multi-AZ in the spread constraint). Redo the YAML from memory in 15 minutes."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "Walk me through how your code gets to production on EKS.",
+     "a": "A merged pull request triggers CI: it runs the tests, builds an image tagged with the commit SHA and pushes it to ECR using an OIDC role, so there are no stored keys. CI then bumps the tag in the deploy repo, and Argo CD syncs it to the cluster. The Deployment rolls out new pods; readiness on the Actuator endpoint gates traffic, and the AWS Load Balancer Controller registers the pod IPs behind an ALB. At runtime the pods read database credentials from a secret synced from Secrets Manager and call AWS through IRSA. Rollback is reverting the tag commit."
+    },
+    {
+     "q": "How do you get zero-downtime deployments for a Spring Boot service on Kubernetes?",
+     "a": "A rolling update with spare capacity, a readiness probe so new pods get traffic only when ready, and a startup probe so slow boots aren't killed. On the way out, a preStop pause lets the load balancer deregister the pod, then Spring's graceful shutdown finishes in-flight requests within the grace period. Add a PodDisruptionBudget for node drains, and keep schema changes backward compatible so old and new versions can run together."
+    },
+    {
+     "q": "How do your pods get secrets and AWS permissions without hard-coding anything?",
+     "a": "Permissions come from IRSA or EKS Pod Identity: the pod's service account maps to an IAM role, and the SDK picks up temporary credentials automatically. Secrets live in Secrets Manager, encrypted with KMS, and are synced into Kubernetes Secrets by the External Secrets Operator or the CSI driver, then exposed as environment variables or files. Nothing sensitive is in the image or in Git."
+    }
+   ],
+   "takeaways": [
+    "Eight steps: merge, CI tests, image to ECR, GitOps commit, Argo CD sync, rolling update, ALB, runtime access.",
+    "Immutable SHA tags, OIDC roles in CI, IRSA or Pod Identity in pods: no long-lived keys anywhere.",
+    "Startup, liveness and readiness probes plus preStop and graceful shutdown give zero-downtime deploys.",
+    "Know the failure per step: ImagePullBackOff, CrashLoopBackOff, never Ready, ALB 502, AccessDenied, OOMKilled."
+   ],
+   "resources": [
+    {
+     "title": "Kubernetes docs: Configure liveness, readiness and startup probes",
+     "url": "https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/"
+    },
+    {
+     "title": "AWS Load Balancer Controller documentation",
+     "url": "https://kubernetes-sigs.github.io/aws-load-balancer-controller/"
+    },
+    {
+     "title": "GitHub: aws-actions/configure-aws-credentials (OIDC)",
+     "url": "https://github.com/aws-actions/configure-aws-credentials"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon and Microsoft backend and cloud roles; Google for infrastructure-leaning teams; JPMorgan, Morgan Stanley, UBS and Nomura platform teams; nearly every startup running on EKS",
+    "how_it_comes_up": "\"Walk me through your deployment pipeline\", \"How do you deploy without downtime?\", \"Where do your secrets live?\", \"The new version is up but users get 502s\"",
+    "strong_answer": "One clean story from merge to pod in a minute, with a reason per step (immutable tags, OIDC, GitOps, probes, graceful shutdown, IRSA), then depth on the step they pick and the failure modes at that step.",
+    "pitfalls": "Using latest tags; access keys in CI or in pods; no readiness probe so pods get traffic before Spring is up; liveness on a deep health check that restarts pods when the DB blips; no preStop so the ALB sends to dying pods; claiming you ran parts a platform team owned."
+   }
+  }
+ },
+ "glossary": [
+  {
+   "term": "Interview loop",
+   "meaning": "The full set of interviews in one onsite or virtual onsite, usually 4 to 5 rounds of about 45 minutes, each scored by a different interviewer."
+  },
+  {
+   "term": "Debrief",
+   "meaning": "The meeting after a loop where interviewers share their written evidence and votes and agree a hire or no-hire, sometimes before a hiring committee."
+  },
+  {
+   "term": "Difference array",
+   "meaning": "An array where you write +x where a range starts and -x where it ends; a running sum then gives the value at every point in one pass."
+  },
+  {
+   "term": "Price-time priority",
+   "meaning": "The matching rule of most exchanges: the better price trades first, and at the same price the earlier order trades first."
+  },
+  {
+   "term": "Bid and ask",
+   "meaning": "A bid is an open order to buy at a price; an ask (or offer) is an open order to sell. The best bid is the highest, the best ask the lowest."
+  },
+  {
+   "term": "Limit order vs market order",
+   "meaning": "A limit order trades only at its price or better and rests if not filled; a market order trades at whatever price is available and never rests."
+  },
+  {
+   "term": "Partial fill",
+   "meaning": "When only part of an order's quantity trades; the rest stays open (limit order) or is dropped (market order)."
+  },
+  {
+   "term": "Maker and taker",
+   "meaning": "The maker is the resting order already in the book; the taker is the incoming order that trades against it. The trade happens at the maker's price."
+  },
+  {
+   "term": "Single-writer principle",
+   "meaning": "Let exactly one thread change a piece of state and send it work through a queue, so there are no locks and updates happen in arrival order."
+  },
+  {
+   "term": "Intrusive linked list",
+   "meaning": "A linked list where each element stores its own prev and next pointers, so an element found through a map can be unlinked in O(1)."
+  },
+  {
+   "term": "Tick conflation",
+   "meaning": "Keeping only the latest price per instrument for each short interval instead of every trade, which cuts market-data load by a large factor."
+  },
+  {
+   "term": "PodDisruptionBudget",
+   "meaning": "A Kubernetes object that limits how many pods of an app voluntary actions such as node drains may take down at once, for example keep at least 2 available."
+  },
+  {
+   "term": "Topology spread constraint",
+   "meaning": "A pod setting that asks the scheduler to spread replicas evenly across zones or nodes, so one zone failing does not take them all."
+  },
+  {
+   "term": "preStop hook",
+   "meaning": "A step Kubernetes runs in a container before sending it SIGTERM, often a short sleep so the load balancer stops sending traffic first."
+  }
+ ],
+ "checklist": [
+  "Run the 45-minute coding round cold: Asteroid Collision then Car Pooling, timer on, recording on, no AI",
+  "Run the 45-minute price alert design mock, then compare with the reference answer",
+  "Score both rounds from the recordings with one line of evidence per area",
+  "Write the OrderBook from a blank file and make the four tests and the engine check pass",
+  "Say the eight-step path from merge to pod on EKS in 60 seconds",
+  "Have an AI grade your coding round, then check every piece of its evidence",
+  "Do the four week 8 review self-quizzes (Coding, Java, Design, Spring & Cloud)",
+  "Add one mistake-log line per lost point, each with the rule that fixes it"
+ ]
+}

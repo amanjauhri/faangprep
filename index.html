@@ -278,7 +278,7 @@ function dayPicker(cur){
  return`<label class="pick"><span>Go to</span><select id="daypick" aria-label="Go to any day">${opts}</select></label>`}
 function trackTabs(cur){return`<div class="tabs">${ORDER.map(t=>`<a href="#track-${t}" style="--c:${TR[t].c}" class="${cur===t?"on":""}">${TR[t].name}</a>`).join("")}</div>`}
 function viewTracks(){
- app.innerHTML=`<h1>Tracks</h1><p class="lead">Five tracks run side by side every day, from basics to interview level.</p><div class="grid g2">${ORDER.map(t=>{const d=trackDone(t);return`<a class="tile" style="${sty(t)}" href="#track-${t}"><h2>${TR[t].name}</h2><span>Today: ${esc(CUR.days[STATE.latest_day-1][t].title)}</span><span style="margin-top:auto">${d} of 60 lessons done</span><div class="meter"><i style="width:${d/60*100}%"></i></div></a>`}).join("")}</div>
+ app.innerHTML=`<h1>Tracks</h1><p class="lead">Five tracks run side by side every day, from basics to interview level.</p><div class="grid g2">${ORDER.map(t=>{const d=trackDone(t);return`<a class="tile" style="${sty(t)}" href="#track-${t}"><h2>${TR[t].name}</h2><span>Today: ${esc(CUR.days[TODAY()-1][t].title)}</span><span style="margin-top:auto">${d} of 60 lessons done</span><div class="meter"><i style="width:${d/60*100}%"></i></div></a>`}).join("")}</div>
  <p style="margin-top:20px"><a href="#glossary">Glossary of every term so far →</a></p>`;
 }
 function viewTrack(t){

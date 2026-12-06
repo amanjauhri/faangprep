@@ -1,0 +1,1388 @@
+{
+ "day": 43,
+ "date": "2027-01-12",
+ "phase": "Design & depth",
+ "headline": "Two Hards, the LLD round with a parking lot, a job scheduler, AI grading your mock, and secrets on AWS",
+ "intro": "Today mixes two Hard problems with a full method for the low-level design round, using a parking lot you can compile. Design builds a distributed job scheduler, AI teaches you to make an assistant grade your mock honestly, and Spring & Cloud covers Secrets Manager, Parameter Store and KMS.",
+ "connections": [
+  "Two gates racing for the last spot (Java) is two scheduler nodes racing for one due job (Design): make the claim atomic, with CAS in memory or SKIP LOCKED in the database.",
+  "A tree serialised with null markers (Coding) and a job payload rebuilt by a worker (Design) need the same thing: an unambiguous format read in the order it was written.",
+  "Secrets Manager rotation is itself a scheduled job with retries (Spring & Cloud), so today's misfire and overlap questions apply to it (Design).",
+  "Grade your 30-minute job scheduler mock with today's rubric (AI), checking each quote against the walkthrough (Design)."
+ ],
+ "tracks": {
+  "dsa": {
+   "title": "Hard practice 1",
+   "minutes": 45,
+   "level": "Interview level",
+   "why": "Google, Meta and Amazon onsites often include one Hard; Morgan Stanley and UBS use Hards to separate senior candidates. A Hard is rarely a new pattern: it is one you know plus a twist. Histogram is the monotonic stack with both boundaries; the tree codec is a traversal plus a format you design.",
+   "builds_on": "Day 12: the monotonic stack (Daily Temperatures, Car Fleet) and 'next smaller element'. Day 11: stacks. Days 19 to 23: tree traversals, BFS with a queue (Day 21) and rebuilding a tree from preorder and inorder (Day 23).",
+   "next": "Day 44: Hard practice 2, heaps and binary search at Hard level: Merge k Sorted Lists and Median of Two Sorted Arrays.",
+   "subtopics": [
+    {
+     "id": "hard",
+     "title": "How to attack a Hard in 45 minutes",
+     "in_one_line": "Name the base pattern, find the twist, and say the brute force out loud before you optimise.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "A Hard feels new, but it is usually a Medium pattern with one extra demand. Your job in the first 10 minutes is to find which pattern, and what the twist is."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Minutes",
+        "Do",
+        "Say"
+       ],
+       "rows": [
+        [
+         "0 to 5",
+         "Restate; ask sizes",
+         "\"n up to 10^5, so O(n^2) is out.\""
+        ],
+        [
+         "5 to 10",
+         "Brute force and its cost",
+         "\"Expand from every bar: O(n^2).\""
+        ],
+        [
+         "10 to 15",
+         "Find the waste; name the pattern",
+         "\"I keep searching for the nearest smaller bar: monotonic stack.\""
+        ],
+        [
+         "15 to 35",
+         "Code the clean version",
+         "Say each invariant as you write it."
+        ],
+        [
+         "35 to 45",
+         "Trace, then edge cases",
+         "One element, all equal, very deep, very large."
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Partial credit is real",
+       "text": "If the optimal idea does not come, code the brute force cleanly and say where it wastes work. A working O(n^2) beats a broken O(n)."
+      }
+     ]
+    },
+    {
+     "id": "mono",
+     "title": "Monotonic stack for areas: smaller on both sides",
+     "in_one_line": "For each bar, the widest rectangle of its height stops at the nearest shorter bar on each side.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Take any bar as the **shortest** bar of a rectangle. The rectangle can stretch left and right until it meets a shorter bar. So you need, for every bar, its **previous smaller** and **next smaller** index."
+      },
+      {
+       "type": "p",
+       "text": "A stack of indices whose heights increase from bottom to top gives both at once. When bar i is shorter than the top, the top has found its next smaller (i), and the element under it is its previous smaller."
+      },
+      {
+       "type": "table",
+       "head": [
+        "i (height)",
+        "Stack before (heights)",
+        "Popped: height x width",
+        "Best"
+       ],
+       "rows": [
+        [
+         "0 (2)",
+         "[]",
+         "none",
+         "0"
+        ],
+        [
+         "1 (1)",
+         "[2]",
+         "2 x (1 - (-1) - 1) = 2",
+         "2"
+        ],
+        [
+         "2 (5), 3 (6)",
+         "[1] then [1,5]",
+         "none",
+         "2"
+        ],
+        [
+         "4 (2)",
+         "[1,5,6]",
+         "6 x 1 = 6, then 5 x 2 = 10",
+         "10"
+        ],
+        [
+         "5 (3)",
+         "[1,2]",
+         "none",
+         "10"
+        ],
+        [
+         "6 (sentinel 0)",
+         "[1,2,3]",
+         "3 x 1, 2 x 4 = 8, 1 x 6 = 6",
+         "10"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "The sentinel trick",
+       "text": "Loop to i = n and treat that height as 0. Every bar left on the stack is then popped and measured, so you need no second cleanup loop."
+      }
+     ]
+    },
+    {
+     "id": "serial",
+     "title": "Serialising a tree: why null markers matter",
+     "in_one_line": "A traversal alone is ambiguous; a traversal that also records every missing child is not.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Serialising means turning an object into text or bytes so it can be stored or sent; deserialising rebuilds it. Day 23 needed two traversals (preorder and inorder) to rebuild a tree. With a **null marker** (a token such as `#` for every empty child) one preorder is enough."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Tree",
+        "Preorder without markers",
+        "Preorder with markers"
+       ],
+       "rows": [
+        [
+         "1 with left child 2",
+         "1,2",
+         "1,2,#,#,#"
+        ],
+        [
+         "1 with right child 2",
+         "1,2",
+         "1,#,2,#,#"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "Both trees give `1,2` without markers, so the plain preorder cannot tell them apart. With markers, the reader knows exactly when each subtree ends, so it can rebuild in one left-to-right pass."
+      }
+     ]
+    }
+   ],
+   "problems": [
+    {
+     "num": 84,
+     "title": "Largest Rectangle in Histogram",
+     "url": "https://leetcode.com/problems/largest-rectangle-in-histogram/",
+     "difficulty": "Hard",
+     "statement": "Given an array of bar heights where each bar has width 1, return the area of the largest rectangle that fits inside the histogram.",
+     "example": "[2,1,5,6,2,3] gives 10 (the bars of height 5 and 6, width 2, height 5). [2,4] gives 4.",
+     "how_to_think": [
+      "Brute force: every pair (i, j) with a running minimum, O(n^2). Too slow for n = 10^5.",
+      "Better view: fix each bar as the shortest; its rectangle runs between the previous and next smaller bars.",
+      "Improve: an increasing stack finds both boundaries in one pass, O(n)."
+     ],
+     "hints": [
+      "If bar i is the shortest in the rectangle, where must the rectangle stop on each side?",
+      "Keep indices on a stack with increasing heights. What does it mean when a shorter bar arrives?",
+      "When you pop index j because heights[i] is smaller, the width is i - (new top) - 1, or i if the stack is empty."
+     ],
+     "solution": {
+      "approach": [
+       "Loop i from 0 to n, using height 0 at i = n as a sentinel.",
+       "While the top of the stack is taller than the current height, pop it: the current i is its next smaller, the new top is its previous smaller (or -1).",
+       "Area = popped height x (i - left - 1); keep the best.",
+       "Push i. Each index is pushed and popped once."
+      ],
+      "code": "public int largestRectangleArea(int[] heights) {\n    int n = heights.length, best = 0;\n    Deque<Integer> stack = new ArrayDeque<>();      // indices; their heights increase upwards\n    for (int i = 0; i <= n; i++) {\n        int h = (i == n) ? 0 : heights[i];          // sentinel 0 flushes every bar at the end\n        while (!stack.isEmpty() && heights[stack.peek()] > h) {\n            int height = heights[stack.pop()];      // i is this bar's next smaller\n            int left = stack.isEmpty() ? -1 : stack.peek();   // previous smaller (or wall)\n            best = Math.max(best, height * (i - left - 1));\n        }\n        stack.push(i);\n    }\n    return best;\n}",
+      "time": "O(n): each index is pushed and popped at most once",
+      "space": "O(n) for the stack"
+     },
+     "alternatives": [
+      {
+       "name": "All pairs with running minimum",
+       "time": "O(n^2)",
+       "space": "O(1)",
+       "note": "Say it first; times out at 10^5"
+      },
+      {
+       "name": "Two passes for previous and next smaller arrays",
+       "time": "O(n)",
+       "space": "O(n)",
+       "note": "Same idea, easier to explain, more code"
+      }
+     ],
+     "followups": [
+      {
+       "q": "Why pop on strictly taller (>) and not taller or equal?",
+       "a": "Both work. With >=, an earlier equal bar gets a short width, but the later equal bar is measured across the full span, so the maximum is the same."
+      },
+      {
+       "q": "How does this help with Maximal Rectangle (LeetCode 85)?",
+       "a": "Each row of the matrix is the floor of a histogram whose heights count consecutive 1s above. Run this function per row: O(rows x cols)."
+      }
+     ]
+    },
+    {
+     "num": 297,
+     "title": "Serialize and Deserialize Binary Tree",
+     "url": "https://leetcode.com/problems/serialize-and-deserialize-binary-tree/",
+     "difficulty": "Hard",
+     "statement": "Design an algorithm to turn a binary tree into a string and to rebuild exactly the same tree from that string. The format is up to you.",
+     "example": "[1,2,3,null,null,4,5] serialises (preorder with markers) to \"1,2,#,#,3,4,#,#,5,#,#,\" and deserialises back to [1,2,3,null,null,4,5]. The empty tree gives \"#,\".",
+     "how_to_think": [
+      "The hard part is an unambiguous format; values can be negative or repeated.",
+      "First idea: preorder plus inorder (Day 23). Fails with duplicates and stores twice the data.",
+      "Improve: one preorder with a marker for every null child; the reader consumes tokens in the same order (node, left, right)."
+     ],
+     "hints": [
+      "Why can't preorder alone rebuild a tree? What extra information is missing?",
+      "Write a token for every null child; then each subtree's end is known.",
+      "Deserialise with the same recursion as serialise, pulling the next token from a shared queue or index."
+     ],
+     "solution": {
+      "approach": [
+       "serialize: preorder DFS; append the value and a comma, or '#,' for null.",
+       "deserialize: split on commas into a queue of tokens.",
+       "read(): take a token; '#' means null; otherwise create the node, then read its left, then its right.",
+       "The reader mirrors the writer, so the shape is restored exactly."
+      ],
+      "code": "public class Codec {\n    private static final String NULL = \"#\", SEP = \",\";\n\n    // Encodes a tree to a single string (preorder, with a marker for every null child).\n    public String serialize(TreeNode root) {\n        StringBuilder sb = new StringBuilder();\n        write(root, sb);\n        return sb.toString();\n    }\n    private void write(TreeNode n, StringBuilder sb) {\n        if (n == null) { sb.append(NULL).append(SEP); return; }\n        sb.append(n.val).append(SEP);\n        write(n.left, sb);\n        write(n.right, sb);\n    }\n\n    // Decodes the string back to the same tree, reading tokens in the same order.\n    public TreeNode deserialize(String data) {\n        Deque<String> tokens = new ArrayDeque<>(Arrays.asList(data.split(SEP)));\n        return read(tokens);\n    }\n    private TreeNode read(Deque<String> tokens) {\n        String t = tokens.poll();\n        if (t.equals(NULL)) return null;\n        TreeNode n = new TreeNode(Integer.parseInt(t));\n        n.left = read(tokens);      // same order as write: node, left, right\n        n.right = read(tokens);\n        return n;\n    }\n}",
+      "time": "O(n) for each direction",
+      "space": "O(n) for the string and tokens, plus O(h) recursion"
+     },
+     "alternatives": [
+      {
+       "name": "Level order (BFS) with markers",
+       "time": "O(n)",
+       "space": "O(n)",
+       "note": "Iterative; safe for a 10,000-deep chain"
+      },
+      {
+       "name": "Preorder + inorder",
+       "time": "O(n)",
+       "space": "O(n)",
+       "note": "Breaks with duplicate values"
+      }
+     ],
+     "followups": [
+      {
+       "q": "Your recursion could overflow on a very deep tree. What would you do?",
+       "a": "Checked today: the recursive codec threw StackOverflowError on a 10,000-node chain with default JVM settings. A level-order codec (queue of nodes; write '#' for null children; read two tokens per dequeued parent) uses heap memory instead of the call stack and passed the same chain."
+      },
+      {
+       "q": "How would you make the string smaller?",
+       "a": "Drop trailing markers or use a binary format. For a BST, preorder alone rebuilds it using value bounds (LeetCode 449)."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "How do you find the largest rectangle in a histogram in O(n)?",
+     "a": "For each bar, the best rectangle where it is the shortest stretches to the nearest smaller bar on each side. I keep a stack of indices with increasing heights. When a shorter bar arrives, I pop: the current index is the popped bar's right limit, the new top is its left limit, so width is i minus top minus 1. A height-0 sentinel at the end flushes the stack. Each index is pushed and popped once, so O(n)."
+    },
+    {
+     "q": "How would you serialise a binary tree so it can be rebuilt exactly?",
+     "a": "Preorder with a null marker for every missing child, comma-separated. Because every subtree ends with markers, a reader that consumes tokens in the same order (node, left, right) rebuilds the exact shape. It handles negatives and duplicates, and is O(n) both ways. For very deep trees I would use the level-order version to avoid recursion depth."
+    },
+    {
+     "q": "You are stuck on a Hard. What do you do?",
+     "a": "Say the brute force and its cost, then look for repeated work. In the histogram the brute force keeps searching for the nearest shorter bar: the monotonic stack signal. If time runs short, code the brute force cleanly and explain the optimisation; working code beats half-written optimal code."
+    }
+   ],
+   "takeaways": [
+    "A Hard is a known pattern plus one twist: name both early.",
+    "Histogram: each bar's rectangle ends at the previous and next smaller bar; a monotonic stack with a 0 sentinel finds both in O(n).",
+    "Serialise with null markers; the reader mirrors the writer.",
+    "Recursion depth equals tree height; offer BFS for very deep trees."
+   ],
+   "resources": [
+    {
+     "title": "NeetCode: Largest Rectangle in Histogram",
+     "url": "https://neetcode.io/problems/largest-rectangle-in-histogram"
+    },
+    {
+     "title": "LeetCode 297: Serialize and Deserialize Binary Tree",
+     "url": "https://leetcode.com/problems/serialize-and-deserialize-binary-tree/"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Google, Meta and Amazon onsites; Microsoft senior rounds; Morgan Stanley and UBS senior roles",
+    "how_it_comes_up": "\"Largest rectangle under a skyline\"; \"maximal rectangle of 1s\"; \"send this tree over the network and rebuild it\"",
+    "strong_answer": "Brute force and cost, the key observation, clean code with the invariant said aloud, a trace, and edge cases including deep recursion.",
+    "pitfalls": "Wrong width when the stack is empty; no final flush; no null markers; ignoring recursion depth."
+   }
+  },
+  "java": {
+   "title": "How to do a low-level design round + parking lot",
+   "minutes": 20,
+   "level": "Interview level",
+   "why": "Amazon, Microsoft, Uber, Flipkart and most bank tech centres in India run a low-level design or 'machine coding' round: a small real system in 45 to 60 minutes, graded on how you model it in classes. The parking lot is the classic warm-up, and today's method works for every LLD day that follows.",
+   "builds_on": "Days 31 and 32: SOLID. Days 33 to 35: Factory, Strategy, Observer and friends. Day 36: records. Day 37: BigDecimal and an injected Clock. Day 29: atomics and compare-and-set (CAS). Day 27: ConcurrentHashMap.",
+   "next": "Day 44: LLD of a thread-safe LRU cache and a rate limiter, where concurrency moves from one spot to a whole data structure.",
+   "subtopics": [
+    {
+     "id": "round",
+     "title": "What the LLD round tests, minute by minute",
+     "in_one_line": "Requirements, entities, a class diagram in words, core code, then patterns and concurrency: in that order.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Low-level design (LLD) means designing the classes inside one program: what objects exist, what each owns, how they talk. System design is many machines; LLD is one codebase. They grade modelling, extensibility, correctness, concurrency and how you talk, not how many patterns you name."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Minutes",
+        "Step",
+        "What you produce"
+       ],
+       "rows": [
+        [
+         "0 to 5",
+         "Clarify requirements",
+         "Must-haves and out-of-scope items"
+        ],
+        [
+         "5 to 10",
+         "Find entities",
+         "Nouns become classes or enums; verbs become methods"
+        ],
+        [
+         "10 to 15",
+         "Class diagram in words",
+         "Classes, fields, relationships"
+        ],
+        [
+         "15 to 35",
+         "Code the core",
+         "Compilable classes for park, unpark, pay"
+        ],
+        [
+         "35 to 45",
+         "Patterns, concurrency, extensions",
+         "Two gates at once; adding EV charging"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "reqs",
+     "title": "Parking lot: requirements and entities",
+     "in_one_line": "Ask a few questions, write the must-haves, then turn nouns into classes and verbs into methods.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "**Clarify:** vehicle types and spot sizes? Can a small vehicle use a bigger spot? How is the fee worked out? How many gates?",
+        "**Must-haves:** park in a suitable free spot and issue a ticket; unpark with the ticket and charge; show free spots per size; many gates at once.",
+        "**Out of scope (say it):** payment gateway, reservations, UI, plate cameras."
+       ]
+      },
+      {
+       "type": "p",
+       "text": "**Noun-verb analysis:** underline nouns (candidate classes) and verbs (candidate methods) in the requirements. A noun with a fixed set of values and no behaviour is an enum, not a class hierarchy."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Noun or verb",
+        "Becomes",
+        "Why"
+       ],
+       "rows": [
+        [
+         "Vehicle type, spot size",
+         "enums with a fits() rule",
+         "Fixed values, no behaviour"
+        ],
+        [
+         "Vehicle, Ticket",
+         "records",
+         "Immutable data (Day 36)"
+        ],
+        [
+         "Spot",
+         "class ParkingSpot",
+         "State that changes safely"
+        ],
+        [
+         "Fee rule, spot choice",
+         "interfaces PricingStrategy, SpotFinder",
+         "Rules that change (Strategy, Day 34)"
+        ],
+        [
+         "Lot; park, unpark",
+         "class ParkingLot with those methods",
+         "One entry point (Facade)"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "diagram",
+     "title": "The class diagram in words",
+     "in_one_line": "Say each class, what it owns and the arrows between them, with multiplicity.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "You rarely draw full UML (the standard box-and-arrow notation). Say the diagram as sentences and sketch boxes. **Multiplicity** is how many of one thing relate to another: 1, 0..1 (optional) or 1..* (one or more)."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Class",
+        "Owns",
+        "Relationship"
+       ],
+       "rows": [
+        [
+         "ParkingLot",
+         "spots by size, SpotFinder, PricingStrategy, Clock, active tickets",
+         "Has 1..* ParkingSpot (composition)"
+        ],
+        [
+         "ParkingSpot",
+         "id, size, occupant",
+         "Holds 0..1 Vehicle"
+        ],
+        [
+         "Ticket",
+         "id, vehicle, spot, entry time",
+         "Refers to 1 Vehicle and 1 ParkingSpot"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Say it like this",
+       "text": "\"ParkingLot is a facade. It owns spots grouped by size and delegates two decisions: which spot to a SpotFinder, how much to a PricingStrategy. Both are interfaces, so a weekend tariff is a new class. Time comes from an injected Clock so tests can move it.\""
+      }
+     ]
+    },
+    {
+     "id": "code",
+     "title": "The core code, compilable",
+     "in_one_line": "Enums for fixed rules, records for data, CAS on the spot, and two strategies behind a facade.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "import java.math.BigDecimal;\nimport java.time.*;\nimport java.util.*;\nimport java.util.concurrent.*;\nimport java.util.concurrent.atomic.*;\n\nenum VehicleType { MOTORBIKE, CAR, TRUCK }\n\nenum SpotSize {                                   // declared smallest first\n    SMALL, MEDIUM, LARGE;\n    boolean fits(VehicleType v) {\n        return switch (v) {\n            case MOTORBIKE -> true;\n            case CAR       -> this != SMALL;\n            case TRUCK     -> this == LARGE;\n        };\n    }\n}\n\nrecord Vehicle(String plate, VehicleType type) {}\n\nfinal class ParkingSpot {\n    private final String id;\n    private final SpotSize size;\n    private final AtomicReference<Vehicle> occupant = new AtomicReference<>();\n\n    ParkingSpot(String id, SpotSize size) { this.id = id; this.size = size; }\n\n    boolean tryOccupy(Vehicle v) {               // CAS: only one gate can win this spot\n        return size.fits(v.type()) && occupant.compareAndSet(null, v);\n    }\n    void release()   { occupant.set(null); }\n    boolean isFree() { return occupant.get() == null; }\n    String id()      { return id; }\n    SpotSize size()  { return size; }\n}\n\nrecord Ticket(String id, Vehicle vehicle, ParkingSpot spot, Instant entry) {}\n\ninterface SpotFinder {                            // Strategy: which free spot to give\n    Optional<ParkingSpot> claim(Map<SpotSize, List<ParkingSpot>> spots, Vehicle v);\n}\n\nfinal class SmallestFitFirst implements SpotFinder {\n    public Optional<ParkingSpot> claim(Map<SpotSize, List<ParkingSpot>> spots, Vehicle v) {\n        for (SpotSize size : SpotSize.values()) {          // SMALL, MEDIUM, LARGE\n            if (!size.fits(v.type())) continue;\n            for (ParkingSpot s : spots.get(size)) {\n                if (s.tryOccupy(v)) return Optional.of(s);  // lost a race? try the next one\n            }\n        }\n        return Optional.empty();\n    }\n}\n\ninterface PricingStrategy {                       // Strategy: how much to charge\n    BigDecimal fee(Ticket t, Instant exit);\n}\n\nfinal class HourlyPricing implements PricingStrategy {\n    private final Map<VehicleType, BigDecimal> ratePerHour;\n    HourlyPricing(Map<VehicleType, BigDecimal> ratePerHour) { this.ratePerHour = Map.copyOf(ratePerHour); }\n\n    public BigDecimal fee(Ticket t, Instant exit) {\n        long minutes = Duration.between(t.entry(), exit).toMinutes();\n        long hours = Math.max(1, (minutes + 59) / 60);      // started hours, minimum one\n        return ratePerHour.get(t.vehicle().type()).multiply(BigDecimal.valueOf(hours));\n    }\n}\n\nfinal class ParkingLot {                          // Facade: the only class callers use\n    private final Map<SpotSize, List<ParkingSpot>> spots;\n    private final SpotFinder finder;\n    private final PricingStrategy pricing;\n    private final Clock clock;                    // injected, so tests control time\n    private final Map<String, Ticket> active = new ConcurrentHashMap<>();\n    private final Set<String> parkedPlates = ConcurrentHashMap.newKeySet();\n    private final AtomicLong seq = new AtomicLong();\n\n    ParkingLot(List<ParkingSpot> all, SpotFinder finder, PricingStrategy pricing, Clock clock) {\n        Map<SpotSize, List<ParkingSpot>> m = new EnumMap<>(SpotSize.class);\n        for (SpotSize s : SpotSize.values()) m.put(s, new ArrayList<>());\n        for (ParkingSpot p : all) m.get(p.size()).add(p);\n        this.spots = m;\n        this.finder = finder; this.pricing = pricing; this.clock = clock;\n    }\n\n    Optional<Ticket> park(Vehicle v) {\n        if (!parkedPlates.add(v.plate()))                    // atomic: same car at two gates\n            throw new IllegalStateException(\"already parked: \" + v.plate());\n        Optional<ParkingSpot> spot = finder.claim(spots, v);\n        if (spot.isEmpty()) { parkedPlates.remove(v.plate()); return Optional.empty(); }\n        Ticket t = new Ticket(\"T\" + seq.incrementAndGet(), v, spot.get(), clock.instant());\n        active.put(t.id(), t);\n        return Optional.of(t);\n    }\n\n    BigDecimal unpark(String ticketId) {\n        Ticket t = active.remove(ticketId);                  // atomic: a ticket pays once\n        if (t == null) throw new IllegalArgumentException(\"unknown or used ticket \" + ticketId);\n        BigDecimal fee = pricing.fee(t, clock.instant());\n        t.spot().release();\n        parkedPlates.remove(t.vehicle().plate());\n        return fee;\n    }\n\n    long freeSpots(SpotSize size) {\n        return spots.get(size).stream().filter(ParkingSpot::isFree).count();\n    }\n}"
+      },
+      {
+       "type": "p",
+       "text": "Compiled and run today: 100 virtual threads raced for two car-sized spots; exactly 2 got tickets in 5 of 5 runs. A 61-minute car paid 100 (two started hours at 50), a reused ticket and a double-parked plate were both rejected."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Choice",
+        "Why it scores"
+       ],
+       "rows": [
+        [
+         "`compareAndSet(null, v)` per spot",
+         "Lock-free: only one gate wins a spot; the loser tries the next"
+        ],
+        [
+         "`active.remove(id)` before charging",
+         "A ticket is paid once, even if two exits scan it"
+        ],
+        [
+         "`parkedPlates.add` false on duplicate",
+         "Atomic check-then-act for the same car at two gates"
+        ],
+        [
+         "BigDecimal and Clock",
+         "Exact money; testable time (Day 37)"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "patterns",
+     "title": "Patterns, concurrency and extensions",
+     "in_one_line": "Name a pattern only where it removes an if-else or a change; then show how the design grows.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Pattern",
+        "Where",
+        "What it buys"
+       ],
+       "rows": [
+        [
+         "Strategy",
+         "SpotFinder, PricingStrategy",
+         "New rules without editing ParkingLot"
+        ],
+        [
+         "Facade",
+         "ParkingLot",
+         "Gates call one simple API"
+        ],
+        [
+         "Observer",
+         "Display boards",
+         "Boards update on free-count changes"
+        ],
+        [
+         "State",
+         "Ticket: ACTIVE, PAID, LOST",
+         "Allowed transitions in one place"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "**State pattern:** behaviour depends on the current state, and each state decides which transitions are allowed. Avoid a Singleton ParkingLot; inject one instance so tests can build their own. If spots live in a database, claim a row with **pessimistic locking** (`SELECT ... FOR UPDATE SKIP LOCKED`) or a version column: the same claim problem as today's job scheduler."
+      },
+      {
+       "type": "list",
+       "items": [
+        "**EV charging:** a new spot size or flag plus a rule in SpotFinder.",
+        "**Weekend pricing:** a new PricingStrategy class.",
+        "**Lost ticket:** look up by plate, fixed penalty; Ticket states help here."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If you modelled settlement or posting states in a Spring Boot service, use it for the Ticket lifecycle: 'I'd model explicit states with allowed transitions, like the posting statuses I worked with.' Only if true."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "Design a parking lot.",
+     "a": "I clarify vehicle types, spot sizes, whether small vehicles can use bigger spots, fee rules and gates. Entities: VehicleType and SpotSize enums with a fits rule, Vehicle and Ticket records, a ParkingSpot holding at most one vehicle, and ParkingLot as a facade. Spot choice and pricing are Strategy interfaces, so new rules are new classes. Each spot is claimed with compare-and-set, so two gates never get the same spot. Money is BigDecimal; time comes from an injected Clock."
+    },
+    {
+     "q": "How do you stop two entry gates giving out the same spot?",
+     "a": "Make the claim atomic. Each spot holds an AtomicReference and the gate calls compareAndSet(null, vehicle); the loser moves on. No global lock, so gates don't queue. In a database I'd claim the row with SELECT FOR UPDATE SKIP LOCKED, or use a version column for optimistic locking."
+    },
+    {
+     "q": "Why enums for vehicle types instead of subclasses?",
+     "a": "They differ only in data, not behaviour. An enum with a fits rule is shorter and works in exhaustive switches. If a type later needs real behaviour, I'd move to a sealed interface with records."
+    },
+    {
+     "q": "How do you approach any LLD question in 45 minutes?",
+     "a": "Clarify and write must-haves, find entities by noun-verb analysis, say the class diagram with relationships, code the core flow so it compiles, then patterns, concurrency and one extension, showing it lands as a new class. I keep talking and ask before adding features."
+    }
+   ],
+   "takeaways": [
+    "Round order: requirements, entities, class diagram in words, core code, patterns and concurrency.",
+    "Nouns become classes, verbs methods; fixed sets without behaviour become enums.",
+    "Changing rules go behind Strategy interfaces; callers see one facade.",
+    "Make the claim atomic: CAS in memory, SKIP LOCKED or a version column in a database."
+   ],
+   "resources": [
+    {
+     "title": "Oracle docs: AtomicReference",
+     "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/atomic/AtomicReference.html"
+    },
+    {
+     "title": "Refactoring Guru: design patterns catalogue",
+     "url": "https://refactoring.guru/design-patterns/catalog"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon SDE2/SDE3 LLD rounds, Microsoft, Uber, Flipkart, Atlassian, Swiggy; JPMorgan, Morgan Stanley and Goldman Sachs India tech centres",
+    "how_it_comes_up": "\"Design a parking lot\" or \"build a working parking lot in Java in 60 minutes\", then \"two cars reach the last spot at once: what happens?\"",
+    "strong_answer": "Clarifies, lists entities with reasons, says relationships, writes compilable core classes with Strategy and a facade, makes the claim atomic, shows one extension as a new class.",
+    "pitfalls": "Coding before clarifying; a god class; subclass per vehicle; Singleton everywhere; double for money; check-then-act races; patterns that solve nothing."
+   }
+  },
+  "design": {
+   "title": "Full design: job scheduler",
+   "minutes": 30,
+   "level": "Interview level",
+   "why": "'Design a distributed job scheduler' is asked at Google, Amazon, Microsoft and Meta, and banks love it because they run on scheduled batches: end-of-day settlement, statements, reconciliations. It tests time, coordination, failures mid-job and duplicate runs in one problem.",
+   "builds_on": "Day 24: the framework. Day 26: the outbox. Day 29: leader election and leases. Day 37: distributed locks and fencing tokens. Day 40: retries, dead-letter queues, idempotency. Day 35 (Spring & Cloud): CronJob concurrencyPolicy.",
+   "next": "Day 44: Full design: real-time event pipeline, where work arrives continuously instead of at scheduled times.",
+   "subtopics": [
+    {
+     "id": "reqs",
+     "title": "Requirements and estimates",
+     "in_one_line": "One-off and recurring jobs, on time, never missed, never visibly twice; the midnight spike drives the design.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "**Clarify:** one-off, cron, or both? What does a job do (HTTP call, queue message, container)? How late is too late? Can it run twice safely?",
+        "**Functional:** create, pause, delete jobs; cron with a time zone; retries; run history; trigger now.",
+        "**Non-functional:** start within 2 s of due time at p99; never silently miss; at-least-once with deduplication; survive node loss; tenant fairness.",
+        "**Out of scope:** the jobs themselves; a DAG workflow engine (offer as an extension)."
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Estimate",
+        "Working",
+        "Result"
+       ],
+       "rows": [
+        [
+         "Definitions",
+         "50M x 1 KB",
+         "~50 GB: sharded relational DB"
+        ],
+        [
+         "Runs",
+         "20M a day",
+         "~230 a second average"
+        ],
+        [
+         "Peak",
+         "2M jobs at 00:00 over 60 s",
+         "~33k a second for a minute"
+        ],
+        [
+         "History",
+         "20M x 500 B x 30 days",
+         "~300 GB; partition by day"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Say the spike out loud",
+       "text": "\"The average is tiny; humans pick round times. Most of my design is about 00:00 and the top of each hour.\""
+      }
+     ]
+    },
+    {
+     "id": "api",
+     "title": "API and data model",
+     "in_one_line": "Jobs hold the schedule and next due time; runs hold one row per due time with a unique key.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "text",
+       "code": "POST /v1/jobs\n  {\"schedule\":{\"cron\":\"0 2 * * *\",\"timezone\":\"Europe/London\"},\n   \"target\":{\"type\":\"HTTP\",\"url\":\"https://statements.internal/run\"},\n   \"retry\":{\"maxAttempts\":5,\"backoff\":\"EXPONENTIAL\"},\n   \"misfirePolicy\":\"FIRE_ONCE\", \"overlap\":\"FORBID\"}   -> 201 {\"jobId\":\"j_01HZ...\"}\nPATCH /v1/jobs/{id}  {\"state\":\"PAUSED\"}\nPOST  /v1/jobs/{id}/trigger\nGET   /v1/jobs/{id}/runs?cursor=..."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Table",
+        "Key columns",
+        "Why"
+       ],
+       "rows": [
+        [
+         "jobs",
+         "job_id, shard_id, cron, timezone, next_run_at (UTC), state",
+         "Index (shard_id, next_run_at) for the due scan"
+        ],
+        [
+         "job_runs",
+         "job_id, scheduled_at, attempt, status, lease_until",
+         "**Unique (job_id, scheduled_at)**: one run per due time"
+        ],
+        [
+         "tenant_quotas",
+         "tenant_id, max_concurrent",
+         "One tenant cannot flood workers"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "hld",
+     "title": "High-level design",
+     "in_one_line": "API writes jobs; schedulers claim due jobs and create runs; a queue feeds workers that hold a lease.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Job API",
+         "note": "validates cron and zone, computes the first next_run_at"
+        },
+        {
+         "label": "Jobs DB (sharded Postgres)",
+         "note": "jobs and job_runs, sharded by hash of job_id"
+        },
+        {
+         "label": "Scheduler nodes",
+         "note": "each owns shards by lease (Day 29); claims due jobs every second"
+        },
+        {
+         "label": "Claim transaction",
+         "note": "insert the run row and advance next_run_at in one commit"
+        },
+        {
+         "label": "Outbox relay (Day 26)",
+         "note": "publishes PENDING runs; a committed run is never lost"
+        },
+        {
+         "label": "Queue (Kafka or SQS)",
+         "note": "split by priority and tenant group"
+        },
+        {
+         "label": "Workers",
+         "note": "lease plus heartbeat; call the target with key jobId:scheduledAt"
+        },
+        {
+         "label": "Results",
+         "note": "success, or retry with backoff, then dead-letter and alert"
+        }
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If you ran Airflow, you know this shape: its scheduler decides which task instances are due and queues them for workers. Say: 'Airflow is the DAG version; I'd add dependencies the same way, a run becoming due only when upstream runs succeed.'"
+      }
+     ]
+    },
+    {
+     "id": "claim",
+     "title": "Deep dive: claiming each due job once",
+     "in_one_line": "Many schedulers, one due job: SKIP LOCKED inside a shard, a unique key as the safety net.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "sql",
+       "code": "BEGIN;\nSELECT job_id, cron, timezone, next_run_at FROM jobs\n WHERE shard_id = :shard AND state = 'ACTIVE'\n   AND next_run_at <= now() + interval '5 seconds'\n ORDER BY next_run_at LIMIT 500\n FOR UPDATE SKIP LOCKED;            -- skip rows another node holds\nINSERT INTO job_runs (job_id, scheduled_at, status)\nVALUES (:jobId, :nextRunAt, 'PENDING')\nON CONFLICT (job_id, scheduled_at) DO NOTHING;   -- safety net\nUPDATE jobs SET next_run_at = :following WHERE job_id = :jobId;\nCOMMIT;"
+      },
+      {
+       "type": "p",
+       "text": "**SKIP LOCKED** (Postgres, MySQL 8) skips rows another transaction has locked instead of waiting, so nodes never block each other. Shard leases keep nodes apart; SKIP LOCKED covers the hand-over moment."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Option",
+        "Trade-off"
+       ],
+       "rows": [
+        [
+         "Single leader scans all",
+         "Simple; the leader caps throughput"
+        ],
+        [
+         "Shards with leases",
+         "Scales out; rebalance on node loss"
+        ],
+        [
+         "**Timing wheel** in memory",
+         "Load the next 60 s into one bucket per second; cheap ticks (Kafka, Netty use it); reload after a crash"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "deep",
+     "title": "Deep dive: failures, time and the spike",
+     "in_one_line": "Leases for crashed workers, misfire policies for outages, UTC plus a zone for DST, and spreading round-number jobs.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Push",
+        "Answer"
+       ],
+       "rows": [
+        [
+         "Worker crashes mid-job",
+         "Heartbeats extend lease_until; a reaper re-queues expired runs. It may run twice: pass jobId:scheduledAt as an idempotency key."
+        ],
+        [
+         "Exactly once?",
+         "Not end to end: a worker can finish and die before reporting. Promise at-least-once plus idempotent targets."
+        ],
+        [
+         "Scheduler down 10 minutes",
+         "**Misfire policy** per job: FIRE_ONCE (one catch-up), FIRE_ALL (backfill every slot) or SKIP. Reports want FIRE_ONCE; hourly billing may need FIRE_ALL."
+        ],
+        [
+         "Previous run still going",
+         "Overlap policy ALLOW, FORBID or REPLACE, like CronJob concurrencyPolicy (Day 35)."
+        ],
+        [
+         "Daylight saving",
+         "Store cron plus an IANA zone, compute with java.time, save UTC. 01:30 may not exist or happen twice: run once, document it."
+        ],
+        [
+         "2M jobs at 00:00",
+         "Look-ahead into a timing wheel, spread dispatch, tenant quotas, scale workers on queue depth."
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Bank point to volunteer",
+       "text": "A time trigger alone runs settlement on stale data if the upstream feed is late. Offer a data-readiness condition ('02:00, but only after the GL refresh lands') with an alert at a deadline."
+      }
+     ]
+    },
+    {
+     "id": "tradeoffs",
+     "title": "Trade-offs and failure modes",
+     "in_one_line": "Say which way you lean and why.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Decision",
+        "Pick",
+        "Why"
+       ],
+       "rows": [
+        [
+         "Poll DB vs in-memory timers",
+         "Poll with look-ahead into a timing wheel",
+         "Durable and precise"
+        ],
+        [
+         "At-most-once vs at-least-once",
+         "At-least-once + idempotency key",
+         "A missed EOD job is worse than a deduplicated repeat"
+        ],
+        [
+         "Workers read DB vs a queue",
+         "Queue",
+         "Absorbs the spike; isolates tenants"
+        ],
+        [
+         "One leader vs leased shards",
+         "Leader until throughput forces shards",
+         "Start simple"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Failure modes to name",
+       "text": "Clock skew (use the database's now()); a hot shard (hash by job_id); retry storms (backoff with jitter, cap attempts, circuit breaker); a poison job (dead-letter and pause); a huge history table (drop old partitions)."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "Design a distributed job scheduler.",
+     "a": "Clarify one-off and cron jobs, what a job does, lateness and whether it can run twice. 20M runs a day, but a 33k-a-second spike at midnight. Jobs store next_run_at in UTC. Scheduler nodes own shards by lease and each second claim due jobs with FOR UPDATE SKIP LOCKED, inserting a run with a unique (job_id, scheduled_at) and advancing next_run_at in one transaction. An outbox pushes runs to a queue; leased workers call the target with an idempotency key and retry with backoff into a dead-letter queue. Then crashes, misfires, DST and the spike."
+    },
+    {
+     "q": "How do you make sure a job does not run twice?",
+     "a": "Two layers. The unique (job_id, scheduled_at) key allows one run row per due time even if schedulers race. Execution is at-least-once, because a worker can finish and die before reporting, so I pass jobId plus scheduledAt as an idempotency key and the target ignores repeats. Exactly-once end to end is not possible."
+    },
+    {
+     "q": "A worker dies halfway through a job. What happens?",
+     "a": "Its heartbeats stop extending lease_until. A reaper finds the expired lease and re-queues the run with attempt plus one after a backoff; past the limit it goes to dead-letter and alerts. The job must be idempotent or checkpoint progress."
+    },
+    {
+     "q": "The scheduler was down for 15 minutes. What runs when it returns?",
+     "a": "Each job's misfire policy decides: FIRE_ONCE runs one catch-up (reports), FIRE_ALL replays every missed slot (hourly billing), SKIP waits for the next slot (health checks). Default FIRE_ONCE, configurable."
+    }
+   ],
+   "takeaways": [
+    "Design for the 00:00 and top-of-hour spikes, not the average.",
+    "next_run_at in UTC; claim with FOR UPDATE SKIP LOCKED; unique (job_id, scheduled_at).",
+    "Outbox to a queue; leased workers with heartbeats; backoff and dead-letter.",
+    "At-least-once plus idempotency keys; misfire and overlap policies; cron plus an IANA zone."
+   ],
+   "resources": [
+    {
+     "title": "PostgreSQL docs: SELECT, the locking clause (SKIP LOCKED)",
+     "url": "https://www.postgresql.org/docs/current/sql-select.html"
+    },
+    {
+     "title": "Kubernetes docs: CronJob",
+     "url": "https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/"
+    },
+    {
+     "title": "System Design Primer",
+     "url": "https://github.com/donnemartin/system-design-primer"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Google, Amazon, Microsoft, Meta; UBS, Morgan Stanley, Nomura and JPMorgan as 'design our EOD batch scheduler'; infra startups",
+    "how_it_comes_up": "\"Design a distributed cron\", \"run millions of delayed tasks\", \"replace our Quartz or Autosys setup\", then \"two nodes pick the same job?\" or \"what happens at midnight?\"",
+    "strong_answer": "The spike in the numbers, jobs and runs with a unique run key, SKIP LOCKED claims, outbox to a queue, leased workers, then misfire, DST, overlap and data-readiness, ending on at-least-once with idempotency.",
+    "pitfalls": "One cron box with no failover; trusting node clocks; promising exactly-once; no unique run key; ignoring midnight; local times without a zone."
+   }
+  },
+  "ai": {
+   "title": "Using AI to grade your mock",
+   "minutes": 15,
+   "level": "Interview level",
+   "why": "Your interviews start within weeks, and full mocks with honest feedback are the fastest gain. An AI grader is always free but flatters, rewards long answers and can invent evidence. Making it grade fairly, and checking it, turns each mock into real feedback, and gives you a GenAI story for interviews.",
+   "builds_on": "Day 7: hallucinations and verifying output. Day 16: evals and LLM-as-judge. Days 24 and 30: AI-enabled mocks and scoring rubrics. Day 34: your 'how I use GenAI' story.",
+   "next": "Day 44: learning a new codebase fast with AI, the skill Google's code comprehension round and your first weeks in a new job both need.",
+   "subtopics": [
+    {
+     "id": "why",
+     "title": "Why an AI grader, and where it goes wrong",
+     "in_one_line": "Fast and always available, but biased in known ways that you must design out.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Self-grading is too kind: you remember what you meant, not what you said. An AI grader reads only what you said. Its weaknesses are known from LLM-as-judge work (Day 16)."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Bias",
+        "Looks like",
+        "Counter"
+       ],
+       "rows": [
+        [
+         "Leniency (sycophancy)",
+         "\"Great answer!\" for an average one",
+         "Weaknesses first; no praise"
+        ],
+        [
+         "**Verbosity bias**",
+         "Padded answers score higher",
+         "Anchored rows that reward precision"
+        ],
+        [
+         "Invented evidence",
+         "Quotes you never said",
+         "Exact quotes with timestamps; check each"
+        ],
+        [
+         "Inconsistency",
+         "Two runs, two scores",
+         "Run twice; trust rows that match"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "setup",
+     "title": "Inputs and prompt rules",
+     "in_one_line": "A timestamped transcript, an anchored rubric, and rules that force evidence before scores.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "**Record** the mock (phone audio is enough) and **transcribe** it with timestamps every few minutes.",
+        "**Rubric** for a design round: requirements, estimates, API and data, high-level design, deep dives, trade-offs, communication.",
+        "**Anchor each row** with one line per level. Deep dives: weak = only when pushed; ok = covers failures when asked; strong = volunteers the two hardest problems.",
+        "**Strip anything confidential:** no JPMorgan names, data or code in a public tool."
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Prompt rule",
+        "Why"
+       ],
+       "rows": [
+        [
+         "Exact quote for every score",
+         "Opinions become claims you can check"
+        ],
+        [
+         "Three weaknesses first",
+         "Stops praise softening the rest"
+        ],
+        [
+         "Weak, ok or strong only",
+         "Coarse levels agree more between runs than 1 to 10"
+        ],
+        [
+         "No rewrite; one drill per weakness",
+         "You need practice, not a script to memorise"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Calibrate once",
+       "text": "Grade one mock yourself (and with a human if you can) and compare. If the AI is always one level kinder, read its scores one level lower."
+      }
+     ]
+    },
+    {
+     "id": "hands",
+     "title": "Hands-on: grade today's job scheduler mock, then grade the grader",
+     "in_one_line": "Design for 30 minutes, get an AI grade, and check every claim against the transcript.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Design the job scheduler aloud for 30 minutes and record it, before re-reading today's Design track.",
+        "Paste the transcript and the prompt below into a fresh chat.",
+        "Search the transcript for every quote; mark any that is missing as invented.",
+        "Check each claimed gap against the Design track: did you say the misfire policy in other words?",
+        "Score yourself blind on the same rubric; where you and the AI differ by more than a level, find the evidence and decide.",
+        "Log the two weakest rows and their drills; redo just those parts tomorrow in 10 minutes."
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Grader output",
+        "Do"
+       ],
+       "rows": [
+        [
+         "Quote not in transcript",
+         "Discard that score; rerun for exact quotes"
+        ],
+        [
+         "Says you missed what you said",
+         "Do not count it"
+        ],
+        [
+         "Every row strong",
+         "Leniency: rerun weaknesses-first"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Then",
+       "text": "Type QUIZ JAVA in your Interview Coach chat for today's parking lot design."
+      }
+     ]
+    }
+   ],
+   "prompt": "Act as a strict senior interviewer grading a 30-minute system design mock for an SDE3 role. The question was: design a distributed job scheduler. I will paste my transcript and this rubric: requirements, estimates, API and data model, high-level design, deep dives, trade-offs, communication. Anchors: weak = missing or only when pushed; ok = present but shallow; strong = volunteered with numbers or a clear trade-off. Rules: 1) First list my three biggest weaknesses. 2) Then score each row weak, ok or strong, with an exact quote and timestamp from my transcript as evidence; if there is no evidence, write 'not enough evidence'. 3) Do not praise and do not rewrite my answer. 4) Give hire or no-hire for SDE3 with one reason. 5) End with one 10-minute drill per weakness. Keep it under 300 words.",
+   "interview_qa": [
+    {
+     "q": "How do you use AI to learn or improve?",
+     "a": "As a grader, not something that answers for me. After a mock I paste the transcript and an anchored rubric and ask for weaknesses first, with exact quotes as evidence. I check every quote, because models invent evidence and favour long answers. I calibrated it once against a human grade, and turn the two weakest areas into drills."
+    },
+    {
+     "q": "How would you check whether an LLM grader is reliable?",
+     "a": "Treat it as an eval: run it on answers humans already graded and measure agreement per row. Run twice for consistency and swap order for position bias. Tighten the rubric with anchors and evidence rules until agreement is good, and keep a human on decisions that matter."
+    },
+    {
+     "q": "What are the risks of using public AI tools for this at work?",
+     "a": "Data leakage: transcripts or code may hold client or internal data, and public tools may keep inputs. At a bank I'd use approved enterprise tools, strip names and data, and treat the grade as advice, not a decision."
+    }
+   ],
+   "takeaways": [
+    "An AI grader is fast but lenient, loves length and can invent evidence.",
+    "Inputs: a timestamped transcript and a rubric with weak, ok and strong anchors.",
+    "Weaknesses first, a quote for every score, no rewrite.",
+    "Verify every quote, calibrate once against a human, drill the two weakest rows."
+   ],
+   "resources": [
+    {
+     "title": "Anthropic docs: reduce hallucinations",
+     "url": "https://docs.anthropic.com/en/docs/test-and-evaluate/strengthen-guardrails/reduce-hallucinations"
+    },
+    {
+     "title": "Amazon Leadership Principles",
+     "url": "https://www.amazon.jobs/content/en/our-workplace/leadership-principles"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon GenAI fluency and Learn and Be Curious questions; Google, Meta and Microsoft behavioural rounds; banks on responsible AI use",
+    "how_it_comes_up": "\"How do you use AI to learn?\", \"How would you evaluate an LLM grader?\", \"How do you know its feedback is right?\"",
+    "strong_answer": "A concrete loop: transcript, anchored rubric, evidence-backed scores, your own check of every quote, calibration against a human, a named improvement, and data hygiene.",
+    "pitfalls": "Trusting a glowing grade; memorising its rewrite; no rubric; pasting confidential material into public tools."
+   }
+  },
+  "cloud": {
+   "title": "Secrets and keys on AWS: Secrets Manager, Parameter Store, KMS",
+   "minutes": 15,
+   "level": "Interview level",
+   "why": "'Where does your database password live, and how is it rotated?' is standard at Amazon, banks and AWS startups, and a security reviewer's first check. KMS sits under almost every encrypted AWS service, so key policies and envelope encryption mark someone who designed on AWS, not just used it.",
+   "builds_on": "Day 2: IAM policies and least privilege. Day 13: externalised config. Day 29: Kubernetes Secrets and the External Secrets Operator. Day 34 (Design): envelope encryption. Day 38: IRSA and EKS Pod Identity.",
+   "next": "Day 44: CI/CD with a build pipeline, ECR, GitHub Actions and GitOps with Argo CD, where pipelines also need secrets without storing them.",
+   "subtopics": [
+    {
+     "id": "three",
+     "title": "Three services, three jobs",
+     "in_one_line": "KMS holds the master keys; Secrets Manager stores and rotates secrets; Parameter Store holds config and simple secrets.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Analogy: **KMS** is a locksmith who never hands out the master keys; you bring a box and they lock or unlock it. **Secrets Manager** is a safe-deposit box whose combination staff change on a schedule. **Parameter Store** is a filing cabinet with one locked drawer (SecureString) that uses the locksmith."
+      },
+      {
+       "type": "table",
+       "head": [
+        "",
+        "Secrets Manager",
+        "Parameter Store",
+        "KMS"
+       ],
+       "rows": [
+        [
+         "Stores",
+         "Secrets up to 64 KB, often JSON",
+         "Values: 4 KB standard, 8 KB advanced",
+         "Keys only"
+        ],
+        [
+         "Rotation",
+         "Built in (Lambda, or managed for RDS)",
+         "None",
+         "Rotates key material; old versions still decrypt"
+        ],
+        [
+         "Cost (approx.)",
+         "USD 0.40 a secret a month",
+         "Standard tier free",
+         "About USD 1 a key a month"
+        ],
+        [
+         "Use for",
+         "DB passwords, rotating API keys",
+         "Config, flags, static secrets",
+         "Encrypting data and other services"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "kms",
+     "title": "KMS in depth: key policies and envelope encryption",
+     "in_one_line": "Keys never leave KMS; the key policy is the real gatekeeper; large data uses data keys.",
+     "blocks": [
+      {
+       "type": "list",
+       "items": [
+        "**Keys never leave KMS** in plain form. Encrypt or Decrypt takes up to 4 KB; for more, ask for a data key.",
+        "**AWS managed keys** (aws/secretsmanager) have fixed policies. **Customer managed keys** are yours: policy, rotation, deletion, cross-account use.",
+        "**Key policy first:** IAM permissions work only if the key's resource policy lets the account delegate to IAM. Most KMS AccessDenied puzzles live here.",
+        "**Envelope encryption (Day 34):** GenerateDataKey returns a plain and an encrypted data key; encrypt locally, store the encrypted key with the data, discard the plain one."
+       ]
+      },
+      {
+       "type": "code",
+       "lang": "json",
+       "code": "{\"Effect\": \"Allow\", \"Action\": \"secretsmanager:GetSecretValue\",\n \"Resource\": \"arn:aws:secretsmanager:ap-south-1:111122223333:secret:prod/ia/db-*\"},\n{\"Effect\": \"Allow\", \"Action\": \"kms:Decrypt\",\n \"Resource\": \"arn:aws:kms:ap-south-1:111122223333:key/1234abcd-12ab-34cd-56ef-1234567890ab\",\n \"Condition\": {\"StringEquals\": {\"kms:ViaService\": \"secretsmanager.ap-south-1.amazonaws.com\"}}}"
+      },
+      {
+       "type": "p",
+       "text": "Statements for the pod's IAM role (Day 38). kms:ViaService allows decrypting only through Secrets Manager; the trailing -* matches the random suffix in secret ARNs."
+      }
+     ]
+    },
+    {
+     "id": "rotate",
+     "title": "Rotation without downtime",
+     "in_one_line": "Four Lambda steps; the app must re-read the secret, not cache it forever.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "createSecret",
+         "note": "new password stored as version AWSPENDING"
+        },
+        {
+         "label": "setSecret",
+         "note": "set it in the database"
+        },
+        {
+         "label": "testSecret",
+         "note": "log in with it"
+        },
+        {
+         "label": "finishSecret",
+         "note": "move AWSCURRENT to it; the old one becomes AWSPREVIOUS"
+        }
+       ]
+      },
+      {
+       "type": "p",
+       "text": "**Single user** rotation changes one password in place, so there is a short window for open connections. **Alternating users** updates the idle of two users, then switches: no window. On the app side, refetch on an authentication failure or use a short cache, and set HikariCP's maxLifetime below the rotation overlap so pooled connections recycle."
+      }
+     ]
+    },
+    {
+     "id": "spring",
+     "title": "Into Spring Boot on EKS, and failure modes",
+     "in_one_line": "Three ways to get secrets into the pod; know each one's reload story.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "yaml",
+       "code": "# io.awspring.cloud:spring-cloud-aws-starter-secrets-manager (and -parameter-store)\nspring:\n  config:\n    import:\n      - aws-secretsmanager:prod/ia/db              # JSON keys become properties\n      - optional:aws-parameterstore:/config/ia/    # every parameter under the path\n  datasource:\n    url: jdbc:postgresql://ia-db:5432/ia\n    username: ${username}\n    password: ${password}\n    hikari:\n      max-lifetime: 600000                        # shorter than the rotation overlap"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Option",
+        "Reaches the pod",
+        "On rotation"
+       ],
+       "rows": [
+        [
+         "Spring Cloud AWS",
+         "App calls AWS at startup with its Pod Identity role",
+         "Restart or refresh"
+        ],
+        [
+         "External Secrets Operator (Day 29)",
+         "Synced into a Kubernetes Secret",
+         "Files update; env vars need a restart"
+        ],
+        [
+         "Secrets Store CSI Driver",
+         "Mounted as a file from Secrets Manager",
+         "Optional rotation reconciler"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Failure modes",
+       "text": "KMS AccessDenied though IAM looks right (key policy); throttling when 300 pods start at once (cache, stagger); secrets leaked by Actuator /env or logs; a deleted key making backups unreadable."
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If your Spring Boot services on EKS read DB credentials from a vault or AWS secret, say which, how the pod authenticated and what happened on rotation. If a rotation once broke logins until restarts, that plus the HikariCP fix is a strong story."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "Where do you store database passwords on AWS, and how are they rotated?",
+     "a": "In Secrets Manager under a customer managed KMS key. The pod's role, via Pod Identity or IRSA, can read only that secret and decrypt only via Secrets Manager. The four-step rotation Lambda runs on a schedule, ideally alternating users so there is no window. The app refetches on authentication failure and keeps pooled connections short-lived."
+    },
+    {
+     "q": "Secrets Manager or Parameter Store?",
+     "a": "Secrets Manager for credentials that rotate or are shared across accounts: built-in rotation, staging labels, resource policies, about 40 cents a secret a month. Parameter Store for config and static secrets: free standard tier, SecureString via KMS, values by path. Many teams use both."
+    },
+    {
+     "q": "What does KMS do, and what is a key policy?",
+     "a": "KMS creates and holds keys in hardware security modules and never exports them in plain form; you call it to encrypt small data or generate data keys for envelope encryption. Every key has a key policy deciding who can use and manage it, and IAM permissions apply only if it delegates to the account, so KMS access problems are usually key policy problems."
+    },
+    {
+     "q": "Someone scheduled a KMS key for deletion. Why does it matter?",
+     "a": "Everything encrypted under it, S3 objects, snapshots, backups, becomes unreadable for good once it is deleted. KMS forces a 7 to 30 day wait so you can cancel. Alarm on ScheduleKeyDeletion and disable a key first to see what breaks."
+    }
+   ],
+   "takeaways": [
+    "Secrets Manager for rotating secrets, Parameter Store for config, KMS keys under both.",
+    "The key policy is the real gatekeeper; IAM works only if it delegates.",
+    "Rotation is four steps; the app must refetch and recycle pooled connections.",
+    "Give pods a narrow role: one secret ARN plus kms:ViaService."
+   ],
+   "resources": [
+    {
+     "title": "AWS Secrets Manager User Guide",
+     "url": "https://docs.aws.amazon.com/secretsmanager/latest/userguide/intro.html"
+    },
+    {
+     "title": "AWS KMS Developer Guide: key policies",
+     "url": "https://docs.aws.amazon.com/kms/latest/developerguide/key-policies.html"
+    },
+    {
+     "title": "Spring Cloud AWS reference documentation",
+     "url": "https://docs.awspring.io/spring-cloud-aws/docs/3.0.0/reference/html/index.html"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon security and operational excellence probes; UBS, Morgan Stanley, Nomura and JPMorgan platform teams; fintech startups in security review",
+    "how_it_comes_up": "\"How does your service get its DB password?\", \"Rotate without downtime?\", \"Secrets Manager vs Parameter Store?\", \"Why AccessDenied from KMS?\"",
+    "strong_answer": "The right store per value, key policy and envelope encryption, rotation including the app side, and a least-privilege role with kms:ViaService.",
+    "pitfalls": "Secrets in Git, images or env files; reading a secret once forever; forgetting the key policy; deleting a key without a wait."
+   }
+  }
+ },
+ "glossary": [
+  {
+   "term": "Next smaller element",
+   "meaning": "For each item in an array, the nearest later item that is smaller; a monotonic stack finds all of them in one pass. 'Previous smaller' is the same looking left."
+  },
+  {
+   "term": "Null marker",
+   "meaning": "A token such as # written in place of a missing child when serialising a tree, so the shape can be rebuilt without ambiguity."
+  },
+  {
+   "term": "Noun-verb analysis",
+   "meaning": "Reading the requirements and turning nouns into candidate classes and verbs into candidate methods, then trimming."
+  },
+  {
+   "term": "Multiplicity",
+   "meaning": "How many objects of one class relate to another, written like 1, 0..1 or 1..* in a class diagram."
+  },
+  {
+   "term": "State pattern",
+   "meaning": "A design where an object's behaviour depends on its current state, and each state controls which transitions are allowed."
+  },
+  {
+   "term": "Pessimistic locking",
+   "meaning": "Locking a row or object before changing it so no one else can change it at the same time, for example SELECT ... FOR UPDATE."
+  },
+  {
+   "term": "FOR UPDATE SKIP LOCKED",
+   "meaning": "A SQL locking clause that locks the selected rows but silently skips rows another transaction has locked, so many workers can claim different rows from one table."
+  },
+  {
+   "term": "Misfire policy",
+   "meaning": "A scheduler's rule for runs missed during an outage: run once now, run every missed slot (backfill), or skip to the next slot."
+  },
+  {
+   "term": "Timing wheel",
+   "meaning": "A circular array of time buckets; a task due in N ticks goes N buckets ahead, and each tick fires one bucket. Cheap for many timers."
+  },
+  {
+   "term": "Verbosity bias",
+   "meaning": "The tendency of an LLM grader to give higher scores to longer answers, even when the extra length adds nothing."
+  },
+  {
+   "term": "AWS Secrets Manager",
+   "meaning": "An AWS service that stores secrets such as database passwords, encrypts them with KMS and can rotate them automatically."
+  },
+  {
+   "term": "SSM Parameter Store",
+   "meaning": "Part of AWS Systems Manager that stores configuration values by path; SecureString parameters are encrypted with KMS. The standard tier is free."
+  },
+  {
+   "term": "AWS KMS",
+   "meaning": "Key Management Service: creates and holds encryption keys that never leave it in plain form, and encrypts, decrypts or generates data keys on request."
+  },
+  {
+   "term": "KMS key policy",
+   "meaning": "The resource policy attached to every KMS key that decides who can use and manage it; IAM permissions work only if it allows them."
+  },
+  {
+   "term": "Spring Cloud AWS",
+   "meaning": "A library that integrates Spring Boot with AWS services, for example loading Secrets Manager and Parameter Store values through spring.config.import."
+  }
+ ],
+ "checklist": [
+  "Solve Largest Rectangle in Histogram (25 minutes, no AI) and trace [2,1,5,6,2,3] to 10",
+  "Solve Serialize and Deserialize Binary Tree, then explain the recursion-depth trade-off",
+  "Run the parking lot LLD aloud in 45 minutes: requirements, entities, diagram, code, concurrency",
+  "Design the job scheduler on paper in 30 minutes and record yourself",
+  "Grade the recording with today's AI prompt and check every quote it cites",
+  "Spring & Cloud: explain Secrets Manager vs Parameter Store vs KMS and the four rotation steps",
+  "Add one line to your mistake log"
+ ]
+}

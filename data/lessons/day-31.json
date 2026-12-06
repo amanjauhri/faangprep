@@ -1,0 +1,1191 @@
+{
+ "day": 31,
+ "date": "2026-12-29",
+ "phase": "Going deeper",
+ "headline": "Graph tricks (multi-source BFS, cloning, reverse search), SOLID part 1, Bloom filters, responsible AI in banking and JVM memory in Kubernetes pods",
+ "intro": "Coding adds three tricks to Day 30's flood fill: spread from many sources at once, copy a graph with an old-to-new map, and search backwards from the border. Java starts SOLID with single responsibility and open/closed, design trades exactness for memory with Bloom filters and sketches, and AI covers how banks ship AI safely. Spring & Cloud explains requests, limits and why Java pods get OOMKilled.",
+ "connections": [
+  "A crawler's visited set can be a Bloom filter (Design) when the graph is too big to remember exactly; the BFS from today's problems (Coding) then skips a few unseen pages on false positives, which is acceptable for crawling but not for Clone Graph.",
+  "Sizing a Bloom filter from n and p (Design) is the same discipline as sizing a pod from heap plus non-heap memory (Spring & Cloud): both are fixed up front, and both fail badly when the real load exceeds the plan.",
+  "Open/closed with one FeeRule per instrument (Java) is how you add a new fairness check or guardrail to an AI pipeline without editing the others (AI).",
+  "Clone Graph's old-to-new map (Coding) is a deep copy, the same idea as copying a list in StatementCalculator with List.copyOf so callers cannot change your data (Java)."
+ ],
+ "tracks": {
+  "dsa": {
+   "title": "Graphs 2",
+   "minutes": 50,
+   "level": "Intermediate",
+   "why": "Rotting Oranges, Clone Graph and Pacific Atlantic Water Flow are three of the most repeated graph Mediums at Amazon, Meta, Google and Microsoft. Each adds one trick to Day 30's flood fill: start BFS from many cells at once, copy a graph with an old-to-new map, and search backwards from the goal.",
+   "builds_on": "Day 30: flood fill, visited marking and grids as graphs. Day 21: BFS level by level with a level-size snapshot. Day 18: a hash map from old nodes to new ones (LRU Cache).",
+   "next": "Day 32: topological sort, ordering tasks by their dependencies (Course Schedule I and II). Day 33 adds union-find and Dijkstra.",
+   "subtopics": [
+    {
+     "id": "multi",
+     "title": "Multi-source BFS",
+     "in_one_line": "Put every starting cell in the queue before the loop; BFS then spreads from all of them at once, one ring per step.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Day 30's BFS started from one cell. **Multi-source BFS** starts from many: every source goes into the queue first, then the normal loop runs. Think of several stones dropped in a pond together: the ripples grow at the same speed and the first ripple to reach a spot sets its distance."
+      },
+      {
+       "type": "steps",
+       "items": [
+        "Scan the grid once: enqueue every source and count the targets still to reach.",
+        "While the queue is not empty: take size = queue.size() (Day 21's level snapshot). That is one time step.",
+        "Poll exactly size cells; for each unvisited neighbour, mark it, decrement the target count, enqueue it.",
+        "After the level, add one to the step counter.",
+        "At the end, any target never reached means the answer is impossible (-1)."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Why it works: the super source",
+       "text": "Imagine one invisible **super source** joined to every real source by an edge. Ordinary BFS from it gives the shortest distance to the nearest real source. Putting all sources in the queue at step 0 is the same thing, without the extra node."
+      }
+     ]
+    },
+    {
+     "id": "clone",
+     "title": "Cloning a graph",
+     "in_one_line": "Walk the graph once and keep a map from each original node to its copy; the map is also your visited set.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "A **deep copy** builds new nodes and new edges, so nothing in the copy points back into the original. A shallow copy would reuse the same neighbour objects. Graphs have cycles, so you also need to know which nodes you have already copied. Recipe: on first sight of node A, create A' and put A → A' in the map; then copy each neighbour the same way and add it to A'.neighbors. Meeting A again through a cycle just returns A'."
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "The one-line bug",
+       "text": "Put the copy in the map **before** recursing into neighbours. If you put it in after, a cycle such as 1–2–1 recurses forever (StackOverflowError) or makes two copies of the same node."
+      }
+     ]
+    },
+    {
+     "id": "border",
+     "title": "Flowing from borders: search backwards",
+     "in_one_line": "When many cells ask 'can I reach the edge?', start at the edge and ask 'who can reach me?' instead.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Asking the question once per cell repeats the same work m·n times. Reversing the direction means you search once from the goal. In Pacific Atlantic, water flows **downhill or level**; walking backwards from the ocean, you move **uphill or level**."
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "The signal",
+       "text": "'For every cell, can it reach X?' or 'distance to the nearest X' almost always means: start from X (all of them at once) and flood outwards with the rule reversed. The same trick solves Surrounded Regions (130) and Walls and Gates (286)."
+      }
+     ]
+    }
+   ],
+   "problems": [
+    {
+     "num": 994,
+     "title": "Rotting Oranges",
+     "url": "https://leetcode.com/problems/rotting-oranges/",
+     "difficulty": "Medium",
+     "statement": "In an m × n grid each cell is 0 (empty), 1 (fresh orange) or 2 (rotten orange). Every minute, any fresh orange next to a rotten one (up, down, left, right) becomes rotten. Return the minimum number of minutes until no fresh orange is left, or -1 if that can never happen.",
+     "example": "[[2,1,1],[1,1,0],[0,1,1]] → 4. [[2,1,1],[0,1,1],[1,0,1]] → -1 (the bottom-left orange is never reached). [[0,2]] → 0 (no fresh oranges to begin with).",
+     "how_to_think": [
+      "Understand: rot spreads from every rotten orange at the same time; the answer is how many rounds it takes. Ask: can the grid be empty of fresh oranges at the start? (Then 0.)",
+      "Brute force: each minute, scan the whole grid and rot the neighbours of rotten cells (using a copy so new rot does not spread twice in one minute). Up to m·n minutes × m·n cells: O((m·n)²).",
+      "Improve: this is shortest distance from the nearest rotten orange. Multi-source BFS: enqueue all rotten oranges, process one level per minute, and count fresh oranges so you know if any are left."
+     ],
+     "hints": [
+      "Which cells are the 'sources'? Put all of them in the queue before the loop.",
+      "Count fresh oranges up front; decrement when one rots. If the count is not 0 at the end, return -1."
+     ],
+     "solution": {
+      "approach": [
+       "Scan once: enqueue every 2, count every 1 as fresh.",
+       "While the queue is not empty and fresh > 0: process exactly size cells (one minute).",
+       "For each in-bounds fresh neighbour: set it to 2 (mark on enqueue), fresh--, enqueue it.",
+       "After each round, minutes++.",
+       "Return minutes if fresh == 0, else -1."
+      ],
+      "code": "public int orangesRotting(int[][] grid) {\n    int rows = grid.length, cols = grid[0].length, fresh = 0;\n    Deque<int[]> queue = new ArrayDeque<>();\n    for (int r = 0; r < rows; r++) {\n        for (int c = 0; c < cols; c++) {\n            if (grid[r][c] == 2) queue.offer(new int[]{r, c});   // every rotten orange is a source\n            else if (grid[r][c] == 1) fresh++;\n        }\n    }\n    int[][] dirs = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};\n    int minutes = 0;\n    while (!queue.isEmpty() && fresh > 0) {\n        int size = queue.size();                  // everything rotten at this minute\n        for (int i = 0; i < size; i++) {\n            int[] cell = queue.poll();\n            for (int[] d : dirs) {\n                int r = cell[0] + d[0], c = cell[1] + d[1];\n                if (r >= 0 && c >= 0 && r < rows && c < cols && grid[r][c] == 1) {\n                    grid[r][c] = 2;               // mark on enqueue\n                    fresh--;\n                    queue.offer(new int[]{r, c});\n                }\n            }\n        }\n        minutes++;                                // one ring = one minute\n    }\n    return fresh == 0 ? minutes : -1;\n}",
+      "time": "O(m · n): each cell is enqueued at most once",
+      "space": "O(m · n) for the queue in the worst case"
+     },
+     "alternatives": [
+      {
+       "name": "Minute-by-minute simulation with a grid copy",
+       "time": "O((m · n)²)",
+       "space": "O(m · n)",
+       "note": "Easy to explain as the brute force; too slow on large grids"
+      }
+     ]
+    },
+    {
+     "num": 133,
+     "title": "Clone Graph",
+     "url": "https://leetcode.com/problems/clone-graph/",
+     "difficulty": "Medium",
+     "statement": "Given a reference to one node of a connected, undirected graph, return a deep copy of the whole graph. Each node has an int val and a List<Node> neighbors. In the test data node values are 1..n and the graph is given as an adjacency list.",
+     "example": "adjList = [[2,4],[1,3],[2,4],[1,3]] → [[2,4],[1,3],[2,4],[1,3]] (4 nodes in a square; the copy has the same shape but all new objects). [[]] → [[]] (one node, no edges). [] → [] (null input).",
+     "how_to_think": [
+      "Understand: every node and every edge must be new; the copy must not share any Node object with the original. Cycles exist (1–2–1), so a plain recursive copy would never end.",
+      "Brute force idea: copy nodes first, then wire edges in a second pass. That still needs a way to find 'the copy of node X', which is a map.",
+      "Improve: one DFS or BFS with a HashMap<Node, Node> from original to copy. The map tells you a node is visited and gives its copy. Each node and edge is handled once: O(V + E)."
+     ],
+     "hints": [
+      "How will you find the copy of a neighbour you have already made?",
+      "A HashMap<Node, Node> is both the visited set and the lookup."
+     ],
+     "solution": {
+      "approach": [
+       "If node is null, return null.",
+       "If the map already has node, return its copy (this ends cycles).",
+       "Create copy = new Node(node.val) and put node → copy in the map.",
+       "For each neighbour, add cloneGraph(neighbour) to copy.neighbors.",
+       "Return copy."
+      ],
+      "code": "/*\n// Definition for a Node (given by LeetCode).\nclass Node {\n    public int val;\n    public List<Node> neighbors;\n}\n*/\nprivate final Map<Node, Node> copies = new HashMap<>();   // original -> its copy\n\npublic Node cloneGraph(Node node) {\n    if (node == null) return null;\n    if (copies.containsKey(node)) return copies.get(node);   // already copied: reuse it\n    Node copy = new Node(node.val);\n    copies.put(node, copy);                    // register BEFORE visiting neighbours (cycles)\n    for (Node next : node.neighbors) {\n        copy.neighbors.add(cloneGraph(next));\n    }\n    return copy;\n}",
+      "time": "O(V + E): each node is copied once and each edge is followed once from each end",
+      "space": "O(V) for the map plus O(V) recursion depth in the worst case (a long path)"
+     },
+     "alternatives": [
+      {
+       "name": "BFS with a queue and the same map",
+       "time": "O(V + E)",
+       "space": "O(V)",
+       "note": "No recursion; create a neighbour's copy when you first enqueue it, then add the edge every time"
+      }
+     ],
+     "followups": [
+      {
+       "q": "Copy a linked list where each node also has a random pointer (LeetCode 138).",
+       "a": "Same map from old node to new node: first pass creates copies, second pass sets next and random through the map. There is also an O(1)-extra-space trick that weaves copies between the originals."
+      }
+     ]
+    },
+    {
+     "num": 417,
+     "title": "Pacific Atlantic Water Flow",
+     "url": "https://leetcode.com/problems/pacific-atlantic-water-flow/",
+     "difficulty": "Medium",
+     "statement": "An m × n island has heights[r][c] above sea level. The Pacific Ocean touches the top and left edges; the Atlantic touches the bottom and right edges. Rain flows from a cell to a neighbour (up, down, left, right) whose height is less than or equal to it, and from any edge cell into the ocean beside it. Return every [r, c] from which water can reach both oceans.",
+     "example": "heights = [[1,2,2,3,5],[3,2,3,4,4],[2,4,5,3,1],[6,7,1,4,5],[5,1,1,2,4]] → [[0,4],[1,3],[1,4],[2,2],[3,0],[3,1],[4,0]]. [[1]] → [[0,0]].",
+     "how_to_think": [
+      "Understand: a cell qualifies if a downhill-or-level path reaches the Pacific edge and another reaches the Atlantic edge.",
+      "Brute force: from every cell, DFS downhill and see which oceans you touch. Each search can visit the whole grid: O((m·n)²).",
+      "Improve: reverse it. From every Pacific edge cell, DFS uphill-or-level and mark what you reach; do the same for the Atlantic. Answer = cells marked twice. Two floods: O(m·n)."
+     ],
+     "hints": [
+      "Instead of asking each cell 'can you reach the ocean?', ask the ocean 'which cells can reach you?'",
+      "Walking backwards, you may step to a neighbour only if it is higher or equal."
+     ],
+     "solution": {
+      "approach": [
+       "Make boolean grids pacific and atlantic.",
+       "Flood from the left column and top row into pacific; from the right column and bottom row into atlantic.",
+       "climb(r, c): mark the cell, then visit each in-bounds, unmarked neighbour whose height >= the current height.",
+       "Collect every cell marked in both grids."
+      ],
+      "code": "private static final int[][] DIRS = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};\n\npublic List<List<Integer>> pacificAtlantic(int[][] heights) {\n    int rows = heights.length, cols = heights[0].length;\n    boolean[][] pacific = new boolean[rows][cols];\n    boolean[][] atlantic = new boolean[rows][cols];\n    for (int r = 0; r < rows; r++) {\n        climb(heights, r, 0, pacific);             // left edge touches the Pacific\n        climb(heights, r, cols - 1, atlantic);     // right edge touches the Atlantic\n    }\n    for (int c = 0; c < cols; c++) {\n        climb(heights, 0, c, pacific);             // top edge: Pacific\n        climb(heights, rows - 1, c, atlantic);     // bottom edge: Atlantic\n    }\n    List<List<Integer>> result = new ArrayList<>();\n    for (int r = 0; r < rows; r++)\n        for (int c = 0; c < cols; c++)\n            if (pacific[r][c] && atlantic[r][c]) result.add(List.of(r, c));\n    return result;\n}\n\n// Walk uphill (or level) from an ocean edge: every cell reached can drain to that ocean.\nprivate void climb(int[][] h, int r, int c, boolean[][] reach) {\n    if (reach[r][c]) return;\n    reach[r][c] = true;\n    for (int[] d : DIRS) {\n        int nr = r + d[0], nc = c + d[1];\n        if (nr >= 0 && nc >= 0 && nr < h.length && nc < h[0].length\n                && !reach[nr][nc] && h[nr][nc] >= h[r][c]) {\n            climb(h, nr, nc, reach);\n        }\n    }\n}",
+      "time": "O(m · n): each cell is marked at most once per ocean",
+      "space": "O(m · n) for the two grids and recursion depth"
+     },
+     "alternatives": [
+      {
+       "name": "Multi-source BFS from each ocean's edge cells",
+       "time": "O(m · n)",
+       "space": "O(m · n)",
+       "note": "Enqueue all edge cells for one ocean at once; no recursion depth risk"
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "How do you find the minimum time for something to spread from several starting points in a grid?",
+     "a": "Multi-source BFS. I put every starting cell in the queue before the loop, then process one level per time step using the queue size. The first time a cell is reached is its shortest distance to the nearest source. Each cell is enqueued once, so it is O(m·n) time and space. I also count targets up front so I can return -1 if any are never reached."
+    },
+    {
+     "q": "How do you deep-copy a graph that has cycles?",
+     "a": "One DFS or BFS with a hash map from original node to copy. The map doubles as the visited set: if a node is already in it, I return its copy, which ends cycles and keeps shared nodes shared. The key detail is inserting the copy before visiting neighbours. O(V + E) time, O(V) space."
+    },
+    {
+     "q": "When would you search backwards from the goal instead of forwards from each cell?",
+     "a": "When many cells ask the same question about one target, like 'can I reach the edge?'. Searching from each cell repeats work, O((m·n)²). Searching once from the target with the rule reversed, uphill instead of downhill, answers every cell in O(m·n)."
+    }
+   ],
+   "takeaways": [
+    "Many sources: enqueue them all first; one BFS level is one time step.",
+    "Count targets up front so you can return -1 when some are never reached.",
+    "Cloning: map old to new, and insert before recursing.",
+    "'Can every cell reach X?' means search from X with the rule reversed.",
+    "Say the brute force, then the trick and its Big-O, before you code."
+   ],
+   "resources": [
+    {
+     "title": "LeetCode: Rotting Oranges",
+     "url": "https://leetcode.com/problems/rotting-oranges/"
+    },
+    {
+     "title": "LeetCode: Pacific Atlantic Water Flow",
+     "url": "https://leetcode.com/problems/pacific-atlantic-water-flow/"
+    },
+    {
+     "title": "NeetCode roadmap: Graphs",
+     "url": "https://neetcode.io/roadmap"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon (Rotting Oranges is an online-assessment favourite), Meta and Google (Clone Graph), Microsoft and Google (Pacific Atlantic); Morgan Stanley and UBS as a second graph question",
+    "how_it_comes_up": "\"How long until the whole warehouse is infected?\", \"Copy this service dependency graph\", \"Which cells drain to both sides?\", often after Number of Islands as the follow-up",
+    "strong_answer": "Name the trick in one sentence (multi-source BFS, old-to-new map, reverse search), give the brute force and why it is slow, then code the O(m·n) or O(V + E) version with marking on enqueue and the -1 or null edge cases.",
+    "pitfalls": "Starting BFS from one rotten orange; adding a minute after the last round; registering the clone after recursing; <= instead of >= in the reverse climb; one shared visited grid for both oceans."
+   }
+  },
+  "java": {
+   "title": "SOLID part 1: Single Responsibility, Open/Closed",
+   "minutes": 15,
+   "level": "Interview level",
+   "why": "Low-level design (LLD) rounds at Amazon, Microsoft, Uber and the banks are graded on whether your classes are easy to change, and SOLID is the vocabulary interviewers use for that. 'What is SOLID?' is a classic core-Java warm-up at Morgan Stanley, UBS and Nomura, and the follow-up is always 'show me in code'.",
+   "builds_on": "Day 4: encapsulation and polymorphism. Day 5: interfaces and composition over inheritance. Day 10 (Spring & Cloud): dependency injection. Day 16: sealed classes and switch patterns. Day 30 closed the concurrency run.",
+   "next": "Day 32: SOLID part 2, Liskov Substitution, Interface Segregation and Dependency Inversion, which explain why the FeeRule interface you write today works.",
+   "subtopics": [
+    {
+     "id": "what",
+     "title": "What SOLID is and why it is asked",
+     "in_one_line": "Five rules of thumb for classes that are cheap to change; today covers the first two.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "**SOLID** is five design principles collected by Robert C. Martin. They are not laws. They are a checklist for one question: when the requirements change, how many classes do I have to edit, and how much can break? S and O today; L, I and D on Day 32."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Letter",
+        "Principle",
+        "One line"
+       ],
+       "rows": [
+        [
+         "S",
+         "Single Responsibility",
+         "One class, one reason to change"
+        ],
+        [
+         "O",
+         "Open/Closed",
+         "Add behaviour by adding code, not editing tested code"
+        ],
+        [
+         "L",
+         "Liskov Substitution",
+         "A subtype must work wherever its parent is expected"
+        ],
+        [
+         "I",
+         "Interface Segregation",
+         "Small, focused interfaces"
+        ],
+        [
+         "D",
+         "Dependency Inversion",
+         "Depend on interfaces, not concrete classes"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "Two words to know. **Cohesion**: how closely a class's parts belong together (want high). **Coupling**: how much a class depends on another's details (want low)."
+      }
+     ]
+    },
+    {
+     "id": "srp",
+     "title": "Single Responsibility: one reason to change",
+     "in_one_line": "A class should answer to one group of people; if two teams ask for changes to it, split it.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "'Do one thing' is too vague: everything does one thing at some zoom level. Martin's sharper version: a class should be responsible to **one actor**, one group of people who ask for changes. Finance changes the totals, operations changes the file layout, the channel team changes delivery. Those are separate classes. Before: one StatementService method totalled the transactions, built the CSV, wrote it to S3 and emailed it. After:"
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "// AFTER: each class has one reason to change\nclass StatementCalculator {                          // finance rules\n    Statement build(String accountId, List<Txn> txns) {\n        BigDecimal total = txns.stream().map(Txn::amount).reduce(BigDecimal.ZERO, BigDecimal::add);\n        return new Statement(accountId, List.copyOf(txns), total);\n    }\n}\ninterface StatementFormatter { String format(Statement s); }          // layout (CSV, PDF)\ninterface StatementSender { void send(String accountId, String body); } // delivery (email, app)\n\nclass StatementService {                             // only coordinates the steps\n    private final StatementCalculator calculator;\n    private final StatementFormatter formatter;\n    private final StatementSender sender;\n    StatementService(StatementCalculator c, StatementFormatter f, StatementSender s) {\n        this.calculator = c; this.formatter = f; this.sender = s;\n    }\n    void sendMonthly(String accountId, List<Txn> txns) {\n        sender.send(accountId, formatter.format(calculator.build(accountId, txns)));\n    }\n}"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Smell",
+        "What it suggests"
+       ],
+       "rows": [
+        [
+         "Name with 'And' or 'Manager' (ReportAndEmailManager)",
+         "Several jobs in one class"
+        ],
+        [
+         "A 1,500-line service that every story touches (a **god class**)",
+         "Many actors share it; merge conflicts every sprint"
+        ],
+        [
+         "One test needs five mocks",
+         "Too many collaborators"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "ocp",
+     "title": "Open/Closed: extend without editing",
+     "in_one_line": "Put the part that varies behind an interface so a new case is a new class, not a new branch.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Open for extension, closed for modification. Picture a power strip: you add a device by plugging it in, not by rewiring the strip. The classic smell is a switch or if-else on a type code that grows with every new product. Before: a fee(instrument, notional) method with a switch on \"EQUITY\" and \"FX\" that every new product has to edit."
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "interface FeeRule {\n    String instrument();\n    BigDecimal fee(BigDecimal notional);\n}\n\n@Component                                   // the new requirement: one new class, no edits\nclass BondFee implements FeeRule {\n    public String instrument() { return \"BOND\"; }\n    public BigDecimal fee(BigDecimal n) {\n        return n.multiply(new BigDecimal(\"0.0001\")).max(new BigDecimal(\"25\"));  // minimum fee 25\n    }\n}\n\n@Service\nclass FeeCalculator {                        // closed for modification\n    private final Map<String, FeeRule> rules = new HashMap<>();\n\n    FeeCalculator(List<FeeRule> all) {       // Spring injects every FeeRule bean\n        for (FeeRule r : all)\n            if (rules.putIfAbsent(r.instrument(), r) != null)\n                throw new IllegalStateException(\"Two rules for \" + r.instrument());\n    }\n\n    BigDecimal fee(String instrument, BigDecimal notional) {\n        FeeRule rule = rules.get(instrument);\n        if (rule == null) throw new IllegalArgumentException(\"No fee rule for \" + instrument);\n        return rule.fee(notional).setScale(2, RoundingMode.HALF_UP);\n    }\n}"
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Checked today",
+       "text": "The plain-Java version compiled and ran on Java 21: equity fee on 1,000,000 = 500.00; bond fee on 100,000 hits the 25.00 minimum. BondFee needed zero edits elsewhere. This is the **Strategy pattern** (Day 34)."
+      }
+     ]
+    },
+    {
+     "id": "limits",
+     "title": "When not to: closed on purpose",
+     "in_one_line": "Apply OCP where change has actually happened or is clearly coming; elsewhere a switch is simpler.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Every interface is one more file to read. With two cases and no sign of a third, a switch is clearer; refactor towards OCP when the **third** case arrives (the rule of three). For a fixed set, such as order types, a sealed interface with an exhaustive switch (Day 16) is 'closed on purpose': adding a type becomes a compile error until every switch handles it."
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If your IA platform attributed income differently for Trading, Sales, Payments and Securities, that is a natural OCP story. If the code had one rule class per line of business, say: 'adding a business line was a new class and a config entry, not an edit to the core'. If it was a big if-else, say how you would refactor it. Only claim what is true."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "What is the Single Responsibility Principle? Give an example.",
+     "a": "A class should have one reason to change, meaning it answers to one group of people. Example: a statement service that totals transactions, formats CSV and emails the customer has three reasons to change. I split it into a calculator, a formatter and a sender, with a thin service that coordinates them. Now a layout change cannot break the totals, and each part tests without mocks."
+    },
+    {
+     "q": "Explain the Open/Closed Principle. How do you apply it in Spring?",
+     "a": "Code should be open for extension and closed for modification: new behaviour comes from new code, not edits to tested code. I put the varying part behind an interface, for example a FeeRule per instrument. In Spring, each rule is a @Component and the calculator takes List<FeeRule> in its constructor, so adding a bond fee is one new class and nothing else changes."
+    },
+    {
+     "q": "Doesn't SOLID lead to too many tiny classes? When would you not apply it?",
+     "a": "It can. I apply OCP where variation is real: when the third case arrives or the business has said more are coming. For a fixed set of types I prefer a sealed interface with an exhaustive switch, because the compiler then forces me to handle every case. The goal is cheap change, not maximum abstraction."
+    }
+   ],
+   "takeaways": [
+    "SOLID is about the cost of change; say that first.",
+    "SRP: one actor, one reason to change; split rules, layout and delivery.",
+    "OCP: the varying part goes behind an interface; a new case is a new class.",
+    "In Spring, inject List<YourInterface> to pick up every implementation.",
+    "Do not over-apply: rule of three, and sealed types for fixed sets."
+   ],
+   "resources": [
+    {
+     "title": "Baeldung: A Solid Guide to SOLID Principles",
+     "url": "https://www.baeldung.com/solid-principles"
+    },
+    {
+     "title": "Baeldung: Single Responsibility Principle in Java",
+     "url": "https://www.baeldung.com/java-single-responsibility-principle"
+    },
+    {
+     "title": "Baeldung: Open/Closed Principle in Java",
+     "url": "https://www.baeldung.com/java-open-closed-principle"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon and Microsoft LLD rounds; Uber and Flipkart machine-coding rounds; Morgan Stanley, UBS and Nomura core-Java interviews; most startups' design discussion",
+    "how_it_comes_up": "\"What is SOLID?\", \"How would you add a new vehicle type to your parking lot without changing existing code?\", or a code-review question: \"What would you change about this class?\"",
+    "strong_answer": "Define each principle in one line, show a before-and-after with a real domain (fees, statements), tie it to testability and Spring injection, then show judgement: rule of three, and sealed types when the set is fixed.",
+    "pitfalls": "Reciting the acronym with no code; 'SRP means one method'; an interface for every class; no stable abstraction to plug into."
+   }
+  },
+  "design": {
+   "title": "Bloom filters and probabilistic structures",
+   "minutes": 15,
+   "level": "Intermediate",
+   "why": "Bloom filters appear inside many full designs: a web crawler's 'seen this URL?', a username check, a cache shield against lookups for keys that do not exist, and every Cassandra read. Google, Amazon and Meta interviewers drop them in as a deep dive, and sketches like HyperLogLog answer the 'count unique users' and 'top trending' questions cheaply.",
+   "builds_on": "Day 10 (Java): hash functions and buckets. Day 24: the URL shortener's cache-miss flood. Day 11: indexes, and Cassandra as a store built on SSTables. Day 30: memory-cheap state for a rate limiter.",
+   "next": "Day 32: search and inverted indexes, the structure behind full-text search, which also trades memory and exactness for speed.",
+   "subtopics": [
+    {
+     "id": "idea",
+     "title": "The idea: 'definitely not' or 'probably yes'",
+     "in_one_line": "A Bloom filter answers 'have I seen this?' in a tiny, fixed amount of memory, with no false negatives and a few false positives.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "A HashSet of a billion 16-byte ids needs tens of gigabytes once Java object overhead is counted. A **Bloom filter** stores no items at all, only a bit array, so a billion items at 1% error fit in about 1.2 GB. The price: it can say 'probably yes' for an item it never saw. It never says 'no' for an item it did see: no false negatives."
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "The interview sentence",
+       "text": "'A Bloom filter is a cheap pre-check in front of an expensive exact check. A no lets me skip the database. A yes sends me to the database to confirm.'"
+      }
+     ]
+    },
+    {
+     "id": "how",
+     "title": "How it works",
+     "in_one_line": "A bit array and k hash functions: add sets k bits; a lookup checks the same k bits.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Start",
+         "note": "m bits, all 0"
+        },
+        {
+         "label": "add(\"alice\")",
+         "note": "k hashes give k positions, e.g. 3, 41, 97; set those bits to 1"
+        },
+        {
+         "label": "mightContain(\"bob\")",
+         "note": "Hash to k positions; any bit is 0 → definitely not added"
+        },
+        {
+         "label": "mightContain(\"carol\")",
+         "note": "All k bits are 1, set by other items → false positive"
+        }
+       ]
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "class BloomFilter {\n    private final BitSet bits;\n    private final int m, k;                   // m bits, k hash functions\n\n    BloomFilter(int expectedItems, double fpRate) {\n        m = (int) Math.ceil(-expectedItems * Math.log(fpRate) / (Math.log(2) * Math.log(2)));\n        k = Math.max(1, (int) Math.round((double) m / expectedItems * Math.log(2)));\n        bits = new BitSet(m);\n    }\n\n    void add(String item) {\n        long h = hash64(item);                // any good 64-bit hash (FNV-1a, Murmur3)\n        int h1 = (int) h, h2 = (int) (h >>> 32);\n        for (int i = 0; i < k; i++) bits.set(Math.floorMod(h1 + i * h2, m));\n    }\n\n    boolean mightContain(String item) {       // false = definitely not; true = probably yes\n        long h = hash64(item);\n        int h1 = (int) h, h2 = (int) (h >>> 32);\n        for (int i = 0; i < k; i++)\n            if (!bits.get(Math.floorMod(h1 + i * h2, m))) return false;\n        return true;\n    }\n}"
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Checked today",
+       "text": "The full version of this filter ran on Java 21: sized for 100,000 items at 1%, it used 117 KB and k = 7, found every added item, and gave a measured 1.00% false-positive rate on 1,000,000 unseen strings. In production use Guava's BloomFilter or Redis."
+      }
+     ]
+    },
+    {
+     "id": "size",
+     "title": "Sizing and limits",
+     "in_one_line": "You choose the expected count n and the false-positive rate p up front; memory and k follow from them.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "False-positive rate p",
+        "Bits per item",
+        "Hash functions k",
+        "1 billion items"
+       ],
+       "rows": [
+        [
+         "10%",
+         "4.8",
+         "3",
+         "~0.6 GB"
+        ],
+        [
+         "1%",
+         "9.6",
+         "7",
+         "~1.2 GB"
+        ],
+        [
+         "0.1%",
+         "14.4",
+         "10",
+         "~1.8 GB"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "Formulas: m = -n·ln(p) / (ln 2)², k = (m/n)·ln 2. Memory does not depend on item size."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Limit",
+        "Why",
+        "What to do"
+       ],
+       "rows": [
+        [
+         "No delete",
+         "Clearing a bit may remove other items too",
+         "**Counting Bloom filter** (small counters, ~4x memory) or a cuckoo filter"
+        ],
+        [
+         "Over-filling",
+         "Past n items, more bits are 1 and p climbs fast",
+         "Size for peak; rebuild or chain a second, larger filter"
+        ],
+        [
+         "No listing or counting",
+         "Items are not stored",
+         "Keep the real data elsewhere"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "uses",
+     "title": "Where it shows up in designs",
+     "in_one_line": "Anywhere a 'no' is common and lets you skip a slow disk read or network call.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "System",
+        "Question the filter answers",
+        "What a false positive costs"
+       ],
+       "rows": [
+        [
+         "Cassandra, RocksDB, HBase",
+         "Could this SSTable file hold the key?",
+         "One wasted disk read"
+        ],
+        [
+         "Web crawler",
+         "Have I already queued this URL?",
+         "One page never crawled (usually fine)"
+        ],
+        [
+         "Cache shield (Day 24)",
+         "Does this short code exist at all?",
+         "Request goes to the DB as before"
+        ],
+        [
+         "Duplicate payment check",
+         "Seen this idempotency key?",
+         "Must confirm in the DB, never reject on 'yes' alone"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Pick the safe direction",
+       "text": "A false positive must lead to a slower path, not a wrong answer. Rejecting a payment because the filter said 'seen it' would block a real customer 1% of the time. Use the filter to skip work on 'no'; confirm every 'yes'."
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If you ran Cassandra, you have used Bloom filters without seeing them: each SSTable keeps one, tuned per table with bloom_filter_fp_chance. If true for you, say: 'reads of keys that do not exist stayed fast because the Bloom filters let Cassandra skip most SSTables.'"
+      }
+     ]
+    },
+    {
+     "id": "sketch",
+     "title": "Other sketches: count-min and HyperLogLog",
+     "in_one_line": "Same bargain, different question: approximate counts and approximate distinct counts in fixed memory.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Question",
+        "Structure",
+        "Error",
+        "Memory"
+       ],
+       "rows": [
+        [
+         "Have I seen x?",
+         "Bloom filter",
+         "False positives only",
+         "~10 bits per item at 1%"
+        ],
+        [
+         "How often has x appeared?",
+         "Count-min sketch",
+         "Overestimates only, never under",
+         "Fixed grid of counters"
+        ],
+        [
+         "How many distinct items?",
+         "HyperLogLog",
+         "About 0.81% standard error in Redis",
+         "12 KB per counter in Redis, any size"
+        ],
+        [
+         "Exact answer",
+         "HashSet / HashMap / DB",
+         "None",
+         "Grows with the data"
+        ]
+       ]
+      },
+      {
+       "type": "list",
+       "items": [
+        "**Count-min sketch**: d rows of w counters, one hash per row. add(x) bumps one counter per row; count(x) takes the minimum, since collisions only add. With a size-k min-heap it gives top-k trending items.",
+        "**HyperLogLog**: hashes items and tracks the longest run of leading zeros per bucket; long runs are rare, so they signal many distinct items. Redis: PFADD visitors:2026-12-29 user42, PFCOUNT, and PFMERGE to roll days into a week.",
+        "In a design, bring a Bloom filter in as a deep dive: name the pain, size it ('500 million names at 1% is about 600 MB, k = 7'), say what a false positive costs and how you rebuild it. Redis: BF.RESERVE, BF.ADD, BF.EXISTS (built into Redis 8)."
+       ]
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "What is a Bloom filter and when would you use one?",
+     "a": "A bit array with k hash functions that answers 'definitely not present' or 'probably present'. It never gives false negatives, and the false-positive rate is chosen up front: about 10 bits per item for 1%. I use it as a cheap pre-check before an expensive lookup: Cassandra uses one per SSTable to skip disk reads, and a crawler uses one to avoid re-queuing URLs. A 'yes' must always be confirmed if a mistake matters."
+    },
+    {
+     "q": "Why can't you delete from a Bloom filter, and what do you do instead?",
+     "a": "Bits are shared: clearing a bit for one item might clear it for others and create false negatives. Options: a counting Bloom filter, which stores small counters and costs about four times the memory; a cuckoo filter, which supports deletes; or rebuilding the filter from the source of truth on a schedule."
+    },
+    {
+     "q": "How would you count unique daily visitors for a site with 500 million users?",
+     "a": "HyperLogLog. In Redis, PFADD with the user id into a key per day, and PFCOUNT to read it: about 12 KB per key with roughly 0.8% error, whatever the traffic. PFMERGE combines days into a week. An exact set would need gigabytes per day, which is rarely worth it for an analytics number."
+    }
+   ],
+   "takeaways": [
+    "Bloom filter: no false negatives, a chosen false-positive rate, ~10 bits per item at 1%.",
+    "Use it to skip work on 'no'; confirm every 'yes' that matters.",
+    "No deletes: counting Bloom filter, cuckoo filter or rebuild.",
+    "Count-min sketch for frequencies (overestimates); HyperLogLog for distinct counts (12 KB in Redis).",
+    "In a design, size it with numbers and say what a false positive costs."
+   ],
+   "resources": [
+    {
+     "title": "Wikipedia: Bloom filter",
+     "url": "https://en.wikipedia.org/wiki/Bloom_filter"
+    },
+    {
+     "title": "Redis docs: Bloom filter",
+     "url": "https://redis.io/docs/latest/develop/data-types/probabilistic/bloom-filter/"
+    },
+    {
+     "title": "Redis docs: HyperLogLog",
+     "url": "https://redis.io/docs/latest/develop/data-types/probabilistic/hyperloglogs/"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Google and Meta as a deep dive (crawler, feed dedup), Amazon (username or coupon checks), Bloomberg and banks around Cassandra-style stores; data-heavy startups for analytics counts",
+    "how_it_comes_up": "\"Your crawler has seen 10 billion URLs; how do you avoid revisiting?\", \"How do you check username availability fast?\", \"Count unique visitors per day cheaply\", or \"What's a Bloom filter?\" as a quick-fire question",
+    "strong_answer": "Explain bits and k hashes in two sentences, state no false negatives and the chosen false-positive rate, size it (bits per item), place it before the exact store, say what a false positive costs, and handle deletes and restarts.",
+    "pitfalls": "Saying it can have false negatives; rejecting on a 'yes' without confirming; ignoring growth past n; claiming you can delete; using it where an exact HashSet would fit in memory anyway."
+   }
+  },
+  "ai": {
+   "title": "Responsible AI in regulated finance",
+   "minutes": 12,
+   "level": "Intermediate",
+   "why": "Banks cannot ship an AI feature without model risk sign-off, so UBS, Morgan Stanley, Nomura and JPMorgan interviewers ask how you would build one safely. Big tech asks the same thing in its own words: Microsoft's Responsible AI Standard, Google's AI Principles and AWS's responsible AI guidance. A concrete answer with controls, not slogans, stands out.",
+   "builds_on": "Day 7: hallucinations and verifying output. Day 14: human-in-the-loop. Day 16: evals. Day 18: guardrails and prompt injection. Day 28: Bedrock, which keeps data inside your AWS account.",
+   "next": "Day 32: reviewing code that AI wrote, the hands-on check you run before AI-written code reaches a regulated system.",
+   "subtopics": [
+    {
+     "id": "pillars",
+     "title": "What 'responsible AI' means in practice",
+     "in_one_line": "Five concerns, each turned into an engineering control you can describe.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "In a bank, responsible AI is a list of risks with owners and evidence. Turn each word into something you would build or test."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Concern",
+        "Bank example",
+        "Control you would build"
+       ],
+       "rows": [
+        [
+         "Fairness",
+         "A credit model approves fewer applicants from one group",
+         "Bias tests per group before launch and in monitoring"
+        ],
+        [
+         "Explainability",
+         "A customer asks why they were declined",
+         "Reason codes from an interpretable model; record inputs and version"
+        ],
+        [
+         "Privacy",
+         "Account numbers pasted into a prompt",
+         "Redact PII before the call; private endpoints; no training on your data"
+        ],
+        [
+         "Accuracy and safety",
+         "An assistant invents a fee or a policy",
+         "Grounding with citations (RAG), evals, refusal when unsure"
+        ],
+        [
+         "Accountability",
+         "No one owns the model's mistakes",
+         "Named owner, model inventory entry, human approval for decisions"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "rules",
+     "title": "The rules banks work under",
+     "in_one_line": "Know the names and the core idea of each; nobody expects clause numbers.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Rule or framework",
+        "Where",
+        "Core idea for an engineer"
+       ],
+       "rows": [
+        [
+         "SR 11-7 model risk guidance (Fed and OCC, 2011)",
+         "US banks",
+         "Every model is inventoried, independently validated and monitored; LLM features are treated as models"
+        ],
+        [
+         "Fair lending: ECOA and Regulation B",
+         "US",
+         "A credit denial needs specific reasons, even if the model is complex"
+        ],
+        [
+         "EU AI Act",
+         "EU",
+         "Credit scoring of people is 'high-risk': risk management, data quality, logging, human oversight; duties phase in over 2025–27"
+        ],
+        [
+         "RBI FREE-AI framework (2025) and the DPDP Act 2023",
+         "India",
+         "Board-approved AI policy and fairness; consent and purpose limits for personal data"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "One line to say",
+       "text": "'In a bank I'd treat the LLM feature as a model: it goes in the inventory, gets independent validation before launch and monitoring after, and anything touching credit needs reasons a customer can be given.'"
+      }
+     ]
+    },
+    {
+     "id": "design",
+     "title": "A safe GenAI feature, end to end",
+     "in_one_line": "Code computes the numbers, the model explains them, a person decides, and everything is logged.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Use-case review",
+         "note": "Staff help (lower risk) or a customer decision (high risk)? Add it to the model inventory"
+        },
+        {
+         "label": "Input controls",
+         "note": "Redact PII; approved model via a private endpoint (e.g. Bedrock)"
+        },
+        {
+         "label": "Grounded generation",
+         "note": "Retrieve approved sources; numbers from code; cite sources"
+        },
+        {
+         "label": "Output checks",
+         "note": "Guardrails, structured output, refuse when unsupported"
+        },
+        {
+         "label": "Human decision",
+         "note": "Staff approve anything that reaches a customer or the ledger"
+        },
+        {
+         "label": "Monitor and audit",
+         "note": "Log prompt, sources, model version, reviewer; evals, drift checks, kill switch"
+        }
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "A natural example: an 'explain this variance' assistant on a platform like IA. If you built IA for finance controllers, say: 'I'd keep attribution in the existing pipeline, let the LLM only explain numbers it is given with links to the ledger rows, and have the controller approve any commentary that goes to management.' Present it as a design, not something you shipped, unless you did."
+      }
+     ]
+    },
+    {
+     "id": "fair",
+     "title": "Fairness and explainability, concretely",
+     "in_one_line": "Test outcomes per group, watch for proxies, and keep decisions explainable.",
+     "blocks": [
+      {
+       "type": "list",
+       "items": [
+        "**Disparate impact**: a neutral-looking rule that harms one group more. Compare approval rates per group; the 'four-fifths rule' (a group's rate below 80% of the best group's) is a common first screen.",
+        "**Proxies**: removing gender or religion is not enough; postcode, first name or shopping patterns can stand in for them. Test outcomes, not just inputs.",
+        "**Explainability**: being able to say why the model gave this output. For credit decisions, banks prefer interpretable models with reason codes; an LLM's own explanation of itself is not a reliable reason."
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Today's exercise (10 minutes)",
+       "text": "Pick one use case: complaint summarisation or the variance assistant. Ask the coach (prompt below) to review it. Then check its output yourself: assistants often invent regulation clause numbers and dates, so open the regulator's own page for every claim; confirm each risk has a control and an owner. Then type QUIZ JAVA in your Interview Coach chat for SOLID."
+      }
+     ]
+    }
+   ],
+   "prompt": "Act as a model risk reviewer at a global bank. I will describe a GenAI feature: [describe, e.g. an assistant that explains P&L variances to finance controllers]. 1) Ask me 5 sharp questions covering data and PII, grounding, human oversight, fairness and monitoring, one at a time. 2) After each answer, say what is missing. 3) Then list the top 3 risks with the control and owner for each. 4) Mark any regulation you mention as 'verify', and do not invent clause numbers. Keep replies short.",
+   "interview_qa": [
+    {
+     "q": "How would you launch a GenAI feature safely in a bank?",
+     "a": "First classify the use case: staff help is lower risk than a decision about a customer. Then register it in the model inventory for validation. In the build: redact PII, use an approved model through a private endpoint, ground answers in approved sources with citations, and keep calculations in code. A person approves anything customer-facing. I log prompt, sources, model version and reviewer, run evals before launch and keep monitoring with a kill switch."
+    },
+    {
+     "q": "A model declines a customer's loan. What must you be able to explain, and should an LLM make that decision?",
+     "a": "The specific main reasons for the decline, the inputs and model version used, and evidence that the model was validated and tested for bias. Regulators expect clear reasons even from complex models. I would not let an LLM make the credit decision: use an interpretable, validated model for the decision, and at most use an LLM to help staff write the explanation from the reason codes."
+    }
+   ],
+   "takeaways": [
+    "Turn each principle into a control: fairness tests, reason codes, PII redaction, grounding, human approval, audit logs.",
+    "Banks treat LLM features as models: inventory, independent validation, monitoring.",
+    "Numbers come from code; the model explains them with citations.",
+    "Credit decisions need specific reasons; do not let an LLM make them.",
+    "Remember: in your Interview Coach chat you can type QUIZ JAVA to be quizzed on today's Java topic."
+   ],
+   "resources": [
+    {
+     "title": "Federal Reserve SR 11-7: Guidance on Model Risk Management",
+     "url": "https://www.federalreserve.gov/supervisionreg/srletters/sr1107.htm"
+    },
+    {
+     "title": "NIST AI Risk Management Framework",
+     "url": "https://www.nist.gov/itl/ai-risk-management-framework"
+    },
+    {
+     "title": "European Commission: AI Act regulatory framework",
+     "url": "https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "UBS, Morgan Stanley, Nomura and other banks (often from the hiring manager); Microsoft and Google values or design rounds; Amazon via 'Earn Trust' questions; fintech startups",
+    "how_it_comes_up": "\"How would you deploy an LLM here safely?\", \"What could go wrong with this AI feature?\", \"How do you make a model explainable?\", or a design question with 'it handles customer data' added",
+    "strong_answer": "Classify the risk, then walk the pipeline: inventory and validation, PII controls, grounding, numbers from code, human approval, logging and monitoring. Name one or two rules (SR 11-7, the EU AI Act) correctly and briefly.",
+    "pitfalls": "Slogans with no controls; letting the LLM compute figures or decide credit; 'we removed protected fields so it is fair'; inventing regulation details; forgetting monitoring after launch."
+   }
+  },
+  "cloud": {
+   "title": "Requests, limits, JVM memory in pods and OOMKilled",
+   "minutes": 15,
+   "level": "Intermediate",
+   "why": "'My Spring Boot pod keeps getting OOMKilled but the heap looks fine' is one of the most common production questions for Java on Kubernetes, and Amazon, Microsoft and bank SRE-minded interviewers love it. Requests and limits also decide scheduling, eviction and autoscaling, so getting them wrong costs money or availability.",
+   "builds_on": "Day 9: the JVM in containers and MaxRAMPercentage. Day 17 (Java): heap, metaspace, thread stacks and direct buffers. Day 26: the Deployment's resources block. Day 30: probes, which fail when a pod is starved of CPU.",
+   "next": "Day 32: autoscaling with HPA, Cluster Autoscaler and Karpenter, all of which read the requests you set today.",
+   "subtopics": [
+    {
+     "id": "rl",
+     "title": "Requests vs limits",
+     "in_one_line": "A request is a reservation the scheduler uses; a limit is a ceiling the kernel enforces.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Think of a restaurant. The **request** is your table booking: the host (the scheduler) only seats you where a table is free. The **limit** is the most you are allowed to eat. Requests decide placement; limits are enforced while the container runs, through Linux cgroups."
+      },
+      {
+       "type": "table",
+       "head": [
+        "",
+        "CPU",
+        "Memory"
+       ],
+       "rows": [
+        [
+         "Request means",
+         "Guaranteed share; used for scheduling",
+         "Reserved on the node; used for scheduling"
+        ],
+        [
+         "Using more than the request",
+         "Allowed if the node has spare CPU",
+         "Allowed, but the pod becomes an eviction candidate under node pressure"
+        ],
+        [
+         "Hitting the limit",
+         "**Throttled**: slowed down, never killed",
+         "**OOMKilled**: the kernel kills the container (exit code 137)"
+        ],
+        [
+         "Units",
+         "1 = one core; 500m = half a core",
+         "Mi, Gi (powers of 2)"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Compressible vs not",
+       "text": "CPU is compressible: everyone just runs slower. Memory is not, so a memory limit can only be enforced by killing. Set only a limit and Kubernetes copies it into the request."
+      }
+     ]
+    },
+    {
+     "id": "qos",
+     "title": "QoS classes and eviction",
+     "in_one_line": "How you set requests and limits gives the pod a class, which decides who is evicted first when a node runs short.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "QoS class",
+        "How you get it",
+        "Evicted"
+       ],
+       "rows": [
+        [
+         "Guaranteed",
+         "Every container has CPU and memory requests equal to limits",
+         "Last"
+        ],
+        [
+         "Burstable",
+         "At least one request or limit, but not Guaranteed",
+         "Middle; those over their request go first"
+        ],
+        [
+         "BestEffort",
+         "No requests or limits at all",
+         "First"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "OOMKilled is not eviction",
+       "text": "OOMKilled: one container crossed its own memory limit. Evicted: the kubelet removed whole pods because the node ran short of memory."
+      }
+     ]
+    },
+    {
+     "id": "jvm",
+     "title": "Fitting the JVM into a pod",
+     "in_one_line": "The pod limit must cover heap plus everything that is not heap; size the heap as a percentage, not a fixed -Xmx.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Memory user (Day 17)",
+        "Typical size in a Spring Boot service",
+        "Controlled by"
+       ],
+       "rows": [
+        [
+         "Heap",
+         "The biggest part",
+         "-XX:MaxRAMPercentage or -Xmx"
+        ],
+        [
+         "Metaspace (class metadata)",
+         "100–250 MB for Spring Boot",
+         "-XX:MaxMetaspaceSize"
+        ],
+        [
+         "Thread stacks",
+         "Up to ~1 MB each × threads (200 Tomcat threads add up)",
+         "-Xss, thread pool sizes"
+        ],
+        [
+         "Code cache (JIT output)",
+         "Up to 240 MB reserved by default",
+         "-XX:ReservedCodeCacheSize"
+        ],
+        [
+         "Direct buffers",
+         "Netty, Kafka clients, NIO",
+         "-XX:MaxDirectMemorySize"
+        ]
+       ]
+      },
+      {
+       "type": "code",
+       "lang": "yaml",
+       "code": "spec:\n  containers:\n    - name: payments-api\n      image: <account>.dkr.ecr.ap-south-1.amazonaws.com/payments-api:1.4.3\n      resources:\n        requests:\n          cpu: \"1\"            # scheduler reserves 1 core; HPA (Day 32) measures % of this\n          memory: 2Gi         # reserve what you will actually use\n        limits:\n          memory: 2Gi         # memory request = limit: no surprise OOM from neighbours\n          # no CPU limit: avoid throttling; many teams choose this for JVMs (see below)\n      env:\n        - name: JAVA_TOOL_OPTIONS\n          value: >-\n            -XX:MaxRAMPercentage=75\n            -XX:+ExitOnOutOfMemoryError"
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Checked today",
+       "text": "On JDK 21, -XX:+PrintFlagsFinal shows UseContainerSupport = true and MaxRAMPercentage = 25 by default: with no flag, the heap is only a quarter of the memory the JVM sees. Running a test program with -XX:MaxRAMPercentage=75 tripled its max heap. In a 2 Gi pod, 75% gives a 1.5 GB heap and about 500 MB for everything else; for pods under 1 Gi, use 60–65% to leave enough room."
+      }
+     ]
+    },
+    {
+     "id": "cpu",
+     "title": "CPU: throttling and what the JVM sees",
+     "in_one_line": "A low CPU limit throttles GC and startup; the JVM sizes its threads from the limit it detects.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "**CPU throttling**: a CPU limit is a time budget per 100 ms period. With limit 1 and 8 busy threads, the budget is gone in about 12 ms and the container waits out the rest. Latency spikes, GC pauses stretch, and slow starts trip Day 30's probes."
+      },
+      {
+       "type": "list",
+       "items": [
+        "The JVM reads the CPU limit to set Runtime.availableProcessors(), which sizes GC threads, the ForkJoin common pool and many framework pools.",
+        "No CPU limit: the JVM sees every core on the node and may create too many threads; set -XX:ActiveProcessorCount to match your request.",
+        "Common practice for JVM services: set a CPU request, and either no CPU limit or a generous one; watch the container_cpu_cfs_throttled metrics. Memory request = memory limit. Below about 1 CPU, give the startup probe a bigger budget (Day 30)."
+       ]
+      }
+     ]
+    },
+    {
+     "id": "debug",
+     "title": "Debugging OOMKilled",
+     "in_one_line": "First decide who killed it, the kernel or the JVM, then find which memory area grew.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "bash",
+       "code": "# 1. Kernel or JVM?\nkubectl describe pod payments-api-7c9f-abcde | grep -A5 \"Last State\"\n#   Reason: OOMKilled   Exit Code: 137   (128 + SIGKILL)\nkubectl logs payments-api-7c9f-abcde --previous | grep OutOfMemoryError\n\n# 2. Which memory area grew? (JVM started with -XX:NativeMemoryTracking=summary)\nkubectl exec payments-api-7c9f-abcde -- jcmd 1 VM.native_memory summary\nkubectl top pod payments-api-7c9f-abcde"
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If you ran Spring Boot or Kafka consumers on EKS, you may have seen restarts with exit code 137. If so, tell it as: 'kubectl describe showed OOMKilled with no Java error, so it was non-heap; we lowered MaxRAMPercentage, capped thread pools and set memory request equal to limit.' Use only the parts that are true."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "What is the difference between resource requests and limits in Kubernetes?",
+     "a": "A request is a reservation: the scheduler only places a pod on a node with that much CPU and memory free. A limit is a ceiling enforced at runtime by cgroups. Over the CPU limit, the container is throttled; over the memory limit, it is OOMKilled with exit code 137. Requests also set the QoS class and are what the HPA measures utilisation against."
+    },
+    {
+     "q": "A Spring Boot pod keeps getting OOMKilled, but the heap metrics look fine. How do you debug it?",
+     "a": "kubectl describe shows Reason OOMKilled and exit code 137, and there is no OutOfMemoryError in logs --previous, so the kernel killed it for the whole process, not the heap. The heap is only part of it: metaspace, thread stacks, code cache and direct buffers sit outside it. I check MaxRAMPercentage against the limit, turn on Native Memory Tracking and read jcmd VM.native_memory, then lower the heap share, cap thread pools and direct memory, or raise the limit."
+    },
+    {
+     "q": "How do you size the JVM heap inside a container?",
+     "a": "As a percentage of the container limit with -XX:MaxRAMPercentage, not a fixed -Xmx, so it follows the pod spec. The default is only 25%. I usually use about 75% for pods of 2 Gi and more, and 60–65% for small pods, keeping a few hundred MB for non-heap. I add ExitOnOutOfMemoryError so a broken JVM restarts cleanly, and set memory request equal to limit."
+    }
+   ],
+   "takeaways": [
+    "Request = scheduling reservation; limit = runtime ceiling.",
+    "Over the CPU limit you are throttled; over the memory limit you are OOMKilled (137).",
+    "QoS: Guaranteed, Burstable, BestEffort; BestEffort is evicted first.",
+    "Pod memory = heap + metaspace + threads + code cache + direct buffers; use MaxRAMPercentage (default 25%).",
+    "OOMKilled with no Java error means non-heap or an over-sized heap; check NMT."
+   ],
+   "resources": [
+    {
+     "title": "Kubernetes docs: Resource Management for Pods and Containers",
+     "url": "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/"
+    },
+    {
+     "title": "Kubernetes docs: Pod Quality of Service Classes",
+     "url": "https://kubernetes.io/docs/concepts/workloads/pods/pod-qos/"
+    },
+    {
+     "title": "Kubernetes docs: Assign Memory Resources to Containers and Pods",
+     "url": "https://kubernetes.io/docs/tasks/configure-pod-container/assign-memory-resource/"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon and Microsoft senior backend loops, banks' platform and SRE-leaning Java roles (Morgan Stanley, UBS, Nomura), startups running Spring Boot on EKS",
+    "how_it_comes_up": "\"Requests vs limits?\", \"Why does our Java pod restart with exit code 137?\", \"How much heap would you give a 2 GB container?\", or as a production-debugging story in a behavioural round",
+    "strong_answer": "Define request and limit by who uses them (scheduler vs kernel), state throttle vs kill, list the non-heap memory areas, give MaxRAMPercentage with real numbers, and walk the diagnosis: describe, logs --previous, NMT.",
+    "pitfalls": "Setting -Xmx equal to the limit; confusing OOMKilled with OutOfMemoryError or with eviction; no requests at all (BestEffort); a tiny CPU limit on a JVM; not knowing the 25% default."
+   }
+  }
+ },
+ "glossary": [
+  {
+   "term": "Super source",
+   "meaning": "An imaginary node joined to every real starting point; multi-source BFS behaves as if BFS started from it."
+  },
+  {
+   "term": "Deep copy",
+   "meaning": "A copy that also copies every object it points to, so it shares nothing with the original; a shallow copy reuses the inner objects."
+  },
+  {
+   "term": "Cohesion",
+   "meaning": "How closely the parts of one class belong together; high cohesion means one clear job."
+  },
+  {
+   "term": "Coupling",
+   "meaning": "How much one class depends on the details of another; low coupling means changes stay local."
+  },
+  {
+   "term": "God class",
+   "meaning": "A huge class that does many unrelated jobs and that almost every change touches; a sign of broken single responsibility."
+  },
+  {
+   "term": "False positive rate",
+   "meaning": "How often a check wrongly says yes; for a Bloom filter it is chosen up front and sets the memory needed."
+  },
+  {
+   "term": "Counting Bloom filter",
+   "meaning": "A Bloom filter with small counters instead of bits, so items can be removed, at about four times the memory."
+  },
+  {
+   "term": "Count-min sketch",
+   "meaning": "A fixed grid of counters that estimates how often each item appeared; it can overestimate but never underestimates."
+  },
+  {
+   "term": "HyperLogLog",
+   "meaning": "A tiny structure that estimates how many distinct items it has seen; in Redis about 12 KB per counter with under 1% error."
+  },
+  {
+   "term": "Model risk management",
+   "meaning": "A bank's process for listing, independently validating and monitoring every model, including AI and LLM features."
+  },
+  {
+   "term": "Explainability",
+   "meaning": "Being able to say why a model produced a given output, such as the main reasons a loan was declined."
+  },
+  {
+   "term": "Disparate impact",
+   "meaning": "When a neutral-looking rule or model harms one group of people much more than others."
+  },
+  {
+   "term": "Requests and limits",
+   "meaning": "Kubernetes settings per container: a request is the CPU or memory reserved for scheduling; a limit is the most it may use."
+  },
+  {
+   "term": "QoS class",
+   "meaning": "Guaranteed, Burstable or BestEffort, set by a pod's requests and limits; decides which pods are evicted first."
+  },
+  {
+   "term": "CPU throttling",
+   "meaning": "The kernel pausing a container that has used up its CPU limit for the current time period, which slows it down."
+  }
+ ],
+ "checklist": [
+  "Solve Rotting Oranges with multi-source BFS (20 minutes, no AI) and explain why the fresh count matters",
+  "Solve Clone Graph with DFS, then rewrite it with BFS",
+  "Solve Pacific Atlantic Water Flow and say why the climb uses >=",
+  "Refactor a switch on type into an interface plus classes, and say when you would not",
+  "Size a Bloom filter for 500 million items at 1% out loud: bits, k and memory",
+  "Run the model-risk review prompt on one GenAI use case and check every regulation it names",
+  "Spring & Cloud: write a resources block and JAVA_TOOL_OPTIONS for a 2 Gi Spring Boot pod from memory",
+  "Add one line to your mistake log"
+ ]
+}

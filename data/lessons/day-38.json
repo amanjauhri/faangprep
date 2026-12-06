@@ -1,0 +1,1354 @@
+{
+ "day": 38,
+ "date": "2027-01-06",
+ "phase": "Design & depth",
+ "headline": "Matrix and bit tricks, reflection behind Spring, geohash and quadtrees, embedding recommendations and per-pod AWS roles",
+ "intro": "Coding switches to index control and bit tricks, quick questions that punish sloppy boundaries. Java opens the hood on Spring: annotations, reflection and proxies. Design builds 'find nearby' with geohash and quadtrees, AI turns embeddings into recommendations, and Spring & Cloud gives each pod its own AWS role.",
+ "connections": [
+  "A geohash interleaves longitude and latitude bits and turns every 5 bits into a character (Design), using the same shifts and masks as Number of 1 Bits (Coding).",
+  "'Restaurants near me' is nearest-neighbour search in two dimensions (Design); 'products like this' is the same search over embedding vectors with an ANN index (AI).",
+  "Spring changes behaviour by reading annotations at runtime and wrapping beans in proxies (Java); IRSA changes which AWS identity a pod has with no code at all, because the SDK's credentials chain reads what the EKS webhook injects (Spring & Cloud).",
+  "A recommendation service on EKS that reads item vectors from S3 or calls Bedrock for embeddings (AI) should do it with its own IAM role through Pod Identity, not the node's role (Spring & Cloud)."
+ ],
+ "tracks": {
+  "dsa": {
+   "title": "Matrix and bit tricks",
+   "minutes": 45,
+   "level": "Interview level",
+   "why": "Rotate Image and Spiral Matrix are favourite phone-screen questions at Amazon, Microsoft and Google because they test pure index control: no clever algorithm, just getting boundaries right under pressure. Bit questions are short warm-ups at banks and Microsoft, and Single Number is the classic 'now do it in O(1) space' follow-up.",
+   "builds_on": "Day 2: hash maps (Single Number's first answer). Day 7: two pointers (reversing a row). Days 29–30: walking a grid with boundaries and a directions array. The term **bit manipulation** has been in the glossary since the early days; today you use it for real.",
+   "next": "Day 39: design-style data structures, combining a hash map and an array for O(1) insert, delete and getRandom, then Design Underground System.",
+   "subtopics": [
+    {
+     "id": "matrix",
+     "title": "In-place matrix moves: write the index map first",
+     "in_one_line": "Before coding, write where cell (i, j) goes; most moves are two simple reflections.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "**In place** means using O(1) extra memory: you move values inside the given array instead of building a new one. The trick is to write down where cell (i, j) ends up, then find simple moves that compose to it."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Move (n × n)",
+        "Cell (i, j) goes to",
+        "In place as"
+       ],
+       "rows": [
+        [
+         "Transpose",
+         "(j, i)",
+         "Swap across the main diagonal, j > i only"
+        ],
+        [
+         "Flip left-right",
+         "(i, n−1−j)",
+         "Reverse each row"
+        ],
+        [
+         "Rotate 90° clockwise",
+         "(j, n−1−i)",
+         "Transpose, then flip left-right"
+        ],
+        [
+         "Rotate 90° anticlockwise",
+         "(n−1−j, i)",
+         "Transpose, then reverse the order of rows"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Signals in the problem",
+       "text": "Words like **in place**, **rotate**, **spiral**, **layer** or **boundary** on a 2D array. Write the index map and test it on (0, 0) and (0, n−1). For walks (spiral, layers), keep four boundaries top, bottom, left, right and pull one in after each side."
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "The classic transpose bug",
+       "text": "Looping j from 0 instead of i + 1 swaps every pair twice, so the matrix ends up unchanged. Interviewers watch for this."
+      }
+     ]
+    },
+    {
+     "id": "bits",
+     "title": "Bit operations from zero",
+     "in_one_line": "A Java int is 32 bits in two's complement; six operators let you test, set, clear and count them.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Computers store numbers in binary: 11 is `1011` (8 + 2 + 1). A Java `int` is 32 bits and a `long` is 64. Negative numbers use **two's complement**: flip all bits and add 1, so −1 is all 32 bits set and the top bit means negative."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Operator",
+        "Meaning",
+        "Example (5 = 0101, 3 = 0011)"
+       ],
+       "rows": [
+        [
+         "a & b",
+         "AND: 1 only where both are 1",
+         "5 & 3 = 1 (0001)"
+        ],
+        [
+         "a | b",
+         "OR: 1 where either is 1",
+         "5 | 3 = 7 (0111)"
+        ],
+        [
+         "a ^ b",
+         "XOR: 1 where they differ",
+         "5 ^ 3 = 6 (0110)"
+        ],
+        [
+         "a << k",
+         "Shift left, fill with 0 (× 2ᵏ)",
+         "5 << 1 = 10"
+        ],
+        [
+         "a >> k",
+         "Shift right, copy the sign bit",
+         "−8 >> 1 = −4"
+        ],
+        [
+         "a >>> k",
+         "Shift right, fill with 0 (unsigned)",
+         "−1 >>> 28 = 15"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Java traps",
+       "text": "`>>` on a negative number keeps it negative, so a loop `while (n != 0) n >>= 1` never ends for negative n: use `>>>`. `1 << 31` is already negative, and `1 << 32` equals 1 because the shift wraps; use `1L << k` for 64-bit masks."
+      }
+     ]
+    },
+    {
+     "id": "tricks",
+     "title": "Bit tricks worth memorising",
+     "in_one_line": "Five one-liners answer most bit questions; know why each works.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Trick",
+        "What it does",
+        "Why it works"
+       ],
+       "rows": [
+        [
+         "(x & 1) == 1",
+         "x is odd",
+         "The last bit is the 1s place"
+        ],
+        [
+         "x & (x − 1)",
+         "Clears the lowest set bit",
+         "x − 1 flips that bit and every 0 below it"
+        ],
+        [
+         "x & −x",
+         "Keeps only the lowest set bit",
+         "−x = ~x + 1 in two's complement"
+        ],
+        [
+         "x > 0 && (x & (x − 1)) == 0",
+         "x is a power of two",
+         "Powers of two have exactly one set bit"
+        ],
+        [
+         "a ^ a = 0, a ^ 0 = a",
+         "Pairs cancel",
+         "XOR is order-free (commutative and associative)"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Where bits show up beyond puzzles",
+       "text": "Permission flags packed in one int, Bloom filters (Day 31), subsets as bitmasks (an n-bit number picks a subset of n items, Day 28), and today's design track: a geohash is longitude and latitude bits interleaved. In production use `Integer.bitCount`, `Integer.highestOneBit` and `Long.numberOfTrailingZeros`; set bit k with `x | (1 << k)`, clear it with `x & ~(1 << k)`."
+      }
+     ]
+    }
+   ],
+   "problems": [
+    {
+     "num": 48,
+     "title": "Rotate Image",
+     "url": "https://leetcode.com/problems/rotate-image/",
+     "difficulty": "Medium",
+     "statement": "You are given an n × n 2D matrix. Rotate it 90 degrees clockwise, in place: modify the input directly and do not allocate another 2D matrix.",
+     "example": "[[1,2,3],[4,5,6],[7,8,9]] → [[7,4,1],[8,5,2],[9,6,3]]. [[5,1,9,11],[2,4,8,10],[13,3,6,7],[15,14,12,16]] → [[15,13,2,5],[14,3,4,1],[12,6,8,9],[16,7,10,11]].",
+     "how_to_think": [
+      "Understand: square only; in place is the whole point. Write the map: (i, j) → (j, n−1−i). Check a corner: (0, 0) → (0, n−1), the top-left goes to the top-right. Correct.",
+      "Brute force: copy into a new matrix with res[j][n−1−i] = m[i][j], then copy back. O(n²) time but O(n²) extra space, which the problem forbids.",
+      "Improve: split the map into two moves you can do in place. Transpose gives (j, i); reversing each row then sends (j, i) to (j, n−1−i). Each move is a set of swaps, so O(1) space."
+     ],
+     "hints": [
+      "Where do (0, 0) and (0, n−1) end up? Write it down.",
+      "Can two reflections (mirror flips) give a rotation?"
+     ],
+     "solution": {
+      "approach": [
+       "Transpose: for each i, for j from i + 1 to n − 1, swap m[i][j] with m[j][i].",
+       "Reverse each row with two pointers.",
+       "No return value: the input is changed in place."
+      ],
+      "code": "public void rotate(int[][] matrix) {\n    int n = matrix.length;\n    for (int i = 0; i < n; i++) {              // 1) transpose: swap across the main diagonal\n        for (int j = i + 1; j < n; j++) {      // j > i, so each pair is swapped once\n            int tmp = matrix[i][j];\n            matrix[i][j] = matrix[j][i];\n            matrix[j][i] = tmp;\n        }\n    }\n    for (int[] row : matrix) {                 // 2) reverse each row (two pointers)\n        for (int l = 0, r = n - 1; l < r; l++, r--) {\n            int tmp = row[l];\n            row[l] = row[r];\n            row[r] = tmp;\n        }\n    }\n}",
+      "time": "O(n²): every cell is touched a constant number of times",
+      "space": "O(1)"
+     },
+     "alternatives": [
+      {
+       "name": "Rotate four cells at a time, layer by layer",
+       "time": "O(n²)",
+       "space": "O(1)",
+       "note": "One pass, fewer writes; for each layer save the top cell, then move left → top, bottom → left, right → bottom, saved → right. Easy to get indices wrong under pressure."
+      }
+     ],
+     "followups": [
+      {
+       "q": "Rotate anticlockwise instead.",
+       "a": "Transpose, then reverse the order of the rows (flip top-bottom). Equivalently, reverse each row first, then transpose."
+      }
+     ]
+    },
+    {
+     "num": 54,
+     "title": "Spiral Matrix",
+     "url": "https://leetcode.com/problems/spiral-matrix/",
+     "difficulty": "Medium",
+     "statement": "Given an m × n matrix, return all its elements in spiral order: along the top row, down the right side, back along the bottom, up the left side, then the same for the next layer inwards.",
+     "example": "[[1,2,3],[4,5,6],[7,8,9]] → [1,2,3,6,9,8,7,4,5]. [[1,2,3,4],[5,6,7,8],[9,10,11,12]] → [1,2,3,4,8,12,11,10,9,5,6,7].",
+     "how_to_think": [
+      "Understand: m and n can differ; a single row or column is legal input. Ask about an empty matrix (LeetCode guarantees at least 1 × 1).",
+      "Simple simulation: walk with a direction array and a visited[][] grid, turning right when the next cell is outside or already seen. Correct, but O(m·n) extra space.",
+      "Improve: the visited cells always form a frame around the outside, so four boundaries describe them exactly. Shrink a boundary after each side: O(1) extra space.",
+      "Checked today: without the two inner guards, [[1,2,3]] came out as [1,2,3,2,1] and even the 3 × 4 example gained an extra 6. With both guards every case passed, including single rows, single columns and 3 × 2."
+     ],
+     "hints": [
+      "What four numbers describe the part of the matrix you have not visited yet?",
+      "After walking the top row, which boundary moves?"
+     ],
+     "solution": {
+      "approach": [
+       "Keep top, bottom, left, right.",
+       "Each loop: top row (top++), right column (right--), bottom row if top <= bottom (bottom--), left column if left <= right (left++).",
+       "Stop when the boundaries cross."
+      ],
+      "code": "public List<Integer> spiralOrder(int[][] matrix) {\n    List<Integer> out = new ArrayList<>();\n    int top = 0, bottom = matrix.length - 1;\n    int left = 0, right = matrix[0].length - 1;\n    while (top <= bottom && left <= right) {\n        for (int c = left; c <= right; c++) out.add(matrix[top][c]);        // right along the top\n        top++;\n        for (int r = top; r <= bottom; r++) out.add(matrix[r][right]);      // down the right side\n        right--;\n        if (top <= bottom) {                                                // a row is still left\n            for (int c = right; c >= left; c--) out.add(matrix[bottom][c]); // left along the bottom\n            bottom--;\n        }\n        if (left <= right) {                                                // a column is still left\n            for (int r = bottom; r >= top; r--) out.add(matrix[r][left]);   // up the left side\n            left++;\n        }\n    }\n    return out;\n}",
+      "time": "O(m·n)",
+      "space": "O(1) besides the output list"
+     },
+     "alternatives": [
+      {
+       "name": "Direction array plus visited grid",
+       "time": "O(m·n)",
+       "space": "O(m·n)",
+       "note": "Turn right when blocked; simpler to reason about, uses extra memory"
+      }
+     ],
+     "followups": [
+      {
+       "q": "Spiral Matrix II (59): fill an n × n matrix with 1 to n² in spiral order.",
+       "a": "Same four boundaries; write counter++ into each cell instead of reading. With a square the guards still matter for the centre cell when n is odd."
+      }
+     ]
+    },
+    {
+     "num": 136,
+     "title": "Single Number",
+     "url": "https://leetcode.com/problems/single-number/",
+     "difficulty": "Easy",
+     "statement": "Given a non-empty array of integers where every element appears exactly twice except for one, find that single one. Use linear time and only constant extra space.",
+     "example": "[2,2,1] → 1. [4,1,2,1,2] → 4. [1] → 1.",
+     "how_to_think": [
+      "Brute force: count with a HashMap and return the key with count 1: O(n) time, O(n) space. Or sort and scan pairs: O(n log n).",
+      "Math idea: 2 × (sum of distinct values) − (sum of all) = the single one. Still needs a set (O(n) space) and can overflow.",
+      "Improve: XOR. a ^ a = 0, a ^ 0 = a, and order does not matter, so XOR of everything leaves only the unpaired value. O(n) time, O(1) space."
+     ],
+     "hints": [
+      "Which operation makes a number cancel itself?",
+      "XOR every element together."
+     ],
+     "solution": {
+      "approach": [
+       "Start with x = 0.",
+       "XOR every element into x.",
+       "Return x."
+      ],
+      "code": "public int singleNumber(int[] nums) {\n    int x = 0;\n    for (int v : nums) x ^= v;   // pairs cancel (a ^ a = 0); the single one survives (a ^ 0 = a)\n    return x;\n}",
+      "time": "O(n)",
+      "space": "O(1)"
+     },
+     "followups": [
+      {
+       "q": "Every other number appears three times (Single Number II, 137).",
+       "a": "XOR no longer cancels. Count the 1s at each of the 32 bit positions; positions where the count mod 3 is 1 belong to the single number. O(32·n) time, O(1) space; works for negatives because you rebuild all 32 bits."
+      },
+      {
+       "q": "Two numbers appear once, the rest twice (Single Number III, 260).",
+       "a": "XOR everything to get a ^ b, which is non-zero. Take its lowest set bit with diff & −diff: a and b differ there. Split the array by that bit and XOR each group separately to get a and b."
+      }
+     ]
+    },
+    {
+     "num": 191,
+     "title": "Number of 1 Bits",
+     "url": "https://leetcode.com/problems/number-of-1-bits/",
+     "difficulty": "Easy",
+     "statement": "Given an integer n, return the number of set bits (1s) in its binary form, also called its Hamming weight. LeetCode now passes a positive int; older versions passed an unsigned 32-bit value, which arrives in Java as a possibly negative int, so your code should handle negatives.",
+     "example": "11 (binary 1011) → 3. 128 (10000000) → 1. 2147483645 (thirty 1s and one 0) → 30.",
+     "how_to_think": [
+      "Simple: check the last bit with n & 1, shift right with >>> (not >>, or negatives never reach 0), repeat 32 times. O(32) = O(1).",
+      "Improve: n & (n − 1) clears the lowest set bit. Loop until n is 0 and count the steps: it runs once per 1-bit, which is faster for sparse numbers.",
+      "In production you would call Integer.bitCount(n); say so, then show you can write it."
+     ],
+     "hints": [
+      "How do you read just the last bit?",
+      "Which shift fills with zeros from the left?"
+     ],
+     "solution": {
+      "approach": [
+       "count = 0.",
+       "While n != 0: n = n & (n − 1); count++.",
+       "Return count. Negative n works: −3 has 31 ones and the loop ends after 31 steps."
+      ],
+      "code": "public int hammingWeight(int n) {\n    int count = 0;\n    while (n != 0) {\n        n &= n - 1;              // clears the lowest set bit\n        count++;                 // so the loop runs once per 1-bit, at most 32 times\n    }\n    return count;\n}",
+      "time": "O(k), k = number of set bits, at most 32",
+      "space": "O(1)"
+     },
+     "alternatives": [
+      {
+       "name": "Integer.bitCount(n)",
+       "time": "O(1)",
+       "space": "O(1)",
+       "note": "The JIT turns it into a single CPU popcount instruction on most hardware"
+      }
+     ],
+     "followups": [
+      {
+       "q": "Counting Bits (338): return the counts for every number 0..n.",
+       "a": "Reuse smaller answers: ans[i] = ans[i >> 1] + (i & 1), or ans[i] = ans[i & (i − 1)] + 1. O(n) total, a tiny DP."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "How do you rotate an n × n matrix 90 degrees clockwise in place?",
+     "a": "Cell (i, j) must go to (j, n−1−i). I get there with two in-place moves: transpose by swapping m[i][j] with m[j][i] for j > i, then reverse each row. Each is O(n²) swaps with O(1) extra space. For anticlockwise I transpose and then reverse the row order."
+    },
+    {
+     "q": "Every element appears twice except one. Find it in O(n) time and O(1) space.",
+     "a": "XOR all the elements. XOR is commutative and associative, a ^ a = 0 and a ^ 0 = a, so every pair cancels and the single value remains. If every other element appeared three times, I would count bits per position mod 3 instead."
+    }
+   ],
+   "takeaways": [
+    "Write the index map first; rotations are two reflections (transpose + reverse).",
+    "Spiral walks: four boundaries, shrink after each side, guard the last row and column.",
+    "XOR cancels pairs; n & (n − 1) clears the lowest 1; use >>> for unsigned shifts.",
+    "Name the built-ins (Integer.bitCount), then show you can write them."
+   ],
+   "resources": [
+    {
+     "title": "LeetCode: Rotate Image",
+     "url": "https://leetcode.com/problems/rotate-image/"
+    },
+    {
+     "title": "NeetCode roadmap: Math & Geometry and Bit Manipulation",
+     "url": "https://neetcode.io/roadmap"
+    },
+    {
+     "title": "Oracle Java Tutorial: bitwise and bit shift operators",
+     "url": "https://docs.oracle.com/javase/tutorial/java/nutsandbolts/op3.html"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon and Microsoft phone screens and online assessments (Rotate Image, Spiral Matrix); Google as a warm-up; UBS, Morgan Stanley and Nomura online tests for bit questions",
+    "how_it_comes_up": "\"Rotate this image in place\", \"print the matrix in spiral order\", \"find the unpaired transaction id\", \"count the set bits\", often with \"now in O(1) space\" added",
+    "strong_answer": "State the index map and verify a corner before coding; decompose rotation into transpose + reverse; for spirals name the four boundaries and the two guards; for bits give the HashMap answer, then XOR or n & (n − 1) with the reason it works.",
+    "pitfalls": "Transposing every pair twice; missing the single-row or single-column guards; using >> on negatives (infinite loop); 1 << 31 overflow; claiming XOR works for the 'three times' variant."
+   }
+  },
+  "java": {
+   "title": "Reflection and annotations: how frameworks like Spring work",
+   "minutes": 15,
+   "level": "Interview level",
+   "why": "Senior Java interviews at UBS, Morgan Stanley, Nomura and Amazon love 'how does @Autowired or @Transactional actually work?'. It separates people who use Spring from people who understand it. The full answer is three ideas joined together: annotations as labels, reflection to read them, and proxies to add behaviour.",
+   "builds_on": "Days 10–11: IoC, beans and their lifecycle. Day 19: Spring AOP and proxies, and why self-invocation skips @Transactional. Day 12: type erasure. Days 33–35: design patterns (a proxy is a Decorator the framework builds for you).",
+   "next": "Day 39: JVM internals, class loading and the JIT in depth: how the classes reflection inspects get loaded, linked and optimised.",
+   "subtopics": [
+    {
+     "id": "reflection",
+     "title": "Reflection: code that inspects code",
+     "in_one_line": "Through a Class object, a running program can list and use any class's fields, methods and constructors.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "**Reflection** lets a program look at its own classes at runtime and use them without knowing them at compile time. Analogy: normal code walks through doors it was told about; reflection reads the building's floor plan and can open any door with a master key. Frameworks need it because they are compiled long before your classes exist."
+      },
+      {
+       "type": "table",
+       "head": [
+        "You want to…",
+        "Reflection call"
+       ],
+       "rows": [
+        [
+         "Get the class",
+         "`obj.getClass()`, `Foo.class`, `Class.forName(\"com.x.Foo\")`"
+        ],
+        [
+         "Create an object",
+         "`cls.getDeclaredConstructor().newInstance()`"
+        ],
+        [
+         "Call a method",
+         "`method.invoke(target, args...)`"
+        ],
+        [
+         "Read a private field",
+         "`field.setAccessible(true); field.get(obj)`"
+        ],
+        [
+         "Read annotations",
+         "`method.getAnnotation(Audited.class)`, `isAnnotationPresent(...)`"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "annotations",
+     "title": "Annotations: labels that do nothing until read",
+     "in_one_line": "An annotation is metadata; some tool (compiler, processor or framework at runtime) must read it for anything to happen.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "An **annotation** like `@Transactional` is a label with optional data attached to a class, method, field or parameter. On its own it changes nothing. The **retention policy** decides who can still see it. `@Target` limits where it may go. Annotations can be stacked into **composed annotations**: `@RestController` is `@Controller` + `@ResponseBody`."
+      },
+      {
+       "type": "table",
+       "head": [
+        "RetentionPolicy",
+        "Kept until",
+        "Who reads it",
+        "Examples"
+       ],
+       "rows": [
+        [
+         "SOURCE",
+         "Compilation only",
+         "Compiler, annotation processors",
+         "@Override, @SuppressWarnings, Lombok's @Getter"
+        ],
+        [
+         "CLASS (default)",
+         "In the .class file, not at runtime",
+         "Bytecode tools",
+         "Some build-time tools"
+        ],
+        [
+         "RUNTIME",
+         "Runtime",
+         "Reflection: Spring, JPA, Jackson, JUnit",
+         "@Transactional, @Entity, @Test, @JsonProperty"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "The most common bug",
+       "text": "Writing a custom annotation without `@Retention(RetentionPolicy.RUNTIME)`. It compiles, but reflection returns null and your aspect silently never fires."
+      }
+     ]
+    },
+    {
+     "id": "spring",
+     "title": "How Spring uses both: from scan to proxy",
+     "in_one_line": "Spring reads class metadata, creates beans by reflection, injects them, then wraps some in proxies.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Component scan",
+         "note": "reads class-file metadata for @Component and friends, without loading every class"
+        },
+        {
+         "label": "Instantiate",
+         "note": "picks the constructor by reflection and calls it with dependencies"
+        },
+        {
+         "label": "Inject",
+         "note": "@Autowired fields and setters set by reflection; @Value resolved"
+        },
+        {
+         "label": "BeanPostProcessors",
+         "note": "inspect annotations such as @Transactional, @Cacheable, @Async"
+        },
+        {
+         "label": "Proxy",
+         "note": "the bean you receive is a wrapper that adds the behaviour, then calls your object"
+        }
+       ]
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "import java.lang.annotation.*;\nimport java.lang.reflect.*;\nimport java.util.Arrays;\n\n@Retention(RetentionPolicy.RUNTIME)   // keep it in the class file AND visible to reflection\n@Target(ElementType.METHOD)           // only allowed on methods\n@interface Audited {\n    String action();                  // an attribute: looks like a method, read like one\n}\n\ninterface PaymentService { void pay(String account, long paise); }\n\nclass SimplePaymentService implements PaymentService {\n    @Audited(action = \"PAYMENT\")\n    public void pay(String account, long paise) { System.out.println(\"paid \" + paise + \" to \" + account); }\n}\n\nclass MiniFramework {\n    // What Spring does for you: wrap the bean in a proxy that reads annotations at runtime.\n    @SuppressWarnings(\"unchecked\")\n    static <T> T withAuditing(T target, Class<T> iface) {\n        InvocationHandler handler = (proxy, method, args) -> {\n            Method impl = target.getClass().getMethod(method.getName(), method.getParameterTypes());\n            Audited audited = impl.getAnnotation(Audited.class);       // null if not annotated\n            if (audited != null) System.out.println(\"AUDIT \" + audited.action() + \" \" + Arrays.toString(args));\n            try {\n                return method.invoke(target, args);                    // call the real method\n            } catch (InvocationTargetException e) {\n                throw e.getCause();                                    // unwrap the real exception\n            }\n        };\n        return (T) Proxy.newProxyInstance(iface.getClassLoader(), new Class<?>[]{iface}, handler);\n    }\n\n    public static void main(String[] args) {\n        PaymentService svc = withAuditing(new SimplePaymentService(), PaymentService.class);\n        svc.pay(\"ACC-9\", 50_000);   // AUDIT PAYMENT [ACC-9, 50000] then paid 50000 to ACC-9\n        System.out.println(svc.getClass().getSimpleName());   // $Proxy0: not your class (compiled and run today)\n    }\n}"
+      },
+      {
+       "type": "p",
+       "text": "In a real Spring Boot app you would not write the proxy yourself. You declare an aspect and Spring builds the proxy:"
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "@Aspect\n@Component\npublic class AuditAspect {\n    private static final Logger log = LoggerFactory.getLogger(AuditAspect.class);\n\n    @Around(\"@annotation(audited)\")                 // any bean method carrying @Audited\n    public Object audit(ProceedingJoinPoint pjp, Audited audited) throws Throwable {\n        log.info(\"AUDIT {} {}\", audited.action(), pjp.getSignature().toShortString());\n        return pjp.proceed();                       // run the real method\n    }\n}"
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "JDK proxy vs CGLIB, and the self-call trap",
+       "text": "A JDK proxy implements your interfaces; a CGLIB proxy subclasses your class, so final classes and methods cannot be advised. Spring Boot uses CGLIB by default since 2.0. Either way the proxy sits outside your object, so `this.save()` inside the same class skips @Transactional (Day 19)."
+      }
+     ]
+    },
+    {
+     "id": "costs",
+     "title": "Costs, Java modules and the compile-time alternative",
+     "in_one_line": "Reflection is slower, blocked by modules for JDK internals, and awkward for native images; that is why some frameworks generate code at build time.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Concern",
+        "What happens",
+        "What to say"
+       ],
+       "rows": [
+        [
+         "Speed",
+         "Lookups and invoke are slower than direct calls",
+         "Frameworks cache Method objects at startup; JDK 18 rebuilt core reflection on method handles"
+        ],
+        [
+         "Java modules",
+         "setAccessible on JDK internals throws InaccessibleObjectException since Java 16–17",
+         "Use public APIs, or --add-opens as a last resort"
+        ],
+        [
+         "Native images",
+         "GraalVM must know reflective access ahead of time",
+         "Spring Boot 3 AOT generates the hints"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "**Annotation processors** run inside javac and generate code at compile time: MapStruct writes mapper classes, Lombok adds getters, Dagger and Micronaut build dependency injection without runtime reflection. Faster startup, errors at build time, less runtime magic."
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If your Spring Boot services used custom annotations (for auditing, entitlements or metrics), explain how they were read: an aspect, a BeanPostProcessor or a filter. If you only used Spring's own, say how @Transactional reaches the database through the proxy and the transaction manager."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "How does @Transactional (or @Autowired) actually work under the hood?",
+     "a": "At startup Spring scans for components, builds bean definitions and creates beans with reflection, injecting dependencies through constructors or reflective field access. A post-processor sees @Transactional, which has runtime retention, and wraps the bean in a proxy, CGLIB by default in Boot. Callers get the proxy: it opens a transaction, calls my method, then commits or rolls back. That is why self-invocation skips it."
+    },
+    {
+     "q": "What is reflection, and when would you avoid it?",
+     "a": "It is the API that lets code inspect and use classes at runtime: list methods, read annotations, call methods, set private fields. Frameworks need it. I avoid it in business code because it is slower, loses compile-time checking, breaks encapsulation, is blocked for JDK internals by the module system and complicates native images."
+    },
+    {
+     "q": "I wrote a custom annotation and my aspect never runs. Why?",
+     "a": "First check retention: without RUNTIME, reflection cannot see it. Then check the method is called through the Spring proxy, not from inside the same class, that it is public and not final, that the class is a Spring bean, and that the pointcut matches the annotation's package."
+    },
+    {
+     "q": "JDK dynamic proxy or CGLIB: what is the difference?",
+     "a": "A JDK proxy implements the bean's interfaces, so only interface methods can be advised. CGLIB generates a subclass, so it works without interfaces but cannot override final classes or methods. Spring Boot defaults to CGLIB since 2.0, so injecting the concrete class works."
+    }
+   ],
+   "takeaways": [
+    "Annotations are labels; nothing happens until something reads them.",
+    "RUNTIME retention is required for reflection, and so for Spring aspects.",
+    "Spring = scan + reflection to build beans + proxies to add behaviour.",
+    "JDK proxies need interfaces; CGLIB cannot touch final; neither sees self-calls.",
+    "Annotation processors move the work to compile time."
+   ],
+   "resources": [
+    {
+     "title": "Oracle Java Tutorial: The Reflection API",
+     "url": "https://docs.oracle.com/javase/tutorial/reflect/index.html"
+    },
+    {
+     "title": "Oracle Java Tutorial: Annotations",
+     "url": "https://docs.oracle.com/javase/tutorial/java/annotations/index.html"
+    },
+    {
+     "title": "Spring Framework reference: Proxying mechanisms",
+     "url": "https://docs.spring.io/spring-framework/reference/core/aop/proxying.html"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "UBS, Morgan Stanley, Nomura and JPMorgan-style senior Java rounds; Amazon and Microsoft Java-heavy teams; startups on Spring Boot",
+    "how_it_comes_up": "\"How does Spring know to inject this?\", \"What happens when you put @Transactional on a method?\", \"Write a custom annotation that logs execution time\", \"Why didn't my @Cacheable work?\"",
+    "strong_answer": "Chain the three ideas: RUNTIME annotations as metadata, reflection to discover and create beans, proxies (CGLIB by default) to add behaviour; then name the self-invocation and final-method limits and offer compile-time processing as the alternative.",
+    "pitfalls": "Saying annotations 'do' something themselves; forgetting @Retention(RUNTIME); not knowing the bean is a proxy; claiming reflection can't read private members; ignoring the module system."
+   }
+  },
+  "design": {
+   "title": "Location search: geohash and quadtrees",
+   "minutes": 15,
+   "level": "Interview level",
+   "why": "'Find restaurants near me', 'show nearby drivers' and 'design Yelp' are standard design questions at Uber, Google, Meta and Amazon, and at Indian quick-commerce and ride-hailing startups. The interviewer wants to see you explain why a normal index fails on two dimensions and how geohash or a quadtree turns 'nearby' into a fast lookup.",
+   "builds_on": "Day 11: database indexes (a B-tree sorts one key). Day 13: sharding. Days 7–8: caching. Day 19: estimation. Day 32: search and inverted indexes. Today's coding track: interleaving bits.",
+   "next": "Day 39: data warehouse vs lake vs lakehouse, where the location events from today's design end up for analytics.",
+   "subtopics": [
+    {
+     "id": "problem",
+     "title": "Why a latitude/longitude index is not enough",
+     "in_one_line": "A B-tree sorts by one key, so a box query on two columns still scans a huge strip of the map.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "The query is: give me places within 2 km of (lat, lon). The first idea is `WHERE lat BETWEEN a AND b AND lon BETWEEN c AND d`. An index on lat finds a thin horizontal band around the whole planet, then checks lon row by row. Two separate indexes do not combine well either."
+      },
+      {
+       "type": "p",
+       "text": "The fix is to turn two numbers into **one sortable key** where nearby places usually get nearby keys. Then any ordinary index, cache or shard key works. Geohash does this with a fixed grid; a quadtree adapts the grid to where places are dense. Production systems use the same ideas packaged: Google's S2, Uber's H3 hexagons, Redis GEO and PostGIS."
+      }
+     ]
+    },
+    {
+     "id": "geohash",
+     "title": "Geohash: halve the map, write down the bits",
+     "in_one_line": "Halve the longitude range, then the latitude range, alternately; each half is a bit, 5 bits make a character, and a longer hash is a smaller cell.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "static String geohash(double lat, double lon, int length) {\n    final String BASE32 = \"0123456789bcdefghjkmnpqrstuvwxyz\";\n    double[] latR = {-90, 90}, lonR = {-180, 180};\n    StringBuilder sb = new StringBuilder();\n    boolean lonTurn = true;                    // bits alternate: longitude, latitude, longitude...\n    int bits = 0, ch = 0;\n    while (sb.length() < length) {\n        double[] r = lonTurn ? lonR : latR;\n        double v = lonTurn ? lon : lat;\n        double mid = (r[0] + r[1]) / 2;\n        ch <<= 1;\n        if (v >= mid) { ch |= 1; r[0] = mid; } // upper half: bit 1\n        else          { r[1] = mid; }          // lower half: bit 0\n        lonTurn = !lonTurn;\n        if (++bits == 5) {                     // every 5 bits become one base32 character\n            sb.append(BASE32.charAt(ch));\n            bits = 0; ch = 0;\n        }\n    }\n    return sb.toString();\n}\n// geohash(57.64911, 10.40744, 11) -> \"u4pruydqqvj\""
+      },
+      {
+       "type": "table",
+       "head": [
+        "Length",
+        "Cell size (approx.)",
+        "Good for"
+       ],
+       "rows": [
+        [
+         "4",
+         "39 km × 19.5 km",
+         "City level"
+        ],
+        [
+         "5",
+         "4.9 km × 4.9 km",
+         "'Within 5 km'"
+        ],
+        [
+         "6",
+         "1.2 km × 0.6 km",
+         "'Within 1 km', nearby restaurants"
+        ],
+        [
+         "7",
+         "153 m × 153 m",
+         "Walking distance, pickup points"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Checked today: the boundary problem",
+       "text": "Two points in Mumbai about 300 m apart encoded to `te7ud2` and `te7ud3`: same 5-character cell, different 6-character cells. Near a cell edge two close points can share almost no prefix at all. So always search the cell **plus its 8 neighbours**, then filter by exact distance."
+      },
+      {
+       "type": "p",
+       "text": "Exact distance on a sphere uses the **haversine** formula. The full query: compute the user's geohash at the right length, fetch places in those 9 cells (`WHERE geohash6 IN (...)`, or prefix ranges), compute haversine distance, keep those within the radius, sort, return the top results."
+      }
+     ]
+    },
+    {
+     "id": "quadtree",
+     "title": "Quadtree: cells that split where it is busy",
+     "in_one_line": "Start with the whole map; split any cell holding more than K places into four; dense areas get small cells.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "A **quadtree** is a tree where each node is a rectangle and has 0 or 4 children. Insert places one by one; when a leaf holds more than K (say 100), split it into NW, NE, SW, SE. Central Mumbai ends up many levels deep; the sea stays one big leaf. To search, walk down to the leaf holding the user, add neighbouring leaves if you need more places, then filter by exact distance."
+      },
+      {
+       "type": "p",
+       "text": "Estimate to show it fits in memory: 200 million places × about 24 bytes (id plus two doubles) ≈ 5 GB of leaf data, plus node overhead. That fits on one large server; build it from the database at startup and run several replicas behind a load balancer."
+      },
+      {
+       "type": "table",
+       "head": [
+        "",
+        "Geohash",
+        "Quadtree"
+       ],
+       "rows": [
+        [
+         "Lives in",
+         "A string column in any database or Redis",
+         "Memory of the location servers"
+        ],
+        [
+         "Adapts to density",
+         "No: fixed cells, crowded cells in cities",
+         "Yes: splits where busy"
+        ],
+        [
+         "Updates",
+         "Change one row's column",
+         "Change the tree; locks or periodic rebuild"
+        ],
+        [
+         "k-nearest",
+         "Expand rings of cells",
+         "Natural: walk outwards"
+        ],
+        [
+         "Pick when",
+         "Simple, persistent, easy to shard",
+         "Very uneven density, read-heavy, fits in RAM"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "design",
+     "title": "Putting it together: a proximity service",
+     "in_one_line": "Separate the read-heavy 'what is near me' path from the details store, and treat moving objects differently from static ones.",
+     "blocks": [
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "Client",
+         "note": "sends lat, lon, radius"
+        },
+        {
+         "label": "Load balancer",
+         "note": "to stateless location servers"
+        },
+        {
+         "label": "Location service",
+         "note": "computes cells, queries the geo index"
+        },
+        {
+         "label": "Geo index",
+         "note": "geohash column + index, Redis GEO, or an in-memory quadtree"
+        },
+        {
+         "label": "Business service",
+         "note": "ids → names, ratings, hours; cached heavily"
+        },
+        {
+         "label": "Response",
+         "note": "ranked by distance, rating or relevance"
+        }
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Static places (Yelp)",
+        "Moving drivers (Uber)"
+       ],
+       "rows": [
+        [
+         "Writes rare: new businesses daily",
+         "Writes constant: every driver every few seconds"
+        ],
+        [
+         "Geohash column in the database, cached",
+         "Redis GEO (GEOADD / GEOSEARCH, a sorted set keyed by a 52-bit geohash)"
+        ],
+        [
+         "Replicate reads; shard by region if huge",
+         "Shard by city; old positions expire quickly"
+        ],
+        [
+         "Stale data for hours is fine",
+         "Stale for more than seconds is a bad match"
+        ]
+       ]
+      },
+      {
+       "type": "list",
+       "items": [
+        "**Hot cells**: a station or stadium at rush hour; give dense cells finer resolution or cache their results for seconds.",
+        "**Cell borders**: always query neighbours (geohash) or adjacent leaves (quadtree)."
+       ]
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "Design 'find restaurants near me'. How do you index the locations?",
+     "a": "Plain lat/long indexes fail because a B-tree sorts one key. I store a geohash per place, at around 6 characters for a 1 km search, with an index on it. For a query I compute the user's cell, fetch places in that cell and its 8 neighbours, filter by haversine distance and rank. Places change rarely, so reads are cached and replicated; details come from a separate store."
+    },
+    {
+     "q": "Geohash or quadtree: which would you pick?",
+     "a": "Geohash if I want simplicity: it is a string column that any database, cache or shard key understands, and updates are trivial. Quadtree if density is very uneven and the data fits in memory: cells split where places are crowded, so dense city queries stay small. In practice many teams use Redis GEO, S2 or H3, which are the same ideas packaged."
+    },
+    {
+     "q": "Two places 100 metres apart have different geohash prefixes. How do you handle it?",
+     "a": "That happens whenever they sit on opposite sides of a cell edge. I never search one cell: I search the cell plus its 8 neighbours at a length where a cell is at least as big as the radius, then apply an exact distance filter. Correctness comes from the filter; the cells only narrow the candidates."
+    }
+   ],
+   "takeaways": [
+    "Turn two coordinates into one sortable key; then normal indexes and shards work.",
+    "Geohash: alternating bits, 5 per character, longer = smaller cell.",
+    "Always search the cell plus its 8 neighbours, then filter by exact distance.",
+    "Quadtree adapts to density and lives in memory; geohash is simple and persistent.",
+    "Moving objects are a write-heavy, in-memory problem; static places are read-heavy."
+   ],
+   "resources": [
+    {
+     "title": "System Design Primer",
+     "url": "https://github.com/donnemartin/system-design-primer"
+    },
+    {
+     "title": "Wikipedia: Geohash",
+     "url": "https://en.wikipedia.org/wiki/Geohash"
+    },
+    {
+     "title": "Redis docs: GEOSEARCH",
+     "url": "https://redis.io/docs/latest/commands/geosearch/"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Uber, Google, Meta and Amazon (delivery and maps teams); Indian ride-hailing, food-delivery and quick-commerce startups",
+    "how_it_comes_up": "\"Design Yelp\", \"Design a proximity service\", \"Show the 10 nearest drivers\", or as a deep dive inside a food-delivery design",
+    "strong_answer": "Explain why a 1D index fails, choose geohash or quadtree with a reason, handle neighbours and exact distance, size the data, then split static versus moving objects and name hot cells.",
+    "pitfalls": "Querying only one cell; using Euclidean distance on degrees; ignoring write volume for moving drivers; putting a quadtree in the database with no plan for updates; no mention of caching."
+   }
+  },
+  "ai": {
+   "title": "Recommendations with embeddings",
+   "minutes": 12,
+   "level": "Interview level",
+   "why": "'Customers who viewed this also viewed' drives a large share of sales at Amazon and engagement at Meta, and banks use the same ideas for next-best offers. Interviewers now expect you to explain the embedding-based version: turn users and items into vectors and recommend by nearest neighbour, with a funnel that keeps it fast.",
+   "builds_on": "Day 10: embeddings (meaning as numbers) and cosine similarity. Day 11: vector databases and approximate nearest neighbour search. Day 16: evals. Day 31: responsible AI in regulated finance.",
+   "next": "Day 39: orchestrating AI agent workflows: chaining model calls, tools and checks into a reliable pipeline.",
+   "subtopics": [
+    {
+     "id": "idea",
+     "title": "Recommendation as 'find the nearest vectors'",
+     "in_one_line": "Put users and items in the same vector space; recommend the items closest to what the user likes.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "A recommender picks a few items out of millions for one person. Older systems used counts and rules; modern ones learn an **embedding** for every item (and often every user) so that 'similar' means 'close together'. Recommending then becomes a nearest-neighbour search, the same search you met in RAG."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Approach",
+        "How it decides",
+        "Strength",
+        "Weakness"
+       ],
+       "rows": [
+        [
+         "Popularity",
+         "Top sellers overall or by region",
+         "Works for brand-new users",
+         "Same list for everyone"
+        ],
+        [
+         "Content-based",
+         "Items similar to ones you liked, by their text or attributes",
+         "New items work on day one",
+         "Narrow: more of the same"
+        ],
+        [
+         "Collaborative filtering",
+         "People who liked X also liked Y, from behaviour only",
+         "Finds surprising links",
+         "Needs history: weak for new items and users"
+        ],
+        [
+         "Embeddings (two-tower)",
+         "Learned user and item vectors; score = dot product",
+         "Mixes behaviour and content, scales to millions",
+         "Needs training data and an ANN index"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "funnel",
+     "title": "The two-tower model and the retrieval funnel",
+     "in_one_line": "Cheap vector search narrows millions to about a thousand, a richer model ranks them, and rules finish the list.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "A **two-tower model** has one neural network for users (history, location, device) and one for items (title, category, price). Both output vectors of the same size, trained so the dot product is high when the user engaged with the item. Item vectors are computed offline and indexed; the user vector is computed per request."
+      },
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "All items",
+         "note": "millions; vectors precomputed nightly or on change"
+        },
+        {
+         "label": "Candidate generation",
+         "note": "ANN search with the user vector → ~1,000; plus 'recently viewed' and 'trending' sources"
+        },
+        {
+         "label": "Ranking",
+         "note": "a heavier model with many features scores each candidate → ~100"
+        },
+        {
+         "label": "Re-ranking and rules",
+         "note": "remove already bought or out of stock, add diversity, apply eligibility and compliance"
+        },
+        {
+         "label": "Top 10",
+         "note": "logged with what was shown, for training and evaluation"
+        }
+       ]
+      },
+      {
+       "type": "p",
+       "text": "A simpler first version, often good enough: embed each item's description with an off-the-shelf embedding model (for example through Amazon Bedrock), and make the user vector the average of the last few items they viewed. No training needed, and new items get a vector immediately."
+      }
+     ]
+    },
+    {
+     "id": "pitfalls",
+     "title": "Cold start, feedback loops and fairness",
+     "in_one_line": "The hard parts are new users, new items, the system reinforcing itself, and rules about who may be offered what.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Problem",
+        "What happens",
+        "Fix"
+       ],
+       "rows": [
+        [
+         "New user (cold start)",
+         "No history, so no user vector",
+         "Popularity by region, onboarding choices, context (time, device, page)"
+        ],
+        [
+         "New item (cold start)",
+         "No clicks yet",
+         "Content embedding from its text and attributes, plus some guaranteed exposure"
+        ],
+        [
+         "Feedback loop",
+         "Only shown items get clicks, so popular items stay on top",
+         "Reserve a small share for exploration; log what was shown"
+        ],
+        [
+         "Regulated products",
+         "Offering a loan to someone ineligible, or unfair targeting",
+         "Hard eligibility rules outside the model, logged reasons, outcome checks across groups (Day 31)"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "exercise",
+     "title": "Hands-on: a tiny recommender you check by hand",
+     "in_one_line": "Ask an assistant for the code, then verify its answer with arithmetic you can do yourself.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Give the assistant four products with hand-made 3-number vectors: travel card [0.9, 0.1, 0.0], forex card [0.8, 0.3, 0.1], home loan [0.0, 0.2, 0.9], personal loan [0.1, 0.4, 0.8].",
+        "Ask for Java or Python that returns the 2 most similar products to a given one by cosine similarity, excluding the item itself.",
+        "Check it yourself: cosine(travel, forex) should be about 0.963, cosine(travel, personal loan) about 0.16, cosine(travel, home loan) about 0.024. We computed these today.",
+        "Check edge cases: does it exclude the query item? Does it handle a zero vector without dividing by zero? Does it use cosine, not raw dot product, when vectors have different lengths?",
+        "Ask how it would scale to 10 million items. A good answer names an ANN index (HNSW) instead of a loop."
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Measure",
+        "Offline (before launch)",
+        "Online (after launch)"
+       ],
+       "rows": [
+        [
+         "Relevance",
+         "recall@k: did the held-out next purchase appear in the top k?",
+         "Click-through rate"
+        ],
+        [
+         "Order",
+         "NDCG: were the best items near the top?",
+         "Conversion, revenue per session"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Today's exercise",
+       "text": "Run the steps above (10 minutes), then paste the prompt below into your Interview Coach chat. Finish by typing QUIZ JAVA there for reflection and annotations."
+      }
+     ]
+    }
+   ],
+   "prompt": "Act as a senior ML engineer interviewing me for a backend role. Ask me to design 'recommended for you' for a banking app's product offers. Ask one question at a time: 1) how I represent users and products as embeddings, 2) how candidate generation and ranking work and their latency budgets, 3) cold start for new customers and new products, 4) how I stop ineligible or unsuitable offers, 5) how I measure success offline and online. After each answer give a score out of 5, the one point I missed, and a 30-second model answer. Keep each reply under 120 words.",
+   "interview_qa": [
+    {
+     "q": "How would you build 'customers who viewed this also viewed' for an e-commerce site?",
+     "a": "I would learn an embedding per item, from co-viewing behaviour and from its text, and index them in an ANN index. For an item page I fetch its nearest neighbours; for a home page I build a user vector from recent activity and search with that. A ranking model then re-orders about a thousand candidates using richer features, and rules remove out-of-stock or already-bought items. I would measure recall@k offline and click-through in an A/B test."
+    },
+    {
+     "q": "How do you handle cold start?",
+     "a": "For a new user: popularity by region or segment, a few onboarding choices, and context such as page and time, then switch to their own vector after a few interactions. For a new item: a content embedding from its title and attributes, so it can be retrieved immediately, plus a small guaranteed exposure so it collects feedback."
+    }
+   ],
+   "takeaways": [
+    "Recommendation = nearest-neighbour search over learned user and item vectors.",
+    "Funnel: ANN retrieval (~1,000) → ranking (~100) → rules → top 10.",
+    "Content embeddings solve new-item cold start; popularity and context help new users.",
+    "In banking, eligibility and suitability rules sit outside the model and are logged.",
+    "Remember: in your Interview Coach chat you can type QUIZ JAVA to be quizzed on today's Java topic."
+   ],
+   "resources": [
+    {
+     "title": "Google for Developers: Recommendation Systems course",
+     "url": "https://developers.google.com/machine-learning/recommendation"
+    },
+    {
+     "title": "Google for Developers: Collaborative filtering basics",
+     "url": "https://developers.google.com/machine-learning/recommendation/collaborative/basics"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon, Meta, Google and Microsoft (ads, feeds, retail); fintech and bank digital teams for next-best offer; consumer startups",
+    "how_it_comes_up": "\"Design 'recommended for you'\", \"How would you use embeddings for recommendations?\", or a follow-up inside a news feed or e-commerce design",
+    "strong_answer": "Name the funnel with rough sizes and latency, explain two-tower or the simpler averaged-content version, handle both cold starts, add business and compliance rules, and give offline and online metrics.",
+    "pitfalls": "Brute-force similarity over millions of items; no cold-start plan; measuring only offline; letting the model decide eligibility in a regulated product."
+   }
+  },
+  "cloud": {
+   "title": "Pod permissions on AWS: IRSA and EKS Pod Identity",
+   "minutes": 15,
+   "level": "Interview level",
+   "why": "Every Spring Boot pod on EKS that reads S3, writes to SQS or Kinesis, or fetches from Secrets Manager needs AWS permissions. Interviewers at Amazon, banks and cloud-heavy startups ask 'how does your pod get AWS access?' because the wrong answers, access keys in a Secret or the node's role, are real security incidents.",
+   "builds_on": "Day 2: IAM roles, policies and least privilege. Day 26: Pods and Deployments. Day 29: Secrets synced from AWS Secrets Manager 'via IRSA or Pod Identity', named but not explained. Day 37: EKS control plane, node groups and Fargate.",
+   "next": "Day 39: observability on Kubernetes: logs, Prometheus, CloudWatch, Micrometer and tracing.",
+   "subtopics": [
+    {
+     "id": "problem",
+     "title": "Three ways a pod can get AWS credentials",
+     "in_one_line": "Long-lived keys leak and the node role is shared by every pod; only a per-pod role gives least privilege.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Analogy: the node's IAM role is one master key for the whole building; every tenant (pod) on that floor can use it. A per-pod role is a key card for each tenant that opens only their own rooms and expires after a few hours."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Option",
+        "How",
+        "Verdict"
+       ],
+       "rows": [
+        [
+         "Access keys in a Secret",
+         "AWS_ACCESS_KEY_ID in env vars",
+         "No: long-lived, leak in logs and Git, painful rotation"
+        ],
+        [
+         "Node instance role",
+         "SDK falls back to the EC2 metadata service (IMDS)",
+         "No: every pod on the node gets the union of all permissions"
+        ],
+        [
+         "IRSA",
+         "Pod's service account trusted through the cluster's OIDC provider",
+         "Yes: per pod, temporary credentials"
+        ],
+        [
+         "EKS Pod Identity",
+         "An agent on each node hands out the role's credentials",
+         "Yes: per pod, simpler set-up, the newer option"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Close the back door",
+       "text": "Even with IRSA, a pod can still reach the node's role through IMDS unless you block it. Require IMDSv2 with a hop limit of 1 on nodes so containers cannot get the node's credentials, and keep the node role minimal."
+      }
+     ]
+    },
+    {
+     "id": "irsa",
+     "title": "IRSA: IAM Roles for Service Accounts",
+     "in_one_line": "Kubernetes signs a token for the pod's service account; AWS STS trusts that signer and swaps the token for role credentials.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Each EKS cluster has an **OIDC issuer**: it signs tokens that say 'this is service account X in namespace Y'.",
+        "Register that issuer once as an IAM OIDC identity provider (`eksctl utils associate-iam-oidc-provider --cluster prod --approve`).",
+        "Create an IAM role whose **trust policy** allows `sts:AssumeRoleWithWebIdentity` only for that exact service account.",
+        "Annotate the Kubernetes ServiceAccount with the role ARN and run the pod as it.",
+        "At pod creation a webhook injects env vars and a token file; the AWS SDK swaps the token for temporary credentials and refreshes them."
+       ]
+      },
+      {
+       "type": "code",
+       "lang": "json",
+       "code": "{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [{\n    \"Effect\": \"Allow\",\n    \"Principal\": { \"Federated\": \"arn:aws:iam::123456789012:oidc-provider/oidc.eks.ap-south-1.amazonaws.com/id/EXAMPLE1234\" },\n    \"Action\": \"sts:AssumeRoleWithWebIdentity\",\n    \"Condition\": { \"StringEquals\": {\n      \"oidc.eks.ap-south-1.amazonaws.com/id/EXAMPLE1234:sub\": \"system:serviceaccount:payments:payments-app\",\n      \"oidc.eks.ap-south-1.amazonaws.com/id/EXAMPLE1234:aud\": \"sts.amazonaws.com\"\n    } }\n  }]\n}"
+      },
+      {
+       "type": "code",
+       "lang": "yaml",
+       "code": "apiVersion: v1\nkind: ServiceAccount\nmetadata:\n  name: payments-app\n  namespace: payments\n  annotations:\n    eks.amazonaws.com/role-arn: arn:aws:iam::123456789012:role/payments-app-role\n---\n# in the Deployment's pod template\nspec:\n  serviceAccountName: payments-app      # the pod runs as this identity"
+      }
+     ]
+    },
+    {
+     "id": "podidentity",
+     "title": "EKS Pod Identity: the simpler, newer way",
+     "in_one_line": "No OIDC provider and no annotation; you create an association in the EKS API and a node agent serves credentials. Prefer it for new EC2-based clusters; IRSA for Fargate.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "bash",
+       "code": "# once per cluster: the agent runs as a DaemonSet on every node\naws eks create-addon --cluster-name prod --addon-name eks-pod-identity-agent\n\n# role trust policy: trust the EKS Pod Identity service, not an OIDC provider\n# { \"Effect\": \"Allow\",\n#   \"Principal\": { \"Service\": \"pods.eks.amazonaws.com\" },\n#   \"Action\": [\"sts:AssumeRole\", \"sts:TagSession\"] }\n\n# link role <-> namespace + service account (no annotation needed)\naws eks create-pod-identity-association \\\n  --cluster-name prod --namespace payments \\\n  --service-account payments-app \\\n  --role-arn arn:aws:iam::123456789012:role/payments-app-role"
+      },
+      {
+       "type": "table",
+       "head": [
+        "",
+        "IRSA",
+        "EKS Pod Identity"
+       ],
+       "rows": [
+        [
+         "Set-up",
+         "OIDC provider per cluster; trust policy names the issuer",
+         "One add-on; trust policy names pods.eks.amazonaws.com"
+        ],
+        [
+         "Link role to pod",
+         "Annotation on the ServiceAccount",
+         "Association in the EKS API"
+        ],
+        [
+         "Reuse a role in many clusters",
+         "Edit the trust policy for every cluster's issuer",
+         "Same trust policy works everywhere"
+        ],
+        [
+         "Session tags (cluster, namespace, SA)",
+         "No",
+         "Yes, so one policy can scope by tag"
+        ],
+        [
+         "Fargate",
+         "Supported",
+         "Not supported: use IRSA"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "spring",
+     "title": "In Spring Boot: no code, plus debugging",
+     "in_one_line": "The AWS SDK's default credentials chain finds either mechanism; most failures are a trust-policy or service-account mismatch.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "@Configuration\nclass AwsConfig {\n    @Bean\n    S3Client s3Client() {\n        return S3Client.builder()\n                .region(Region.AP_SOUTH_1)\n                .build();   // no credentials here: the default chain finds IRSA or Pod Identity\n    }\n}\n// Debug from inside the pod:\n// kubectl exec -it deploy/payments -n payments -- aws sts get-caller-identity\n// The ARN should be assumed-role/payments-app-role/..., not the node role."
+      },
+      {
+       "type": "p",
+       "text": "The SDK v2 default chain checks, in order: Java system properties, environment variables, the web identity token file (IRSA), the shared profile file, the container credentials endpoint (Pod Identity), then the instance metadata (node role). Spring Cloud AWS uses the same chain."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Symptom",
+        "Likely cause",
+        "Fix"
+       ],
+       "rows": [
+        [
+         "AccessDenied on AssumeRoleWithWebIdentity",
+         "Trust policy sub has the wrong namespace or service account name",
+         "Match system:serviceaccount:ns:name exactly"
+        ],
+        [
+         "Pod uses the node role",
+         "Pod started before the annotation or association existed, or SA not set",
+         "Set serviceAccountName; restart the pods (credentials are wired in at creation)"
+        ],
+        [
+         "Old keys still used",
+         "A leftover AWS_ACCESS_KEY_ID env var wins over IRSA in the chain",
+         "Remove static keys from the Deployment and Secrets"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If your services on EKS read from S3, wrote to Kinesis or fetched secrets, say which mechanism gave them access and how roles were scoped per service. If it was the node role or static keys, say so honestly and explain the move you would make to IRSA or Pod Identity."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "How does a pod on EKS get AWS permissions without access keys?",
+     "a": "Each workload gets its own IAM role tied to its Kubernetes service account, through IRSA or EKS Pod Identity. With IRSA the cluster's OIDC issuer signs a token for the service account and STS exchanges it for temporary role credentials; with Pod Identity an agent on the node does the exchange. The AWS SDK's default chain picks it up, so the Spring Boot code has no credentials in it."
+    },
+    {
+     "q": "IRSA or EKS Pod Identity: what is the difference?",
+     "a": "IRSA needs an IAM OIDC provider per cluster and a trust policy naming that issuer, linked by a ServiceAccount annotation. Pod Identity uses an add-on agent, a trust policy for pods.eks.amazonaws.com and an association in the EKS API, so the same role works across clusters and gets session tags. I pick Pod Identity for new EC2-based clusters and IRSA for Fargate."
+    },
+    {
+     "q": "After setting up IRSA a pod gets AccessDenied. How do you debug it?",
+     "a": "I run aws sts get-caller-identity inside the pod to see which identity it really has. If it is the node role, the pod lacks the service account or predates the annotation, so I fix it and restart. If AssumeRoleWithWebIdentity fails, I compare the trust policy's sub and aud with the namespace and service account. If the role is right, it is the permission policy, which CloudTrail will show."
+    }
+   ],
+   "takeaways": [
+    "One IAM role per workload, tied to its service account; never static keys, never the node role.",
+    "IRSA: OIDC issuer + trust policy + ServiceAccount annotation.",
+    "Pod Identity: agent add-on + association; reusable roles; not on Fargate.",
+    "The SDK default chain finds either; leftover static keys win, so remove them.",
+    "Debug with aws sts get-caller-identity from inside the pod; restart after changes."
+   ],
+   "resources": [
+    {
+     "title": "Amazon EKS User Guide: IAM roles for service accounts",
+     "url": "https://docs.aws.amazon.com/eks/latest/userguide/iam-roles-for-service-accounts.html"
+    },
+    {
+     "title": "Amazon EKS User Guide: EKS Pod Identity",
+     "url": "https://docs.aws.amazon.com/eks/latest/userguide/pod-identities.html"
+    },
+    {
+     "title": "Kubernetes docs: Service accounts",
+     "url": "https://kubernetes.io/docs/concepts/security/service-accounts/"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Amazon and AWS-heavy teams, UBS, Morgan Stanley and Nomura platform roles, cloud-native startups on EKS",
+    "how_it_comes_up": "\"How does your service on EKS talk to S3?\", \"Where are the AWS credentials?\", \"IRSA vs Pod Identity?\", or a security follow-up in a system design",
+    "strong_answer": "Reject static keys and the node role with reasons, explain one mechanism end to end (identity, trust policy, token, STS, SDK chain), contrast it with the other, and close with IMDS blocking and how you debug.",
+    "pitfalls": "Saying 'the node role'; storing keys in a Kubernetes Secret; not knowing pods must restart; wildcard sub conditions in the trust policy; claiming Pod Identity works on Fargate."
+   }
+  }
+ },
+ "glossary": [
+  {
+   "term": "XOR",
+   "meaning": "Exclusive OR: a bit is 1 when the two inputs differ. a ^ a = 0 and a ^ 0 = a, so pairs cancel."
+  },
+  {
+   "term": "Matrix transpose",
+   "meaning": "Flipping a square matrix over its main diagonal so cell (i, j) swaps with (j, i)."
+  },
+  {
+   "term": "Two's complement",
+   "meaning": "How Java stores negative integers: flip every bit and add 1, so the top bit means negative and −1 is all 1s."
+  },
+  {
+   "term": "Brian Kernighan's trick",
+   "meaning": "n & (n − 1) clears the lowest set bit, so counting how often you can do it counts the 1-bits."
+  },
+  {
+   "term": "Reflection",
+   "meaning": "The Java API that lets running code inspect and use classes, methods, fields and annotations it did not know at compile time."
+  },
+  {
+   "term": "Annotation (Java)",
+   "meaning": "A label with optional data, like @Transactional, attached to code; it does nothing until a compiler, processor or framework reads it."
+  },
+  {
+   "term": "RetentionPolicy",
+   "meaning": "Says how long an annotation is kept: SOURCE (compile only), CLASS (in the class file) or RUNTIME (visible to reflection)."
+  },
+  {
+   "term": "JDK dynamic proxy",
+   "meaning": "An object created at runtime by java.lang.reflect.Proxy that implements interfaces and forwards every call to a handler."
+  },
+  {
+   "term": "Annotation processor",
+   "meaning": "A plug-in that runs inside javac and generates code or errors from annotations at compile time, such as MapStruct or Lombok."
+  },
+  {
+   "term": "Haversine distance",
+   "meaning": "The formula for the straight-over-the-surface distance between two latitude/longitude points on a sphere."
+  },
+  {
+   "term": "Two-tower model",
+   "meaning": "A recommender with one network that turns users into vectors and one that turns items into vectors, scored by their dot product."
+  },
+  {
+   "term": "Collaborative filtering",
+   "meaning": "Recommending from behaviour alone: people who liked what you liked also liked this."
+  },
+  {
+   "term": "Cold start",
+   "meaning": "The problem of recommending for a new user or a new item that has no history yet."
+  },
+  {
+   "term": "IRSA",
+   "meaning": "IAM Roles for Service Accounts: an EKS pod gets a role's temporary credentials by swapping its service account token through the cluster's OIDC provider."
+  },
+  {
+   "term": "EKS Pod Identity",
+   "meaning": "A newer EKS way to give pods IAM roles: an agent on each node serves credentials based on an association between a role and a service account."
+  }
+ ],
+ "checklist": [
+  "Write the index map for a clockwise rotation and verify it on two corners",
+  "Solve Rotate Image and Spiral Matrix (20 minutes each, no AI), then Single Number and Number of 1 Bits",
+  "Explain why XOR finds the single number and why n & (n − 1) counts bits",
+  "Explain how @Transactional works: annotation, reflection, proxy, self-invocation",
+  "Sketch geohash with the 9-cell search, then compare it with a quadtree",
+  "Do the tiny recommender exercise and check the three cosine values by hand",
+  "Spring & Cloud: explain IRSA end to end and how Pod Identity differs",
+  "Add one line to your mistake log"
+ ]
+}

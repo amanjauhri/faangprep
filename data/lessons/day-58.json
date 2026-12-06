@@ -1,0 +1,1473 @@
+{
+ "day": 58,
+ "date": "2027-01-29",
+ "phase": "Interview mode",
+ "headline": "Weak-spot review 2: cold redos of DP, graph and backtracking problems, a Java and LLD diagnostic, a payments redo, your AI pitch and a clean take-home layout",
+ "intro": "One day before the final mock, today closes gaps instead of adding topics. Coding redoes three hard-pattern problems cold and names the bug each pattern invites, Java runs a diagnostic and five planted bugs, and design redoes payments and ledger with the parts a first attempt usually misses. AI joins your earlier answers into one pitch, and Spring & Cloud gives you a project layout to reuse in any take-home.",
+ "connections": [
+  "The cold-redo protocol (Coding) and the design redo method (Design) are the same loop: attempt from a blank page on the real clock, compare with the reference, and keep only the deltas as one-line rules in your mistake log.",
+  "The get-then-put race on ConcurrentHashMap (Java) is the in-memory twin of the double-spend that the take-home TransferService prevents with SELECT ... FOR UPDATE in a fixed id order (Spring & Cloud): both are check-then-act made atomic.",
+  "Authorise, capture, void and expire in the payments redo (Design) form a forward-only state machine, the same thinking as Day 50's State pattern (Java): the current state decides which moves are legal.",
+  "A clean take-home repo with an honest README (Spring & Cloud) is a ready proof point for your AI pitch (AI): if you built it with an assistant, the design decisions show what you owned and checked."
+ ],
+ "tracks": {
+  "dsa": {
+   "title": "Weak-spot review 2",
+   "minutes": 40,
+   "level": "Interview level",
+   "why": "Day 54 graded your first redos A to D and sent every B, C and D here. Today narrows to the patterns where a fix fades fastest and costs most in onsites: dynamic programming, weighted graphs and backtracking. You redo three problems you have seen, then solve each one's standard twist straight away, because the twist proves you own the pattern, not just the answer.",
+   "builds_on": "Day 54: the cold redo, root-cause tags, A-to-D grades and the pick list by pattern; every B, C or D from that day feeds today. Day 29: Combination Sum and choose, explore, un-choose. Day 33: Dijkstra on Network Delay Time. Days 34 to 37: DP from Climbing Stairs to Partition Equal Subset Sum. Day 56: Edit Distance.",
+   "next": "Day 59: the final mock, two unseen Mediums in a full coding round, where you find out whether today's redos stuck.",
+   "subtopics": [
+    {
+     "id": "pick",
+     "title": "What feeds today: Day 54's leftovers, hardest patterns first",
+     "in_one_line": "Redo every B, C or D from Day 54 that falls in DP, weighted graphs or backtracking, and read your root-cause tags before you start.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Day 54 sent three kinds of work here: B grades to redo once more, C grades to redo with a sibling, and siblings for weak patterns you closed. Today keeps the ones in DP, weighted graphs and backtracking. These patterns fade fastest because the idea is short but the details (loop direction, when a node is final, what to copy) are easy to half-remember."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Root-cause tag (Day 54)",
+        "How it shows up in these patterns",
+        "Today's drill"
+       ],
+       "rows": [
+        [
+         "Recognition",
+         "Saw knapsack or Dijkstra only after a hint",
+         "Say the pattern and the line that unlocks it from the redo table"
+        ],
+        [
+         "Idea",
+         "Knew it was DP but could not state dp[i]",
+         "Write the meaning of dp[i] as a comment before any loop"
+        ],
+        [
+         "Implementation",
+         "Forward knapsack loop, visited on push, live path added",
+         "The three bugs in subtopic 4"
+        ],
+        [
+         "Testing",
+         "Missed the unreachable node or target 0",
+         "Dry-run one edge case before running"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "Nothing from Day 54 in these patterns? Use today's three: 416, 743 and 39, one per pattern, each carrying its pattern's classic bug."
+      }
+     ]
+    },
+    {
+     "id": "twist",
+     "title": "Redo, then twist: prove the pattern, not the answer",
+     "in_one_line": "Run Day 54's cold redo, then solve the standard follow-up in 10 minutes with no notes; grade both A to D.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "**Redo (25 minutes):** Day 54's flow: statement only, two minutes aloud, code on the timer, dry run, then run.",
+        "**Twist (10 minutes):** straight after, solve the follow-up below without looking anything up. Change as little code as possible and say why each change is needed.",
+        "**Grade both** with Day 54's A to D. An A on the redo with a C on the twist means you memorised the answer: reread the pattern section, not the solution.",
+        "**Log** one rule per miss, such as \"0/1 knapsack loops backwards\", and book the next redo by the grade."
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Redo",
+        "Twist",
+        "What the twist proves"
+       ],
+       "rows": [
+        [
+         "416 Partition Equal Subset Sum",
+         "Return the two subsets, not just true or false",
+         "You know what each dp cell means, so you can walk back through it"
+        ],
+        [
+         "743 Network Delay Time",
+         "Some weights are negative: what breaks, and what do you use?",
+         "You know why Dijkstra's greedy step is safe, not just its code"
+        ],
+        [
+         "39 Combination Sum",
+         "Combination Sum II (40): each number once, with duplicates",
+         "You know what the start index and the skip rule each do"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Interviewers do this to you",
+       "text": "A strong first answer usually earns a twist, not a new problem. Practising the twist straight after the redo is the closest you can get to that moment alone."
+      }
+     ]
+    },
+    {
+     "id": "table",
+     "title": "Redo table: DP, graphs and backtracking by day",
+     "in_one_line": "Every hard-pattern problem from the plan, with the one line that unlocks it and the mistake it usually causes.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Day",
+        "Problem",
+        "Unlocking line",
+        "Classic mistake"
+       ],
+       "rows": [
+        [
+         "29",
+         "39 Combination Sum",
+         "Recurse with i, not i + 1, so a number can repeat; the start index stops reorderings",
+         "Adding the live path instead of a copy"
+        ],
+        [
+         "32",
+         "210 Course Schedule II",
+         "Kahn's: queue in-degree-0 nodes; fewer than n popped means a cycle",
+         "Edge direction reversed"
+        ],
+        [
+         "33",
+         "743 Network Delay Time",
+         "Pop the smallest, skip stale entries, relax neighbours",
+         "Marking a node done when pushed, not when popped"
+        ],
+        [
+         "35",
+         "322 Coin Change",
+         "dp[a] = min over coins of dp[a - c] + 1; unreachable stays at a sentinel",
+         "Integer.MAX_VALUE + 1 overflows"
+        ],
+        [
+         "35",
+         "139 Word Break",
+         "dp[i]: the first i characters split; test dp[j] and s[j..i)",
+         "Off-by-one between dp index and string index"
+        ],
+        [
+         "36",
+         "300 Longest Increasing Subsequence",
+         "tails array plus binary search: O(n log n)",
+         "Believing tails is the actual subsequence"
+        ],
+        [
+         "37",
+         "416 Partition Equal Subset Sum",
+         "0/1 knapsack on half the sum; inner loop backwards",
+         "A forward inner loop reuses a number"
+        ],
+        [
+         "56",
+         "72 Edit Distance",
+         "Equal: diagonal; else 1 + min(insert, delete, replace)",
+         "Mixing up which neighbour means insert and which delete"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Use the table as a quiz",
+       "text": "Cover the last two columns. For each row, say the unlocking line in one breath. Any row you cannot say in 15 seconds goes on tomorrow's redo list."
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If your Airflow DAGs ran tasks in dependency order, that is topological sort: Airflow rejects a DAG with a cycle for the same reason Kahn's algorithm reports one. One sentence like that makes graph questions sound familiar, not academic."
+      }
+     ]
+    },
+    {
+     "id": "bugs",
+     "title": "The three bugs that sink these patterns",
+     "in_one_line": "Loop direction in knapsack DP, the moment a node is final in Dijkstra, and copy plus start index in backtracking: know each by name.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "// 0/1 knapsack: can a subset of nums reach sum s? dp[0] = true.\n// BUG: forward inner loop. nums = [1, 3], target = 2:\n//   x = 1: dp[1] = dp[0] = true, then dp[2] = dp[1] = true  -> the 1 was used twice\nfor (int s = x; s <= target; s++) dp[s] = dp[s] || dp[s - x];   // this is UNBOUNDED (Coin Change)\n\n// FIX: backward loop reads only values from before x was considered\nfor (int s = target; s >= x; s--) dp[s] = dp[s] || dp[s - x];   // 0/1: each item at most once"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Pattern",
+        "Bug",
+        "Rule to say aloud"
+       ],
+       "rows": [
+        [
+         "0/1 knapsack DP",
+         "Inner loop runs forwards",
+         "\"Backwards for once, forwards for unlimited\""
+        ],
+        [
+         "Dijkstra",
+         "Marking a node done when pushed",
+         "\"Final on pop; skip stale entries\""
+        ],
+        [
+         "Dijkstra",
+         "Negative edge weights",
+         "\"Negative edges: Bellman-Ford\""
+        ],
+        [
+         "Backtracking",
+         "res.add(path) without a copy",
+         "\"Copy on add\""
+        ],
+        [
+         "Backtracking",
+         "Loop from 0 instead of start",
+         "\"Start index for combinations, used[] for permutations\""
+        ],
+        [
+         "Backtracking with duplicates",
+         "Skip duplicates when i > 0",
+         "\"Skip when i > start\""
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Lazy deletion in one sentence",
+       "text": "Java's PriorityQueue cannot lower a key cheaply, so you push a new entry and ignore the old one when it pops: `if (d > dist[u]) continue;`. This is **lazy deletion**. Say the name when asked why the heap holds duplicates."
+      }
+     ]
+    }
+   ],
+   "problems": [
+    {
+     "num": 416,
+     "title": "Partition Equal Subset Sum",
+     "url": "https://leetcode.com/problems/partition-equal-subset-sum/",
+     "difficulty": "Medium",
+     "statement": "Redo from Day 37. Given an array of positive integers, return true if it can be split into two subsets with equal sums.",
+     "example": "[1,5,11,5] \u2192 true ([1,5,5] and [11]). [1,2,3,5] \u2192 false (the sum, 11, is odd). [1,3] \u2192 false; a forward-loop bug wrongly returns true.",
+     "how_to_think": [
+      "Understand: two equal halves means one subset summing to total / 2. An odd total is an instant false.",
+      "Brute force: try every subset, 2^n. Far too slow for 200 numbers.",
+      "Notice: each number is in or out, once, and the target is at most 10,000. That is 0/1 knapsack on sums.",
+      "Improve: a boolean array of reachable sums, updated per number with the inner loop backwards. O(n \u00b7 target)."
+     ],
+     "hints": [
+      "What single target sum would prove the split exists?",
+      "Keep the set of sums you can make so far. How does one more number change it?",
+      "If you update the array left to right, can one number be counted twice?"
+     ],
+     "solution": {
+      "approach": [
+       "Sum the array; odd means false.",
+       "dp[0] = true; dp[s] means some subset of the numbers so far sums to s.",
+       "For each number x, for s from target down to x: dp[s] = dp[s] || dp[s - x].",
+       "Return dp[target], exiting early once it turns true."
+      ],
+      "code": "public boolean canPartition(int[] nums) {\n    int total = 0;\n    for (int x : nums) total += x;\n    if (total % 2 != 0) return false;          // odd total can never split evenly\n    int target = total / 2;\n    boolean[] dp = new boolean[target + 1];     // dp[s]: some subset of the numbers seen so far sums to s\n    dp[0] = true;                               // the empty subset\n    for (int x : nums) {\n        for (int s = target; s >= x; s--) {     // BACKWARDS: each number used at most once (0/1)\n            dp[s] = dp[s] || dp[s - x];\n        }\n        if (dp[target]) return true;            // early exit\n    }\n    return dp[target];\n}",
+      "time": "O(n \u00b7 target), where target = sum / 2",
+      "space": "O(target)"
+     },
+     "alternatives": [
+      {
+       "name": "BitSet shift",
+       "time": "O(n \u00b7 target / 64)",
+       "space": "O(target)",
+       "note": "reach |= reach << x; short and fast; mention it after the array version"
+      }
+     ],
+     "followups": [
+      {
+       "q": "Return the two subsets, not just true or false.",
+       "a": "Keep the 2D table dp[i][s] for the first i numbers. Walk back from (n, target): if dp[i - 1][s] is true, number i was not used; otherwise it was, so add it and subtract it from s. What remains is the other subset."
+      }
+     ]
+    },
+    {
+     "num": 743,
+     "title": "Network Delay Time",
+     "url": "https://leetcode.com/problems/network-delay-time/",
+     "difficulty": "Medium",
+     "statement": "Redo from Day 33. There are n nodes labelled 1 to n and directed edges times[i] = [u, v, w]: a signal takes w time to travel from u to v. A signal starts at node k. Return the time until every node has received it, or -1 if some node never does.",
+     "example": "times = [[2,1,1],[2,3,1],[3,4,1]], n = 4, k = 2 \u2192 2. times = [[1,2,1]], n = 2, k = 2 \u2192 -1 (node 1 is unreachable). Edge case: n = 1 and no edges \u2192 0.",
+     "how_to_think": [
+      "Understand: the answer is the largest shortest-path distance from k; any unreachable node makes it -1.",
+      "Brute force: Bellman-Ford, relaxing every edge n - 1 times, O(n \u00b7 E). Correct but slower than needed.",
+      "Notice: weights are positive, so the closest unsettled node can never get closer later. That is Dijkstra's greedy choice.",
+      "Improve: a min-heap of (node, distance). Pop the smallest, skip it if stale, relax its out-edges. O(E log E)."
+     ],
+     "hints": [
+      "For each node, do you need the whole path or just one number?",
+      "At any moment, whose distance is guaranteed final?",
+      "If a node was pushed twice with different distances, which entry do you ignore when it pops?"
+     ],
+     "solution": {
+      "approach": [
+       "Build an adjacency list of {v, w} for each u.",
+       "dist[] = infinity, dist[k] = 0; push {k, 0}.",
+       "Pop {u, d}. If d > dist[u], the entry is stale: skip it.",
+       "For each edge u \u2192 v with weight w: if d + w < dist[v], update dist[v] and push.",
+       "The answer is the largest dist[1..n], or -1 if any is still infinity."
+      ],
+      "code": "public int networkDelayTime(int[][] times, int n, int k) {\n    List<List<int[]>> adj = new ArrayList<>();\n    for (int i = 0; i <= n; i++) adj.add(new ArrayList<>());\n    for (int[] t : times) adj.get(t[0]).add(new int[]{t[1], t[2]});   // directed u -> v, weight w\n\n    int[] dist = new int[n + 1];\n    Arrays.fill(dist, Integer.MAX_VALUE);\n    dist[k] = 0;\n    PriorityQueue<int[]> pq = new PriorityQueue<>((a, b) -> Integer.compare(a[1], b[1]));\n    pq.offer(new int[]{k, 0});                  // {node, distance when pushed}\n\n    while (!pq.isEmpty()) {\n        int[] cur = pq.poll();\n        int u = cur[0], d = cur[1];\n        if (d > dist[u]) continue;              // stale entry: a shorter path was already settled\n        for (int[] e : adj.get(u)) {\n            int v = e[0], nd = d + e[1];\n            if (nd < dist[v]) {                 // relax the edge\n                dist[v] = nd;\n                pq.offer(new int[]{v, nd});\n            }\n        }\n    }\n    int ans = 0;\n    for (int i = 1; i <= n; i++) {\n        if (dist[i] == Integer.MAX_VALUE) return -1;   // someone never hears the signal\n        ans = Math.max(ans, dist[i]);\n    }\n    return ans;\n}",
+      "time": "O(E log E): at most one push per successful relaxation",
+      "space": "O(n + E)"
+     },
+     "alternatives": [
+      {
+       "name": "Bellman-Ford",
+       "time": "O(n \u00b7 E)",
+       "space": "O(n)",
+       "note": "Handles negative weights; also the base of 'cheapest flight within K stops' (787)"
+      }
+     ],
+     "followups": [
+      {
+       "q": "What if some weights were negative?",
+       "a": "Dijkstra's greedy step breaks, because a settled node could later get cheaper. Use Bellman-Ford: relax every edge n - 1 times; if a further pass still improves something, there is a negative cycle."
+      }
+     ]
+    },
+    {
+     "num": 39,
+     "title": "Combination Sum",
+     "url": "https://leetcode.com/problems/combination-sum/",
+     "difficulty": "Medium",
+     "statement": "Redo from Day 29. Given distinct positive integers candidates and a target, return all unique combinations that sum to target. A number may be used any number of times. Order inside a combination does not matter.",
+     "example": "candidates = [2,3,6,7], target = 7 \u2192 [[2,2,3],[7]]. [2,3,5], target = 8 \u2192 [[2,2,2,2],[2,3,3],[3,5]]. Edge case: [2], target = 1 \u2192 [].",
+     "how_to_think": [
+      "Understand: we must list every combination, so the output itself can be exponential. This is listing, not counting.",
+      "Brute force: build all sequences up to length target / min, keep those with the right sum, then remove reorderings. Wasteful.",
+      "Notice: 'all combinations' means backtracking. Allow repeats by recursing on the same index; block reorderings by never going back to an earlier index.",
+      "Improve: sort first, so the loop can stop as soon as a candidate exceeds what remains."
+     ],
+     "hints": [
+      "How do you avoid producing [2,3,2] and [2,2,3] as separate answers?",
+      "To reuse a number, which index do you pass to the recursive call?",
+      "What goes into the result list: the path, or a copy of it?"
+     ],
+     "solution": {
+      "approach": [
+       "Sort the candidates.",
+       "backtrack(start, remain, path): if remain == 0, add a copy of path.",
+       "Loop i from start; break as soon as c[i] > remain.",
+       "Choose c[i], recurse with i (reuse allowed), then un-choose."
+      ],
+      "code": "public List<List<Integer>> combinationSum(int[] candidates, int target) {\n    Arrays.sort(candidates);                    // sorted so we can stop early\n    List<List<Integer>> res = new ArrayList<>();\n    backtrack(candidates, target, 0, new ArrayList<>(), res);\n    return res;\n}\n\nprivate void backtrack(int[] c, int remain, int start, List<Integer> path, List<List<Integer>> res) {\n    if (remain == 0) { res.add(new ArrayList<>(path)); return; }   // copy, never the live list\n    for (int i = start; i < c.length; i++) {    // start index: no [2,3] and [3,2] twice\n        if (c[i] > remain) break;               // sorted: every later number is bigger too\n        path.add(c[i]);                         // choose\n        backtrack(c, remain - c[i], i, path, res); // explore: i, not i + 1, so c[i] can repeat\n        path.remove(path.size() - 1);           // un-choose\n    }\n}",
+      "time": "Exponential: O(N^(T/M + 1)) in the worst case, where T is the target and M the smallest candidate",
+      "space": "O(T/M) recursion depth, plus the output"
+     },
+     "alternatives": [
+      {
+       "name": "Include or exclude recursion",
+       "time": "Same order",
+       "space": "O(T/M + N)",
+       "note": "Two branches per call: take c[i] again, or move to i + 1"
+      }
+     ],
+     "followups": [
+      {
+       "q": "Combination Sum II (40): each number used once, and the input has duplicates. What changes?",
+       "a": "Two lines. Recurse with i + 1 so each element is used once. Inside the loop, skip c[i] when i > start and c[i] == c[i - 1], so the same value is never chosen twice at the same depth. Sorting puts the duplicates side by side."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "How do you tell whether a problem needs DP, greedy or backtracking?",
+     "a": "I look at what is asked. If it wants every solution listed, it is backtracking, because the output itself is exponential. If it wants one best value or a count and the choices overlap, I check for repeated subproblems and go DP. Greedy only if I can argue in one sentence that the locally best choice never hurts, like Jump Game; if I cannot, I fall back to DP. Then I state the dp meaning, base case and recurrence before coding."
+    },
+    {
+     "q": "In Dijkstra, why do you skip a popped entry whose distance is bigger than dist[u]?",
+     "a": "Because it is stale. Java's PriorityQueue cannot lower a key, so when I find a shorter path I push a new entry instead of updating the old one. The first time a node pops, its distance is final, since all weights are non-negative. Later, larger entries for the same node are leftovers, and skipping them keeps the run at O(E log E)."
+    }
+   ],
+   "takeaways": [
+    "Redo, then twist: the follow-up shows whether you own the pattern or only the answer.",
+    "Read your Day 54 root-cause tags first; grade every redo and twist A to D.",
+    "0/1 knapsack loops backwards; unlimited loops forwards.",
+    "Dijkstra: final on pop, skip stale entries, no negative weights.",
+    "Backtracking: copy on add, start index for combinations, skip duplicates only when i > start."
+   ],
+   "resources": [
+    {
+     "title": "NeetCode roadmap: DP, graphs and backtracking sections",
+     "url": "https://neetcode.io/roadmap"
+    },
+    {
+     "title": "LeetCode: Network Delay Time",
+     "url": "https://leetcode.com/problems/network-delay-time/"
+    },
+    {
+     "title": "LeetCode: Combination Sum II (today's twist)",
+     "url": "https://leetcode.com/problems/combination-sum-ii/"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Google, Meta and Amazon onsites (DP and graph Mediums are staples); Microsoft loops; bank online tests (knapsack and BFS variants on HackerRank)",
+    "how_it_comes_up": "Rarely the same problem twice; usually a cousin: \"Can these jobs be split into two halves with equal total time?\" (knapsack), \"cheapest route between two warehouses\" (Dijkstra), \"list every team under budget\" (backtracking), each followed by \"now each item only once\" or \"now some weights are negative\".",
+    "strong_answer": "Names the pattern from the wording within two minutes, states the dp meaning or the graph model before coding, writes the loop direction or visit rule right first time and says why, then answers the standard twist (each item once, duplicates, negative weights) without being led.",
+    "pitfalls": "Re-deriving from scratch because the pattern is half-remembered; a forward knapsack loop; marking Dijkstra nodes done on push; adding the live backtracking path; skipping duplicates with i > 0; no dry run before running."
+   }
+  },
+  "java": {
+   "title": "Weak-spot review: Java and LLD",
+   "minutes": 15,
+   "level": "Interview level",
+   "why": "Days 55 to 57 hit you with rapid-fire Java questions, a bank-style Java round and a code-review round. Whatever you hesitated on there is today's material. Nothing here is new: it is the short list of Java facts and LLD habits that most often separate a hire from a near miss, each with the sentence to say.",
+   "builds_on": "Day 7: equals and hashCode. Day 10: HashMap internals. Days 21, 22 and 27: synchronized, volatile and ConcurrentHashMap. Day 37: BigDecimal. Day 43: the LLD round framework. Days 44 to 53: the LLD set. Days 55 to 57: rapid-fire, bank round and code review, the source of your newest log entries.",
+   "next": "Day 59: a full mock LLD round (a meeting-room booking system) in 45 minutes, scored on the Day 43 areas.",
+   "subtopics": [
+    {
+     "id": "diagnose",
+     "title": "A 10-minute diagnostic: find your red rows",
+     "in_one_line": "Answer each question aloud in 20 seconds; any hesitation marks a weak spot, whatever you think you know.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "#",
+        "Question",
+        "The answer in one line",
+        "Day"
+       ],
+       "rows": [
+        [
+         "1",
+         "Why override hashCode when you override equals?",
+         "Equal objects must give equal hash codes, or HashMap searches the wrong bucket",
+         "7"
+        ],
+        [
+         "2",
+         "What happens when a HashMap bucket gets crowded?",
+         "From Java 8, a bucket of 8 or more entries (table size 64+) becomes a red-black tree: O(log n), not O(n)",
+         "10"
+        ],
+        [
+         "3",
+         "What does volatile give, and not give?",
+         "Visibility and ordering for one variable; it does not make count++ atomic",
+         "22"
+        ],
+        [
+         "4",
+         "synchronized or ReentrantLock?",
+         "Lock adds tryLock with a timeout, fairness, interruptible waits and several Conditions",
+         "26"
+        ],
+        [
+         "5",
+         "Why can code using ConcurrentHashMap still race?",
+         "Each call is atomic, but get then put is two calls; use merge, compute or putIfAbsent",
+         "27"
+        ],
+        [
+         "6",
+         "When does a virtual thread not help?",
+         "CPU-bound work; and before JDK 24, blocking inside synchronized pins the carrier thread",
+         "30"
+        ],
+        [
+         "7",
+         "Why never double for money?",
+         "Binary fractions cannot hold 0.1 exactly; use long minor units or BigDecimal with a fixed scale",
+         "37"
+        ],
+        [
+         "8",
+         "What does a record give you?",
+         "Final fields, constructor, accessors, equals, hashCode and toString: an immutable data carrier",
+         "16"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Scoring",
+       "text": "Green: said cleanly in 20 seconds. Amber: right but slow or vague. Red: wrong or blank. Reread the day for each red, say the answer aloud three times, and log it for a redo on Day 59 morning."
+      }
+     ]
+    },
+    {
+     "id": "bugs",
+     "title": "Re-spot drill: five bugs from Days 55 to 57 in one file",
+     "in_one_line": "Cover the comments, find all five in five minutes and say each fix aloud; the file was compiled and run today.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "Days 55 to 57 showed these bugs one at a time. Today they sit together in one short program, the way a code-review round mixes them. Read it cold, name each bug and its fix, then check against the output table."
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "import java.math.BigDecimal;\nimport java.util.*;\nimport java.util.concurrent.*;\n\npublic class Planted {\n    static final class Key {                                   // BUG 1: mutable key\n        String id;\n        Key(String id) { this.id = id; }\n        public boolean equals(Object o) { return o instanceof Key k && k.id.equals(id); }\n        public int hashCode() { return id.hashCode(); }\n    }\n\n    public static void main(String[] args) throws Exception {\n        Map<Key, String> owners = new HashMap<>();\n        Key k = new Key(\"ACC-1\");\n        owners.put(k, \"Desk A\");\n        k.id = \"ACC-2\";                                        // hashCode changes after insertion\n        System.out.println(\"1. found? \" + owners.containsKey(k) + \", size \" + owners.size());\n\n        Map<String, Integer> buggy = new ConcurrentHashMap<>(), fixed = new ConcurrentHashMap<>();\n        ExecutorService pool = Executors.newFixedThreadPool(8);\n        List<Future<?>> fs = new ArrayList<>();\n        for (int t = 0; t < 8; t++) fs.add(pool.submit(() -> {\n            for (int i = 0; i < 100_000; i++) {\n                Integer old = buggy.get(\"n\");                  // BUG 2: get ... then put\n                buggy.put(\"n\", old == null ? 1 : old + 1);\n                fixed.merge(\"n\", 1, Integer::sum);             // FIX: one atomic call\n            }\n        }));\n        for (Future<?> f : fs) f.get();\n        pool.shutdown();\n        System.out.println(\"2. buggy \" + buggy.get(\"n\") + \", fixed \" + fixed.get(\"n\") + \" of 800000\");\n\n        System.out.println(\"3. \" + (0.1 + 0.2) + \" vs \"         // BUG 3: double for money\n                + new BigDecimal(\"0.10\").add(new BigDecimal(\"0.20\")));\n\n        Thread.currentThread().interrupt();                    // someone asks us to stop\n        try { Thread.sleep(10); }\n        catch (InterruptedException e) { Thread.currentThread().interrupt(); } // FIX 4: restore the flag\n        System.out.println(\"4. still interrupted? \" + Thread.interrupted());\n\n        Integer a = 127, b = 127, c = 128, d = 128;            // BUG 5: == on Integer\n        System.out.println(\"5. \" + (a == b) + \" \" + (c == d) + \" \" + c.equals(d));\n    }\n}"
+      },
+      {
+       "type": "table",
+       "head": [
+        "Bug",
+        "What it printed today",
+        "Fix to say"
+       ],
+       "rows": [
+        [
+         "Mutable HashMap key",
+         "containsKey false, size 1: the entry is stranded in the old bucket",
+         "Keys must be immutable: records or final fields"
+        ],
+        [
+         "get then put on ConcurrentHashMap",
+         "585,000 to 692,000 instead of 800,000 in three runs",
+         "merge or compute: one atomic step"
+        ],
+        [
+         "double for money",
+         "0.30000000000000004",
+         "long paise, or BigDecimal built from a String"
+        ],
+        [
+         "Catching InterruptedException and ignoring it",
+         "With the fix the flag survives; without it, callers cannot stop the thread",
+         "Call Thread.currentThread().interrupt(), or rethrow"
+        ],
+        [
+         "Integer == Integer",
+         "127 true, 128 false (the cache covers -128 to 127 by default)",
+         "equals, or compare int values"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Splitting money",
+       "text": "1000.00 / 3 at scale 2 is 333.33, and three of those make 999.99. A strong answer says where the lost paisa goes: add the remainder to the first share, or follow the business's allocation rule."
+      }
+     ]
+    },
+    {
+     "id": "lld",
+     "title": "LLD weak spots: usually the process, not the pattern",
+     "in_one_line": "Most LLD rounds are lost on scope, structure and concurrency, not on a forgotten pattern name.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Common miss",
+        "Fix"
+       ],
+       "rows": [
+        [
+         "Coding by minute 3",
+         "Two minutes of questions, then a written must-have list"
+        ],
+        [
+         "One god class that does everything",
+         "Nouns become classes; each owns its data and rules"
+        ],
+        [
+         "Patterns named without a reason",
+         "Name a pattern only where it removes an if-else chain or isolates a change"
+        ],
+        [
+         "Concurrency only when asked",
+         "Say which object is contended and how it is locked, unprompted"
+        ],
+        [
+         "Strings or switch for behaviour",
+         "State or Strategy when behaviour varies by state or type"
+        ],
+        [
+         "No extension answer",
+         "Close with \"to add X, I add one class and change nothing else\""
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If the netting engine kept computing nets separate from posting to SAP, use that as your LLD instinct: 'calculation is pure and testable; posting sits behind an interface so it can be retried or swapped'. That is Single Responsibility and Dependency Inversion in your own words. Claim only the split you actually built."
+      }
+     ]
+    },
+    {
+     "id": "redo",
+     "title": "Redo one LLD: the 35-minute checklist",
+     "in_one_line": "Pick the design you scored lowest on, redo it cold, and check it against six time boxes.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "**0 to 4 min:** requirements, must-haves, out of scope; ask about concurrency.",
+        "**4 to 9 min:** entities and relationships, said aloud with multiplicity.",
+        "**9 to 12 min:** interfaces first (the seams), then the core classes.",
+        "**12 to 27 min:** code the one hard method: allocate a spot, hold a seat, match an order.",
+        "**27 to 32 min:** concurrency: the contended object, the lock, and why that lock.",
+        "**32 to 35 min:** one extension and one test you would write."
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Design (day)",
+        "The hard method",
+        "Usual weak spot"
+       ],
+       "rows": [
+        [
+         "Parking lot (43)",
+         "Assign a spot atomically",
+         "Two gates hand out one spot: no CAS or lock"
+        ],
+        [
+         "BookMyShow (47)",
+         "Hold, then confirm, several seats",
+         "Per-seat locks taken in random order: deadlock"
+        ],
+        [
+         "Vending machine (50)",
+         "select in HasMoney",
+         "No rollback when change cannot be made"
+        ],
+        [
+         "Ride matching (53)",
+         "Match a rider to a nearby free driver",
+         "Two riders get the same driver"
+        ]
+       ]
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "Why must HashMap keys be immutable?",
+     "a": "HashMap picks a bucket from the key's hashCode at insertion time. If a field used in hashCode changes afterwards, a later lookup computes a different hash, looks in a different bucket and misses, while the old entry sits stranded and leaks. So keys should be immutable: Strings, records or classes with final fields. If a key must change, remove it, change it and put it back."
+    },
+    {
+     "q": "This code reads a count from a ConcurrentHashMap, adds one and puts it back. Is it thread-safe?",
+     "a": "No. Each method is atomic on its own, but get then put is check-then-act across two calls, so two threads can read the same value and one update is lost. Today's run lost about 108,000 to 215,000 of 800,000 increments. Use one atomic call: merge(key, 1, Integer::sum), or compute. For very hot counters, a LongAdder per key avoids contention."
+    },
+    {
+     "q": "Why is 0.1 + 0.2 not 0.3 in Java, and what do you use for money?",
+     "a": "double stores binary fractions, and 0.1 has no exact binary form, so small errors appear and add up. For money I use long minor units, such as paise, or BigDecimal built from a String with a fixed scale and an explicit RoundingMode, usually HALF_EVEN. I also compare BigDecimals with compareTo, because equals treats 2.0 and 2.00 as different."
+    }
+   ],
+   "takeaways": [
+    "Run the diagnostic aloud; amber and red rows are today's study list, not what you feel unsure about.",
+    "Map keys immutable; compound updates on concurrent maps through merge or compute.",
+    "Money in long minor units or BigDecimal from a String; say where the remainder goes.",
+    "Restore the interrupt flag; compare Integers with equals."
+   ],
+   "resources": [
+    {
+     "title": "Java 21 API: ConcurrentHashMap (merge, compute)",
+     "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ConcurrentHashMap.html"
+    },
+    {
+     "title": "Java 21 API: HashMap",
+     "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html"
+    },
+    {
+     "title": "Java 21 API: BigDecimal",
+     "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/math/BigDecimal.html"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Bank Java rounds (UBS, Morgan Stanley, Nomura) and Amazon or Microsoft phone screens for core Java; LLD rounds at Amazon, Microsoft, Uber, Flipkart-style product companies and startups",
+    "how_it_comes_up": "\"What's wrong with this code?\" over a 20-line snippet with a mutable key or a get-then-put; \"is this thread-safe?\"; in LLD, \"design X\", then at minute 30, \"two users do this at the same moment: what happens?\"",
+    "strong_answer": "Spots the bug in under a minute, names it (mutable key, check-then-act, lost interrupt), gives the one-line fix and why. In LLD, drives the 35-minute structure and raises concurrency before being asked.",
+    "pitfalls": "Saying ConcurrentHashMap makes any code thread-safe; volatile as the fix for count++; new BigDecimal(0.1) from a double; patterns with no reason; no concurrency story; going silent while reading code."
+   }
+  },
+  "design": {
+   "title": "Redo your hardest design",
+   "minutes": 30,
+   "level": "Interview level",
+   "why": "The design you scored lowest on is the one most likely to hurt you, and redoing it is the quickest score gain left. You already know its shape, so the redo can go deeper on what separates senior from mid. Today gives a method for any redo, then works one through: payments and ledger from Day 36, the design banks ask most and the one with the most traps.",
+   "builds_on": "Day 24: the framework. Day 26: why there is no two-phase commit across a PSP. Day 36: the first payments and ledger design (idempotency, double-entry, outbox, reconciliation). Day 48: the 20-point rubric. Day 57: trade-off language.",
+   "next": "Day 59: a full mock design in 45 minutes on an unseen prompt, scored on the same rubric. Day 60 boils every design down to one page.",
+   "subtopics": [
+    {
+     "id": "method",
+     "title": "How to redo a design so it actually improves",
+     "in_one_line": "Choose by lowest rubric score, redo cold in 45 minutes, compare with the reference, and write down only the deltas.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "**Choose:** the design with your lowest Day 48 rubric total, or the one whose hard part you cannot say in one sentence.",
+        "**Cold attempt:** 45 minutes, timer on, recorded, no notes. Same time boxes as Day 48.",
+        "**Compare:** put your attempt next to the original lesson. List what you missed, what you said vaguely and what you over-built.",
+        "**Write deltas, not an essay:** three to five lines, each 'next time I say X by minute Y'.",
+        "**Re-say the deep dive:** two minutes aloud on the hardest part only, then re-score."
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Symptom in the first attempt",
+        "What it means",
+        "Redo target"
+       ],
+       "rows": [
+        [
+         "Requirements took 2 minutes and skipped the money rules",
+         "You designed generic CRUD",
+         "Ask 'card or bank transfer? Authorise and capture? Refunds? Payouts?'"
+        ],
+        [
+         "Deep dive only when pushed",
+         "Not driving",
+         "Announce the hard part by minute 20"
+        ],
+        [
+         "One option per decision",
+         "No trade-off",
+         "Two options and why one wins, in Day 57 language"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "skeleton",
+     "title": "Payments redo, minutes 0 to 12: the skeleton by heart",
+     "in_one_line": "Scope, the API, four tables and the flow: finish in 12 minutes, not 20, to buy deep-dive time.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Step",
+        "Say this (compressed from Day 36)"
+       ],
+       "rows": [
+        [
+         "Scope",
+         "Merchant card payments through a PSP: create, refund, status, balances, payouts, reconciliation. Never charge twice; the ledger is strongly consistent"
+        ],
+        [
+         "API",
+         "POST /payments, /captures and /refunds with an Idempotency-Key; GET status; GET balance; signed PSP webhooks in"
+        ],
+        [
+         "Data",
+         "payments (a state machine), idempotency_keys, ledger_txn + ledger_line (append-only, balanced), outbox"
+        ],
+        [
+         "Flow",
+         "Claim the key \u2192 record intent \u2192 call the PSP with our ID as its key \u2192 record result, journal and outbox in one transaction"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "The opening line that sets the tone",
+       "text": "'At about 1,200 payments a second, one relational primary copes, so the hard part is correctness under retries and partial failure, not scale. I'll spend the deep dives on authorise and capture, the ledger and reconciliation.'"
+      }
+     ]
+    },
+    {
+     "id": "auth",
+     "title": "What v1 missed: authorise, then capture",
+     "in_one_line": "Card payments are usually two steps, a hold on the customer's funds and then the real charge; model both in the state machine and the ledger.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "An **authorisation hold** reserves money on the customer's card without moving it. The merchant **captures** later, for example when goods ship, for the same or a smaller amount. A hold that is never captured is voided, or expires after a few days."
+      },
+      {
+       "type": "flow",
+       "items": [
+        {
+         "label": "CREATED",
+         "note": "request accepted, idempotency key claimed"
+        },
+        {
+         "label": "AUTHORISED",
+         "note": "issuer placed a hold; no money moved; can go to VOIDED or EXPIRED instead"
+        },
+        {
+         "label": "CAPTURED",
+         "note": "full or partial; now we are owed money by the PSP"
+        },
+        {
+         "label": "SETTLED",
+         "note": "PSP paid us; merchant funds become available after any reserve"
+        },
+        {
+         "label": "REFUNDED (full or partial)",
+         "note": "only from CAPTURED or SETTLED; never more than captured"
+        }
+       ]
+      },
+      {
+       "type": "table",
+       "head": [
+        "Event",
+        "Ledger effect",
+        "Why"
+       ],
+       "rows": [
+        [
+         "Authorise",
+         "No ledger lines; a hold record with amount and expiry",
+         "No money moved; booking it would overstate receivables"
+        ],
+        [
+         "Capture",
+         "Debit PSP receivable; credit merchant payable and fee revenue",
+         "This is the moment we are owed money"
+        ],
+        [
+         "Void or expiry",
+         "Close the hold record; still no lines",
+         "Nothing to reverse"
+        ],
+        [
+         "Capture after expiry",
+         "Reject; ask for a new authorisation",
+         "The issuer may already have released the funds"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "The classic slip",
+       "text": "Treating authorise as paid. Asked 'when does the merchant's balance go up?', answer: on capture, as pending; it becomes available after settlement or a risk reserve."
+      }
+     ]
+    },
+    {
+     "id": "scale",
+     "title": "What v1 missed: hot accounts and sharding the ledger",
+     "in_one_line": "Split a hot balance row into sub-accounts; if you must shard, keep every journal on one shard by routing through clearing accounts.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "A **hot account** is touched by almost every transaction, like fee revenue. Every posting locks its balance row, so throughput falls to one row's lock rate. Day 36 named the fix; the redo shows it with numbers and goes one step further."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Problem",
+        "Fix",
+        "Cost"
+       ],
+       "rows": [
+        [
+         "Fee revenue row locked 1,200 times a second",
+         "16 sub-accounts; choose one by hash of the payment ID; balance = sum on read",
+         "Reads add 16 rows; reports must know the split"
+        ],
+        [
+         "Ledger outgrows one primary",
+         "Shard by account ID",
+         "A journal touching two shards is no longer one local transaction"
+        ],
+        [
+         "Customer on shard A pays merchant on shard B",
+         "Two journals through a **clearing account** on each shard, linked by one transfer ID; each balances on its own shard",
+         "Money is briefly 'in clearing'; reconciliation checks clearing nets to zero"
+        ]
+       ]
+      },
+      {
+       "type": "compare",
+       "items": [
+        {
+         "title": "Pending balance",
+         "points": [
+          "Captured, not yet settled or still in a risk reserve",
+          "Shown to the merchant, not payable",
+          "Moves to available on settlement"
+         ]
+        },
+        {
+         "title": "Available balance",
+         "points": [
+          "Settled and past any reserve",
+          "What the payout job may pay",
+          "Can go negative after a refund that follows a payout"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "failures",
+     "title": "Failure drill: five 'what ifs', 90 seconds each",
+     "in_one_line": "The redo is done when each of these has a crisp answer you can say without notes.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "What if",
+        "Answer"
+       ],
+       "rows": [
+        [
+         "The PSP times out on capture",
+         "Status is UNKNOWN, not FAILED. Retry with the same idempotency key or query by our payment ID; webhooks also resolve it"
+        ],
+        [
+         "A webhook arrives twice, out of order",
+         "Verify the signature, dedupe on event ID; the state machine only moves forward"
+        ],
+        [
+         "A refund arrives after the payout went out",
+         "The merchant's available balance goes negative; recover from later payouts; if it stays negative, it becomes a collections case"
+        ],
+        [
+         "The PSP report shows money we never booked",
+         "Usually an UNKNOWN that succeeded: book it from the PSP record with a unique source reference; anything unexplained goes to suspense"
+        ],
+        [
+         "A bug posted wrong amounts for an hour",
+         "Never edit lines. Post reversing journals, then correct ones, linked to an incident ID; balances rebuild from lines"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If your netting engine posted to SAP and checked what SAP booked, the reconciliation and reversal answers are yours: 'we never edited a posting; we reversed and reposted with a reference so audit could follow it'. Say it only if that is how your team worked."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "Design a payment system.",
+     "a": "I'd scope it to merchant card payments through a PSP: authorise, capture, refund, balances, payouts and reconciliation, with 'never charge twice' and a strongly consistent ledger as the key requirements. At about 1,200 payments a second at peak, one relational primary copes, so correctness is the hard part. Every money call carries an idempotency key; our payment ID is the PSP's key too. Payments move through a forward-only state machine. On capture I write a balanced double-entry journal, the status and an outbox event in one transaction. Timeouts become UNKNOWN and are resolved by query or webhook, and a nightly job reconciles the ledger with the PSP and bank files."
+    },
+    {
+     "q": "What is the difference between authorising and capturing a card payment?",
+     "a": "Authorising asks the issuer to hold the amount on the customer's card; no money moves and nothing goes in the ledger, just a hold record with an expiry. Capturing turns the hold into a real charge, for the full amount or less, and that is when I post the journal: PSP receivable debited, merchant payable and fee revenue credited. An uncaptured hold is voided or expires. Hotels and online shops capture later; many in-person payments do both at once."
+    },
+    {
+     "q": "How do you scale the ledger when one database is no longer enough?",
+     "a": "First the cheap fixes: split hot accounts like fee revenue into sub-accounts summed on read, partition lines by month, and serve reads from replicas. If writes still outgrow one primary, I shard by account ID. A payment between accounts on two shards then becomes two local journals through a clearing account on each shard, linked by one transfer ID, so each shard always balances, and reconciliation checks that clearing nets to zero."
+    }
+   ],
+   "takeaways": [
+    "Redo by lowest rubric score: cold, 45 minutes, then three to five written deltas.",
+    "Say the payments skeleton in 12 minutes to leave room for deep dives.",
+    "Authorise is a hold with no ledger lines; capture posts the journal; pending becomes available on settlement.",
+    "Hot accounts split into sub-accounts; sharded ledgers balance per shard through clearing accounts."
+   ],
+   "resources": [
+    {
+     "title": "Stripe API: idempotent requests",
+     "url": "https://docs.stripe.com/api/idempotent_requests"
+    },
+    {
+     "title": "Martin Fowler: accounting patterns narrative",
+     "url": "https://martinfowler.com/eaaDev/AccountingNarrative.html"
+    },
+    {
+     "title": "System Design Primer",
+     "url": "https://github.com/donnemartin/system-design-primer"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Banks (UBS, Morgan Stanley, Nomura), fintechs and payments companies (Stripe, PayPal, Razorpay, Adyen-style), Amazon checkout and payments teams, Google Pay, and startups handling money",
+    "how_it_comes_up": "\"Design a payment system like Stripe\", \"design a wallet\", \"design the ledger behind a bank account\"; then \"a customer was charged twice: how?\", \"when does the merchant see the money?\", \"one database is not enough any more\".",
+    "strong_answer": "A 12-minute skeleton, then drives into idempotency, authorise then capture, double-entry and reconciliation, each with a failure mode. Scales with sub-accounts and clearing accounts only when the numbers demand it, and chooses consistency over availability for the ledger out loud.",
+    "pitfalls": "Treating authorise as paid; updating ledger rows; a new idempotency key on retry; a distributed transaction across the PSP; sharding on day one; no answer for a refund after payout; spending 20 minutes on requirements."
+   }
+  },
+  "ai": {
+   "title": "Drafting your AI pitch",
+   "minutes": 10,
+   "level": "Interview level",
+   "why": "You already have answers for 'how do you use AI?' (Day 34) and 'how would you add AI to your system?' (Day 47). Interviewers rarely ask them on their own; they ask 'tell me about yourself' or 'why should we hire you?', and for a senior engineer in 2027 they expect AI to be part of the answer. Today you draft one pitch that joins the pieces into a single story, in a 2-minute and a 30-second cut.",
+   "builds_on": "Day 29: STAR stories. Day 34: the five beats of 'how I use GenAI'. Days 42 and 46: RAG design and how banks govern AI. Day 47: adding AI to the IA platform. Day 53: AI-specific behavioural questions.",
+   "next": "Day 59: the final AI-enabled mock. Day 60: the 60-second AI answer in five beats (stance, uses, checks, boundary, result); today's Practice and Build beats become its core.",
+   "subtopics": [
+    {
+     "id": "what",
+     "title": "What an AI pitch is, and where you will use it",
+     "in_one_line": "A short, true story of who you are as an engineer and why your way of working with AI makes you a safe senior hire.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "An **elevator pitch** is a short spoken summary that leaves the listener with one clear picture of you. Your AI pitch is that summary with one extra job: showing you are fluent with AI and careful with it, without sounding like a hype deck. It differs from Day 34, which covered one question about habits: the pitch is your identity, and the habits become one beat inside it."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Where it comes up",
+        "Cut to use",
+        "What they want to hear"
+       ],
+       "rows": [
+        [
+         "Recruiter screen: \"Tell me about yourself\"",
+         "30 seconds",
+         "Role, domain, level, one AI line"
+        ],
+        [
+         "Hiring manager: \"Walk me through your background\"",
+         "2 minutes",
+         "The full arc, with proof"
+        ],
+        [
+         "\"How is AI changing your work?\"",
+         "60 to 90 seconds",
+         "Judgement, not a tool list"
+        ],
+        [
+         "\"Why this role?\" on an AI-heavy team",
+         "30 to 60 seconds",
+         "A bridge from your experience to their problem"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "beats",
+     "title": "The four beats: Position, Practice, Build, Bridge",
+     "in_one_line": "Who you are, how you work with AI, what you understand about building with it, and why that fits this team.",
+     "blocks": [
+      {
+       "type": "table",
+       "head": [
+        "Beat",
+        "Time (2-min cut)",
+        "What goes in",
+        "Draws on"
+       ],
+       "rows": [
+        [
+         "Position",
+         "25 s",
+         "Years, domain, the platform you are proudest of, one result you can defend",
+         "Day 47 project story"
+        ],
+        [
+         "Practice",
+         "30 s",
+         "How you use AI day to day, how you check it, one honest miss",
+         "Day 34 beats"
+        ],
+        [
+         "Build",
+         "35 s",
+         "What you understand about AI systems (retrieval, evals, guardrails) and one concrete idea for your own platform",
+         "Days 42, 46, 47"
+        ],
+        [
+         "Bridge",
+         "20 s",
+         "Why that matters for their team, and what you want next",
+         "Your research on the company"
+        ]
+       ]
+      },
+      {
+       "type": "p",
+       "text": "A **proof point** is a fact that backs one claim: a project, a number, an artefact, a story. Every beat needs one. A beat without proof is an adjective, and interviewers discount adjectives."
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Weak pitch, strong pitch",
+       "text": "Weak: a tool list, 'AI makes me 10x faster', no check, no boundary. Strong: one habit with its check, a hedged result you can defend, one concrete build idea with guardrails, and a line the model never crosses."
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Tailor only the Bridge",
+       "text": "Position, Practice and Build stay the same everywhere. Change the Bridge per company using Day 34's table, and rehearse the follow-up your pitch invites: Amazon will ask 'how did you measure that?', a bank 'what would you never let a model do?', Meta 'how do you stay in control when AI writes most of it?'."
+      }
+     ]
+    },
+    {
+     "id": "draft",
+     "title": "Draft it: the fill-in template",
+     "in_one_line": "Fill the brackets with true facts only, then cut the same text down to 30 seconds.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "text",
+       "code": "2-MINUTE CUT\nPOSITION  I'm a backend engineer with about 8 years in Java and Spring Boot,\n          the last 6 at JPMorgan in finance technology. The work I'm proudest\n          of is [platform: what it replaced and who used it],\n          which [one result you can defend].\nPRACTICE  Day to day I use AI as a fast pair for [use 1] and [use 2]. I check it\n          by [your check]. Once it [true miss], and I caught it because\n          [check], which is why I now [rule you follow].\nBUILD     I've also gone deeper on how AI systems are built: retrieval, evals,\n          guardrails. On a platform like mine I'd [one idea from Day 47],\n          with numbers computed by code, never by the model, and access\n          rules enforced outside the prompt.\nBRIDGE    That mix of [reliable data platforms + careful AI use] is what I'd\n          bring to [their team or product]. I'm looking for [what you want next].\n\n30-SECOND CUT\nI'm a Java and Spring Boot engineer, 8 years, 6 at JPMorgan, where I built\n[platform] for [users]. I use AI daily for [use] and always [check], and I\nknow how to build with it safely in a regulated setting. I'd like to bring\nthat to [their problem]."
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Truth test for every bracket",
+       "text": "Could you answer 'how do you know?' about it in one sentence? If not, hedge it ('roughly, by my own tracking') or cut it. Never adopt a number an AI suggests."
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If you designed the IA platform from scratch and it replaced a manual Excel process across Trading, Sales, Payments and Securities, that is your Position beat: say who used it and what stopped happening. If AI tools were restricted on your code, say so in Practice and describe how you worked within the rule. At a bank that reads as judgement, not a gap."
+      }
+     ]
+    },
+    {
+     "id": "exercise",
+     "title": "Today's exercise: write, cut, critique, verify",
+     "in_one_line": "Draft both cuts, record them, get an AI critique, then delete anything it added that is not true.",
+     "blocks": [
+      {
+       "type": "steps",
+       "items": [
+        "Fill the 2-minute template with true facts; read it aloud and time it (aim for 1:50 to 2:10).",
+        "Cut it to 30 seconds without losing any of the four beats.",
+        "Record both once. Mark every filler word and every claim you could not defend.",
+        "Paste both into your Interview Coach chat with the prompt below.",
+        "Check its feedback line by line: strike any number, tool, team size or outcome it suggests that did not happen. It does not know your history; you do.",
+        "Save the best version for Day 60. Type QUIZ JAVA in the same chat for a short Java round afterwards."
+       ]
+      }
+     ]
+    }
+   ],
+   "prompt": "Act as a senior hiring manager for a backend Java role at [company]. I will paste a 2-minute and a 30-second version of my introduction, which includes how I work with AI. 1) Ask me 'Tell me about yourself' and let me give the 2-minute version. 2) Score each beat (Position, Practice, Build, Bridge) as weak / ok / strong, with one sharper sentence for each. 3) Ask the two follow-ups my pitch most invites, one at a time, and wait for my answers. 4) Flag any claim that sounds vague, inflated or unverifiable, and any hype words. 5) Do not invent facts, numbers, tools or projects about my work; if something is missing, ask me. Keep replies short.",
+   "interview_qa": [
+    {
+     "q": "Tell me about yourself.",
+     "a": "I'm a backend engineer with about eight years in Java and Spring Boot, six of them at JPMorgan. The work I'm proudest of is a platform I designed from scratch for finance controllers, which replaced a manual spreadsheet process across several business areas. Day to day I use AI as a fast pair, for example [your two real uses], and I always run and read what it gives me. I've also gone deeper on building with AI safely: retrieval, evals and guardrails, with numbers always computed by code. I'm looking to bring that combination to a team like yours. (Swap in your own true uses and result.)"
+    },
+    {
+     "q": "How do you see AI changing the job of a backend engineer?",
+     "a": "It moves effort from typing code to specifying, checking and owning it. Drafts, tests and boilerplate get faster, so the value shifts to clear requirements, good design, reading diffs carefully and knowing where a model must not decide, such as money, access control and anything audited. In practice I write the spec and the tests that matter, delegate scoped pieces, and verify everything I accept. Engineers who do that well get more done; those who accept output unchecked create incidents faster."
+    },
+    {
+     "q": "You mentioned AI in your introduction. What is something it got wrong for you?",
+     "a": "Answer with a true example in three parts: what it produced, how you caught it, and the rule you follow now. For instance, if an assistant once wrote a test that passed against the bug it was meant to catch, say: 'I noticed because I always make a new test fail first; since then I write the expected values myself.' Keep it short, specific and calm; the point is your checking habit, not the tool's flaw."
+    }
+   ],
+   "takeaways": [
+    "The AI pitch is your identity story with AI as one strand, not a tool list.",
+    "Four beats: Position, Practice, Build, Bridge, each with a proof point.",
+    "Keep a 2-minute and a 30-second cut; change only the Bridge per company.",
+    "Every claim must survive 'how do you know?'; delete anything an AI added that did not happen."
+   ],
+   "resources": [
+    {
+     "title": "Tech Interview Handbook: self introduction",
+     "url": "https://www.techinterviewhandbook.org/self-introduction/"
+    },
+    {
+     "title": "Amazon Leadership Principles",
+     "url": "https://www.amazon.jobs/content/en/our-workplace/leadership-principles"
+    },
+    {
+     "title": "Google: how we hire",
+     "url": "https://www.google.com/about/careers/applications/how-we-hire/"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "The opening question at every company; AI-heavy teams at Google, Meta, Microsoft and Amazon probe it hardest, banks probe the governance side, startups the shipping side",
+    "how_it_comes_up": "\"Tell me about yourself\", \"why should we hire you?\", \"how has AI changed how you work?\", usually in the first five minutes of a recruiter or hiring-manager call, and again at the start of AI-enabled rounds.",
+    "strong_answer": "Two minutes, four beats, each with a proof point; one honest miss; a clear boundary; a bridge to their team; no tool lists or hype; and ready for the follow-up the pitch invites.",
+    "pitfalls": "Reciting the CV in date order; listing tools; numbers you cannot explain; sounding anti-AI at an AI-heavy team or careless at a bank; running past two minutes; leaving AI out entirely."
+   }
+  },
+  "cloud": {
+   "title": "Clean Spring Boot project structure for take-home tasks",
+   "minutes": 15,
+   "level": "Interview level",
+   "why": "Take-home tasks and live 'build a small service' rounds are common at startups, fintechs and some bank teams, and reviewers form a view in the first minute: the README, the folder tree and one controller. A clean structure tells them you have shipped real services. Today you get a layout to reuse, the key files written properly, and the checklist reviewers grade against.",
+   "builds_on": "Day 9: the multi-stage Dockerfile. Day 13: application.yml and profiles. Day 14: REST controllers and validation. Day 15: @ControllerAdvice and ProblemDetail. Days 16 and 17: JPA and open-in-view. Day 18: @Transactional. Day 24: test slices and Testcontainers. Day 57 (AI): doing a take-home with an AI assistant.",
+   "next": "Day 59: the mock backend round, where you build a small service in this structure, containerise it and deploy it.",
+   "subtopics": [
+    {
+     "id": "feature",
+     "title": "Package by feature, not by layer",
+     "in_one_line": "Group code by what it does for the business (accounts, transfers), so each folder is a small, readable module.",
+     "blocks": [
+      {
+       "type": "p",
+       "text": "**Package by layer** puts every controller in one folder, every service in another and every repository in a third. **Package by feature** gives each business capability its own folder holding its controller, service, repository and DTOs. Think of a supermarket arranged by aisle (dairy, bakery) rather than by shelf height."
+      },
+      {
+       "type": "compare",
+       "items": [
+        {
+         "title": "By layer",
+         "points": [
+          "controller/, service/, repository/, dto/",
+          "One feature is spread across four folders",
+          "Everything must be public to cross packages",
+          "Fine for a tiny CRUD demo"
+         ]
+        },
+        {
+         "title": "By feature",
+         "points": [
+          "account/, transfer/, common/",
+          "Open one folder to see a whole feature",
+          "Classes can stay package-private; the folder hides its internals",
+          "What reviewers at product companies expect"
+         ]
+        }
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "tip",
+       "title": "Ports and adapters, briefly",
+       "text": "**Ports and adapters** (hexagonal architecture) keeps the business logic in the middle and puts every database, API and framework behind an interface. It is a good answer to 'how would this grow?', but for a 4-hour take-home it is usually over-built. Say you would move to it once the domain had several integrations."
+      }
+     ]
+    },
+    {
+     "id": "tree",
+     "title": "The layout to reuse",
+     "in_one_line": "One tree you can recreate in five minutes from Spring Initializr, with every file earning its place.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "text",
+       "code": "payments-service/\n  README.md                  run in one command, decisions, next steps\n  pom.xml                    Spring Boot 3 parent, Java 21\n  mvnw, .mvn/                Maven Wrapper\n  Dockerfile                 multi-stage, non-root (Day 9)\n  docker-compose.yml         postgres:16 for local runs\n  requests.http              sample calls to click\n  src/main/java/com/example/payments/\n    PaymentsApplication.java       @SpringBootApplication in the ROOT package\n    account/   Account (entity), AccountRepository, AccountService,\n               AccountController, CreateAccountRequest + AccountResponse (records),\n               AccountNotFoundException\n    transfer/  Transfer, TransferRepository, TransferService (@Transactional),\n               TransferController, TransferRequest + TransferResponse (records),\n               InsufficientFundsException, InvalidTransferException\n    common/    GlobalExceptionHandler (ProblemDetail), TimeConfig (Clock bean)\n  src/main/resources/\n    application.yml\n    db/migration/V1__init.sql      Flyway\n  src/test/java/com/example/payments/\n    transfer/TransferServiceTest       unit, Mockito\n    transfer/TransferControllerTest    @WebMvcTest slice\n    TransferFlowIT                     @SpringBootTest + Testcontainers"
+      },
+      {
+       "type": "table",
+       "head": [
+        "File",
+        "Why reviewers care"
+       ],
+       "rows": [
+        [
+         "README.md",
+         "How to run it in one command, design decisions, trade-offs, what you would do next"
+        ],
+        [
+         "mvnw and .mvn/",
+         "The **Maven Wrapper**: builds with the right Maven version even if the reviewer has none installed"
+        ],
+        [
+         "db/migration/V1__init.sql",
+         "**Flyway** runs versioned SQL at startup, so the schema is explicit, not guessed by Hibernate"
+        ],
+        [
+         "docker-compose.yml",
+         "Postgres locally with one command; no 'install Postgres 16 first'"
+        ],
+        [
+         "Three test levels",
+         "Shows you know the pyramid (Day 24) without forty trivial tests"
+        ],
+        [
+         "common/GlobalExceptionHandler",
+         "One ProblemDetail error format for every endpoint (Day 15): 400, 404, 422"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "warn",
+       "title": "Root package matters",
+       "text": "Keep the @SpringBootApplication class in the root package (com.example.payments). **Component scanning** starts there and walks down; a class in a sibling package is silently ignored, and the app starts with a bean missing."
+      }
+     ]
+    },
+    {
+     "id": "code",
+     "title": "The key files, written properly",
+     "in_one_line": "A thin controller, record DTOs with validation, a transactional service that locks in a fixed order, and config that keeps the schema honest.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "// transfer/TransferRequest.java: the API contract, never the entity\npublic record TransferRequest(@NotNull Long fromAccountId,\n                              @NotNull Long toAccountId,\n                              @NotNull @Positive @Digits(integer = 15, fraction = 2) BigDecimal amount) {}\n\n// transfer/TransferController.java: thin; HTTP in, HTTP out\n@RestController\n@RequestMapping(\"/api/v1/transfers\")\nclass TransferController {                                   // package-private: nothing outside needs it\n    private final TransferService service;\n    TransferController(TransferService service) { this.service = service; }\n\n    @PostMapping\n    ResponseEntity<TransferResponse> create(@Valid @RequestBody TransferRequest request) {\n        TransferResponse body = service.transfer(request);\n        return ResponseEntity.created(URI.create(\"/api/v1/transfers/\" + body.id())).body(body);\n    }\n}"
+      },
+      {
+       "type": "code",
+       "lang": "java",
+       "code": "// account/AccountRepository.java: public, because the transfer feature uses it\npublic interface AccountRepository extends JpaRepository<Account, Long> {\n    @Lock(LockModeType.PESSIMISTIC_WRITE)                    // SELECT ... FOR UPDATE\n    @Query(\"select a from Account a where a.id = :id\")\n    Optional<Account> findByIdForUpdate(@Param(\"id\") long id);\n}\n\n// transfer/TransferService.java: business rules and the transaction boundary\n@Service\nclass TransferService {\n    private final AccountRepository accounts;\n    private final TransferRepository transfers;\n    private final Clock clock;\n    TransferService(AccountRepository a, TransferRepository t, Clock c) { accounts = a; transfers = t; clock = c; }\n\n    @Transactional\n    public TransferResponse transfer(TransferRequest req) {\n        if (req.fromAccountId().equals(req.toAccountId()))\n            throw new InvalidTransferException(\"Source and destination must differ\");\n        // Lock both rows in ascending id order: A->B and B->A at once cannot deadlock\n        long lo = Math.min(req.fromAccountId(), req.toAccountId());\n        long hi = Math.max(req.fromAccountId(), req.toAccountId());\n        Account first = accounts.findByIdForUpdate(lo).orElseThrow(() -> new AccountNotFoundException(lo));\n        Account second = accounts.findByIdForUpdate(hi).orElseThrow(() -> new AccountNotFoundException(hi));\n        Account from = first.getId().equals(req.fromAccountId()) ? first : second;\n        Account to = (from == first) ? second : first;\n\n        from.debit(req.amount());        // throws InsufficientFundsException: everything rolls back\n        to.credit(req.amount());         // dirty checking writes both rows at commit\n        Transfer t = transfers.save(new Transfer(from.getId(), to.getId(), req.amount(), clock.instant()));\n        return TransferResponse.from(t); // map to a record inside the transaction\n    }\n}"
+      },
+      {
+       "type": "code",
+       "lang": "yaml",
+       "code": "spring:\n  datasource:\n    url: ${DB_URL:jdbc:postgresql://localhost:5432/payments}\n    username: ${DB_USER:payments}\n    password: ${DB_PASSWORD:payments}   # docker-compose default only; real value from env\n  jpa:\n    open-in-view: false                  # no lazy loading outside the service (Day 17)\n    hibernate:\n      ddl-auto: validate                 # Flyway owns the schema; Hibernate only checks it\n  mvc:\n    problemdetails:\n      enabled: true                      # validation errors as ProblemDetail too\nserver:\n  shutdown: graceful"
+      }
+     ]
+    },
+    {
+     "id": "review",
+     "title": "The README and the reviewer's checklist",
+     "in_one_line": "Reviewers read the README first and grade against a short list; write for that list.",
+     "blocks": [
+      {
+       "type": "code",
+       "lang": "text",
+       "code": "# Payments service (take-home)\n## Run it\n./mvnw verify                                   # all tests; Testcontainers needs Docker\ndocker compose up -d && ./mvnw spring-boot:run   # then try requests.http\n## API\nPOST /api/v1/accounts    POST /api/v1/transfers (201, 400, 404, 422)\n## Decisions\n- Package by feature; record DTOs; entities never leave the service layer.\n- BigDecimal, scale 2, one currency (assumption).\n- Both account rows locked FOR UPDATE in id order, in one transaction.\n- Flyway owns the schema.\n## With more time\n- Idempotency-Key on transfers, outbox events, auth (JWT resource server)."
+      },
+      {
+       "type": "table",
+       "head": [
+        "Reviewers check",
+        "A pass looks like"
+       ],
+       "rows": [
+        [
+         "Runs first time",
+         "One command from a clean clone; tests green"
+        ],
+        [
+         "Correctness",
+         "No double-spend under concurrent transfers; no double for money"
+        ],
+        [
+         "Errors",
+         "One ProblemDetail format; correct codes (400, 404, 409 or 422)"
+        ],
+        [
+         "Tests",
+         "A few meaningful tests per level, including one concurrency or failure case"
+        ],
+        [
+         "Structure",
+         "Feature packages, thin controllers, no entity in a response"
+        ],
+        [
+         "Config",
+         "No real secrets committed; env vars or profiles"
+        ],
+        [
+         "Honesty",
+         "README states assumptions, trade-offs and what is unfinished"
+        ]
+       ]
+      },
+      {
+       "type": "callout",
+       "tone": "work",
+       "title": "From your JPMorgan work",
+       "text": "If your Spring Boot services on EKS followed a team template (feature packages, migrations, a standard error format, probes), say so in the follow-up call: 'I structured it the way we ran production services, so it could be containerised and deployed as-is.' Mention only conventions your teams actually used."
+      }
+     ]
+    }
+   ],
+   "interview_qa": [
+    {
+     "q": "How do you structure a Spring Boot project?",
+     "a": "By feature: one package per business capability, such as account and transfer, each holding its controller, service, repository and DTOs, plus a small common package for the exception handler and config. The application class sits in the root package so scanning finds everything. Controllers are thin, services own the rules and transactions, DTOs are records, and entities never leave the service layer. Schema changes live in Flyway migrations, and tests come in three levels: unit, slice and one Testcontainers flow."
+    },
+    {
+     "q": "Should a controller return JPA entities?",
+     "a": "No. Returning entities ties the API to the table design, so a schema change becomes a breaking API change. It can also leak fields, trigger lazy-loading errors or N+1 queries during serialisation, and allow mass assignment on input. I map to response records in the service and accept request records with Bean Validation. It costs a few small classes and buys a stable contract."
+    },
+    {
+     "q": "Two transfers run at once, A to B and B to A. How do you stop a deadlock or a lost update?",
+     "a": "Both run in one @Transactional method that locks the two account rows with SELECT ... FOR UPDATE, always in ascending id order. The fixed order means neither transaction can hold one lock while waiting for the other's, so no deadlock, and the row locks stop lost updates. An alternative is optimistic locking with a @Version column and a retry; I'd pick pessimistic here because transfers on the same accounts genuinely contend."
+    }
+   ],
+   "takeaways": [
+    "Package by feature; keep classes package-private unless another feature needs them.",
+    "Thin controllers, record DTOs, rules and @Transactional in services, no entities in responses.",
+    "Flyway owns the schema (ddl-auto: validate); errors as ProblemDetail; open-in-view off.",
+    "A README that runs in one command and states decisions, assumptions and next steps."
+   ],
+   "resources": [
+    {
+     "title": "Spring Boot reference: structuring your code",
+     "url": "https://docs.spring.io/spring-boot/reference/using/structuring-your-code.html"
+    },
+    {
+     "title": "Spring Framework reference: error responses and ProblemDetail",
+     "url": "https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-ann-rest-exceptions.html"
+    },
+    {
+     "title": "Spring Boot how-to: database initialisation with Flyway",
+     "url": "https://docs.spring.io/spring-boot/how-to/data-initialization.html"
+    }
+   ],
+   "interview_angle": {
+    "asked_at": "Startups and scale-ups (take-homes are common), fintechs, some bank teams (UBS and Nomura-style coding exercises), and live 'build a small service' rounds on Amazon or Microsoft teams",
+    "how_it_comes_up": "\"Build a REST API for accounts and money transfers in 3 to 4 hours\", then a follow-up call: \"walk us through your structure\", \"what happens if two transfers run at once?\", \"why Flyway?\", \"what would you do with more time?\"",
+    "strong_answer": "Feature packages, a thin controller, a transactional service with a clear concurrency answer, consistent ProblemDetail errors, schema in Flyway, three levels of tests, and a README that runs in one command and is honest about trade-offs and next steps.",
+    "pitfalls": "Entities in API responses; ddl-auto: update; business logic in controllers; catching Exception everywhere; no tests, or forty trivial ones; real secrets in application.yml; over-building (hexagonal plus CQRS for a 4-hour task); no README."
+   }
+  }
+ },
+ "glossary": [
+  {
+   "term": "Lazy deletion",
+   "meaning": "Leaving an out-of-date entry in a heap and ignoring it when it is popped, instead of removing or updating it in place. Dijkstra in Java uses it because PriorityQueue cannot lower a key cheaply."
+  },
+  {
+   "term": "Mutable key",
+   "meaning": "An object used as a HashMap or HashSet key whose fields, and so its hashCode, change after insertion. The entry becomes unreachable because lookups go to a different bucket."
+  },
+  {
+   "term": "Authorisation hold",
+   "meaning": "A reservation of money on a customer's card, placed by the issuer when a payment is authorised. No money moves until the merchant captures it; an uncaptured hold is voided or expires."
+  },
+  {
+   "term": "Pending balance",
+   "meaning": "Money a merchant has earned from captured payments that is not yet settled or is still held in a risk reserve. It is shown to the merchant but cannot be paid out yet."
+  },
+  {
+   "term": "Available balance",
+   "meaning": "Money that is settled and past any reserve, so the payout job may pay it. It can go negative if a refund arrives after a payout."
+  },
+  {
+   "term": "Hot account",
+   "meaning": "A ledger account touched by almost every transaction, such as fee revenue, whose single balance row becomes a locking bottleneck. Usually fixed by splitting it into sub-accounts summed on read."
+  },
+  {
+   "term": "Clearing account",
+   "meaning": "An intermediate ledger account that money passes through, for example between two ledger shards. Each side balances on its own, and the clearing account nets to zero once both legs are booked."
+  },
+  {
+   "term": "Package by feature",
+   "meaning": "Organising code into one package per business capability (account, transfer), each holding its own controller, service, repository and DTOs."
+  },
+  {
+   "term": "Package by layer",
+   "meaning": "Organising code into one package per technical layer (controller, service, repository), so a single feature is spread across several folders."
+  },
+  {
+   "term": "Component scanning",
+   "meaning": "Spring Boot's search for classes marked @Component, @Service, @RestController and similar, starting from the package of the @SpringBootApplication class and walking down into its sub-packages."
+  },
+  {
+   "term": "Ports and adapters",
+   "meaning": "Also called hexagonal architecture: business logic sits in the middle and reaches databases, APIs and frameworks only through interfaces (ports), with real implementations (adapters) plugged in at the edges."
+  },
+  {
+   "term": "Flyway",
+   "meaning": "A database migration tool: versioned SQL files (V1__init.sql, V2__...) run in order at startup, and a history table records which have already been applied."
+  },
+  {
+   "term": "Maven Wrapper",
+   "meaning": "The mvnw script and .mvn folder committed with a project, which download and run the exact Maven version it needs, so anyone can build it without installing Maven."
+  }
+ ],
+ "checklist": [
+  "Pick three redos from your log (or use 416, 743 and 39) and solve each cold in 25 minutes",
+  "Say the three pattern bugs by name: backwards knapsack loop, final on pop, copy on add",
+  "Run the 8-question Java diagnostic aloud and reread every red row",
+  "Redo your lowest-scoring design in 45 minutes, then write three to five delta lines",
+  "Explain authorise vs capture and pending vs available balance in 60 seconds",
+  "Draft your AI pitch in a 2-minute and a 30-second cut; strike any claim you cannot defend",
+  "Spring & Cloud: sketch the feature-package tree and the README skeleton from memory",
+  "Add one line to your mistake log"
+ ]
+}
