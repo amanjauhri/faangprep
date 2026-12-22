@@ -196,7 +196,7 @@ function block(b,id){
  case"list":return `<ul class="dots">${b.items.map(t=>`<li>${md(t)}</li>`).join("")}</ul>`;
  case"table":return `<div class="tw"><table><thead><tr>${b.head.map(h=>`<th>${md(h)}</th>`).join("")}</tr></thead><tbody>${b.rows.map(r=>`<tr>${r.map(c=>`<td>${md(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
  case"code":return `<pre><span class="lang"><span>${b.lang==="m"?"Power Query M":"DAX"}</span><button class="copy">Copy</button></span><code>${esc(b.code)}</code></pre>`;
- case"callout":{const lab={tip:"Tip",warn:"Watch out",sql:"If you know SQL",why:"Why this matters"}[b.tone]||"Note";return `<div class="call ${b.tone}"><span class="ic">${lab}</span><b class="t">${md(b.title)}</b>${md(b.text)}</div>`}
+ case"callout":{const lab={tip:"Tip",warn:"Watch out",sql:"If you know SQL",why:"Why this matters"}[b.tone]||"Note";return `<div class="call ${b.tone}"><span class="ic">${lab}</span>${b.title&&b.title.toLowerCase()!==lab.toLowerCase()?`<b class="t">${md(b.title)}</b>`:""}${md(b.text)}</div>`}
  case"check":return `<div class="chk"><span class="ic">Check</span><div>${md(b.text.replace(/^What you should see:\s*/i,""))}</div></div>`;
  case"screen":return `<div class="scr"><div class="tl"><i></i>${md(b.label)}</div><div class="ar">${b.areas.map(a=>`<div>${a.where?`<em>${md(a.where)}</em>`:""}<b>${md(a.name)}</b><span>${md(a.what||"")}</span></div>`).join("")}</div></div>`;
  default:return ""}}
