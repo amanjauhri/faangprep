@@ -1,0 +1,761 @@
+{
+ "day": 4,
+ "title": "Power Query part 2: combine and shape",
+ "subtitle": "Stack two years of sales, look up product costs, add calculated columns and turn a wide targets sheet into a proper list.",
+ "phase": "Power Query",
+ "level": "Beginner",
+ "minutes": 110,
+ "goal": "By the end of today you can combine tables in Power Query (Append and Merge), add your own columns with formulas and if/else rules, unpivot a wide sheet and summarise with Group By.",
+ "you_will_build": "One Sales table holding both 2024 and 2025 (23,073 rows) with Cost, Profit and DiscountBand columns, plus a clean Targets table of 144 rows, and your Day 1 card now reading 4.49M.",
+ "builds_on": "Day 3 (Power Query Editor, Applied Steps, changing types, renaming queries) and Day 1-2 (the sales_2025, products, stores and customers tables you loaded).",
+ "files": [
+  {
+   "name": "sales_2024.csv",
+   "note": "Last year's sales, same 12 columns as sales_2025. You will stack it under 2025."
+  },
+  {
+   "name": "targets_2025.csv",
+   "note": "Monthly sales targets per store, in a wide layout that you will unpivot."
+  }
+ ],
+ "plan": [
+  {
+   "minutes": 10,
+   "label": "Warm up: what we combine today and why"
+  },
+  {
+   "minutes": 20,
+   "label": "Append: stack 2024 under 2025 and rename to Sales"
+  },
+  {
+   "minutes": 15,
+   "label": "Merge: look up UnitCost from Products"
+  },
+  {
+   "minutes": 20,
+   "label": "Custom and conditional columns: Cost, Profit, DiscountBand"
+  },
+  {
+   "minutes": 15,
+   "label": "Unpivot the wide targets sheet"
+  },
+  {
+   "minutes": 15,
+   "label": "Group By, Close & Apply, and check the numbers"
+  },
+  {
+   "minutes": 15,
+   "label": "Do-it-yourself exercise and quiz"
+  }
+ ],
+ "terms": [
+  {
+   "term": "Append",
+   "meaning": "Stacking one table under another so you get more rows. Like putting last year's register under this year's register, page after page."
+  },
+  {
+   "term": "Merge",
+   "meaning": "Bringing columns from another table into this one by matching a shared column. Like looking up each bill line's product in a price list and writing the cost next to it."
+  },
+  {
+   "term": "Key (matching column)",
+   "meaning": "The column two tables share and that you match on, such as ProductID. Values must be spelt exactly the same in both tables."
+  },
+  {
+   "term": "Join kind",
+   "meaning": "The rule for which rows survive a Merge. Left Outer, the default, keeps every row of the first table and fills in matches from the second."
+  },
+  {
+   "term": "Expand",
+   "meaning": "After a Merge, Power Query adds a column full of little tables. Expanding opens it up and lets you pick which columns to bring in."
+  },
+  {
+   "term": "Custom column",
+   "meaning": "A new column you calculate with a formula that runs on every row, like an Excel formula filled down."
+  },
+  {
+   "term": "Conditional column",
+   "meaning": "A new column filled by if / else-if / else rules that you set up in a dialog, no formula typing needed."
+  },
+  {
+   "term": "Wide data vs long data",
+   "meaning": "Wide data spreads one kind of value across many columns (one column per month). Long data stacks them in rows with a label column (Month) and a value column (Target). Power BI prefers long."
+  },
+  {
+   "term": "Unpivot",
+   "meaning": "Turning wide columns into long rows. Twelve month columns become two columns: Month and Target."
+  },
+  {
+   "term": "Group By",
+   "meaning": "Collapsing many rows into one row per group with a total or count, like a subtotal in Excel."
+  },
+  {
+   "term": "Reference (query)",
+   "meaning": "A new query that starts from the finished result of another query. If the original changes, the reference follows."
+  },
+  {
+   "term": "Enable load",
+   "meaning": "A switch on each query. When it is off, the query still runs inside Power Query but does not become a table in your report. Useful for helper queries."
+  }
+ ],
+ "sections": [
+  {
+   "title": "Warm up: what we combine today and why",
+   "minutes": 10,
+   "in_one_line": "Real reports rarely come from one file, so today you learn the six shaping moves that join files together.",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "Until now each CSV became its own table. Real data is split: one file per year, costs in a product list, targets in a planning sheet. Today you join these pieces in **Power Query**, the cleaning kitchen you met on Day 3."
+    },
+    {
+     "type": "table",
+     "head": [
+      "Move",
+      "Everyday picture",
+      "What happens to the table",
+      "Today's example"
+     ],
+     "rows": [
+      [
+       "Append",
+       "Stack two registers",
+       "More rows, same columns",
+       "sales_2024 under sales_2025"
+      ],
+      [
+       "Merge",
+       "Look up a price list",
+       "More columns, matched on a key",
+       "UnitCost from Products into Sales"
+      ],
+      [
+       "Custom column",
+       "Excel formula filled down",
+       "One new calculated column",
+       "Cost and Profit"
+      ],
+      [
+       "Conditional column",
+       "If / else label",
+       "One new label column",
+       "DiscountBand"
+      ],
+      [
+       "Unpivot",
+       "Grid turned into a list",
+       "Wide becomes long",
+       "Targets: 12 month columns into rows"
+      ],
+      [
+       "Group By",
+       "Subtotal",
+       "Fewer rows, totals per group",
+       "Sales per Channel (demo)"
+      ]
+     ]
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Open **KettleCo.pbix** from your **Documents\\PowerBI-15-days** folder.",
+      "On the top ribbon, **Home** tab, **Queries** group, click **Transform data** (the top half of the button, not the small arrow). The Power Query Editor opens in a new window.",
+      "Look at the **Queries** pane on the left. You should see sales_2025, the three tables from Day 2 and Returns from Day 3 (plus any small Enter data table from Day 2)."
+     ]
+    },
+    {
+     "type": "callout",
+     "tone": "tip",
+     "title": "Rename lower-case tables now",
+     "text": "If your Day 2 tables are still called products, stores and customers (Power Query names a query after its file), rename them: right-click each in the **Queries** pane > **Rename** > type **Products**, **Stores**, **Customers**. The rest of the course uses these capitalised names. Renames carry through to your report, so nothing breaks."
+    },
+    {
+     "type": "check",
+     "text": "What you should see: the Queries pane lists sales_2025, Products, Stores, Customers and Returns. Clicking each one shows its data in the middle."
+    },
+    {
+     "type": "callout",
+     "tone": "why",
+     "title": "Why shape here and not later?",
+     "text": "Power Query does this work once, at every refresh, before the data reaches your report. That keeps the model simple and fast. Rule of thumb: fix and combine data in Power Query, calculate business numbers in DAX (from Day 8)."
+    }
+   ]
+  },
+  {
+   "title": "Append: stack 2024 under 2025 and rename to Sales",
+   "minutes": 20,
+   "in_one_line": "Add last year's rows under this year's inside the existing sales_2025 query, then rename it Sales so every old visual keeps working.",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "**Append** puts the rows of one table under another. Power Query matches columns **by name**, not by position, and both sales files share the same 12 column names. First, bring sales_2024.csv into Power Query from inside the editor, so it does not get loaded as a separate table."
+    },
+    {
+     "type": "ui",
+     "path": [
+      "Power Query Editor",
+      "Home",
+      "New Source",
+      "Text/CSV"
+     ],
+     "note": "New Source is in the New Query group near the left of the Power Query Home tab. If you only see a list, pick Text/CSV from it."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "In the Power Query **Home** tab, click the small arrow under **New Source** and choose **Text/CSV**.",
+      "Browse to your data folder, select **sales_2024.csv**, click **Open**.",
+      "A preview dialog appears. Check that **Delimiter** says Comma and the columns look right. Click **OK**.",
+      "A new query **sales_2024** appears in the **Queries** pane and is selected.",
+      "Look at the small type icons on the column headers: **OrderDate** should show a calendar icon, **SalesAmount** should show **1.2**. If OrderDate shows **ABC**, click that icon and pick **Date**."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: the status bar at the bottom says 12 COLUMNS, 999+ ROWS. The 999+ is normal: Power Query only previews the first 1,000 rows. You will see the exact count after Close & Apply."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Now the important part: we append **into** the existing query. In the **Queries** pane, click **sales_2025** to select it.",
+      "On the **Home** tab, in the **Combine** group (towards the right), click the small arrow next to **Append Queries** and choose **Append Queries**. Do NOT choose **Append Queries as New**.",
+      "In the **Append** dialog keep **Two tables** selected. In **Table to append** pick **sales_2024**. Click **OK**.",
+      "Look at **Applied Steps** on the right: a new step **Appended Query** is at the bottom.",
+      "Right-click **sales_2025** in the **Queries** pane > **Rename** > type **Sales** > press Enter. (You can also change **Name** under **Properties** at the top of the Query Settings pane.)",
+      "Right-click **sales_2024** in the **Queries** pane and click **Enable load** to untick it. If a warning about losing data appears, click **Continue**. The name turns italic."
+     ]
+    },
+    {
+     "type": "code",
+     "lang": "m",
+     "code": "= Table.Combine({#\"Changed Type\", sales_2024})"
+    },
+    {
+     "type": "p",
+     "text": "That is what the formula bar shows for the Appended Query step (turn it on with **View** > **Formula Bar** if hidden). The first name inside the braces is your previous step, so it may differ. Table.Combine simply means stack these tables."
+    },
+    {
+     "type": "callout",
+     "tone": "why",
+     "title": "Why append into sales_2025 and rename, instead of Append as New?",
+     "text": "Your Day 1 and Day 2 visuals, the rupee format on SalesAmount and the relationships from Day 2 are all attached to the table created by the sales_2025 query. Appending in place keeps that same table and just gives it more rows. Renaming a query renames the table, and Power BI updates every visual that uses it automatically. **Append Queries as New** would create a brand-new third table; your old visuals would still point at the 2025-only table and you would redo formats and relationships."
+    },
+    {
+     "type": "callout",
+     "tone": "warn",
+     "title": "Do not delete sales_2024",
+     "text": "Sales now depends on sales_2024. Turning off Enable load only hides it from the report. If you delete the query, the Appended Query step breaks with an error."
+    },
+    {
+     "type": "callout",
+     "tone": "sql",
+     "title": "If you know SQL",
+     "text": "Append is **UNION ALL**: it stacks rows and does not remove duplicates. Columns are matched by name; a column that exists in only one table is filled with null for the other table's rows."
+    },
+    {
+     "type": "check",
+     "text": "What you should see: the Queries pane shows **Sales** (normal text) and **sales_2024** (italic). Sales has Appended Query as its last applied step and still 12 columns."
+    }
+   ]
+  },
+  {
+   "title": "Merge: look up UnitCost from Products",
+   "minutes": 15,
+   "in_one_line": "Bring each product's UnitCost into Sales by matching ProductID, so you can calculate cost per line.",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "Sales knows which product was sold (ProductID) but not what it cost Kettle & Co to make. Products has a **UnitCost** column. A **Merge** looks up each Sales row's ProductID in Products and copies the matching UnitCost across."
+    },
+    {
+     "type": "p",
+     "text": "The shared column is the **key**. The **join kind** decides which rows survive. We use **Left Outer**: keep every Sales row, and bring in the match from Products."
+    },
+    {
+     "type": "screen",
+     "label": "Merge dialog",
+     "areas": [
+      {
+       "name": "Top table",
+       "where": "upper half",
+       "what": "The query you started from (Sales). Click its key column header to select it."
+      },
+      {
+       "name": "Second table dropdown",
+       "where": "middle",
+       "what": "Pick the table to look things up in (Products)."
+      },
+      {
+       "name": "Bottom table",
+       "where": "lower half",
+       "what": "Preview of the second table. Click its key column header too."
+      },
+      {
+       "name": "Join Kind",
+       "where": "bottom left",
+       "what": "Left Outer, Right Outer, Full Outer, Inner, Left Anti, Right Anti. Keep Left Outer."
+      },
+      {
+       "name": "Fuzzy matching",
+       "where": "under Join Kind",
+       "what": "Approximate matching for messy text. Leave it off."
+      },
+      {
+       "name": "Match message",
+       "where": "bottom",
+       "what": "Says how many rows found a match. You want all of them."
+      }
+     ]
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Click **Sales** in the **Queries** pane.",
+      "**Home** tab, **Combine** group: click the arrow next to **Merge Queries** and choose **Merge Queries** (not as New).",
+      "In the top preview, click the **ProductID** column header. It turns green.",
+      "In the dropdown under it, choose **Products**. Its preview appears below. Click its **ProductID** header.",
+      "Check **Join Kind** says **Left Outer (all from first, matching from second)**.",
+      "Read the message at the bottom: it should say every row matched, for example The selection matches 23073 of 23073 rows from the first table. Some versions count only preview rows; what matters is all of them match. Click **OK**.",
+      "A new column called **Products** appears at the far right, with the word Table in every cell. Click the two-arrow **expand** icon in its header.",
+      "In the list, untick **(Select All Columns)**, then tick only **UnitCost**.",
+      "Untick **Use original column name as prefix** at the bottom. Click **OK**."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: a new **UnitCost** column at the far right with a 123 icon. Every row with ProductID P006 (Filter Coffee) shows 20, every P001 (Masala Chai) row shows 14. Applied Steps now ends with Merged Queries and Expanded Products."
+    },
+    {
+     "type": "callout",
+     "tone": "warn",
+     "title": "Column called Products.UnitCost?",
+     "text": "You left the prefix box ticked. Just double-click the header and rename it to **UnitCost**, exactly that spelling, because the next step uses it."
+    },
+    {
+     "type": "callout",
+     "tone": "why",
+     "title": "Why only UnitCost?",
+     "text": "Product name and Category stay in the Products table. On Day 5 a relationship lets Sales use them without copying. We copy UnitCost only because we need it inside a row-by-row formula (cost = quantity x unit cost)."
+    },
+    {
+     "type": "callout",
+     "tone": "sql",
+     "title": "If you know SQL",
+     "text": "This is `SELECT s.*, p.UnitCost FROM Sales s LEFT JOIN Products p ON s.ProductID = p.ProductID`. Inner join = Inner; Left Anti = rows in Sales with no match (handy for finding bad keys)."
+    },
+    {
+     "type": "callout",
+     "tone": "tip",
+     "title": "Row order may change",
+     "text": "After a Merge the rows can appear in a different order. That is fine. Row order does not matter in Power BI; visuals sort the data themselves."
+    }
+   ]
+  },
+  {
+   "title": "Custom and conditional columns: Cost, Profit, DiscountBand",
+   "minutes": 20,
+   "in_one_line": "Add three new columns: two with simple formulas and one with if / else rules.",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "A **custom column** is a formula that runs once on every row. Column names go in square brackets. Power Query's formula language is called **M**, and it is case-sensitive: [Quantity] works, [quantity] does not."
+    },
+    {
+     "type": "ui",
+     "path": [
+      "Power Query Editor",
+      "Add Column",
+      "General",
+      "Custom Column"
+     ],
+     "note": "Add Column is the fourth ribbon tab. Custom Column is in the General group on the left."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "With **Sales** selected, click the **Add Column** tab, then **Custom Column**.",
+      "In **New column name** type **Cost**.",
+      "Click in the **Custom column formula** box after the = sign. In the **Available columns** list on the right, double-click **Quantity**. It appears as [Quantity].",
+      "Type a space, then * and a space, then double-click **UnitCost**.",
+      "Check the message at the bottom says **No syntax errors have been detected**. If your dialog has a **Data type** dropdown, pick **Decimal number**. Click **OK**.",
+      "If the new Cost column header shows the **ABC123** icon, click that icon and choose **Decimal Number**.",
+      "Repeat for profit: **Add Column** > **Custom Column**, name **Profit**, formula [SalesAmount] - [Cost]. Click **OK**, then set its type to **Decimal Number** the same way."
+     ]
+    },
+    {
+     "type": "code",
+     "lang": "m",
+     "code": "// what you type in each dialog\nCost   = [Quantity] * [UnitCost]\nProfit = [SalesAmount] - [Cost]\n\n// the step Power Query writes for you (you never type this)\n= Table.AddColumn(#\"Expanded Products\", \"Cost\", each [Quantity] * [UnitCost])"
+    },
+    {
+     "type": "check",
+     "text": "What you should see: on every row Cost = Quantity x UnitCost and Profit = SalesAmount - Cost. Example: a Filter Coffee line with Quantity 1, UnitCost 20 and SalesAmount 85 shows Cost 20 and Profit 65. Both new headers show the 1.2 icon."
+    },
+    {
+     "type": "callout",
+     "tone": "why",
+     "title": "Why set the type every time?",
+     "text": "ABC123 means any type. Power BI may then treat the column as text, and you cannot sum text. Always finish a new column by setting its type."
+    },
+    {
+     "type": "p",
+     "text": "Next, a **conditional column**: a label decided by rules. We want to group lines by discount: 0 means No discount, 0.1 means 10% off, anything else (0.2) means 20% off."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "**Add Column** tab > **Conditional Column** (next to Custom Column).",
+      "**New column name**: **DiscountBand**.",
+      "First row (**If**): **Column name** = DiscountPct, **Operator** = equals, **Value** = 0, **Output** = No discount.",
+      "Click **Add Clause**. In the new **Else If** row: DiscountPct, equals, 0.1, Output = 10% off.",
+      "In the **Else** box at the bottom type **20% off**. Click **OK**.",
+      "Set the type of DiscountBand to **Text** (click its header icon > **Text**).",
+      "Turn on **View** > **Column distribution** to see a small bar chart under each header."
+     ]
+    },
+    {
+     "type": "code",
+     "lang": "m",
+     "code": "if [DiscountPct] = 0 then \"No discount\"\nelse if [DiscountPct] = 0.1 then \"10% off\"\nelse \"20% off\""
+    },
+    {
+     "type": "check",
+     "text": "What you should see: DiscountBand shows No discount on most rows, with a few 10% off and 20% off. The column distribution under its header says 3 distinct values."
+    },
+    {
+     "type": "callout",
+     "tone": "warn",
+     "title": "Every row says 20% off?",
+     "text": "DiscountPct is probably text (ABC icon). Click the gear next to the Added Conditional Column step to check your rules, and make sure DiscountPct's header shows 1.2. If not, click the Changed Type step, set DiscountPct to Decimal Number, then click back on the last step."
+    },
+    {
+     "type": "callout",
+     "tone": "sql",
+     "title": "If you know SQL",
+     "text": "Custom column = a computed expression in SELECT. Conditional column = `CASE WHEN DiscountPct = 0 THEN 'No discount' WHEN DiscountPct = 0.1 THEN '10% off' ELSE '20% off' END`."
+    }
+   ]
+  },
+  {
+   "title": "Unpivot the wide targets sheet",
+   "minutes": 15,
+   "in_one_line": "Turn twelve month columns into a tidy three-column list so Power BI can filter targets by month.",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "The targets file was made by a planner in Excel: one row per store, one column per month. That is **wide data**. Easy for a person to read, hard for Power BI, because there is no single Month column to filter or chart."
+    },
+    {
+     "type": "table",
+     "head": [
+      "StoreID",
+      "2025-01-01",
+      "2025-02-01",
+      "... 10 more month columns"
+     ],
+     "rows": [
+      [
+       "KC01",
+       "30000",
+       "28000",
+       "..."
+      ],
+      [
+       "KC02",
+       "16000",
+       "19000",
+       "..."
+      ]
+     ]
+    },
+    {
+     "type": "p",
+     "text": "After **unpivot** the same data is **long**: one row per store per month."
+    },
+    {
+     "type": "table",
+     "head": [
+      "StoreID",
+      "Month",
+      "Target"
+     ],
+     "rows": [
+      [
+       "KC01",
+       "2025-01-01",
+       "30000"
+      ],
+      [
+       "KC01",
+       "2025-02-01",
+       "28000"
+      ],
+      [
+       "...",
+       "...",
+       "..."
+      ]
+     ]
+    },
+    {
+     "type": "steps",
+     "items": [
+      "**Home** > **New Source** > **Text/CSV** > pick **targets_2025.csv** from your data folder > **Open** > **OK**.",
+      "Check the new query **targets_2025**: 13 columns (StoreID plus 12 month columns) and 12 rows.",
+      "Click the **StoreID** column header to select only that column.",
+      "Go to the **Transform** tab, **Any Column** group, click the arrow next to **Unpivot Columns** and choose **Unpivot Other Columns**. (Or right-click the StoreID header > **Unpivot Other Columns**.)",
+      "You now have three columns: StoreID, **Attribute** and **Value**. Double-click the **Attribute** header and rename it **Month**.",
+      "Click the type icon on the Month header and choose **Date**. If asked Replace current or Add new step, click **Replace current**.",
+      "Rename **Value** to **Target** and set its type to **Whole Number** (123).",
+      "Rename the query: right-click **targets_2025** > **Rename** > **Targets**. Leave Enable load ticked."
+     ]
+    },
+    {
+     "type": "code",
+     "lang": "m",
+     "code": "= Table.UnpivotOtherColumns(#\"Changed Type\", {\"StoreID\"}, \"Attribute\", \"Value\")"
+    },
+    {
+     "type": "check",
+     "text": "What you should see: Targets has 3 columns and the status bar says 144 ROWS (12 stores x 12 months). The first row is KC01, 1 January 2025 (shown in your Windows date format), 30000."
+    },
+    {
+     "type": "callout",
+     "tone": "why",
+     "title": "Why Unpivot OTHER Columns?",
+     "text": "You told Power Query which column to keep (StoreID) and to unpivot everything else. If next year's file has 13 or 24 month columns, the same step still works. Unpivot Only Selected Columns would hard-code today's 12 column names and miss new ones."
+    },
+    {
+     "type": "callout",
+     "tone": "tip",
+     "title": "Month shows errors after changing to Date?",
+     "text": "Rare, but if your Windows region uses an unusual date order: delete that step (X in Applied Steps), then right-click the Month header > **Change Type** > **Using Locale...** > Data type **Date**, Locale **English (United States)** > OK. The text 2025-01-01 is year-month-day, which this reads correctly."
+    },
+    {
+     "type": "callout",
+     "tone": "sql",
+     "title": "If you know SQL",
+     "text": "This is the UNPIVOT operator, or a UNION ALL of twelve SELECTs, one per month column."
+    }
+   ]
+  },
+  {
+   "title": "Group By, Close & Apply, and check the numbers",
+   "minutes": 15,
+   "in_one_line": "Try Group By on a throwaway copy, load everything, and understand why the Day 1 card jumped to 4.49M.",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "**Group By** squashes many rows into one row per group with a total. We try it on a **Reference** of Sales, a new query that starts from Sales' finished result, so Sales itself keeps every detailed row."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Right-click **Sales** in the **Queries** pane > **Reference**. A query called **Sales (2)** appears. Rename it **Channel Summary**.",
+      "With Channel Summary selected: **Home** tab > **Group By** (in the Transform group; it is also on the **Transform** tab).",
+      "Keep **Basic**. **Group by**: Channel. **New column name**: TotalSales. **Operation**: Sum. **Column**: SalesAmount. Click **OK**.",
+      "Now try Advanced: in **Applied Steps** click the gear next to **Grouped Rows**. Choose **Advanced**.",
+      "Click **Add grouping** and pick **PaymentMode**. Click **Add aggregation**: name **Lines**, operation **Count Rows**. Click **OK**.",
+      "Right-click **Channel Summary** > untick **Enable load**. It turns italic."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see with Basic: 3 rows. Dine-in 2178630.6, Takeaway 1401982.8, Delivery 912329.1 (together 4,492,942.50, both years). With Advanced: 9 rows, for example Dine-in + UPI = 1331909.7 with 6787 lines."
+    },
+    {
+     "type": "callout",
+     "tone": "why",
+     "title": "Why not load the summary?",
+     "text": "A pre-summed table cannot be sliced by month or store later, because the detail is gone. In Power BI you normally keep detailed rows and let visuals and DAX measures do the summing. Group By is still handy for helper tables and for checking numbers, as you just did."
+    },
+    {
+     "type": "callout",
+     "tone": "sql",
+     "title": "If you know SQL",
+     "text": "Basic Group By = `SELECT Channel, SUM(SalesAmount) AS TotalSales FROM Sales GROUP BY Channel`. Reference is like a view built on top of another view."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Click **Home** > **Close & Apply** (far left of the ribbon). A loading window lists each table as it loads. Wait until it closes.",
+      "Back in Power BI, open the **Data** pane on the right. You should see **Sales** (no more sales_2025), **Targets**, Products, Stores, Customers and Returns. No sales_2024 and no Channel Summary.",
+      "Click **Table view** on the left icon bar (grid icon). In the Data pane click **Sales**. Look at the status bar at the bottom left.",
+      "Click **Report view** (top icon on the left) and go to your **Overview** page from Day 1."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: Table view status bar says Table: Sales (23,073 rows). Sales has the new columns UnitCost, Cost, Profit and DiscountBand. The Day 1 card now shows 4.49M instead of 2.47M, and the Dine-in bar is about 2.18M."
+    },
+    {
+     "type": "callout",
+     "tone": "why",
+     "title": "Why did the card jump from 2.47M to 4.49M?",
+     "text": "The card is Sum of SalesAmount over every row in its table. That table is now Sales, holding 2024 and 2025: 2,022,784.40 + 2,470,158.10 = 4,492,942.50, shown as 4.49M (about 45 lakh). Nothing is wrong; there is just no year filter yet. Day 5 builds a Date table and Day 7 adds a Year slicer, so you can show 2025 alone (2.47M) again."
+    },
+    {
+     "type": "check",
+     "text": "Also on your Day 1 exercise page: Count of OrderID now shows 23,073 (all lines) and Count (Distinct) of OrderID shows 15,291 (8,231 orders in 2025 + 7,060 in 2024)."
+    },
+    {
+     "type": "callout",
+     "tone": "tip",
+     "title": "Save now",
+     "text": "Press **Ctrl+S**. Power Query changes are saved inside KettleCo.pbix together with the report."
+    }
+   ]
+  }
+ ],
+ "exercise": {
+  "title": "Practise combining on your own",
+  "brief": "Use today's moves with less help. Do the Power Query work on Reference queries with load turned off, so your main tables stay exactly as built today.",
+  "tasks": [
+   "In **Table view**, select Sales[Cost] and use **Column tools** > **Format** to show it as rupee currency with 2 decimals. Do the same for Sales[Profit].",
+   "Add a new report page called Day 4 practice. Add a card with Sum of Profit.",
+   "On that page add a clustered bar chart of Sum of SalesAmount by Sales[DiscountBand].",
+   "In Power Query, create a Reference of **Targets**, rename it Target per Store, and Group By StoreID with Sum of Target. Turn off Enable load.",
+   "In Power Query, create a Reference of **Returns**, Merge it with **Products** on ProductID (Left Outer), expand only **Category**, then Group By Category with Count Rows. Turn off Enable load, then Close & Apply and save."
+  ],
+  "expected": [
+   "Cost and Profit show the rupee symbol in Table view.",
+   "The Profit card shows 3.24M (3,240,620.50 for both years).",
+   "The bars read about 3.84M for No discount, 0.51M for 10% off and 0.15M for 20% off.",
+   "Target per Store has 12 rows; KC01 is 308000 and KC04 is 309000. All 12 add up to 2,413,000.",
+   "Returns by category: Tea 97, Coffee 73, Snacks 72, Desserts 16, Merchandise 2 (260 in total)."
+  ]
+ },
+ "quiz": [
+  {
+   "q": "You want 2024 rows added under 2025 rows. Which Power Query action do you use?",
+   "options": [
+    "Merge Queries",
+    "Append Queries",
+    "Group By",
+    "Unpivot Columns"
+   ],
+   "answer": 1,
+   "why": "Append stacks rows of tables that share column names. Merge adds columns by matching a key."
+  },
+  {
+   "q": "Why did we append into sales_2025 and rename it Sales, instead of using Append Queries as New?",
+   "options": [
+    "Append as New is slower",
+    "It keeps the same table, so existing visuals, formats and relationships keep working",
+    "Append as New cannot handle CSV files",
+    "Renaming is required by Power BI"
+   ],
+   "answer": 1,
+   "why": "The table built by the sales_2025 query carries your visuals and settings. Appending in place and renaming keeps that table; Power BI follows the rename."
+  },
+  {
+   "q": "In a Left Outer merge of Sales with Products, which rows are kept?",
+   "options": [
+    "Only rows that match in both tables",
+    "All rows from Products",
+    "All rows from Sales, with matching Products data where found",
+    "All rows from both tables"
+   ],
+   "answer": 2,
+   "why": "Left Outer keeps everything from the first (left) table and brings in matches from the second."
+  },
+  {
+   "q": "A custom column formula [quantity] * [UnitCost] gives an error. The most likely reason?",
+   "options": [
+    "M is case-sensitive: the column is Quantity",
+    "You cannot multiply in Power Query",
+    "UnitCost must be text",
+    "Custom columns need the Advanced Editor"
+   ],
+   "answer": 0,
+   "why": "M treats Quantity and quantity as different names. Insert columns by double-clicking them in the Available columns list to avoid typos."
+  },
+  {
+   "q": "The targets file has one column per month. What should you do so Power BI can filter targets by month?",
+   "options": [
+    "Transpose the table",
+    "Unpivot Other Columns after selecting StoreID",
+    "Group By StoreID",
+    "Pivot the Month column"
+   ],
+   "answer": 1,
+   "why": "Unpivot turns the month columns into rows with a Month column and a Target column."
+  },
+  {
+   "q": "After Close & Apply, the Day 1 card shows 4.49M instead of 2.47M. Why?",
+   "options": [
+    "The merge duplicated rows",
+    "Sales now holds both 2024 and 2025 rows and there is no year filter yet",
+    "The card switched to Count",
+    "Power BI changed the currency"
+   ],
+   "answer": 1,
+   "why": "2,022,784.40 (2024) + 2,470,158.10 (2025) = 4,492,942.50. A Year slicer on Day 7 lets you show one year."
+  },
+  {
+   "q": "What does unticking Enable load on sales_2024 do?",
+   "options": [
+    "Deletes the query",
+    "Stops it refreshing",
+    "Keeps it working inside Power Query but does not create a separate table in the report",
+    "Merges it into Sales"
+   ],
+   "answer": 2,
+   "why": "Sales still uses it through the Append step; it just does not appear as its own table."
+  }
+ ],
+ "if_stuck": [
+  {
+   "problem": "I cannot find New Source in the Power Query Editor.",
+   "fix": "Make sure you are in the Power Query window (title says Power Query Editor), Home tab, New Query group. If your window is narrow, the button may be shrunk into an icon; widen the window or look for New Source in the overflow."
+  },
+  {
+   "problem": "I clicked Append Queries as New by mistake and got a query called Append1.",
+   "fix": "Right-click Append1 > Delete. Then select sales_2025 (or Sales) and use Append Queries (not as New)."
+  },
+  {
+   "problem": "After Close & Apply my Day 1 visuals show an error or a grey box.",
+   "fix": "Usually a query was deleted or a column renamed. Open Transform data, check Sales exists with the original 12 column names, fix any renamed column, then Close & Apply. If you used Append as New, rebuild the visual from the Sales table."
+  },
+  {
+   "problem": "The merged UnitCost column is empty (null) on many rows.",
+   "fix": "The keys do not match exactly. Check both ProductID columns are Text and have no extra spaces (Transform > Format > Trim on both). In the Merge dialog the match message should say all rows match."
+  },
+  {
+   "problem": "My Data pane still shows a table called sales_2024 or Channel Summary.",
+   "fix": "Open Transform data, right-click that query, untick Enable load, then Close & Apply."
+  },
+  {
+   "problem": "The Targets Month column shows dates as 01-01-2025 not 2025-01-01.",
+   "fix": "That is just your Windows date format. The value is the same date. Formatting is cosmetic."
+  }
+ ],
+ "recap": [
+  "Append a second file into an existing query and rename the query without breaking visuals.",
+  "Merge two queries on a key with a Left Outer join and expand only the columns you need.",
+  "Add custom columns with M formulas and set their data types.",
+  "Build an if / else label with a conditional column.",
+  "Unpivot a wide sheet into a long table.",
+  "Use Group By on a Reference query and turn off Enable load for helper queries.",
+  "Explain why totals change when more rows are loaded."
+ ],
+ "next": "Tomorrow (Day 5) you connect all these tables properly in Model view, build a Date table with DAX and make 2024 and 2025 easy to separate, which fixes today's mixed-year totals.",
+ "resources": [
+  {
+   "title": "Append queries (Power Query docs)",
+   "url": "https://learn.microsoft.com/power-query/append-queries"
+  },
+  {
+   "title": "Merge queries overview",
+   "url": "https://learn.microsoft.com/power-query/merge-queries-overview"
+  },
+  {
+   "title": "Unpivot columns",
+   "url": "https://learn.microsoft.com/power-query/unpivot-column"
+  },
+  {
+   "title": "Grouping or summarising rows",
+   "url": "https://learn.microsoft.com/power-query/group-by"
+  }
+ ]
+}

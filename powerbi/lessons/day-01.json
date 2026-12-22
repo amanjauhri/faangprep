@@ -1,0 +1,806 @@
+{
+ "day": 1,
+ "title": "Meet Power BI Desktop",
+ "subtitle": "Find your way around the screen, load your first file and build three visuals.",
+ "phase": "Foundations",
+ "level": "Beginner",
+ "minutes": 110,
+ "goal": "By the end of today you can open Power BI Desktop, name every main part of the screen, load a CSV file and build a card, a bar chart and a table from it. You will also save your work as KettleCo.pbix, the file you grow for the next two weeks.",
+ "you_will_build": "A one-page report called Overview showing Kettle & Co's total 2025 sales (2.47M), sales by channel as a bar chart, and a small table, plus a second Payments page you build on your own.",
+ "builds_on": "Nothing, this is the start. You only need Power BI Desktop installed and about 110 minutes.",
+ "files": [
+  {
+   "name": "sales_2025.csv",
+   "note": "Every order line Kettle & Co sold in 2025 (12,439 rows). Today you download all seven practice files, but you only load this one."
+  }
+ ],
+ "plan": [
+  {
+   "minutes": 10,
+   "label": "What Power BI is"
+  },
+  {
+   "minutes": 10,
+   "label": "Set up your practice folder"
+  },
+  {
+   "minutes": 20,
+   "label": "Tour the screen"
+  },
+  {
+   "minutes": 10,
+   "label": "Load your first data"
+  },
+  {
+   "minutes": 25,
+   "label": "Build your first three visuals"
+  },
+  {
+   "minutes": 15,
+   "label": "Handle visuals and save"
+  },
+  {
+   "minutes": 20,
+   "label": "Exercise (Payments page) and quiz"
+  }
+ ],
+ "terms": [
+  {
+   "term": "Power BI Desktop",
+   "meaning": "The free Windows app you installed. It is your workshop: you load data, shape it and design reports here."
+  },
+  {
+   "term": "Power BI Service",
+   "meaning": "The website app.powerbi.com. It is the showroom: you publish reports there so other people can open them in a browser. You meet it on Day 14."
+  },
+  {
+   "term": "Power BI Mobile",
+   "meaning": "The phone and tablet app for viewing published reports. You do not build anything in it."
+  },
+  {
+   "term": "Report",
+   "meaning": "The whole thing you build in Desktop: one or more pages of charts. Think of it as a slide deck made of live charts."
+  },
+  {
+   "term": "Page",
+   "meaning": "One screen of a report, like one slide. Page tabs sit along the bottom of the window."
+  },
+  {
+   "term": "Canvas",
+   "meaning": "The big white area in the middle of the screen where you place visuals. It is the page itself."
+  },
+  {
+   "term": "Visual",
+   "meaning": "One chart, table, number card or map on a page. Power BI calls every chart a visual."
+  },
+  {
+   "term": "Semantic model",
+   "meaning": "The data behind the report: the tables, how they connect and the calculations. Older articles call it a dataset. It is the engine; the report is the dashboard of the car."
+  },
+  {
+   "term": "Field",
+   "meaning": "A column (or a calculation) you can drag into a visual. The Data pane lists all fields, grouped by table."
+  },
+  {
+   "term": "Ribbon",
+   "meaning": "The strip of tabs and buttons across the top (File, Home, Insert and so on), just like in Excel or Word."
+  },
+  {
+   "term": "Pane",
+   "meaning": "A panel on the side of the window. Today you use three on the right: Filters, Visualizations and Data."
+  },
+  {
+   "term": "Aggregation",
+   "meaning": "How Power BI squashes many rows into one number: Sum, Average, Count, Count (Distinct), Minimum, Maximum. Sum of SalesAmount adds up all 12,439 sale amounts."
+  },
+  {
+   "term": ".pbix file",
+   "meaning": "The file Power BI Desktop saves. It holds the report pages AND a copy of the loaded data, so it works even if you move it to another computer."
+  }
+ ],
+ "sections": [
+  {
+   "title": "What Power BI is",
+   "minutes": 10,
+   "in_one_line": "Power BI turns rows of data into interactive charts, and Desktop is where you build them.",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "Imagine you run 12 cafes and your till exports a spreadsheet with every cup sold. Twelve thousand rows tell you nothing at a glance. Power BI reads those rows and turns them into charts you can click, filter and share."
+    },
+    {
+     "type": "p",
+     "text": "Power BI is a family of three products. You will spend almost all your time in the first one."
+    },
+    {
+     "type": "table",
+     "head": [
+      "Product",
+      "What it is",
+      "When you use it"
+     ],
+     "rows": [
+      [
+       "**Power BI Desktop**",
+       "Free Windows app (the one you installed)",
+       "Building: load data, clean it, model it, design report pages. Days 1 to 13 and 15."
+      ],
+      [
+       "**Power BI Service**",
+       "Website at app.powerbi.com",
+       "Sharing: publish reports, set refresh schedules, build dashboards. Needs a work or school account. Day 14."
+      ],
+      [
+       "**Power BI Mobile**",
+       "Phone and tablet app",
+       "Viewing published reports on the go. Day 14."
+      ]
+     ]
+    },
+    {
+     "type": "p",
+     "text": "Inside every Power BI file there are two layers. Keep them apart in your head from day one; it makes everything later easier."
+    },
+    {
+     "type": "list",
+     "items": [
+      "The **semantic model** is the data layer: tables, the links between them and calculations. It lives behind the scenes.",
+      "The **report** is the picture layer: pages and **visuals** (charts, cards, tables) that read from the model.",
+      "One model can feed many reports. When you publish on Day 14, the Service shows them as two separate items for exactly this reason."
+     ]
+    },
+    {
+     "type": "callout",
+     "tone": "why",
+     "title": "Why this matters for the next 15 days",
+     "text": "Days 1 to 2 get you comfortable with the screen. Days 3 to 5 build a clean model. Days 6 to 13 build reports and calculations on top of it. Day 14 shares it. Day 15 does it all again on your own."
+    },
+    {
+     "type": "callout",
+     "tone": "sql",
+     "title": "If you know SQL",
+     "text": "A visual is basically a live GROUP BY query. A bar chart of sales by channel is `SELECT Channel, SUM(SalesAmount) FROM sales GROUP BY Channel`, re-run every time you click something. You never write that SQL; you drag fields instead."
+    },
+    {
+     "type": "p",
+     "text": "The practice data is about **Kettle & Co**, a made-up chain of 12 tea and coffee cafes across India. All money is in Indian rupees (₹). Nothing here is real, so you can experiment freely."
+    }
+   ]
+  },
+  {
+   "title": "Set up your practice folder",
+   "minutes": 10,
+   "in_one_line": "Make one folder for the course and download the seven practice files into it.",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "Power BI remembers the exact folder a file came from. If you move files around later, it loses track of them. So we create one tidy folder now and never move it."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Open **File Explorer** (the yellow folder icon on the taskbar, or press **Windows key + E**).",
+      "In the left list, click **Documents**.",
+      "Right-click an empty area > **New** > **Folder**. Name it `PowerBI-15-days` and press **Enter**.",
+      "Double-click into `PowerBI-15-days`. Create another folder inside it called `data`.",
+      "Your full path is now `Documents\\PowerBI-15-days\\data`. Your report file will live one level up, in `Documents\\PowerBI-15-days`."
+     ]
+    },
+    {
+     "type": "p",
+     "text": "Now download the practice files. They are on this website's **Practice data** page."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Open the **Practice data** page of this site (link in the site menu).",
+      "Download all seven files: sales_2025.csv, sales_2024.csv, products.csv, stores.csv, customers.csv, targets_2025.csv and returns_messy.csv. If clicking a link shows text in the browser instead of downloading, right-click the link and choose **Save link as**.",
+      "Your browser saves to the **Downloads** folder. Open Downloads, select the seven files (Ctrl+click each), press **Ctrl+X**, go to `Documents\\PowerBI-15-days\\data` and press **Ctrl+V**.",
+      "Check the names: they must end in `.csv` with no extra bits like `(1)`. Rename any that do."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: `Documents\\PowerBI-15-days\\data` holds exactly seven .csv files. The `PowerBI-15-days` folder holds only the `data` folder for now."
+    },
+    {
+     "type": "callout",
+     "tone": "warn",
+     "title": "Do not open and save the CSVs in Excel",
+     "text": "Double-clicking a CSV opens it in Excel. Looking is fine, but if you press Save, Excel may change dates and numbers. If that happens, just download the file again."
+    },
+    {
+     "type": "callout",
+     "tone": "tip",
+     "title": "Phone or laptop?",
+     "text": "You can read these lessons on your phone, but do the steps on your Windows computer, where Power BI Desktop is installed. Power BI Desktop does not run on a Mac."
+    }
+   ]
+  },
+  {
+   "title": "Tour the screen",
+   "minutes": 20,
+   "in_one_line": "Learn the name and place of every main part of the Power BI Desktop window.",
+   "blocks": [
+    {
+     "type": "steps",
+     "items": [
+      "Click the **Start** button (Windows logo, bottom left or centre of the taskbar) and type `Power BI Desktop`. Click it.",
+      "Wait for it to load (the first start can take a minute).",
+      "If a box asks you to **sign in**, close it with the **X**. Desktop works fully without signing in; you only need an account to publish (Day 14).",
+      "You see a welcome screen. In newer versions click **Blank report**. In older versions a start dialog with Get data and Recent sources appears; close it with the **X** in its corner.",
+      "Maximise the window (double-click the title bar) so you see everything."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: a big white page in the middle with the words **Add data to your report** and a few buttons, a ribbon of tabs across the top, and panes on the right."
+    },
+    {
+     "type": "screen",
+     "label": "Power BI Desktop main window (Report view)",
+     "areas": [
+      {
+       "name": "Title bar",
+       "where": "very top strip",
+       "what": "Shows the file name (Untitled for now). Small **Save**, **Undo** and **Redo** icons on the left. A **Search** box in the middle finds any command by name. Your sign-in name or a Sign in link on the right."
+      },
+      {
+       "name": "Ribbon",
+       "where": "under the title bar",
+       "what": "Tabs **File**, **Home**, **Insert**, **Modeling**, **View**, **Optimize**, **Help**. Click a tab to see its buttons, grouped into labelled groups (for example the **Data** group on Home)."
+      },
+      {
+       "name": "Contextual tabs",
+       "where": "right end of the ribbon",
+       "what": "Extra tabs that appear only when something is selected. Select a visual and **Format** and **Data / Drill** appear. Select a column and **Column tools** appears."
+      },
+      {
+       "name": "View switcher",
+       "where": "thin vertical bar of icons on the LEFT edge",
+       "what": "Switches between the main views: **Report view** (bar chart icon, where you are now), **Table view** (grid icon), **Model view** (three connected boxes), **DAX query view**, and in newer versions **TMDL view**. Hover an icon to see its name."
+      },
+      {
+       "name": "Canvas",
+       "where": "centre",
+       "what": "The white report page where visuals go. Empty for now."
+      },
+      {
+       "name": "Page tabs",
+       "where": "bottom left, under the canvas",
+       "what": "**Page 1** plus a **+** to add pages. Double-click a tab to rename it. Right-click for duplicate, delete and so on."
+      },
+      {
+       "name": "Zoom",
+       "where": "bottom right corner",
+       "what": "A zoom slider and a **Fit to page** button. Use them if the page looks too big or too small."
+      },
+      {
+       "name": "Filters pane",
+       "where": "right side, nearest the canvas",
+       "what": "Where you limit what visuals show (for example only 2025). Day 7 covers it. You can collapse it with the arrow at its top."
+      },
+      {
+       "name": "Visualizations pane",
+       "where": "right side, middle",
+       "what": "The gallery of visual types (bar, line, card, table, map...) and the settings of the selected visual."
+      },
+      {
+       "name": "Data pane",
+       "where": "right side, far right",
+       "what": "Lists your tables and their fields. Empty until you load data. Older versions call it the **Fields** pane."
+      }
+     ]
+    },
+    {
+     "type": "callout",
+     "tone": "tip",
+     "title": "Panes look different in your version?",
+     "text": "Power BI Desktop updates every month. In newer builds the right-hand panes can be opened and closed from a thin strip of icons on the far right edge. If a pane vanishes, look for its icon on that strip or a narrow collapsed bar with its name, and click it. Each pane has a small **>>** or **<<** arrow at its top to collapse or expand it."
+    },
+    {
+     "type": "p",
+     "text": "Now click through the ribbon tabs one by one. You do not need to remember every button; just notice the ones below. You will use them all in the next days."
+    },
+    {
+     "type": "table",
+     "head": [
+      "Tab",
+      "Buttons to notice today",
+      "Used on"
+     ],
+     "rows": [
+      [
+       "**Home**",
+       "**Get data**, **Enter data**, **Transform data**, **Refresh**, **New visual**, **New measure**, **Publish**",
+       "Days 1 to 4, 8, 14"
+      ],
+      [
+       "**Insert**",
+       "**New page**, **Text box**, **Buttons**, Shapes, Image",
+       "Days 6, 12"
+      ],
+      [
+       "**Modeling**",
+       "**Manage relationships**, **New measure**, **New column**, **New table**",
+       "Days 5, 8 to 10"
+      ],
+      [
+       "**View**",
+       "**Themes**, **Mobile layout**, panes such as **Bookmarks** and **Selection**",
+       "Days 11 to 13"
+      ],
+      [
+       "**Optimize**",
+       "**Performance analyzer**",
+       "Day 13"
+      ],
+      [
+       "**File**",
+       "**Save**, **Save as**, **Options and settings**, **Export**",
+       "Every day"
+      ]
+     ]
+    },
+    {
+     "type": "screen",
+     "label": "Visualizations pane (right side)",
+     "areas": [
+      {
+       "name": "Visual gallery",
+       "where": "top of the pane",
+       "what": "Rows of small icons, one per visual type. Hover any icon to see its name (Stacked bar chart, Clustered bar chart, Card, Table...)."
+      },
+      {
+       "name": "Build visual",
+       "where": "first small icon under the gallery (looks like a chart with a plus or a column of boxes)",
+       "what": "Shows the **wells**: the slots where fields go, such as **Y-axis**, **X-axis**, **Legend**, **Values** or **Columns**. The wells change with the visual type."
+      },
+      {
+       "name": "Format visual",
+       "where": "second small icon (a paintbrush)",
+       "what": "All the looks: colours, titles, data labels, font sizes. Has a **Visual** tab and a **General** tab."
+      },
+      {
+       "name": "Analytics",
+       "where": "third small icon (magnifying glass over a chart)",
+       "what": "Adds reference lines such as an average line. Day 11."
+      },
+      {
+       "name": "Drill through",
+       "where": "bottom of the Build visual area",
+       "what": "For linking pages together. Ignore it until Day 12."
+      }
+     ]
+    },
+    {
+     "type": "callout",
+     "tone": "tip",
+     "title": "On-object buttons",
+     "text": "Some builds also show small floating buttons right next to a selected visual (for example **Build a visual** and **Format**). They open the same settings as the Visualizations pane. These lessons always use the pane, which every version has."
+    }
+   ]
+  },
+  {
+   "title": "Load your first data",
+   "minutes": 10,
+   "in_one_line": "Use Get data to bring sales_2025.csv into Power BI.",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "**Get data** is the front door for data. Power BI can read hundreds of sources: Excel, SQL Server, websites, SharePoint and more. Today we use the simplest one, a text file with commas, called CSV."
+    },
+    {
+     "type": "ui",
+     "path": [
+      "Home",
+      "Data group",
+      "Get data (click the small arrow under it)",
+      "Text/CSV"
+     ],
+     "note": "Top ribbon, Home tab, left side."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Click the **Home** tab.",
+      "In the **Data** group, click the small down arrow under **Get data**. A short list opens.",
+      "Click **Text/CSV**. A Windows Open dialog appears.",
+      "Go to `Documents\\PowerBI-15-days\\data`, click `sales_2025.csv`, then click **Open**.",
+      "A preview window opens. Look at it before clicking anything (see the map below).",
+      "Click **Load** (bottom right). Do not click Transform Data today; that is Day 3.",
+      "Wait for the small Load box to finish. It takes a few seconds."
+     ]
+    },
+    {
+     "type": "screen",
+     "label": "CSV preview dialog",
+     "areas": [
+      {
+       "name": "File origin",
+       "where": "top left dropdown",
+       "what": "The text encoding, usually **65001: Unicode (UTF-8)**. Leave it."
+      },
+      {
+       "name": "Delimiter",
+       "where": "top middle dropdown",
+       "what": "What separates columns. **Comma** is right for these files."
+      },
+      {
+       "name": "Data type detection",
+       "where": "top right dropdown",
+       "what": "How Power BI guesses each column type, usually **Based on first 200 rows**. Leave it."
+      },
+      {
+       "name": "Preview grid",
+       "where": "middle",
+       "what": "The first rows of the file. Column names come from the first line: OrderID, LineNo, OrderDate and so on."
+      },
+      {
+       "name": "Buttons",
+       "where": "bottom right",
+       "what": "**Load** brings the data in as it is. **Transform Data** opens Power Query to clean it first. **Cancel** stops."
+      }
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: in the **Data** pane on the right, a table called **sales_2025**. Click the small **>** next to it to expand it. You see its 12 columns: OrderID, LineNo, OrderDate, StoreID, ProductID, CustomerID, Channel, PaymentMode, Quantity, UnitPrice, DiscountPct and SalesAmount."
+    },
+    {
+     "type": "p",
+     "text": "Look at the little icons next to the field names in the Data pane. They tell you what kind of column each one is."
+    },
+    {
+     "type": "table",
+     "head": [
+      "Icon next to a field",
+      "Meaning",
+      "Examples in sales_2025"
+     ],
+     "rows": [
+      [
+       "**Σ** (sigma)",
+       "A number that Power BI will add up by default",
+       "Quantity, UnitPrice, SalesAmount, LineNo, DiscountPct"
+      ],
+      [
+       "Calendar (sometimes with an expand arrow)",
+       "A date. Power BI may add a Year, Quarter, Month, Day breakdown under it.",
+       "OrderDate"
+      ],
+      [
+       "No icon",
+       "Text",
+       "OrderID, StoreID, ProductID, CustomerID, Channel, PaymentMode"
+      ]
+     ]
+    },
+    {
+     "type": "callout",
+     "tone": "tip",
+     "title": "What just happened behind the scenes",
+     "text": "Power BI copied all 12,439 rows into your file. This is called **Import mode**. It also remembers where the CSV lives, so it can reload it later with **Refresh** (Day 2). That is why we keep the folder in one place."
+    }
+   ]
+  },
+  {
+   "title": "Build your first three visuals",
+   "minutes": 25,
+   "in_one_line": "Make a card for total sales, a bar chart by channel and a table, on a page called Overview.",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "The pattern for every visual is the same: **pick a visual type, then give it fields**. Always click an empty part of the canvas first, so nothing is selected; otherwise you change the selected visual instead of making a new one."
+    },
+    {
+     "type": "p",
+     "text": "**Visual 1: a card.** A card shows one big number. We want total 2025 sales."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Click an empty spot on the white canvas.",
+      "In the **Visualizations** pane, hover the gallery icons until the tooltip says **Card**, then click it. An empty box appears on the canvas. (Newer versions may show both Card and Card (new) or Card (legacy); either is fine.)",
+      "Make sure the new empty box is selected (it has a border and small handles).",
+      "In the **Data** pane, tick the box next to **SalesAmount**.",
+      "Drag the card to the top left of the page and make it a little smaller by dragging a corner."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: the card shows **2.47M** with the label **Sum of SalesAmount** under it. That is ₹2,470,158.10, the whole year's sales. If you see a different number, check that the card has SalesAmount and not Quantity."
+    },
+    {
+     "type": "callout",
+     "tone": "tip",
+     "title": "K, M and lakh",
+     "text": "Power BI shortens big numbers: **K** = thousand, **M** = million. 1M = 10 lakh, so 2.47M is about 24.7 lakh rupees. There is no rupee sign yet; you add it on Day 2."
+    },
+    {
+     "type": "p",
+     "text": "**Visual 2: a clustered bar chart.** Bars compare categories. We want sales for each channel: Dine-in, Takeaway and Delivery."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Click an empty spot on the canvas.",
+      "In the gallery, click **Clustered bar chart** (horizontal bars side by side; hover to confirm the name, it is not the Stacked bar chart).",
+      "With the new empty chart selected, tick **Channel** in the Data pane, then tick **SalesAmount**.",
+      "Look at the **Build visual** wells: **Channel** went into **Y-axis** and **Sum of SalesAmount** went into **X-axis**. Power BI puts text on the axis and numbers as values by itself. If they landed the wrong way round, drag them into the right wells.",
+      "Turn on numbers on the bars: click the **Format visual** icon (paintbrush) in the Visualizations pane, open the **Visual** tab and switch **Data labels** to **On**.",
+      "Drag the chart to the right of the card and resize it so the labels are easy to read."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: three bars, longest first: **Dine-in** about 1.21M, **Takeaway** about 0.76M, **Delivery** about 0.49M (labels may show slightly fewer decimals). Exact values: 1,211,756.30 / 763,685.70 / 494,716.10. Dine-in is about half of all sales."
+    },
+    {
+     "type": "p",
+     "text": "**Visual 3: a table.** A table visual shows exact numbers in rows and columns, like a mini spreadsheet."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Click an empty spot on the canvas.",
+      "In the gallery, click **Table** (the icon that looks like a small grid). Not Matrix; that one comes later.",
+      "With it selected, tick **Channel**, then **SalesAmount**, then **Quantity**. They go into the **Columns** well.",
+      "Drag the table under the other two visuals and widen it a little."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: three rows plus a **Total** row. Dine-in 1,211,756.30 and 10,126 units; Takeaway 763,685.70 and 6,546; Delivery 494,716.10 and 4,259. Total **2,470,158.10** and **20,931** units. (Your version may show the amounts without commas until Day 2's formatting.)"
+    },
+    {
+     "type": "p",
+     "text": "**Name the page.** At the bottom, double-click the **Page 1** tab, type `Overview` and press **Enter**."
+    },
+    {
+     "type": "callout",
+     "tone": "sql",
+     "title": "If you know SQL",
+     "text": "The table visual is `SELECT Channel, SUM(SalesAmount), SUM(Quantity) FROM sales_2025 GROUP BY Channel` with a grand total row. Sum is the default aggregation for Σ fields."
+    }
+   ]
+  },
+  {
+   "title": "Handle visuals and save",
+   "minutes": 15,
+   "in_one_line": "Select, move, resize, delete, undo, zoom into one visual with Focus mode, then save KettleCo.pbix.",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "Moving things around confidently saves you hours. Try each action below on your Overview page. Nothing here can break your data; the worst case is pressing Ctrl+Z."
+    },
+    {
+     "type": "table",
+     "head": [
+      "To do this",
+      "Do this"
+     ],
+     "rows": [
+      [
+       "**Select** a visual",
+       "Click it once. A border with small handles appears and the Visualizations pane shows its settings."
+      ],
+      [
+       "**Deselect**",
+       "Click an empty part of the canvas."
+      ],
+      [
+       "**Move**",
+       "Point at the visual until the cursor becomes a four-way arrow (near its top edge or any empty part inside it), then drag."
+      ],
+      [
+       "**Resize**",
+       "Drag one of the small handles on the corners or edges."
+      ],
+      [
+       "**Copy and paste**",
+       "Select it, **Ctrl+C**, then **Ctrl+V**. A copy appears; move it aside."
+      ],
+      [
+       "**Delete**",
+       "Select it and press the **Delete** key."
+      ],
+      [
+       "**Undo / Redo**",
+       "**Ctrl+Z** / **Ctrl+Y**, or the curved arrows in the title bar."
+      ],
+      [
+       "**Select several**",
+       "Hold **Ctrl** and click each visual."
+      ]
+     ]
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Copy the bar chart (Ctrl+C, Ctrl+V) and drag the copy to an empty area.",
+      "Press **Delete** to remove the copy.",
+      "Press **Ctrl+Z**. The copy comes back. Press **Delete** again; we do not need it.",
+      "Hover over the bar chart. A small row of icons appears at its top right corner: this is the **visual header**.",
+      "Click the **Focus mode** icon (a square with an arrow pointing out). The chart fills the whole canvas.",
+      "Click **Back to report** at the top left to return.",
+      "Hover again and click **More options** (the three dots **...**). Notice **Sort axis**, **Export data** and **Show as a table**. Press **Esc** to close the menu."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: your Overview page has exactly three visuals (card, bar chart, table) and Focus mode opened and closed the chart cleanly."
+    },
+    {
+     "type": "p",
+     "text": "Now save. From today, this one file grows every day until Day 14."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Press **Ctrl+S** (or **File** > **Save**). Because the file is new, Save As opens.",
+      "If you see a page with choices, click **Browse this device** (older versions open the Windows dialog straight away).",
+      "Go to `Documents\\PowerBI-15-days` (the folder above `data`).",
+      "File name: `KettleCo`. Leave the type as **Power BI file (*.pbix)**. Click **Save**."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: the title bar now reads **KettleCo**, and `Documents\\PowerBI-15-days` contains `KettleCo.pbix` next to the `data` folder."
+    },
+    {
+     "type": "callout",
+     "tone": "tip",
+     "title": "Save often",
+     "text": "Power BI has auto-recovery, but do not rely on it. Press Ctrl+S after every few steps. Each day of this course starts with **Open KettleCo.pbix** and ends with **Save (Ctrl+S)**."
+    }
+   ]
+  }
+ ],
+ "exercise": {
+  "title": "Build a Payments page",
+  "brief": "Add a second page that shows how customers pay, and discover why counting orders is trickier than it looks. Use what you learned today; the steps are lighter on purpose.",
+  "tasks": [
+   "Add a new page with the **+** next to the page tabs and rename it `Payments`.",
+   "Build a **Clustered column chart** (vertical bars) with PaymentMode on the X-axis and SalesAmount on the Y-axis. Turn on data labels.",
+   "Build a **Table** with PaymentMode and OrderID. In the **Columns** well, click the small arrow next to **OrderID** and choose **Count**.",
+   "Drag OrderID into the same table a second time. Click its arrow and choose **Count (Distinct)**.",
+   "Compare the two count columns and write down, in one sentence, why they differ (hint: look at the LineNo column; one order can have several lines).",
+   "Try Focus mode on the column chart, then save with Ctrl+S."
+  ],
+  "expected": [
+   "Column chart: **UPI** about 1.52M, **Card** about 0.58M, **Cash** about 0.37M. UPI is well over half of sales.",
+   "Table rows (Count of OrderID / Count of distinct OrderID): UPI 7,634 / 5,023; Card 2,913 / 1,941; Cash 1,892 / 1,267.",
+   "Total row: Count of OrderID **12,439** (every line) and Count (Distinct) of OrderID **8,231** (real orders).",
+   "Why: an order with a chai and a samosa is one OrderID but two rows. Count counts rows; Count (Distinct) counts each OrderID once. When someone asks 'how many orders', the answer is 8,231."
+  ]
+ },
+ "quiz": [
+  {
+   "q": "Where do you build and design a report?",
+   "options": [
+    "Power BI Service in the browser",
+    "Power BI Desktop",
+    "Power BI Mobile",
+    "Excel"
+   ],
+   "answer": 1,
+   "why": "Desktop is the building tool. The Service is for sharing and Mobile is for viewing."
+  },
+  {
+   "q": "What is a semantic model?",
+   "options": [
+    "A single chart",
+    "The page background",
+    "The data layer: tables, links between them and calculations",
+    "The ribbon at the top"
+   ],
+   "answer": 2,
+   "why": "The semantic model holds the data and logic. The report is the visual layer that reads from it."
+  },
+  {
+   "q": "You want a new card but your bar chart is still selected when you click the Card icon. What happens?",
+   "options": [
+    "A new card appears next to it",
+    "The bar chart turns into a card",
+    "Nothing",
+    "Power BI shows an error"
+   ],
+   "answer": 1,
+   "why": "Clicking a visual type changes the selected visual. Click an empty part of the canvas first to make a new one."
+  },
+  {
+   "q": "Which pane lists your tables and their columns?",
+   "options": [
+    "Filters",
+    "Visualizations",
+    "Data",
+    "Selection"
+   ],
+   "answer": 2,
+   "why": "The Data pane (older name: Fields pane) lists tables and fields. Visualizations holds visual types and settings."
+  },
+  {
+   "q": "The card shows 2.47M. Roughly how much is that in lakh?",
+   "options": [
+    "2.47 lakh",
+    "24.7 lakh",
+    "247 lakh",
+    "0.247 lakh"
+   ],
+   "answer": 1,
+   "why": "1 million = 10 lakh, so 2.47M is about 24.7 lakh rupees."
+  },
+  {
+   "q": "Count of OrderID is 12,439 but Count (Distinct) of OrderID is 8,231. Why?",
+   "options": [
+    "Power BI made a rounding error",
+    "Some orders have more than one line (row)",
+    "Some rows are blank",
+    "Distinct count ignores Cash payments"
+   ],
+   "answer": 1,
+   "why": "Each row is an order line. Orders with 2 or 3 items appear on 2 or 3 rows with the same OrderID."
+  },
+  {
+   "q": "Where are the view icons (Report, Table, Model)?",
+   "options": [
+    "Bottom of the screen",
+    "Under the File tab",
+    "Thin vertical bar on the left edge",
+    "In the Data pane"
+   ],
+   "answer": 2,
+   "why": "The view switcher is the column of icons down the left edge of the window."
+  }
+ ],
+ "if_stuck": [
+  {
+   "problem": "I cannot see the Visualizations or Data pane.",
+   "fix": "Look at the far right edge for a narrow collapsed bar or a strip of pane icons and click the one you need. Each pane also has a >> or << arrow at its top to expand it."
+  },
+  {
+   "problem": "I clicked Get data but a big dialog with many sources opened instead of a short list.",
+   "fix": "That is fine. You clicked the top half of the button. Choose **File** on the left, then **Text/CSV**, then **Connect**."
+  },
+  {
+   "problem": "My card shows a different number, or Count of SalesAmount.",
+   "fix": "Select the card, look at the well in the Build visual area, click the arrow next to the field and choose **Sum**. Make sure the field is SalesAmount."
+  },
+  {
+   "problem": "Ticking a field made a new chart I did not want.",
+   "fix": "If nothing is selected, ticking a field creates a new visual. Press Ctrl+Z, click the visual you meant first, then tick the field."
+  },
+  {
+   "problem": "Save As does not show my PowerBI-15-days folder.",
+   "fix": "Click **Browse this device** (or Browse), then pick **Documents** in the left list of the Windows dialog and open PowerBI-15-days."
+  },
+  {
+   "problem": "The CSV preview shows everything in one column.",
+   "fix": "Set **Delimiter** to **Comma** in the preview dialog. If it still looks wrong, download the file again; it may have been changed by Excel."
+  }
+ ],
+ "recap": [
+  "Explain the difference between Power BI Desktop, Service and Mobile, and between a report and a semantic model.",
+  "Name the main parts of the window: title bar, ribbon, view switcher, canvas, page tabs, and the Filters, Visualizations and Data panes.",
+  "Load a CSV with Home > Get data > Text/CSV > Load.",
+  "Build a card, a clustered bar chart and a table by picking a visual first and then ticking fields.",
+  "Select, move, resize, copy, delete and undo visuals, and use Focus mode.",
+  "Explain Count versus Count (Distinct), and save your work as KettleCo.pbix."
+ ],
+ "next": "Tomorrow you load three more tables (products, stores, customers), look at raw data in Table view, give columns proper types and rupee formatting, and take a first look at how tables link together in Model view.",
+ "resources": [
+  {
+   "title": "What is Power BI? (overview)",
+   "url": "https://learn.microsoft.com/power-bi/fundamentals/power-bi-overview"
+  },
+  {
+   "title": "Get started with Power BI Desktop",
+   "url": "https://learn.microsoft.com/power-bi/fundamentals/desktop-getting-started"
+  },
+  {
+   "title": "Connect to CSV files in Power BI Desktop",
+   "url": "https://learn.microsoft.com/power-bi/connect-data/desktop-connect-csv"
+  }
+ ]
+}

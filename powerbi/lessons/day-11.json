@@ -1,0 +1,692 @@
+{
+ "day": 11,
+ "title": "Advanced visuals and formatting",
+ "subtitle": "Make numbers speak: colour rules, KPI and gauge, combo and waterfall, analytics lines, small multiples, themes and a metric switcher",
+ "phase": "Polish and navigation",
+ "level": "Advanced",
+ "minutes": 115,
+ "goal": "By the end of today you can choose and build the advanced visuals managers expect (KPI, gauge, combo, waterfall, decomposition tree, small multiples), colour numbers by rules, add reference lines, apply a theme and let viewers switch the metric with a field parameter.",
+ "you_will_build": "Three new pages: **Targets** (colour-coded store table, KPI, gauge), **Analysis** (combo, waterfall, line with reference lines, small multiples) and **Explore** (decomposition tree and a chart whose metric changes with a slicer).",
+ "builds_on": "Day 6 (visuals and the Format pane), Day 7 (page filters and slicers), Day 8 (measures such as Total Sales, Total Target, Profit Margin %), Day 9 (Sales vs Target %) and Day 10 (Sales LY).",
+ "files": [],
+ "plan": [
+  {
+   "minutes": 10,
+   "label": "Apply and customise a theme"
+  },
+  {
+   "minutes": 25,
+   "label": "Conditional formatting on the Targets page"
+  },
+  {
+   "minutes": 15,
+   "label": "KPI and gauge"
+  },
+  {
+   "minutes": 20,
+   "label": "Combo chart, waterfall and the Tooltips well"
+  },
+  {
+   "minutes": 15,
+   "label": "Analytics pane and small multiples"
+  },
+  {
+   "minutes": 20,
+   "label": "Decomposition tree and a field parameter"
+  },
+  {
+   "minutes": 10,
+   "label": "Exercise and quiz"
+  }
+ ],
+ "terms": [
+  {
+   "term": "Report theme",
+   "meaning": "A saved set of colours, fonts and default styles for the whole report. Like a dress code: change it once and every visual follows."
+  },
+  {
+   "term": "Conditional formatting",
+   "meaning": "Formatting that changes with the value, such as a red background when a store is below target. Mostly used in tables and matrices."
+  },
+  {
+   "term": "Formatting rule",
+   "meaning": "An 'if the value is between X and Y, use this colour' line inside conditional formatting."
+  },
+  {
+   "term": "Data bars",
+   "meaning": "Small horizontal bars drawn inside table cells, so you can compare sizes without a separate chart."
+  },
+  {
+   "term": "KPI visual",
+   "meaning": "A visual that shows one key number, whether it is above or below its goal (green or red), and a faint trend line behind it."
+  },
+  {
+   "term": "Gauge",
+   "meaning": "A half-circle dial, like a car speedometer, showing a value against a target and a maximum."
+  },
+  {
+   "term": "Combo chart",
+   "meaning": "Columns and a line in one chart, used when two measures share an axis but have different scales, like sales in rupees and margin in %."
+  },
+  {
+   "term": "Secondary axis",
+   "meaning": "A second value scale, on the right side of a chart, used by the line in a combo chart."
+  },
+  {
+   "term": "Waterfall chart",
+   "meaning": "Bars that step up or down from a starting point to show how parts add up to a total change, like a bank statement of gains and losses."
+  },
+  {
+   "term": "Reference line",
+   "meaning": "A line added from the Analytics pane, such as an average, a fixed goal (constant line), minimum or maximum, to give the data a yardstick."
+  },
+  {
+   "term": "Trend line",
+   "meaning": "A straight line drawn through the points to show the general direction. Needs a continuous (date or number) axis."
+  },
+  {
+   "term": "Small multiples",
+   "meaning": "The same small chart repeated once per category (for example one per Region) side by side, all on the same scale."
+  },
+  {
+   "term": "Decomposition tree",
+   "meaning": "An interactive visual that splits a total step by step (Region, then City, then Store), letting you choose the next split, or let AI pick it."
+  },
+  {
+   "term": "Field parameter",
+   "meaning": "A special table that lists measures or columns, so a slicer can switch which one a chart shows."
+  }
+ ],
+ "sections": [
+  {
+   "title": "Apply and customise a theme",
+   "minutes": 10,
+   "in_one_line": "Change the whole report's colours and fonts in one place.",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "Until now you coloured visuals one by one. A **theme** sets the colours and fonts for the whole report at once. Do this first today, so all the new visuals you build pick it up."
+    },
+    {
+     "type": "ui",
+     "path": [
+      "View",
+      "Themes"
+     ],
+     "note": "Top ribbon, View tab, the gallery of colour swatches on the left"
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Open **KettleCo.pbix**.",
+      "Click the **View** tab. The **Themes** group shows a row of colour swatches.",
+      "Click any swatch, for example **Executive** or **Innovate**. Every page changes colour.",
+      "Click the small dropdown arrow at the right or bottom of the swatch gallery and choose **Customize current theme**.",
+      "In the dialog, stay on **Name and colors**. Set **Name** to **KettleCo**.",
+      "Click the colour box for **Color 1** and type a hex code such as `#6F4E37` (a coffee brown). Optionally set **Color 2** to `#2E7D32` (tea green).",
+      "Click **Text** on the left of the dialog and choose a font family you like, for example Segoe UI.",
+      "Click **Apply**."
+     ]
+    },
+    {
+     "type": "screen",
+     "label": "Customize theme dialog",
+     "areas": [
+      {
+       "name": "Name and colors",
+       "where": "first item, left list",
+       "what": "Theme name, the 8 main Theme colors, Sentiment colors (good/neutral/bad) and Divergent colors"
+      },
+      {
+       "name": "Text",
+       "where": "left list",
+       "what": "Fonts and sizes for general text, titles, cards and KPIs, tab headers"
+      },
+      {
+       "name": "Visuals",
+       "where": "left list",
+       "what": "Default background, border, header and tooltip style for every visual"
+      },
+      {
+       "name": "Page",
+       "where": "left list",
+       "what": "Page background and wallpaper"
+      },
+      {
+       "name": "Filter pane",
+       "where": "left list",
+       "what": "Colours and fonts of the Filters pane"
+      },
+      {
+       "name": "Apply / Cancel",
+       "where": "bottom right",
+       "what": "Apply saves the theme into this .pbix file"
+      }
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: the first series in every chart (for example the bars on your Overview page) turns coffee brown. Visuals where you picked a colour by hand on Day 6 keep that colour."
+    },
+    {
+     "type": "callout",
+     "tone": "tip",
+     "title": "Hand-picked colours beat the theme",
+     "text": "A colour you set on a visual overrides the theme. To make that visual follow the theme again, open **Format visual**, find the colour setting and click **Reset to default** at the bottom of that card. The theme dropdown also has **Browse for themes** (load a .json theme file) and **Save current theme** (export yours to reuse in other reports)."
+    }
+   ]
+  },
+  {
+   "title": "Conditional formatting on the Targets page",
+   "minutes": 25,
+   "in_one_line": "Colour each store's target achievement red, amber or green, and draw bars inside cells.",
+   "blocks": [
+    {
+     "type": "steps",
+     "items": [
+      "Click **+** at the bottom to add a page. Double-click the tab and rename it **Targets**.",
+      "Open the **Filters** pane (the pane nearest the canvas; click its << arrow if collapsed). From the Data pane drag **Date[Year]** into **Filters on this page**.",
+      "In that filter card tick **2025**. Targets only exist for 2025, so this page always shows 2025.",
+      "Click an empty spot on the canvas. In **Visualizations** click the **Table** icon.",
+      "Add, in this order: **Stores[StoreName]**, **Total Sales**, **Total Target**, **Sales vs Target %** (from _Measures).",
+      "Make the table tall enough to show all 12 stores plus the total.",
+      "Click the **Sales vs Target %** column header once or twice until it sorts high to low."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: 12 store rows. Top: Kettle & Co Park Street 117.57%. Bottom: Kettle & Co Salt Lake 72.54%. Total row: Total Sales 2,470,158.10, Total Target 2,413,000, Sales vs Target % 102.37%."
+    },
+    {
+     "type": "p",
+     "text": "Now the colour rule. The question: which stores missed target? Red below 95%, amber from 95% to just under 100%, green at 100% or more."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "In the **Visualizations** pane, **Build visual**, find **Sales vs Target %** in the **Columns** well.",
+      "Click the small dropdown arrow on that field and choose **Conditional formatting** > **Background color**.",
+      "Set **Format style** to **Rules**. Leave **Apply to** as **Values only**.",
+      "First rule: **If value** `>=` `0` **Number** **and** `<` `0.95` **Number**, then pick a red colour.",
+      "Click **+ New rule**: `>=` `0.95` **Number** and `<` `1` **Number**, then pick amber or yellow.",
+      "Click **+ New rule**: `>=` `1` **Number** and `<` `10` **Number**, then pick green.",
+      "Click **OK**."
+     ]
+    },
+    {
+     "type": "callout",
+     "tone": "warn",
+     "title": "Number, not Percent",
+     "text": "Each rule box has a dropdown: **Percent** or **Number**. **Percent** does NOT mean the value's percentage. It means 'percent of the way from the lowest to the highest value in the column'. Your measure stores 102.37% as the number 1.0237, so choose **Number** and type 0.95 for 95% and 1 for 100%. The 10 in the last rule just means 'anything up to 1000%'."
+    },
+    {
+     "type": "check",
+     "text": "What you should see: 7 green rows; 3 amber (Hazratganj 97.48%, Indiranagar 96.00%, Koregaon Park 95.15%); 2 red (Jubilee Hills 92.51%, Salt Lake 72.54%). The Total row stays uncoloured because Apply to is Values only."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "On **Total Sales** in the Columns well, click the dropdown > **Conditional formatting** > **Data bars**.",
+      "Pick a positive bar colour (the default is fine) and click **OK**.",
+      "On **Sales vs Target %**, click the dropdown > **Conditional formatting** > **Icons**.",
+      "Set **Format style** to **Rules**. The default three rules split by Percent of the range; change each to **Number** with limits 0 to 0.95, 0.95 to 1, and 1 to 10, matching the colours above.",
+      "Pick an icon style (for example red/amber/green circles) and click **OK**."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: a bar inside each Total Sales cell; Kettle & Co Bandra has the longest (336,571.10) and Salt Lake the shortest (117,520.70). Each Sales vs Target % cell has a coloured icon that agrees with its background colour."
+    },
+    {
+     "type": "callout",
+     "tone": "tip",
+     "title": "Other ways in, and other styles",
+     "text": "The same settings live in **Format visual** > **Visual** > **Cell elements**: choose the column in **Apply settings to**, then switch on Background color, Font color, Data bars or Icons and click the **fx** button. **Gradient** style colours from low to high automatically; **Field value** takes the colour name from a column or measure. To remove formatting, use the field dropdown > **Remove conditional formatting**."
+    },
+    {
+     "type": "callout",
+     "tone": "sql",
+     "title": "If you know SQL",
+     "text": "A Rules format is a CASE expression on the result: `CASE WHEN pct < 0.95 THEN 'red' WHEN pct < 1 THEN 'amber' ELSE 'green' END`, applied to the display instead of the data."
+    }
+   ]
+  },
+  {
+   "title": "KPI and gauge",
+   "minutes": 15,
+   "in_one_line": "One headline number against its goal, two ways.",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "A **KPI visual** answers 'are we on target right now?' It shows the value for the last point on its trend axis (here December 2025), colours it green or red against the goal, and draws the monthly trend faintly behind."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Still on **Targets**, click an empty spot. In **Visualizations** click the **KPI** icon (hover the icons until the name **KPI** shows).",
+      "Drag **Total Sales** into **Value**.",
+      "Drag **Date[Month]** into **Trend axis**.",
+      "Drag **Total Target** into **Target**.",
+      "Resize it to a small box beside the table."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: a big number of about 254.12K (December 2025 sales of 254,116.50), in green, with a line like Goal: 253000 (+0.44%) (the exact wording and number format vary by version). December's target is 253,000, so December beat it by 0.44%. A faint area chart of Jan to Dec sits behind the number."
+    },
+    {
+     "type": "callout",
+     "tone": "tip",
+     "title": "KPI blank or showing the wrong month?",
+     "text": "The KPI needs all three wells filled and the Year filter on 2025 (the page filter does this). If it shows January, the trend axis is sorted wrongly: check Date[Month] is sorted by MonthNo. **Format visual** > **Visual** > **Trend axis** lets you set the direction (High is good / Low is good) and the colours."
+    },
+    {
+     "type": "p",
+     "text": "A **gauge** shows the whole year as a dial: how far along the arc we are, and where the target needle sits."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Click an empty spot and choose the **Gauge** icon (a half circle).",
+      "Drag **Total Sales** into **Value** and **Total Target** into **Target value**.",
+      "Open **Format visual** > **Visual** > **Gauge axis** and type `3000000` in **Max** (and `0` in **Min**).",
+      "Optional: **Format visual** > **General** > **Title**, text **2025 sales vs target**."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: the arc filled to 2.47M, a thin target line at 2.41M (2,413,000), and the scale running from 0 to 3M. Without a Max, Power BI picks the end of the arc automatically, which can make a good result look tiny or huge."
+    },
+    {
+     "type": "callout",
+     "tone": "why",
+     "title": "KPI or gauge or card?",
+     "text": "Use a **card** for a plain number, a **KPI** when you also care about the latest period versus its goal and the trend, and a **gauge** for progress toward a single target. Gauges take a lot of space for one number, so use them sparingly (more on layout on Day 13)."
+    }
+   ]
+  },
+  {
+   "title": "Combo chart, waterfall and the Tooltips well",
+   "minutes": 20,
+   "in_one_line": "Show two different scales in one chart, and show what drove growth.",
+   "blocks": [
+    {
+     "type": "steps",
+     "items": [
+      "Add a page and rename it **Analysis**.",
+      "In the **Filters** pane, drag **Date[Year]** into **Filters on this page** and tick **2025**.",
+      "Click the canvas. In **Visualizations** click **Line and clustered column chart** (columns with a line over them).",
+      "Drag **Date[Month]** into **X-axis**.",
+      "Drag **Total Sales** into **Column y-axis**.",
+      "Drag **Profit Margin %** into **Line y-axis**."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: 12 columns, December the tallest (254.12K), plus a line for margin with its own scale on the right (the secondary axis). Margin stays between about 72% and 73%: highest in July (72.98%), lowest in September (72.13%)."
+    },
+    {
+     "type": "callout",
+     "tone": "tip",
+     "title": "Margin line looks flat?",
+     "text": "If the right-hand axis starts at 0%, a 1-point wiggle looks flat. In **Format visual** > **Visual**, open the **Y-axis** card, find the **Secondary y-axis** settings and set **Range** Minimum `0.7` and Maximum `0.75`. In some versions secondary axis is its own card or a toggle called **Show secondary**."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "With the combo chart selected, drag **Orders** and **Total Profit** into the **Tooltips** well (in Build visual, below the axes).",
+      "Hover over the December column."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see in the hover box: Month Dec, Total Sales 254,116.50, Profit Margin % 72.89%, Orders 866, Total Profit 185,216.50. The Tooltips well adds extra numbers to the hover without cluttering the chart. Tomorrow you will build a whole report page as a tooltip."
+    },
+    {
+     "type": "p",
+     "text": "Next, a **waterfall** that answers: of the 447K growth from 2024 to 2025, how much came from each category? First a small measure that reuses Day 10's Sales LY."
+    },
+    {
+     "type": "code",
+     "lang": "dax",
+     "code": "Sales Change vs LY = [Total Sales] - [Sales LY]"
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Click **_Measures** in the Data pane, then **Home** > **New measure**, type the formula above, press Enter, and format it as **Currency**.",
+      "Click an empty spot on the Analysis page and choose **Waterfall chart** (bars floating up and down).",
+      "Drag **Products[Category]** into **Category**.",
+      "Drag **Sales Change vs LY** into **Y-axis**.",
+      "To change the bar order, hover the chart, click **More options (...)** > **Sort axis** and pick the field and direction."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: five rising bars, one per category, then a Total bar of 447.37K (2,470,158.10 - 2,022,784.40). Coffee adds the most (233,222), then Tea (136,603.50), Snacks (46,109.50), Desserts (18,754) and Merchandise (12,684.70). All are increases, so all bars use the 'increase' colour."
+    },
+    {
+     "type": "callout",
+     "tone": "why",
+     "title": "When a waterfall shines",
+     "text": "Waterfalls explain a change: last year to this year, budget to actual, opening to closing balance. If some categories had shrunk, their bars would step down in a different colour. The **Breakdown** well can split a single step further, for example by Region."
+    }
+   ]
+  },
+  {
+   "title": "Analytics pane and small multiples",
+   "minutes": 15,
+   "in_one_line": "Add yardstick lines, then repeat one chart per region.",
+   "blocks": [
+    {
+     "type": "steps",
+     "items": [
+      "On the **Analysis** page, add a **Line chart** with **Date[Month]** on **X-axis** and **Total Sales** on **Y-axis**.",
+      "With the line chart selected, click the third small icon under the visual gallery: **Analytics** (a magnifying glass over a chart).",
+      "Expand **Average line**, click **+ Add line**, and switch its **Data label** on.",
+      "Expand **Constant line** (the Y-axis one), click **+ Add line**, set **Value** to `200000` and give it a different colour and a data label.",
+      "Optional: add a **Max line** and a **Min line** the same way."
+     ]
+    },
+    {
+     "type": "screen",
+     "label": "Analytics pane (line chart)",
+     "areas": [
+      {
+       "name": "Constant line",
+       "where": "top",
+       "what": "A fixed value you type, such as a goal; X-axis or Y-axis versions"
+      },
+      {
+       "name": "Min line / Max line",
+       "where": "middle",
+       "what": "Lines at the lowest and highest point"
+      },
+      {
+       "name": "Average line / Median line",
+       "where": "middle",
+       "what": "Lines at the average or median of the series"
+      },
+      {
+       "name": "Percentile line",
+       "where": "middle",
+       "what": "A line at, say, the 90th percentile"
+      },
+      {
+       "name": "Trend line / Forecast",
+       "where": "lower",
+       "what": "Only listed when the X-axis is continuous (dates or numbers)"
+      },
+      {
+       "name": "Error bars",
+       "where": "bottom (newer builds)",
+       "what": "Upper and lower bounds around each point"
+      }
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: an average line at about 205.85K (2,470,158.10 / 12) and a constant line at 200K. Five months sit below 200K: Feb, Mar, Apr, May and Jun. The max line touches December (254.12K) and the min line May (162.38K)."
+    },
+    {
+     "type": "callout",
+     "tone": "tip",
+     "title": "No Trend line in the list?",
+     "text": "Date[Month] is text, so the axis is 'categorical' and Power BI hides Trend line and Forecast. To try them, replace the X-axis with **Date[MonthNo]** (a number), then in **Format visual** > **Visual** > **X-axis** set **Type** to **Continuous**. Trend line then appears in the Analytics pane."
+    },
+    {
+     "type": "p",
+     "text": "**Small multiples** repeat one chart for each value of a field, on the same scale, so you can compare shapes at a glance."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Click an empty spot and add a **Clustered column chart**.",
+      "Drag **Date[Month]** into **X-axis** and **Total Sales** into **Y-axis**.",
+      "Drag **Stores[Region]** into the **Small multiples** well.",
+      "Open **Format visual** > **Visual** > **Small multiples** (some versions: **Grid layout**) and set **Rows** 2 and **Columns** 2."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: four mini column charts titled East, North, South and West, all sharing one Y-axis scale. East's bars are clearly the shortest (324,442.90 for the year); South and West are the tallest (790,957.10 and 722,196.40)."
+    },
+    {
+     "type": "callout",
+     "tone": "why",
+     "title": "Why the same scale matters",
+     "text": "Four separate charts would each auto-scale, so East would look as big as South. Small multiples share the axis, which keeps the comparison honest."
+    }
+   ]
+  },
+  {
+   "title": "Decomposition tree and a field parameter",
+   "minutes": 20,
+   "in_one_line": "Let viewers explore a total, and switch a chart's metric with a slicer.",
+   "blocks": [
+    {
+     "type": "steps",
+     "items": [
+      "Add a page and rename it **Explore**. Add a page filter **Date[Year]** = **2025** as before.",
+      "Click the canvas and choose **Decomposition tree** (icon of a branching tree). Make it wide.",
+      "Drag **Total Sales** into **Analyze**.",
+      "Drag these into **Explain by**: **Stores[Region]**, **Stores[City]**, **Stores[StoreName]**, **Products[Category]**, **Sales[Channel]**.",
+      "On the canvas, click the **+** next to the **Total Sales** bubble and choose **Region**.",
+      "Click **+** next to **South** and choose **City**.",
+      "Click **+** next to **Bengaluru** and choose **StoreName**."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: Total Sales 2.47M splits into South 790.96K, West 722.20K, North 632.56K, East 324.44K. South splits into Bengaluru 422.94K, Chennai 198.73K, Hyderabad 169.29K. Bengaluru splits into Indiranagar 296.65K and HSR Layout 126.29K."
+    },
+    {
+     "type": "callout",
+     "tone": "tip",
+     "title": "AI splits",
+     "text": "In the **+** menu you also see **High value** and **Low value** with a light-bulb icon. Pick one and Power BI chooses the field that best explains the highest (or lowest) number at that point. To remove a level, click the **x** at the top of that column."
+    },
+    {
+     "type": "p",
+     "text": "A **field parameter** lets a viewer pick the metric. You will make one chart that shows Total Sales, Total Profit, Orders or Units Sold by Region, chosen from a slicer."
+    },
+    {
+     "type": "ui",
+     "path": [
+      "Modeling",
+      "New parameter",
+      "Fields"
+     ],
+     "note": "Top ribbon, Modeling tab"
+    },
+    {
+     "type": "steps",
+     "items": [
+      "On the **Modeling** tab click **New parameter** > **Fields**.",
+      "In **Name** type `Metric`.",
+      "From the list on the right, expand **_Measures** and tick (or drag in) **Total Sales**, **Total Profit**, **Orders**, **Units Sold**, in that order.",
+      "Keep **Add slicer to this page** ticked and click **Create**.",
+      "A slicer appears and a new table **Metric** appears in the Data pane. Select the slicer, open **Format visual** > **Visual** > **Slicer settings** > **Selection** and turn on **Single select**.",
+      "Click an empty spot, add a **Clustered column chart**, drag **Stores[Region]** to **X-axis** and the **Metric** field from the **Metric** table to **Y-axis**.",
+      "Click each option in the slicer and watch the chart."
+     ]
+    },
+    {
+     "type": "code",
+     "lang": "dax",
+     "code": "Metric = {\n    (\"Total Sales\", NAMEOF ( '_Measures'[Total Sales] ), 0),\n    (\"Total Profit\", NAMEOF ( '_Measures'[Total Profit] ), 1),\n    (\"Orders\", NAMEOF ( '_Measures'[Orders] ), 2),\n    (\"Units Sold\", NAMEOF ( '_Measures'[Units Sold] ), 3)\n}"
+    },
+    {
+     "type": "p",
+     "text": "You do not type that DAX: Power BI writes it. Click the **Metric** table in the Data pane to see it in the formula bar. Each line is: the label in the slicer, the measure it points to, and its sort order."
+    },
+    {
+     "type": "check",
+     "text": "What you should see: Total Sales: South 790.96K highest, East 324.44K lowest. Total Profit: South 574.30K, East 235.76K. Orders: South 2,626, West 2,421. Units Sold: South 6,704. The axis title changes with the choice."
+    },
+    {
+     "type": "callout",
+     "tone": "tip",
+     "title": "No Fields option under New parameter?",
+     "text": "In older versions field parameters are a preview feature. Turn it on at **File** > **Options and settings** > **Options** > **GLOBAL** > **Preview features** > **Field parameters**, click OK and restart Power BI Desktop."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Press **Ctrl+S** to save."
+     ]
+    }
+   ]
+  }
+ ],
+ "exercise": {
+  "title": "Polish on your own",
+  "brief": "Repeat today's techniques with less guidance on other fields. Save when done.",
+  "tasks": [
+   "On the **Targets** table, add **Orders** as a column and give it data bars.",
+   "On the **Analysis** line chart, add a **Median line** with a data label and compare it with the Average line.",
+   "Duplicate the waterfall (Ctrl+C, Ctrl+V) and change its **Category** to **Stores[Region]**.",
+   "Add Profit Margin % to the field parameter: click the **Metric** table, and in the formula bar add the line `(\"Profit Margin %\", NAMEOF ( '_Measures'[Profit Margin %] ), 4)` after the Units Sold line (put a comma after the Units Sold line). Press Enter.",
+   "Save your theme: **View** > Themes dropdown > **Save current theme**, as `KettleCo-theme.json` in your PowerBI-15-days folder."
+  ],
+  "expected": [
+   "Orders bars: Connaught Place (1,083) and Bandra (1,076) longest; Hazratganj (392) shortest.",
+   "Median line at about 213.54K, a little above the 205.85K average, because a few weak months (Apr, May) pull the average down.",
+   "Region waterfall total still 447.37K; West adds the most (128,776.40), then East (107,529.90), South (105,755.40) and North (105,312).",
+   "The slicer now has 5 options; with Profit Margin % chosen, all four regions sit near 72.6%, West highest at 72.70%.",
+   "A .json file you can load into another report with View > Themes > Browse for themes."
+  ]
+ },
+ "quiz": [
+  {
+   "q": "Your measure shows 102.37%. In a colour rule, what should you type for 'below 100%' with the Number option?",
+   "options": [
+    "< 100",
+    "< 1",
+    "< 100%",
+    "< 0.1"
+   ],
+   "answer": 1,
+   "why": "The measure stores the value as 1.0237, so 100% is the number 1. The Percent option means percent of the column's range, not the value."
+  },
+  {
+   "q": "What does a KPI visual show as its big number?",
+   "options": [
+    "The total for all dates",
+    "The average of the trend axis",
+    "The value at the last point of the trend axis",
+    "The target"
+   ],
+   "answer": 2,
+   "why": "The KPI shows the latest period on the trend axis (December 2025 here) compared with its goal."
+  },
+  {
+   "q": "Why put Profit Margin % on the Line y-axis of a combo chart instead of in the same columns as Total Sales?",
+   "options": [
+    "Lines are prettier",
+    "Margin is a % around 0.73 and sales are in lakhs, so it needs its own (secondary) scale",
+    "Columns cannot show percentages",
+    "Combo charts need two measures"
+   ],
+   "answer": 1,
+   "why": "The secondary axis gives the margin its own scale, otherwise it would be a flat line at the bottom."
+  },
+  {
+   "q": "What does the waterfall's Total bar show in today's chart?",
+   "options": [
+    "2025 sales",
+    "2024 sales",
+    "The 2025 minus 2024 change, 447.37K",
+    "The average change per category"
+   ],
+   "answer": 2,
+   "why": "Each bar is a category's Sales Change vs LY; the Total bar adds them up to the overall change."
+  },
+  {
+   "q": "Why might Trend line be missing from the Analytics pane?",
+   "options": [
+    "Your licence is Free",
+    "The X-axis is text (categorical) rather than dates or numbers",
+    "The chart has a title",
+    "Trend lines only work on pie charts"
+   ],
+   "answer": 1,
+   "why": "Trend line and Forecast need a continuous axis such as Date or a numeric column."
+  },
+  {
+   "q": "What is the main benefit of small multiples?",
+   "options": [
+    "They load faster",
+    "Each mini chart has its own scale",
+    "The same chart is repeated per category on a shared scale, so shapes compare fairly",
+    "They replace slicers"
+   ],
+   "answer": 2,
+   "why": "A shared axis keeps the comparison honest: East looks smaller because it is smaller."
+  },
+  {
+   "q": "What does a field parameter let a viewer do?",
+   "options": [
+    "Edit measures",
+    "Switch which measure or column a visual shows, using a slicer",
+    "Filter rows by date",
+    "Change the theme"
+   ],
+   "answer": 1,
+   "why": "The parameter table lists fields; the slicer's choice decides which one the chart uses."
+  }
+ ],
+ "if_stuck": [
+  {
+   "problem": "My colour rule paints every row the same colour.",
+   "fix": "Open the rule again and change each dropdown from **Percent** to **Number**, and type decimals (0.95, 1) instead of 95 or 100."
+  },
+  {
+   "problem": "I can't find Conditional formatting in the field dropdown.",
+   "fix": "It appears for values in a **Table** or **Matrix** (and some charts under Format visual > Columns or Bars > fx). Make sure the field is in the Columns/Values well, not Rows."
+  },
+  {
+   "problem": "The KPI is blank.",
+   "fix": "Fill all three wells (Value, Trend axis, Target) and check the page filter Year = 2025 is applied, because Total Target only has 2025 data."
+  },
+  {
+   "problem": "New parameter has no Fields option.",
+   "fix": "Turn on the preview feature: File > Options and settings > Options > GLOBAL > Preview features > Field parameters, then restart."
+  },
+  {
+   "problem": "The theme did not change some visuals.",
+   "fix": "Those visuals have hand-picked colours. In Format visual, click **Reset to default** on the colour card."
+  },
+  {
+   "problem": "The decomposition tree shows no + button.",
+   "fix": "Add at least one field to **Explain by**, then hover just right of the Total Sales bubble."
+  }
+ ],
+ "recap": [
+  "Apply and customise a report theme, and know that hand-set colours override it.",
+  "Colour table cells with rules (using Number, not Percent), data bars and icons.",
+  "Build KPI and gauge visuals against Total Target.",
+  "Use a combo chart with a secondary axis, a waterfall of change vs last year, and the Tooltips well.",
+  "Add average, constant, min and max lines from the Analytics pane, and repeat a chart with small multiples.",
+  "Explore totals with a decomposition tree and switch metrics with a field parameter."
+ ],
+ "next": "Day 12 adds navigation: a Year > Quarter > Month hierarchy you can drill into, a Store Details drill-through page reached from today's Targets table, a report page tooltip, and bookmarks plus buttons that toggle the Targets table and a chart.",
+ "resources": [
+  {
+   "title": "Apply conditional formatting in tables and matrices",
+   "url": "https://learn.microsoft.com/power-bi/create-reports/desktop-conditional-table-formatting"
+  },
+  {
+   "title": "Create key performance indicator (KPI) visualizations",
+   "url": "https://learn.microsoft.com/power-bi/visuals/power-bi-visualization-kpi"
+  },
+  {
+   "title": "Create and view decomposition tree visuals",
+   "url": "https://learn.microsoft.com/power-bi/visuals/power-bi-visualization-decomposition-tree"
+  },
+  {
+   "title": "Use report themes in Power BI Desktop",
+   "url": "https://learn.microsoft.com/power-bi/create-reports/desktop-report-themes"
+  }
+ ]
+}

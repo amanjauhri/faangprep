@@ -1,0 +1,663 @@
+{
+ "day": 9,
+ "title": "DAX part 2: CALCULATE and context",
+ "subtitle": "Change a measure's lens with CALCULATE, remove filters for percent of total, walk tables row by row with SUMX, and rank and compare against target.",
+ "phase": "DAX",
+ "level": "Intermediate",
+ "minutes": 120,
+ "goal": "By the end of today you can use CALCULATE to change the filter context of a measure, use ALL, REMOVEFILTERS and ALLSELECTED for shares of total, write iterators with SUMX and RELATED, tidy formulas with VAR and RETURN, rank with RANKX and build Sales vs Target %.",
+ "you_will_build": "A new DAX Lab page with Delivery Sales, % of Total Sales, % of Selected, an iterator check, a product ranking table and a store table showing Sales vs Target % and Target Gap for 2025.",
+ "builds_on": "Day 8 (your _Measures table, [Total Sales] and [Total Target], and the idea of filter context as the lens each cell looks through), Day 5 (relationships that RELATED follows) and Day 7 (slicers that ALLSELECTED respects).",
+ "files": [],
+ "plan": [
+  {
+   "minutes": 15,
+   "label": "See filter context in a matrix"
+  },
+  {
+   "minutes": 20,
+   "label": "CALCULATE: change the lens"
+  },
+  {
+   "minutes": 20,
+   "label": "ALL, REMOVEFILTERS and ALLSELECTED"
+  },
+  {
+   "minutes": 20,
+   "label": "RELATED and SUMX: row by row"
+  },
+  {
+   "minutes": 20,
+   "label": "VAR, RETURN and RANKX"
+  },
+  {
+   "minutes": 10,
+   "label": "Sales vs Target %"
+  },
+  {
+   "minutes": 15,
+   "label": "Exercise and quiz"
+  }
+ ],
+ "terms": [
+  {
+   "term": "CALCULATE",
+   "meaning": "The function that evaluates a measure through a changed lens. You give it a measure and one or more filter instructions."
+  },
+  {
+   "term": "Filter argument",
+   "meaning": "An instruction inside CALCULATE after the measure, such as Sales[Channel] = \"Delivery\". It adds or replaces a filter for that calculation only."
+  },
+  {
+   "term": "Filter modifier",
+   "meaning": "A function used inside CALCULATE that changes filters rather than adding one, such as REMOVEFILTERS or ALL."
+  },
+  {
+   "term": "REMOVEFILTERS",
+   "meaning": "Takes filters off a table or column for this calculation. Like taking off the coloured glasses for one look."
+  },
+  {
+   "term": "ALL",
+   "meaning": "Older, more flexible cousin of REMOVEFILTERS. Inside CALCULATE it removes filters; elsewhere it returns a whole table or column ignoring filters, which RANKX uses."
+  },
+  {
+   "term": "ALLSELECTED",
+   "meaning": "Removes the filters coming from the visual's own rows and columns but keeps the slicer and filter-pane choices. Used for percent of what the viewer selected."
+  },
+  {
+   "term": "RELATED",
+   "meaning": "Fetches a value from the one side of a relationship, for example the UnitCost of the product on the current Sales row. Like a VLOOKUP that follows the model's lines."
+  },
+  {
+   "term": "Iterator",
+   "meaning": "A function that walks a table row by row, works something out for each row, then combines the results. Names usually end in X: SUMX, AVERAGEX, RANKX."
+  },
+  {
+   "term": "SUMX",
+   "meaning": "Iterator that computes an expression for every row of a table and adds the results."
+  },
+  {
+   "term": "Context transition",
+   "meaning": "When a measure is used inside an iterator, Power BI turns the current row into a filter so the measure is evaluated for that row only. It is why RANKX can compute sales per product."
+  },
+  {
+   "term": "VAR / RETURN",
+   "meaning": "VAR stores a value under a name inside a formula; RETURN says what the formula finally gives back. Makes long formulas readable and avoids repeating work."
+  },
+  {
+   "term": "RANKX",
+   "meaning": "Ranks the current item against a list of items by a measure, for example product rank by Total Sales."
+  },
+  {
+   "term": "HASONEVALUE",
+   "meaning": "Returns TRUE when exactly one value of a column is visible in the current cell. Used to hide a rank on the Total row."
+  }
+ ],
+ "sections": [
+  {
+   "title": "See filter context in a matrix",
+   "minutes": 15,
+   "in_one_line": "Every cell of a matrix has its own lens made of its row, its column and the slicers.",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "On Day 8 you met filter context: the lens each cell looks through. Today you learn to change that lens on purpose. First, look at it closely."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Open **KettleCo.pbix** from your `Documents\\PowerBI-15-days` folder.",
+      "Add a page with the **+** at the bottom and rename it **DAX Lab**.",
+      "Go to **Overview**, select the Year slicer, open **View** > **Sync slicers** and tick sync and visible for **DAX Lab**. Go back to **DAX Lab** and set the slicer to **2025**.",
+      "On DAX Lab add a **Matrix** visual.",
+      "Drag **Products** > **Category** into **Rows**, **Sales** > **Channel** into **Columns**, and **_Measures** > **Total Sales** into **Values**."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see for 2025: the Coffee row under Delivery shows 202,355.50. The Delivery column total is 494,716.10, the Coffee row total is 1,066,283.00, and the bottom-right grand total is 2,470,158.10."
+    },
+    {
+     "type": "table",
+     "head": [
+      "Cell",
+      "Its lens (filter context)",
+      "Total Sales"
+     ],
+     "rows": [
+      [
+       "Coffee, Delivery",
+       "Year 2025, Category Coffee, Channel Delivery",
+       "202,355.50"
+      ],
+      [
+       "Coffee, Total",
+       "Year 2025, Category Coffee, any channel",
+       "1,066,283.00"
+      ],
+      [
+       "Total, Delivery",
+       "Year 2025, any category, Channel Delivery",
+       "494,716.10"
+      ],
+      [
+       "Total, Total",
+       "Year 2025 only",
+       "2,470,158.10"
+      ]
+     ]
+    },
+    {
+     "type": "p",
+     "text": "The formula is the same in every cell: `SUM ( Sales[SalesAmount] )`. Only the lens changes. CALCULATE lets you write a measure that changes the lens itself."
+    },
+    {
+     "type": "callout",
+     "tone": "sql",
+     "title": "If you know SQL",
+     "text": "Each cell is like one result row of `SELECT SUM(SalesAmount) ... WHERE Year = 2025 GROUP BY Category, Channel`, and the totals are extra queries with fewer GROUP BY columns. CALCULATE is how a DAX measure rewrites its own WHERE clause."
+    }
+   ]
+  },
+  {
+   "title": "CALCULATE: change the lens",
+   "minutes": 20,
+   "in_one_line": "CALCULATE ( measure, filter ) evaluates the measure with a filter added or replaced.",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "CALCULATE is the most important function in DAX. Its shape is `CALCULATE ( what to compute, filter, filter, ... )`. Think of it as saying: work out this measure, but look through these glasses instead."
+    },
+    {
+     "type": "code",
+     "lang": "dax",
+     "code": "Delivery Sales = CALCULATE ( [Total Sales], Sales[Channel] = \"Delivery\" )"
+    },
+    {
+     "type": "list",
+     "items": [
+      "`[Total Sales]` is what to compute (your Day 8 measure).",
+      "`Sales[Channel] = \"Delivery\"` is the filter argument. It replaces any existing filter on the Channel column with Delivery.",
+      "Filters on other columns (Year, Category, Region) are left alone."
+     ]
+    },
+    {
+     "type": "steps",
+     "items": [
+      "In the Data pane click **_Measures**, then **Home** > **New measure**.",
+      "Type the **Delivery Sales** formula above and press **Enter**. Format it as rupee currency with 2 decimals on **Measure tools**.",
+      "Add a **Card** with **Delivery Sales** (Year 2025).",
+      "Drag **Delivery Sales** into the matrix **Values** as well, under Total Sales."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: the card shows 494.72K (exact 494,716.10). In the matrix, Delivery Sales for Coffee is 202,355.50 in every channel column, including Dine-in and Takeaway, and the grand total is 494,716.10."
+    },
+    {
+     "type": "callout",
+     "tone": "why",
+     "title": "Why does Dine-in show Delivery's number?",
+     "text": "In the Coffee, Dine-in cell the lens says Channel = Dine-in. CALCULATE replaces that with Channel = Delivery, so the cell shows Coffee Delivery sales. The Category filter (Coffee) survives because you did not touch it. This replace-not-add behaviour is the key thing to remember about CALCULATE."
+    },
+    {
+     "type": "code",
+     "lang": "dax",
+     "code": "Delivery Share % = DIVIDE ( [Delivery Sales], [Total Sales] )"
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Create **Delivery Share %** above and format it as a percentage with 2 decimals.",
+      "Add a **Table** visual with **Stores** > **Region**, **Total Sales**, **Delivery Sales** and **Delivery Share %**."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see for 2025: South has the highest Delivery Share % at 23.45% (185,476.90 of 790,957.10), West 18.51%, North 17.86%, East 19.29%. The total row shows 20.03%."
+    },
+    {
+     "type": "callout",
+     "tone": "tip",
+     "title": "More than one filter",
+     "text": "You can stack filter arguments, separated by commas: `CALCULATE ( [Total Sales], Sales[Channel] = \"Delivery\", Products[Category] = \"Coffee\" )` gives Coffee delivered. All of them apply together, like AND."
+    }
+   ]
+  },
+  {
+   "title": "ALL, REMOVEFILTERS and ALLSELECTED",
+   "minutes": 20,
+   "in_one_line": "Remove filters to get a grand total in every row, then divide for percent of total or percent of selection.",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "To answer what share of sales is Coffee, each row needs two numbers: its own sales and the grand total. The grand total needs the Category filter taken off. That is what REMOVEFILTERS does inside CALCULATE."
+    },
+    {
+     "type": "code",
+     "lang": "dax",
+     "code": "% of Total Sales =\nDIVIDE (\n    [Total Sales],\n    CALCULATE ( [Total Sales], REMOVEFILTERS ( Products ) )\n)"
+    },
+    {
+     "type": "list",
+     "items": [
+      "`REMOVEFILTERS ( Products )` takes off every filter on the Products table (Category, Product, Price Band) for the bottom half of the division.",
+      "Filters on other tables stay, so the Year 2025 slicer still applies. The bottom number is total 2025 sales.",
+      "`ALL ( Products )` in the same place gives the same result. REMOVEFILTERS is the newer, clearer name; you will see ALL a lot in older examples."
+     ]
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Create the **% of Total Sales** measure (press **Shift+Enter** for new lines, or type it on one line). Format as percentage, 2 decimals.",
+      "Add a **Table** visual with **Products** > **Category**, **Total Sales** and **% of Total Sales**.",
+      "Sort by Total Sales, high to low."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see for 2025: Coffee 43.17%, Tea 29.06%, Snacks 17.72%, Desserts 6.21%, Merchandise 3.84%, and 100.00% on the Total row."
+    },
+    {
+     "type": "p",
+     "text": "Now suppose the viewer picks only Coffee and Tea in a slicer. Should Coffee be 43% (of everything) or a share of just those two? ALLSELECTED gives the second answer: it removes the table visual's own row filters but keeps what the viewer selected."
+    },
+    {
+     "type": "code",
+     "lang": "dax",
+     "code": "% of Selected =\nDIVIDE (\n    [Total Sales],\n    CALCULATE ( [Total Sales], ALLSELECTED ( Products ) )\n)"
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Create **% of Selected** and format it as a percentage, 2 decimals.",
+      "Add it to the category table from the previous steps.",
+      "Add a **Slicer** with **Products** > **Category** (Vertical list style) next to the table.",
+      "Hold **Ctrl** and tick **Coffee** and **Tea** in the slicer."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see with Coffee and Tea selected (2025): % of Total Sales still says Coffee 43.17% and Tea 29.06% (total 72.23%), but % of Selected says Coffee 59.77% and Tea 40.23% (total 100.00%). Clear the Category slicer when done."
+    },
+    {
+     "type": "table",
+     "head": [
+      "Inside CALCULATE",
+      "Removes",
+      "Keeps",
+      "Use for"
+     ],
+     "rows": [
+      [
+       "REMOVEFILTERS ( Products )",
+       "All filters on Products, including slicers",
+       "Other tables' filters",
+       "Share of the grand total"
+      ],
+      [
+       "ALL ( Products )",
+       "Same as REMOVEFILTERS here",
+       "Other tables' filters",
+       "Same; older style"
+      ],
+      [
+       "ALLSELECTED ( Products )",
+       "Only the visual's own rows and columns",
+       "Slicers and Filters pane choices",
+       "Share of what the viewer picked"
+      ]
+     ]
+    },
+    {
+     "type": "callout",
+     "tone": "sql",
+     "title": "If you know SQL",
+     "text": "% of Total Sales is like `SUM(SalesAmount) / SUM(SUM(SalesAmount)) OVER ()` in a grouped query: the window function sees all groups while the WHERE clause (here, Year 2025) still applies."
+    }
+   ]
+  },
+  {
+   "title": "RELATED and SUMX: row by row",
+   "minutes": 20,
+   "in_one_line": "Iterators walk a table row by row, and RELATED fetches values from a linked table for the current row.",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "SUM can only add up a column that already exists. What if the number you need must be worked out per row first, like quantity times price times one minus discount? That is a job for an **iterator**."
+    },
+    {
+     "type": "p",
+     "text": "SUMX is like a cashier ringing up a bill line by line: for each line it multiplies quantity by price, then it totals the bill. The X means it iterates."
+    },
+    {
+     "type": "code",
+     "lang": "dax",
+     "code": "Sales (SUMX) =\nSUMX (\n    Sales,\n    Sales[Quantity] * Sales[UnitPrice] * ( 1 - Sales[DiscountPct] )\n)"
+    },
+    {
+     "type": "list",
+     "items": [
+      "First argument `Sales`: the table to walk through, one row at a time (row context, the finger from Day 8).",
+      "Second argument: the expression worked out for each row.",
+      "SUMX adds all those row results. Other iterators: AVERAGEX, MINX, MAXX, COUNTX."
+     ]
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Create **Sales (SUMX)** and format it as rupee currency, 2 decimals.",
+      "Add a **Card** with **Sales (SUMX)** next to your Total Sales card on DAX Lab."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see for 2025: 2.47M, exactly 2,470,158.10, the same as Total Sales. The SalesAmount column already held this row calculation; SUMX proves you could have computed it yourself."
+    },
+    {
+     "type": "p",
+     "text": "**RELATED** reaches across a relationship to the one side. On each Sales row it can read that row's product from Products, because of the Sales to Products line you drew on Day 5."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Go to **Table view** (grid icon, left edge) and click the **Sales** table.",
+      "On **Table tools** click **New column** and enter `Product Category = RELATED ( Products[Category] )`.",
+      "Scroll right: each Sales row now shows its category, fetched from Products.",
+      "This was only a demo. Right-click the **Product Category** column header and choose **Delete**, then confirm. The relationship already lets Products[Category] filter Sales, so copying it is waste.",
+      "Back in **Report view**, create the measure below and put it on a card."
+     ]
+    },
+    {
+     "type": "code",
+     "lang": "dax",
+     "code": "Cost (RELATED) =\nSUMX (\n    Sales,\n    Sales[Quantity] * RELATED ( Products[UnitCost] )\n)"
+    },
+    {
+     "type": "check",
+     "text": "What you should see for 2025: Cost (RELATED) shows 675,619.00, exactly the same as your Day 8 Total Cost. On Day 4 you copied UnitCost into Sales with Merge Queries; RELATED does the same look-up in DAX without copying a column."
+    },
+    {
+     "type": "callout",
+     "tone": "warn",
+     "title": "RELATED goes one way",
+     "text": "RELATED works from the many side to the one side (Sales row looks up its single product). From Products you cannot RELATED into Sales, because one product has many sales rows. Use an aggregate such as a measure for that direction."
+    },
+    {
+     "type": "callout",
+     "tone": "sql",
+     "title": "If you know SQL",
+     "text": "`SUMX ( Sales, Sales[Quantity] * RELATED ( Products[UnitCost] ) )` is `SELECT SUM(s.Quantity * p.UnitCost) FROM Sales s JOIN Products p ON s.ProductID = p.ProductID`, with the WHERE supplied by the filter context."
+    }
+   ]
+  },
+  {
+   "title": "VAR, RETURN and RANKX",
+   "minutes": 20,
+   "in_one_line": "Name the steps of a formula with variables, then rank products by sales.",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "As formulas grow, they get hard to read. **VAR** lets you name an intermediate result, like writing subtotals on a rough sheet before the final answer. **RETURN** gives the final answer."
+    },
+    {
+     "type": "code",
+     "lang": "dax",
+     "code": "Profit Margin % (VAR) =\nVAR SalesValue = [Total Sales]\nVAR CostValue = [Total Cost]\nVAR ProfitValue = SalesValue - CostValue\nRETURN\n    DIVIDE ( ProfitValue, SalesValue )"
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Create **Profit Margin % (VAR)** using **Shift+Enter** between lines. Format as percentage, 2 decimals.",
+      "Put it on a card next to your Day 8 Profit Margin % card."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see for 2025: both cards show 72.65%. Same answer, easier to read. Each VAR is computed once and reused, which can also make big formulas faster."
+    },
+    {
+     "type": "p",
+     "text": "**RANKX** answers: where does this product stand among all products? It walks a list of every product, works out each one's Total Sales, and finds the position of the current product."
+    },
+    {
+     "type": "code",
+     "lang": "dax",
+     "code": "Product Rank =\nIF (\n    HASONEVALUE ( Products[Product] ),\n    RANKX ( ALL ( Products[Product] ), [Total Sales] )\n)"
+    },
+    {
+     "type": "list",
+     "items": [
+      "`ALL ( Products[Product] )` here is not inside CALCULATE. It returns the full list of 20 products, ignoring the table's row filter, so each product is ranked against all of them.",
+      "`[Total Sales]` is evaluated once per product in that list. Because it is a measure inside an iterator, Power BI turns each product row into a filter (context transition), so it gets that product's sales.",
+      "`HASONEVALUE ( Products[Product] )` is TRUE on product rows and FALSE on the Total row, so the Total row shows blank instead of a meaningless rank of 1.",
+      "Ties get the same rank. Add `, , DESC, DENSE` after [Total Sales] if you want 1, 2, 2, 3 instead of 1, 2, 2, 4."
+     ]
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Create **Product Rank** and format it as a whole number.",
+      "Add a **Table** visual with **Products** > **Product**, **Total Sales** and **Product Rank**.",
+      "Click the **Product Rank** column header to sort from 1 upward."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see for 2025: 1 Hazelnut Frappe (281,612.00), 2 Cafe Mocha, 3 Cold Brew, 4 Iced Peach Tea, 5 Cappuccino, 6 Kashmiri Kahwa ... 20 Kettle Mug (32,490.00). The Total row has no rank. Click 2024: Cold Brew becomes 2."
+    },
+    {
+     "type": "callout",
+     "tone": "sql",
+     "title": "If you know SQL",
+     "text": "Product Rank is `RANK() OVER (ORDER BY SUM(SalesAmount) DESC)` over a `GROUP BY Product`. HASONEVALUE plays the role of not showing a rank on the ROLLUP total row."
+    }
+   ]
+  },
+  {
+   "title": "Sales vs Target %",
+   "minutes": 10,
+   "in_one_line": "Compare actual sales to the 2025 targets, store by store, and see why the year filter matters.",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "On Day 4 you unpivoted the targets file into the Targets table, and on Day 5 you linked it to Stores and Date. Now the two meet in one measure."
+    },
+    {
+     "type": "code",
+     "lang": "dax",
+     "code": "Sales vs Target % = DIVIDE ( [Total Sales], [Total Target] )\n\nTarget Gap =\nVAR SalesValue = [Total Sales]\nVAR TargetValue = [Total Target]\nRETURN\n    IF ( NOT ISBLANK ( TargetValue ), SalesValue - TargetValue )"
+    },
+    {
+     "type": "list",
+     "items": [
+      "These are two measures: create **Sales vs Target %** first, then **Target Gap**.",
+      "`ISBLANK ( TargetValue )` is TRUE when there is no target. `NOT` flips it. So Target Gap is only calculated where a target exists, and is blank otherwise.",
+      "Without that IF, a 2024 cell would show sales minus nothing, which looks like a huge beat. Guarding against blanks is a habit pros have."
+     ]
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Format **Sales vs Target %** as a percentage (2 decimals) and **Target Gap** as rupee currency.",
+      "Add a **Table** visual with **Stores** > **StoreID**, **Stores** > **StoreName**, **Total Sales**, **Total Target**, **Sales vs Target %** and **Target Gap**.",
+      "Make sure the Year slicer is on **2025**.",
+      "Sort by **Sales vs Target %**, high to low.",
+      "Press **Ctrl+S**."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see for 2025: KC11 Kettle & Co Park Street on top at 117.57% (gap 30,922.20) and KC12 Kettle & Co Salt Lake at the bottom at 72.54% (gap -44,479.30). The Total row shows 2,470,158.10 against 2,413,000, which is 102.37%, a gap of 57,158.10."
+    },
+    {
+     "type": "callout",
+     "tone": "warn",
+     "title": "Targets exist only for 2025",
+     "text": "Clear the Year slicer and the total jumps to 186.20%, because Total Sales now includes 2024 but Total Target is still only 2025. Always show Sales vs Target % with Year = 2025, using the slicer or a page-level filter on Date > Year from Day 7."
+    }
+   ]
+  }
+ ],
+ "exercise": {
+  "title": "Answer business questions with CALCULATE",
+  "brief": "Write four measures on your own and check them against the numbers below. Keep the Year slicer on 2025.",
+  "tasks": [
+   "Create `Coffee Sales = CALCULATE ( [Total Sales], Products[Category] = \"Coffee\" )` and show it on a card.",
+   "Create `Discount Given = SUMX ( Sales, Sales[Quantity] * Sales[UnitPrice] ) - [Total Sales]`, which is the rupee value of discounts.",
+   "Create `% of Category = DIVIDE ( [Total Sales], CALCULATE ( [Total Sales], REMOVEFILTERS ( Products[Product] ) ) )`. Build a matrix with **Products** > **Category** then **Products** > **Product** in Rows, and expand Coffee (use the visual's expand controls or right-click a category > Expand).",
+   "Create `Store Rank = IF ( HASONEVALUE ( Stores[StoreName] ), RANKX ( ALL ( Stores ), [Sales vs Target %] ) )` and add it to your store target table. It uses ALL ( Stores ), not ALL ( Stores[StoreName] ), because that table also has StoreID in it, and a leftover StoreID filter would make every store rank 1.",
+   "Explain in one sentence why Delivery Sales shows the same value in the Dine-in and Takeaway columns of your first matrix."
+  ],
+  "expected": [
+   "Coffee Sales card: about 1.07M (exact 1,066,283.00).",
+   "Discount Given: 50,380.90 in 2025, about 2% of the 2,520,539.00 that would have been charged at full price.",
+   "% of Category inside Coffee: Hazelnut Frappe 26.41%, Cafe Mocha 22.53%, Cold Brew 21.56%, Cappuccino 19.36%, Filter Coffee 10.14%, and Coffee's own row 100.00%. It only works with Category above Product in Rows; with Product alone it equals the share of all sales.",
+   "Store Rank: Park Street 1, Powai 2 (110.98%), HSR Layout 3 (110.78%), down to Salt Lake 12 (72.54%).",
+   "CALCULATE replaces the Channel filter from the column with Channel = Delivery, while the Category filter from the row stays."
+  ]
+ },
+ "quiz": [
+  {
+   "q": "What does CALCULATE ( [Total Sales], Sales[Channel] = \"Delivery\" ) show in a cell whose lens is Channel = Takeaway, Category = Tea?",
+   "options": [
+    "Takeaway Tea sales",
+    "Delivery Tea sales",
+    "All Delivery sales",
+    "Blank"
+   ],
+   "answer": 1,
+   "why": "The Channel filter is replaced by Delivery; the Category filter (Tea) is untouched."
+  },
+  {
+   "q": "Which formula gives each category's share of total 2025 sales when a Year slicer is set to 2025?",
+   "options": [
+    "DIVIDE ( [Total Sales], SUM ( Sales[SalesAmount] ) )",
+    "DIVIDE ( [Total Sales], CALCULATE ( [Total Sales], REMOVEFILTERS ( Products ) ) )",
+    "DIVIDE ( [Total Sales], CALCULATE ( [Total Sales], REMOVEFILTERS ( 'Date' ) ) )",
+    "CALCULATE ( [Total Sales], ALL ( Sales ) )"
+   ],
+   "answer": 1,
+   "why": "Removing filters on Products gives the total across categories while keeping the Year filter on the Date table."
+  },
+  {
+   "q": "A viewer selects Coffee and Tea in a slicer. Which modifier makes Coffee plus Tea add up to 100%?",
+   "options": [
+    "ALL",
+    "REMOVEFILTERS",
+    "ALLSELECTED",
+    "RELATED"
+   ],
+   "answer": 2,
+   "why": "ALLSELECTED removes the visual's own row filters but keeps the slicer selection, so the base is Coffee plus Tea."
+  },
+  {
+   "q": "What does SUMX do that SUM cannot?",
+   "options": [
+    "Adds text",
+    "Works out an expression for each row first, then adds the results",
+    "Ignores filters",
+    "Counts distinct values"
+   ],
+   "answer": 1,
+   "why": "SUM adds an existing column. SUMX is an iterator that computes per row, such as Quantity times UnitPrice, then sums."
+  },
+  {
+   "q": "Why does the Product Rank formula use HASONEVALUE?",
+   "options": [
+    "To make ranking faster",
+    "To show blank instead of a meaningless rank on the Total row",
+    "To break ties",
+    "To rank only 2025"
+   ],
+   "answer": 1,
+   "why": "On the Total row many products are visible, so HASONEVALUE is FALSE and the IF returns blank."
+  },
+  {
+   "q": "You can write RELATED ( Products[UnitCost] ) in a Sales calculated column. Why does it work?",
+   "options": [
+    "Because both tables have a UnitCost column",
+    "Because Sales is on the many side of a relationship to Products, so each Sales row has exactly one related product",
+    "Because RELATED ignores relationships",
+    "Because Products is a fact table"
+   ],
+   "answer": 1,
+   "why": "RELATED follows a relationship from the many side to the one side, where there is exactly one matching row."
+  },
+  {
+   "q": "Sales vs Target % shows 186.20% with no Year filter. What is going on?",
+   "options": [
+    "Stores beat target by a lot",
+    "Total Sales includes 2024 but targets exist only for 2025",
+    "The relationship to Targets is broken",
+    "DIVIDE is wrong"
+   ],
+   "answer": 1,
+   "why": "The top number covers two years and the bottom only one. Filter Year to 2025 to compare like with like (102.37%)."
+  },
+  {
+   "q": "What is the main benefit of VAR and RETURN?",
+   "options": [
+    "They change the filter context",
+    "They name intermediate results so a formula is easier to read and each value is computed once",
+    "They create new columns",
+    "They are required in every measure"
+   ],
+   "answer": 1,
+   "why": "Variables are named steps. They make formulas readable and avoid repeating the same calculation."
+  }
+ ],
+ "if_stuck": [
+  {
+   "problem": "CALCULATE says the syntax is incorrect.",
+   "fix": "Check that text is in straight double quotes (\"Delivery\", not curly quotes from a word processor), that there is a comma between the measure and each filter, and that brackets balance. Retype the quotes in Power BI if you pasted from elsewhere."
+  },
+  {
+   "problem": "% of Total Sales shows 100% on every row.",
+   "fix": "The rows probably come from a column of a different table than the one you removed filters on. Use REMOVEFILTERS ( Products ) when the rows are Products > Category, and make sure the field in Rows really is from Products."
+  },
+  {
+   "problem": "Product Rank shows 1 on every row.",
+   "fix": "You probably wrote RANKX ( Products, ... ) or forgot ALL. Use ALL ( Products[Product] ) so each product is ranked against the full list, not only itself."
+  },
+  {
+   "problem": "RELATED does not show up in IntelliSense or gives an error.",
+   "fix": "Check in Model view that Sales is linked to Products on ProductID (Day 5), and that you are writing the column in the Sales table, not in Products."
+  },
+  {
+   "problem": "Sales vs Target % looks far too high.",
+   "fix": "Set the Year slicer to 2025. Targets exist only for 2025, so including 2024 sales inflates the ratio."
+  },
+  {
+   "problem": "My multi-line formula will not accept Enter for a new line.",
+   "fix": "Use Shift+Enter for a new line. Plain Enter commits the formula."
+  }
+ ],
+ "recap": [
+  "Read a matrix cell's filter context and explain why every cell gives a different answer from the same formula.",
+  "Use CALCULATE with a filter argument and explain that it replaces filters on the same column.",
+  "Build percent of total with REMOVEFILTERS or ALL, and percent of selection with ALLSELECTED.",
+  "Write iterators with SUMX and fetch values across a relationship with RELATED.",
+  "Use VAR and RETURN to make formulas readable, and rank items with RANKX and HASONEVALUE.",
+  "Build Sales vs Target % and Target Gap, and know to use them with Year = 2025."
+ ],
+ "next": "Tomorrow is time intelligence: year-to-date, same period last year, month-on-month and rolling three months. They are all CALCULATE with special date filters, which is why your marked Date table from Day 5 matters so much.",
+ "resources": [
+  {
+   "title": "CALCULATE function (DAX)",
+   "url": "https://learn.microsoft.com/en-us/dax/calculate-function-dax"
+  },
+  {
+   "title": "ALLSELECTED function (DAX)",
+   "url": "https://learn.microsoft.com/en-us/dax/allselected-function-dax"
+  },
+  {
+   "title": "RANKX function (DAX)",
+   "url": "https://learn.microsoft.com/en-us/dax/rankx-function-dax"
+  },
+  {
+   "title": "Use variables to improve your DAX formulas",
+   "url": "https://learn.microsoft.com/en-us/dax/best-practices/dax-variables"
+  }
+ ]
+}

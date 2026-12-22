@@ -1,0 +1,13 @@
+StoreID,StoreName,City,State,Region,OpenDate,StoreSize
+KC01,Kettle & Co Bandra,Mumbai,Maharashtra,West,2021-03-15,Large
+KC02,Kettle & Co Powai,Mumbai,Maharashtra,West,2022-07-01,Medium
+KC03,Kettle & Co Koregaon Park,Pune,Maharashtra,West,2022-01-10,Medium
+KC04,Kettle & Co Indiranagar,Bengaluru,Karnataka,South,2021-06-20,Large
+KC05,Kettle & Co HSR Layout,Bengaluru,Karnataka,South,2023-02-14,Small
+KC06,Kettle & Co T Nagar,Chennai,Tamil Nadu,South,2022-09-05,Medium
+KC07,Kettle & Co Jubilee Hills,Hyderabad,Telangana,South,2023-08-01,Medium
+KC08,Kettle & Co Connaught Place,New Delhi,Delhi,North,2021-11-11,Large
+KC09,Kettle & Co Cyber Hub,Gurugram,Haryana,North,2022-04-18,Medium
+KC10,Kettle & Co Hazratganj,Lucknow,Uttar Pradesh,North,2024-01-08,Small
+KC11,Kettle & Co Park Street,Kolkata,West Bengal,East,2022-12-01,Medium
+KC12,Kettle & Co Salt Lake,Kolkata,West Bengal,East,2024-06-15,Small

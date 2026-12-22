@@ -1,0 +1,676 @@
+{
+ "day": 10,
+ "title": "DAX time intelligence",
+ "subtitle": "Year-to-date, last year, month-on-month and rolling totals, built on your Date table",
+ "phase": "DAX",
+ "level": "Intermediate",
+ "minutes": 110,
+ "goal": "By the end of today you can write the time measures every business report asks for (YTD, same period last year, YoY %, previous month, MoM %, rolling 3 months) and explain why they only work with a proper, marked Date table.",
+ "you_will_build": "A new **Time** page with a Year > Month matrix of eight time measures, a this-year vs last-year line chart and three cards.",
+ "builds_on": "Day 5 (the Date table you created, marked and joined to Sales), Day 8 (measures in the `_Measures` table, especially [Total Sales]) and Day 9 (CALCULATE changes the filter, VAR / RETURN).",
+ "files": [],
+ "plan": [
+  {
+   "minutes": 15,
+   "label": "Why time intelligence needs the Date table"
+  },
+  {
+   "minutes": 20,
+   "label": "Time matrix, year-to-date and month-to-date"
+  },
+  {
+   "minutes": 20,
+   "label": "Last year and YoY %"
+  },
+  {
+   "minutes": 20,
+   "label": "Previous month, MoM % and rolling 3 months"
+  },
+  {
+   "minutes": 15,
+   "label": "Put the time measures on the page"
+  },
+  {
+   "minutes": 20,
+   "label": "Exercise and quiz"
+  }
+ ],
+ "terms": [
+  {
+   "term": "Time intelligence",
+   "meaning": "DAX functions that answer questions about time, like 'so far this year' or 'same month last year'. They work by moving the date filter to other dates for you."
+  },
+  {
+   "term": "Base measure",
+   "meaning": "A simple measure, like [Total Sales], that other measures reuse. Every time measure today wraps [Total Sales] instead of repeating SUM ( Sales[SalesAmount] )."
+  },
+  {
+   "term": "Year-to-date (YTD)",
+   "meaning": "A running total from 1 January up to the current date, which restarts every new year. Like a fuel meter that resets each New Year."
+  },
+  {
+   "term": "Month-to-date (MTD)",
+   "meaning": "A running total from the 1st of the month up to the current date. It restarts every month."
+  },
+  {
+   "term": "Same period last year (LY)",
+   "meaning": "The same dates one year earlier. For December 2025 that is December 2024."
+  },
+  {
+   "term": "Year-over-year (YoY) %",
+   "meaning": "How much bigger (or smaller) this period is than the same period last year, as a percentage: (this year - last year) / last year."
+  },
+  {
+   "term": "Month-over-month (MoM) %",
+   "meaning": "How much this month changed compared with the month just before it, as a percentage."
+  },
+  {
+   "term": "Rolling total",
+   "meaning": "A total over a window that slides forward, such as 'the last 3 months'. It smooths out one-off spikes. Also called a moving total."
+  },
+  {
+   "term": "Date shift",
+   "meaning": "Taking the dates in the current filter and moving them all by a fixed amount, like back 1 month or back 1 year. DATEADD is the general date-shift function."
+  },
+  {
+   "term": "Contiguous dates",
+   "meaning": "Dates with no gaps: every single day is present, one row each. Time intelligence needs this in the Date table."
+  },
+  {
+   "term": "Financial year (fiscal year)",
+   "meaning": "A company's accounting year, which may not start in January. In India most companies use 1 April to 31 March."
+  },
+  {
+   "term": "Blank (in a time measure)",
+   "meaning": "What a measure shows when there is nothing to compare with, for example last year's sales for 2024, because the data has no 2023."
+  }
+ ],
+ "sections": [
+  {
+   "title": "Why time intelligence needs the Date table",
+   "minutes": 15,
+   "in_one_line": "Time functions slide your date filter to other dates, and they need one complete, marked calendar to slide along.",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "Managers ask about time all the time: **How much have we sold so far this year?** **Is this December better than last December?** **Did sales grow since last month?** DAX has ready-made functions for these. Together they are called **time intelligence**."
+    },
+    {
+     "type": "p",
+     "text": "Picture the **Date table** from Day 5 as the company's wall calendar. A time function puts its finger on the dates of the current row, then slides: back one year, back one month, or from 1 January up to today. It can only slide along a calendar that has every day and no gaps."
+    },
+    {
+     "type": "table",
+     "head": [
+      "Business question",
+      "Measure you will build",
+      "DAX function"
+     ],
+     "rows": [
+      [
+       "Sales so far this year",
+       "Sales YTD",
+       "TOTALYTD"
+      ],
+      [
+       "Sales so far this month",
+       "Sales MTD",
+       "TOTALMTD"
+      ],
+      [
+       "Same dates last year",
+       "Sales LY",
+       "SAMEPERIODLASTYEAR"
+      ],
+      [
+       "Growth vs last year",
+       "YoY %",
+       "DIVIDE + Sales LY"
+      ],
+      [
+       "Last month's sales",
+       "Sales Prev Month",
+       "DATEADD (-1, MONTH)"
+      ],
+      [
+       "Growth vs last month",
+       "MoM %",
+       "DIVIDE + Sales Prev Month"
+      ],
+      [
+       "Last 3 months together",
+       "Rolling 3M",
+       "DATESINPERIOD (-3, MONTH)"
+      ],
+      [
+       "Last year's YTD, to compare",
+       "Sales LY YTD",
+       "SAMEPERIODLASTYEAR on Sales YTD"
+      ]
+     ]
+    },
+    {
+     "type": "callout",
+     "tone": "why",
+     "title": "Why the marked Date table matters",
+     "text": "1) **Complete calendar.** Time functions expect one row per day with no gaps, covering whole years. Your `CALENDAR(DATE(2024,1,1), DATE(2025,12,31))` table has exactly that: 731 rows. Marking it makes Power BI check this. 2) **Clean jumps.** When a row says Year = 2025 and the measure asks for 2024 dates, the two filters would clash and give blank. Because the Date table is marked as the official calendar (and joined on a real date column), CALCULATE drops the Year and Month filters and keeps only the moved dates. 3) **No hidden copies.** With Auto date/time off (Day 5), there are no hidden date tables competing with yours."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Open **KettleCo.pbix** from `Documents\\PowerBI-15-days\\`.",
+      "Go to **Table view** (left edge, the grid icon) and click the **Date** table in the **Data** pane on the right.",
+      "On the ribbon, open the **Table tools** tab and click **Mark as date table**.",
+      "If the dialog shows the mark switched **On** with **Date** chosen as the date column, it is already marked: click **Cancel**. If not, switch it on, pick **Date**, and click **OK** (the Day 5 step).",
+      "Go to **Model view** (left edge, three connected boxes). Find the line from **Date** to **Sales**.",
+      "Double-click that line. In **Edit relationship** check: Date[Date] to Sales[OrderDate], **One to many (1:*)**, **Single** direction, **Make this relationship active** ticked. Click **Cancel**.",
+      "Go back to **Report view** (bar chart icon, top of the left edge)."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: the Date table has 731 rows (status bar at the bottom-left of Table view), it is marked as a date table, and an active one-to-many line joins Date[Date] to Sales[OrderDate]. Older versions name the dialog **Date table settings**; it does the same thing."
+    },
+    {
+     "type": "callout",
+     "tone": "warn",
+     "title": "Always use the Date table's columns",
+     "text": "From today, put **Date[Year]**, **Date[Month]** and **Date[Date]** in visuals, never Sales[OrderDate]. Time measures read the Date table. If a visual groups by Sales[OrderDate], the measures cannot slide correctly and you get blanks or the same number on every row."
+    },
+    {
+     "type": "callout",
+     "tone": "sql",
+     "title": "If you know SQL",
+     "text": "In SQL you would write a window function, like `SUM(sales) OVER (PARTITION BY year ORDER BY order_date)`, for YTD, or self-join on `order_date - INTERVAL '1 year'` for last year. DAX time functions hide that plumbing: you name the measure and the calendar column, and they work out the date range for each row."
+    }
+   ]
+  },
+  {
+   "title": "Time matrix, year-to-date and month-to-date",
+   "minutes": 20,
+   "in_one_line": "Build a Year > Month matrix and add running totals that restart every year and every month.",
+   "blocks": [
+    {
+     "type": "steps",
+     "items": [
+      "At the bottom of the canvas, click the **+** next to the page tabs to add a page.",
+      "Double-click the new tab and rename it **Time**. Press Enter.",
+      "In the **Visualizations** pane (right side), click the **Matrix** icon (a small grid with bold headers; hover to see the name).",
+      "From the **Data** pane, expand **Date** and drag **Year** into the **Rows** well, then drag **Month** under it in the same **Rows** well.",
+      "From **_Measures**, drag **Total Sales** into the **Values** well.",
+      "Hover over the matrix. In the small header that appears at its top-right, click the forked-arrow icon **Expand all down one level in the hierarchy**. Months now show under each year.",
+      "Drag the matrix's corner to make it tall and about half the page wide. You will add more columns soon."
+     ]
+    },
+    {
+     "type": "callout",
+     "tone": "tip",
+     "title": "Can't find the expand icon?",
+     "text": "Right-click any year in the matrix and choose **Expand** > **Entire level**. Some versions also show small **+** / **-** buttons next to each year (Format visual > Visual > **Row headers** > **+/- icons**)."
+    },
+    {
+     "type": "check",
+     "text": "What you should see: rows 2024 and 2025, each with Jan to Dec under it. The 2024 subtotal is 2,022,784.40 and 2025 is 2,470,158.10. Dec 2025 shows 254,116.50. If months show in alphabetical order (Apr, Aug, Dec...), select Date[Month] and set **Column tools** > **Sort by column** > **MonthNo** (Day 5)."
+    },
+    {
+     "type": "p",
+     "text": "**Sales YTD** is a running total from 1 January to the last date in the row. On the March row it adds Jan + Feb + Mar of that year. On 1 January it starts again from zero."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "In the **Data** pane, click the **_Measures** table so the new measure lands there.",
+      "On the **Home** tab, **Calculations** group, click **New measure**. A formula bar opens above the canvas.",
+      "Replace the text with the formula below and press **Enter** (or click the tick).",
+      "With the new measure selected, open the **Measure tools** tab and set **Format** to **Currency** (pick ₹ if your list offers it) with 2 decimals, like Total Sales.",
+      "Drag **Sales YTD** into the matrix **Values** well, under Total Sales."
+     ]
+    },
+    {
+     "type": "code",
+     "lang": "dax",
+     "code": "Sales YTD = TOTALYTD ( [Total Sales], 'Date'[Date] )"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Part",
+      "Plain meaning"
+     ],
+     "rows": [
+      [
+       "TOTALYTD ( ... )",
+       "Add up the measure from 1 January to the current date."
+      ],
+      [
+       "[Total Sales]",
+       "What to add up: your base measure from Day 8."
+      ],
+      [
+       "'Date'[Date]",
+       "Which calendar to walk along: the date column of your marked Date table. Quotes are needed because Date is also a DAX word."
+      ]
+     ]
+    },
+    {
+     "type": "p",
+     "text": "Behind the scenes TOTALYTD is a shortcut for CALCULATE (Day 9) with a list of dates. DATESYTD returns every date from 1 January up to the last date in the current filter. Both lines below give the same answer."
+    },
+    {
+     "type": "code",
+     "lang": "dax",
+     "code": "Sales YTD (long form) = CALCULATE ( [Total Sales], DATESYTD ( 'Date'[Date] ) )"
+    },
+    {
+     "type": "check",
+     "text": "What you should see in the Sales YTD column: Jan 2025 = 236,952.60 (same as the month), Jun 2025 = 1,116,662.60, Dec 2025 = 2,470,158.10 (the whole year). Jun 2024 = 883,301.20. You do not need to keep the long-form measure; delete it if you created it (right-click > **Delete from model**)."
+    },
+    {
+     "type": "p",
+     "text": "**Sales MTD** works the same way but restarts on the 1st of every month. On a month row it simply equals that month's sales. It becomes useful when you look at single days, for example 'sales so far this month' on a daily chart."
+    },
+    {
+     "type": "code",
+     "lang": "dax",
+     "code": "Sales MTD = TOTALMTD ( [Total Sales], 'Date'[Date] )"
+    },
+    {
+     "type": "check",
+     "text": "What you should see after adding Sales MTD (format it as Currency): each month row equals Total Sales for that month. On the 2025 subtotal row it shows 254,116.50, which is December. On a subtotal the 'current date' is the last date of that row, 31 December, so MTD means 'December so far'."
+    },
+    {
+     "type": "callout",
+     "tone": "tip",
+     "title": "The total rows of time measures look odd, and that is correct",
+     "text": "The grand **Total** of Sales YTD is 2,470,158.10, not 4.49M. The grand total covers both years, its last date is 31 Dec 2025, and YTD from 1 Jan 2025 to 31 Dec 2025 is the 2025 figure. Time measures answer 'as of the last date in this row', so read totals with that in mind. **Home** > **Quick measure** can also generate time measures for you, but writing them yourself is what makes you fluent."
+    }
+   ]
+  },
+  {
+   "title": "Last year and YoY %",
+   "minutes": 20,
+   "in_one_line": "Shift the dates back one year to get last year's number, then compare.",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "**SAMEPERIODLASTYEAR** takes whatever dates are in the current row and moves each one back exactly one year. Dec 2025 becomes Dec 2024; the whole of 2025 becomes the whole of 2024. You wrap it in CALCULATE so [Total Sales] is calculated on those moved dates."
+    },
+    {
+     "type": "code",
+     "lang": "dax",
+     "code": "Sales LY = CALCULATE ( [Total Sales], SAMEPERIODLASTYEAR ( 'Date'[Date] ) )"
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Click **_Measures** in the Data pane, then **Home** > **New measure**.",
+      "Type the Sales LY formula and press Enter.",
+      "Set **Measure tools** > **Format** to **Currency**.",
+      "Drag **Sales LY** into the matrix **Values** well."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: Dec 2025 Sales LY = 219,386.50, which is exactly the Total Sales of the Dec 2024 row higher up the matrix. The 2025 subtotal shows 2,022,784.40 (all of 2024). Every 2024 row is **blank**, because the data has no 2023 to look back to. Blank is correct, not an error."
+    },
+    {
+     "type": "callout",
+     "tone": "why",
+     "title": "Here is the marked Date table at work",
+     "text": "The Dec 2025 row filters Year = 2025 and Month = Dec. SAMEPERIODLASTYEAR asks for dates in December 2024. If Power BI kept 'Year = 2025' as well, no date could be in both 2025 and 2024, so the answer would be blank. Because Date is the marked calendar, CALCULATE removes the other Date filters and keeps only the shifted dates."
+    },
+    {
+     "type": "p",
+     "text": "Now the growth percentage. Use VAR / RETURN from Day 9 so each piece has a readable name. DIVIDE returns blank instead of an error when last year is blank, so 2024 rows stay empty."
+    },
+    {
+     "type": "code",
+     "lang": "dax",
+     "code": "YoY % =\nVAR CurrentSales = [Total Sales]\nVAR LastYearSales = [Sales LY]\nRETURN\n    DIVIDE ( CurrentSales - LastYearSales, LastYearSales )"
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Create **YoY %** with the formula above (Home > New measure, with _Measures selected).",
+      "In **Measure tools**, click the **%** button (or set Format to **Percentage**) and set decimals to **2**.",
+      "Drag **YoY %** into the matrix Values."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: the 2025 subtotal YoY % = 22.12% (2,470,158.10 vs 2,022,784.40). Dec 2025 = 15.83% (254,116.50 vs 219,386.50). All 2024 rows are blank."
+    },
+    {
+     "type": "p",
+     "text": "To compare 'this year so far' against 'last year at the same point', apply the same one-year shift to Sales YTD. A measure can wrap another measure, so this is a one-liner."
+    },
+    {
+     "type": "code",
+     "lang": "dax",
+     "code": "Sales LY YTD = CALCULATE ( [Sales YTD], SAMEPERIODLASTYEAR ( 'Date'[Date] ) )"
+    },
+    {
+     "type": "check",
+     "text": "What you should see after adding Sales LY YTD (Currency format): Jun 2025 = 883,301.20, which matches Sales YTD on the Jun 2024 row. So by the end of June 2025, Kettle & Co was at 1,116,662.60 vs 883,301.20 a year earlier, about 26% ahead. Dec 2025 = 2,022,784.40."
+    },
+    {
+     "type": "callout",
+     "tone": "warn",
+     "title": "Ignore the grand Total row for YoY %",
+     "text": "The grand Total row covers both years, but Sales LY there can only find 2024 data. So its YoY % compares two years of sales with one year and looks hugely positive. Always read YoY % per year or month, or use a Year slicer."
+    },
+    {
+     "type": "callout",
+     "tone": "sql",
+     "title": "If you know SQL",
+     "text": "Sales LY is like a LEFT JOIN of each month to the row where `month = this_month - INTERVAL '1 year'`. The blank 2024 rows are the NULLs you would get when no matching 2023 row exists."
+    }
+   ]
+  },
+  {
+   "title": "Previous month, MoM % and rolling 3 months",
+   "minutes": 20,
+   "in_one_line": "DATEADD shifts by any amount; DATESINPERIOD builds a sliding window.",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "**DATEADD** is the general date-shift tool. You give it the calendar column, how many steps to move (negative means back) and the step size: DAY, MONTH, QUARTER or YEAR. `DATEADD ( 'Date'[Date], -1, MONTH )` means 'the same dates, one month earlier'."
+    },
+    {
+     "type": "code",
+     "lang": "dax",
+     "code": "Sales Prev Month = CALCULATE ( [Total Sales], DATEADD ( 'Date'[Date], -1, MONTH ) )"
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Create **Sales Prev Month** in _Measures and format it as **Currency**.",
+      "Drag it into the matrix Values."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: Dec 2025 Sales Prev Month = 236,574.30 (November 2025). Jan 2025 = 219,386.50: it correctly crosses the year boundary into Dec 2024. Jan 2024 is blank (no Dec 2023)."
+    },
+    {
+     "type": "code",
+     "lang": "dax",
+     "code": "MoM % = DIVIDE ( [Total Sales] - [Sales Prev Month], [Sales Prev Month] )"
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Create **MoM %**, set Format to **Percentage** with 2 decimals.",
+      "Drag it into the matrix Values."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: Dec 2025 MoM % = 7.42% (254,116.50 vs 236,574.30). Feb 2025 is negative, shown with a minus sign, because February 2025 sold less than January."
+    },
+    {
+     "type": "callout",
+     "tone": "tip",
+     "title": "Two ways to say 'last year'",
+     "text": "`DATEADD ( 'Date'[Date], -1, YEAR )` gives the same result as SAMEPERIODLASTYEAR here. SAMEPERIODLASTYEAR is simply easier to read."
+    },
+    {
+     "type": "p",
+     "text": "**Rolling 3M** adds up the last three months ending at the current row. **DATESINPERIOD** returns a block of dates: start from an end date and go back a number of steps. MAX ( 'Date'[Date] ) is the last date visible in the row, so for the Dec 2025 row it is 31 Dec 2025, and the window is 1 Oct to 31 Dec 2025."
+    },
+    {
+     "type": "code",
+     "lang": "dax",
+     "code": "Rolling 3M =\nCALCULATE (\n    [Total Sales],\n    DATESINPERIOD ( 'Date'[Date], MAX ( 'Date'[Date] ), -3, MONTH )\n)"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Argument",
+      "Value here",
+      "Plain meaning"
+     ],
+     "rows": [
+      [
+       "Dates",
+       "'Date'[Date]",
+       "The calendar to pick dates from"
+      ],
+      [
+       "Start date",
+       "MAX ( 'Date'[Date] )",
+       "The last day in the current row"
+      ],
+      [
+       "Number of intervals",
+       "-3",
+       "Go back three steps"
+      ],
+      [
+       "Interval",
+       "MONTH",
+       "Each step is one month"
+      ]
+     ]
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Create **Rolling 3M** in _Measures (Currency format) and add it to the matrix.",
+      "Click an empty spot on the canvas. In **Visualizations**, click the **Slicer** icon and drag **Date[Year]** into its **Field** well.",
+      "Tick **2025** in the slicer."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: Dec 2025 Rolling 3M = 705,411.30 (Oct 214,720.50 + Nov 236,574.30 + Dec 254,116.50). Now look at Jan 2025: 653,697.60. That is Nov 2024 + Dec 2024 + Jan 2025. The slicer says 2025, yet the window reaches back into 2024, because the time function replaces the Year filter with its own dates (marked Date table again). Untick the slicer: Jan 2024 shows only 186,482.50 because there is nothing before it."
+    },
+    {
+     "type": "callout",
+     "tone": "why",
+     "title": "Why rolling totals matter",
+     "text": "Single months jump around (festivals, holidays, a store opening). A rolling 3-month line is smoother, so managers see the real direction. Change -3 to -12 and you have a rolling 12-month total, a common board-report number."
+    }
+   ]
+  },
+  {
+   "title": "Put the time measures on the page",
+   "minutes": 15,
+   "in_one_line": "A this-year vs last-year line chart and three headline cards.",
+   "blocks": [
+    {
+     "type": "steps",
+     "items": [
+      "Keep the **Year** slicer set to **2025**.",
+      "Click an empty spot. In **Visualizations**, click **Line chart**.",
+      "Drag **Date[Month]** into **X-axis**.",
+      "Drag **Total Sales** and then **Sales LY** into **Y-axis**. You get two lines.",
+      "Select the chart, open **Format visual** (paintbrush) > **General** > **Title**, and type **Sales 2025 vs 2024**.",
+      "Click an empty spot and add a **Card** visual with **Sales YTD**. Add two more cards: **YoY %** and **Rolling 3M**.",
+      "Arrange: cards in a row at the top, matrix on the left, line chart on the right. Use **Format** tab > **Align** if needed (Day 6)."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see with 2025 selected: Sales YTD card 2.47M, YoY % card 22.12%, Rolling 3M card 705.41K. On the line chart the 2025 line sits above the 2024 line in every month; December ends at about 254K vs 219K. Remember 1M = 10 lakh, so 2.47M is about 24.7 lakh rupees."
+    },
+    {
+     "type": "callout",
+     "tone": "tip",
+     "title": "Card says something different?",
+     "text": "A card has no month of its own, so it uses everything the slicer allows: all of 2025, last date 31 Dec 2025. Select 2024 in the slicer and YoY % goes blank, Sales YTD shows 2.02M. That is the same 'as of the last date' rule you saw on total rows."
+    },
+    {
+     "type": "list",
+     "items": [
+      "Every time measure today uses [Total Sales]. Change Total Sales once and all eight update.",
+      "Every time measure uses 'Date'[Date]. That one column of the marked Date table is the heart of time intelligence.",
+      "Swap [Total Sales] for [Total Profit] or [Orders] and the same patterns give Profit YTD, Orders LY and so on."
+     ]
+    },
+    {
+     "type": "callout",
+     "tone": "why",
+     "title": "Where this goes next",
+     "text": "Tomorrow (Day 11) you use these measures in a KPI visual, a waterfall of growth vs last year, and conditional formatting. On Day 15 you will rebuild them from memory in the capstone, so the patterns are worth learning by heart."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Press **Ctrl+S** to save KettleCo.pbix."
+     ]
+    }
+   ]
+  }
+ ],
+ "exercise": {
+  "title": "Your own time measures",
+  "brief": "Use the same patterns on other measures and on India's financial year. Add each new measure to the Time page matrix (clear the Year slicer first) and check the numbers.",
+  "tasks": [
+   "Create **Sales QTD** with TOTALQTD ( [Total Sales], 'Date'[Date] ) and add it to the matrix.",
+   "Create **Profit YTD** using TOTALYTD on [Total Profit].",
+   "Create **Orders LY** using CALCULATE on [Orders] with SAMEPERIODLASTYEAR, formatted as a whole number.",
+   "Create **Sales FYTD** for the Indian financial year (April to March): TOTALYTD ( [Total Sales], 'Date'[Date], \"3-31\" ). The third argument is the year-end date (month-day).",
+   "Duplicate the line chart (Ctrl+C, Ctrl+V) and change it to show **Sales YTD** and **Sales LY YTD** by Date[Month], with the slicer on 2025."
+  ],
+  "expected": [
+   "Sales QTD: Jun 2025 = 512,428.60 (Apr+May+Jun 2025); Dec 2025 = 705,411.30, the same as Rolling 3M that month, because Q4 is Oct to Dec.",
+   "Profit YTD on the Dec 2025 row = 1,794,539.10 (the full 2025 profit).",
+   "Orders LY on the 2025 subtotal row = 7,060 (distinct orders in 2024); 2024 rows blank.",
+   "Sales FYTD: Mar 2025 = 2,126,680.00 (Apr 2024 to Mar 2025), and it restarts in April. Dec 2025 = 1,865,924.10 (Apr to Dec 2025). If \"3-31\" gives an error in your regional settings, try \"31-3\".",
+   "Two rising lines that never go down; at December 2025 the YTD line ends at about 2.47M and the LY YTD line at about 2.02M."
+  ]
+ },
+ "quiz": [
+  {
+   "q": "What does Sales YTD show on the Jun 2025 row?",
+   "options": [
+    "June 2025 sales only",
+    "Sales from 1 Jan 2025 to 30 Jun 2025",
+    "Sales from Jun 2024 to Jun 2025",
+    "All sales up to June in both years"
+   ],
+   "answer": 1,
+   "why": "Year-to-date runs from 1 January of that row's year up to the last date in the row: 1,116,662.60."
+  },
+  {
+   "q": "Why are all 2024 rows blank in Sales LY?",
+   "options": [
+    "The formula is wrong",
+    "The Date table is not marked",
+    "There is no 2023 data to look back to",
+    "SAMEPERIODLASTYEAR only works on 2025"
+   ],
+   "answer": 2,
+   "why": "Last year of 2024 is 2023, and the data starts on 1 Jan 2024. Blank is the honest answer."
+  },
+  {
+   "q": "Which column should every time intelligence function point at?",
+   "options": [
+    "Sales[OrderDate]",
+    "'Date'[Date]",
+    "'Date'[Month]",
+    "Targets[Month]"
+   ],
+   "answer": 1,
+   "why": "The date column of the marked Date table is the complete calendar the functions slide along."
+  },
+  {
+   "q": "In `DATESINPERIOD ( 'Date'[Date], MAX ( 'Date'[Date] ), -3, MONTH )`, what does MAX ( 'Date'[Date] ) give on the Dec 2025 row?",
+   "options": [
+    "1 Dec 2025",
+    "31 Dec 2025",
+    "The latest date in the whole table",
+    "Today's date"
+   ],
+   "answer": 1,
+   "why": "MAX returns the last date visible in the current row's filter, which for December 2025 is 31 Dec 2025."
+  },
+  {
+   "q": "With the Year slicer on 2025, Rolling 3M for Jan 2025 includes Nov and Dec 2024. Why?",
+   "options": [
+    "A bug in Power BI",
+    "The time function replaces the Year filter with its own date range, which the marked Date table allows",
+    "The slicer is not connected",
+    "Rolling 3M ignores all filters"
+   ],
+   "answer": 1,
+   "why": "Time functions put a filter on 'Date'[Date]; on a marked date table CALCULATE then removes other Date filters such as Year."
+  },
+  {
+   "q": "Why use DIVIDE in YoY % instead of the / operator?",
+   "options": [
+    "DIVIDE is faster to type",
+    "DIVIDE returns blank instead of an error when last year is blank or zero",
+    "The / operator does not exist in DAX",
+    "DIVIDE formats the result as a percentage"
+   ],
+   "answer": 1,
+   "why": "DIVIDE handles division by blank or zero safely, so 2024 rows stay empty instead of showing errors."
+  },
+  {
+   "q": "Which measure gives last month's sales?",
+   "options": [
+    "CALCULATE ( [Total Sales], DATEADD ( 'Date'[Date], -1, MONTH ) )",
+    "TOTALMTD ( [Total Sales], 'Date'[Date] )",
+    "CALCULATE ( [Total Sales], 'Date'[MonthNo] - 1 )",
+    "SAMEPERIODLASTYEAR ( [Total Sales] )"
+   ],
+   "answer": 0,
+   "why": "DATEADD with -1 and MONTH shifts the current dates back one month; CALCULATE evaluates Total Sales there."
+  }
+ ],
+ "if_stuck": [
+  {
+   "problem": "My time measures show blank, or the same number on every row.",
+   "fix": "Check the matrix uses Date[Year] and Date[Month], not Sales[OrderDate]. Then in Model view check the Date[Date] to Sales[OrderDate] line exists and is active (solid line, not dotted)."
+  },
+  {
+   "problem": "I get an error about contiguous dates or a date column.",
+   "fix": "You probably pointed the function at Sales[OrderDate]. Change it to 'Date'[Date], the column of your marked Date table."
+  },
+  {
+   "problem": "YoY % shows 0.22 instead of 22.12%.",
+   "fix": "Select the measure in the Data pane, then on Measure tools click the % button or set Format to Percentage with 2 decimals."
+  },
+  {
+   "problem": "My new measure ended up in the Sales table.",
+   "fix": "Select the measure, then on Measure tools change **Home table** to **_Measures**. Next time click _Measures in the Data pane before New measure."
+  },
+  {
+   "problem": "Months appear as Apr, Aug, Dec...",
+   "fix": "Select Date[Month] in the Data pane, then Column tools > Sort by column > MonthNo."
+  },
+  {
+   "problem": "The matrix shows only years, no months.",
+   "fix": "Hover the matrix and click the forked-arrow 'Expand all down one level' icon, or right-click a year > Expand > Entire level."
+  }
+ ],
+ "recap": [
+  "Explain time intelligence and why it needs a complete, marked Date table.",
+  "Write Sales YTD and Sales MTD with TOTALYTD and TOTALMTD.",
+  "Shift dates with SAMEPERIODLASTYEAR and DATEADD to get Sales LY and Sales Prev Month.",
+  "Turn comparisons into YoY % and MoM % safely with VAR and DIVIDE.",
+  "Build a sliding window with DATESINPERIOD for Rolling 3M.",
+  "Read the total rows of time measures correctly ('as of the last date in the row')."
+ ],
+ "next": "Day 11 makes the report look professional: conditional formatting on Sales vs Target %, KPI and gauge visuals, a waterfall of growth vs last year (using today's Sales LY), the Analytics pane, small multiples, themes and a field parameter.",
+ "resources": [
+  {
+   "title": "Time intelligence functions (DAX reference)",
+   "url": "https://learn.microsoft.com/dax/time-intelligence-functions-dax"
+  },
+  {
+   "title": "Set and use date tables in Power BI Desktop",
+   "url": "https://learn.microsoft.com/power-bi/transform-model/desktop-date-tables"
+  },
+  {
+   "title": "DATESINPERIOD function",
+   "url": "https://learn.microsoft.com/dax/datesinperiod-function-dax"
+  },
+  {
+   "title": "SAMEPERIODLASTYEAR function",
+   "url": "https://learn.microsoft.com/dax/sameperiodlastyear-function-dax"
+  }
+ ]
+}

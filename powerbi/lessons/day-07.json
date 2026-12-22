@@ -1,0 +1,718 @@
+{
+ "day": 7,
+ "title": "Filters, slicers and interactivity",
+ "subtitle": "Make your report respond to clicks: cross-filtering, slicers, the Filters pane, Top N and synced slicers.",
+ "phase": "Visuals and interactivity",
+ "level": "Intermediate",
+ "minutes": 105,
+ "goal": "By the end of today you can control exactly how a page reacts when someone clicks, add slicers for Year, Region and Date, and use the Filters pane at visual, page and report level, including a Top 5 filter.",
+ "you_will_build": "Your Overview page gets a Year tile slicer, a Region dropdown slicer, a date range slicer, a Top 5 products table and tuned interactions, with the Year slicer synced to a new Details page.",
+ "builds_on": "Day 5 (relationships and the Date table are what let one slicer filter every table) and Day 6 (the Overview page and its visuals, which you now make interactive).",
+ "files": [],
+ "plan": [
+  {
+   "minutes": 15,
+   "label": "How visuals talk to each other"
+  },
+  {
+   "minutes": 15,
+   "label": "Edit interactions"
+  },
+  {
+   "minutes": 25,
+   "label": "Slicers: Year, Region and Date"
+  },
+  {
+   "minutes": 20,
+   "label": "The Filters pane and Top N"
+  },
+  {
+   "minutes": 15,
+   "label": "Sync slicers, clear, lock and hide"
+  },
+  {
+   "minutes": 15,
+   "label": "Exercise and quiz"
+  }
+ ],
+ "terms": [
+  {
+   "term": "Interactivity",
+   "meaning": "Visuals on the same page are connected. Clicking a bar, slice or row in one visual changes what the other visuals show."
+  },
+  {
+   "term": "Cross-filter",
+   "meaning": "The other visuals are redrawn using only the data you clicked. A line chart that shows only Delivery after you click Delivery is being cross-filtered."
+  },
+  {
+   "term": "Cross-highlight",
+   "meaning": "The other visuals keep their full bars but darken the part that belongs to what you clicked, so you see the part and the whole together."
+  },
+  {
+   "term": "Edit interactions",
+   "meaning": "A mode where you decide, for one source visual, whether each other visual should Filter, Highlight or ignore it (None)."
+  },
+  {
+   "term": "Slicer",
+   "meaning": "A visual whose only job is to filter the page. Think of it as a remote control with buttons, a list or a dropdown that viewers click."
+  },
+  {
+   "term": "Filters pane",
+   "meaning": "A side panel on the right of the canvas that holds filters at three levels: one visual, one page or all pages."
+  },
+  {
+   "term": "Visual-level filter",
+   "meaning": "A filter that affects only the one selected visual. Shown under Filters on this visual."
+  },
+  {
+   "term": "Page-level filter",
+   "meaning": "A filter that affects every visual on the current page, but not other pages."
+  },
+  {
+   "term": "Report-level filter",
+   "meaning": "A filter that affects every visual on every page. Shown under Filters on all pages."
+  },
+  {
+   "term": "Basic filtering",
+   "meaning": "The simplest filter type in the Filters pane: a list of values with tick boxes."
+  },
+  {
+   "term": "Advanced filtering",
+   "meaning": "A filter type with rules such as contains, starts with, is greater than, joined with And or Or."
+  },
+  {
+   "term": "Top N filter",
+   "meaning": "A filter that keeps only the top (or bottom) N items ranked by a value, for example the 5 products with the highest sales."
+  },
+  {
+   "term": "Sync slicers",
+   "meaning": "A pane that links a slicer across pages, so picking 2025 on one page picks 2025 on the others too."
+  }
+ ],
+ "sections": [
+  {
+   "title": "How visuals talk to each other",
+   "minutes": 15,
+   "in_one_line": "Click a data point in one visual and every other visual on the page reacts, by filtering or by highlighting.",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "Until now each visual was a separate picture. Today they start talking to each other. This is the single biggest difference between a Power BI report and a static Excel chart."
+    },
+    {
+     "type": "p",
+     "text": "Think of the page like a room of people watching the same football match. When one person points at a player, everyone else turns to look at that player. Clicking a bar is pointing."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Open **KettleCo.pbix** from your `Documents\\PowerBI-15-days` folder.",
+      "Make sure you are in **Report view**: left edge, the top icon that looks like a small bar chart.",
+      "Click the **Overview** page tab at the bottom of the canvas (the page you built on Day 6).",
+      "On the donut chart by Channel, click the **Delivery** slice once.",
+      "Look at the column chart by Region. Each bar is still full height, but a darker part now appears inside it. The dark part is Delivery's share of that region.",
+      "Look at the sales card and the line chart. They have been redrawn for Delivery only.",
+      "Click the **Delivery** slice again to clear the selection."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: with Delivery clicked, the sales card (Sum of SalesAmount, both years) drops from 4.49M to about 912.33K. The exact Delivery total for 2024 and 2025 together is 912,329.10. After you click Delivery again, the card goes back to 4.49M."
+    },
+    {
+     "type": "callout",
+     "tone": "why",
+     "title": "Filter or highlight: why two behaviours?",
+     "text": "A **highlight** keeps the full bar faded in the background so you can compare the part with the whole (Delivery is a small slice of every region). A **filter** throws away everything else and redraws. Bar, column and donut charts highlight by default. Line charts, cards, tables and matrices cannot highlight, so they filter."
+    },
+    {
+     "type": "p",
+     "text": "You can select more than one item at a time by holding the **Ctrl** key."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "On the column chart by Region, click the **West** column.",
+      "Hold **Ctrl** and click the **South** column. Both are now selected and the other visuals show West plus South.",
+      "Click an empty area inside the chart (not on a column) to clear both."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: with West and South selected (both years), the sales card shows about 2.79M. The exact value is 2,791,775.20. Clicking a row in your table or matrix works the same way."
+    },
+    {
+     "type": "callout",
+     "tone": "sql",
+     "title": "If you know SQL",
+     "text": "A click is like Power BI quietly adding `WHERE Channel = 'Delivery'` to the query behind every other visual on the page, then re-running them all."
+    },
+    {
+     "type": "callout",
+     "tone": "tip",
+     "title": "Nothing happens when I click?",
+     "text": "Interactivity travels along the relationships you built on Day 5. If a Region click does not change a Products visual, check in **Model view** that the Sales to Stores and Sales to Products lines exist."
+    }
+   ]
+  },
+  {
+   "title": "Edit interactions",
+   "minutes": 15,
+   "in_one_line": "Decide visual by visual whether a click should filter, highlight or be ignored.",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "Sometimes the default is not what you want. You might want the Region chart to redraw for Delivery instead of showing faded bars. Or you might want a card that always shows the full total, whatever is clicked."
+    },
+    {
+     "type": "p",
+     "text": "The visual you click is the **source**. Every other visual is a **receiver**. For each receiver you choose one of three reactions: Filter, Highlight or None."
+    },
+    {
+     "type": "ui",
+     "path": [
+      "Format",
+      "Edit interactions"
+     ],
+     "note": "The Format tab appears on the top ribbon only while a visual is selected. Edit interactions is near its left end."
+    },
+    {
+     "type": "screen",
+     "label": "Edit interactions mode",
+     "areas": [
+      {
+       "name": "Source visual",
+       "where": "the visual you selected before clicking Edit interactions",
+       "what": "Has its normal border. Its clicks are the ones you are configuring."
+      },
+      {
+       "name": "Filter icon",
+       "where": "top-right corner of every other visual",
+       "what": "A small chart icon with a funnel. Receiver redraws using only the clicked data."
+      },
+      {
+       "name": "Highlight icon",
+       "where": "next to the Filter icon, only on visuals that can highlight (bar, column, donut)",
+       "what": "A small chart icon with a shaded part. Receiver keeps full bars and darkens the matching part."
+      },
+      {
+       "name": "None icon",
+       "where": "last icon in the group",
+       "what": "A circle with a line through it. Receiver ignores clicks on the source."
+      },
+      {
+       "name": "Active choice",
+       "where": "the icon drawn darker or filled",
+       "what": "Shows the current setting for that receiver."
+      }
+     ]
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Click the donut chart once to select it. A border and small handles appear around it.",
+      "On the top ribbon, click the **Format** tab, then **Edit interactions**.",
+      "Small icons appear above the top-right corner of every other visual on the page.",
+      "On the column chart by Region, click the **Filter** icon.",
+      "On the sales card, click the **None** icon.",
+      "Now click the **Delivery** slice on the donut. The Region columns redraw for Delivery only (no faded parts) and the card does not move.",
+      "Click **Delivery** again to clear it.",
+      "Still in Edit interactions mode, with the donut selected, click the **Filter** icon on the sales card to put it back. Today's checks expect the card to react.",
+      "Click **Format** > **Edit interactions** again to switch the mode off."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: with the Region chart set to Filter, clicking Delivery makes all four region columns shorter and the axis rescales, instead of showing dark parts inside tall columns. With the card set to None it stayed at 4.49M. After you set it back to Filter, clicking Delivery makes the card show about 912.33K again."
+    },
+    {
+     "type": "callout",
+     "tone": "warn",
+     "title": "Settings are per source, not global",
+     "text": "You just set Donut to Card. That says nothing about Region chart to Card, or Slicer to Card. Each source visual has its own set of choices. Select a different source visual while in Edit interactions mode and its icons appear on the others."
+    },
+    {
+     "type": "callout",
+     "tone": "tip",
+     "title": "Prefer filtering everywhere?",
+     "text": "**File** > **Options and settings** > **Options** > CURRENT FILE > **Report settings** has an option to change the default interaction from cross-highlighting to cross-filtering. If you cannot find it in your version, Edit interactions does the same job visual by visual."
+    }
+   ]
+  },
+  {
+   "title": "Slicers: Year, Region and Date",
+   "minutes": 25,
+   "in_one_line": "Add on-canvas filter controls that viewers can see and click: Year as tiles, Region as a dropdown, Date as a range.",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "Clicking charts is handy but invisible: a viewer may not realise the page is filtered. A **slicer** is a visible control whose only job is filtering. It tells everyone what is selected."
+    },
+    {
+     "type": "callout",
+     "tone": "tip",
+     "title": "Make room first",
+     "text": "Slicers usually sit in a strip along the top or down the left side. Drag your visuals down a little (or shrink them) to free a strip about 2 cm tall at the top of the page."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Click an empty part of the canvas so that no visual is selected.",
+      "In the **Visualizations** pane gallery, click the **Slicer** icon. It looks like a small funnel over a box; hover over icons to see their names.",
+      "In the **Data** pane, expand **Date** and drag **Year** onto the **Field** well of the new slicer.",
+      "If you see a slider with two round handles, Power BI is treating Year as a number range. Fix it in the next steps.",
+      "In the Visualizations pane click **Format visual** (the paintbrush), then the **Visual** tab.",
+      "Expand **Slicer settings** > **Options** and set **Style** to **Tile**.",
+      "Click the **2025** tile.",
+      "Drag the slicer into the top strip and resize it so the two tiles sit side by side."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: two tiles, 2024 and 2025, with 2025 shaded. The sales card now shows 2.47M (2025 total 2,470,158.10) and the line chart shows only the 2025 line."
+    },
+    {
+     "type": "callout",
+     "tone": "tip",
+     "title": "Version differences",
+     "text": "Newer builds also offer **Button slicer** and **List slicer** in the gallery. They work too, but this lesson uses the plain **Slicer**. In older versions the Style choices are **List** and **Dropdown**, and tiles come from **Orientation: Horizontal**. If Year shows as 2,025 with a comma, select **Date** > **Year** in the Data pane, and on the **Column tools** tab turn off the comma (thousands separator) button."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Click an empty part of the canvas and add another **Slicer**.",
+      "Drag **Stores** > **Region** onto its **Field** well.",
+      "In **Format visual** > **Visual** > **Slicer settings** > **Options**, set **Style** to **Dropdown**.",
+      "Place it next to the Year slicer.",
+      "Open the dropdown and tick **West**."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: with Year 2025 and Region West, the sales card shows about 722.2K. The exact value is 722,196.40. The Region chart now shows one column, West. Your matrix lists only Bandra, Powai and Koregaon Park."
+    },
+    {
+     "type": "callout",
+     "tone": "tip",
+     "title": "Reading K and M in rupees",
+     "text": "722.2K means 722 thousand rupees, which is about 7.2 lakh. 2.47M means 2.47 million, which is 24.7 lakh (1M = 10 lakh). To see every digit, select the card and in **Format visual** set **Display units** to **None**. If your currency format uses Indian digit grouping you may see 7,22,196.40; it is the same number."
+    },
+    {
+     "type": "p",
+     "text": "A date slicer works best as a range: a start date and an end date with a slider between them."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Hover over the Region slicer and click the eraser icon in its top-right corner (**Clear selections**). Region is now back to all.",
+      "Add a third **Slicer** and drag **Date** > **Date** (the column with the calendar icon) onto its **Field** well.",
+      "Power BI shows two date boxes and a slider. If not, set **Style** to **Between** under Slicer settings > Options.",
+      "Click the first date box and pick 1 January 2025 from the calendar pop-up.",
+      "Click the second date box and pick 31 March 2025."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: the sales card shows about 604.23K, which is Q1 2025 (exact 604,234.00). The line chart shows only January to March."
+    },
+    {
+     "type": "callout",
+     "tone": "warn",
+     "title": "Slicers filter each other",
+     "text": "With the Year slicer on 2025, the date slicer only offers dates in 2025. If you set dates in 2024 while Year is 2025, every visual goes blank because no row is both. When you finish, hover the date slicer and click its eraser to reset it to the full range."
+    },
+    {
+     "type": "callout",
+     "tone": "sql",
+     "title": "If you know SQL",
+     "text": "Year 2025 plus Region West is like `WHERE Year = 2025 AND Region IN ('West')` on every visual of the page. Because of the Day 5 relationships, a filter on the Date or Stores table reaches the Sales table, just like a join."
+    }
+   ]
+  },
+  {
+   "title": "The Filters pane and Top N",
+   "minutes": 20,
+   "in_one_line": "Use the side Filters pane to filter one visual, one page or all pages, including a Top 5 products rule.",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "Slicers live on the canvas for viewers. The **Filters pane** lives at the side and is mostly for you, the author. It has three levels, like three sizes of umbrella: one visual, one page, the whole report."
+    },
+    {
+     "type": "screen",
+     "label": "Filters pane (right side, nearest the canvas)",
+     "areas": [
+      {
+       "name": "Collapse arrow and eye",
+       "where": "top of the pane, next to the word Filters",
+       "what": "The arrow collapses the pane. The eye hides the whole pane from viewers after publishing."
+      },
+      {
+       "name": "Search",
+       "where": "just under the heading",
+       "what": "Finds a filter card by field name."
+      },
+      {
+       "name": "Filters on this visual",
+       "where": "first section, only when a visual is selected",
+       "what": "Every field used in the selected visual appears here automatically, plus any you add."
+      },
+      {
+       "name": "Filters on this page",
+       "where": "middle section",
+       "what": "Filters every visual on the current page."
+      },
+      {
+       "name": "Filters on all pages",
+       "where": "bottom section",
+       "what": "Filters every visual on every page."
+      },
+      {
+       "name": "Add data fields here",
+       "where": "an empty drop box inside each section",
+       "what": "Drag a field from the Data pane here to create a new filter."
+      },
+      {
+       "name": "Filter card",
+       "where": "one box per field",
+       "what": "Click its arrow to expand. Inside: Filter type, values or rules, Apply filter. On hover: eraser (clear), lock, eye (hide) and sometimes X (remove)."
+      }
+     ]
+    },
+    {
+     "type": "table",
+     "head": [
+      "Level",
+      "Affects",
+      "Typical use"
+     ],
+     "rows": [
+      [
+       "Visual",
+       "Only the selected visual",
+       "Top 5 products in one table"
+      ],
+      [
+       "Page",
+       "All visuals on this page",
+       "This page is about Dine-in and Takeaway only"
+      ],
+      [
+       "All pages",
+       "Every visual in the report",
+       "Hide a test store from the whole report"
+      ]
+     ]
+    },
+    {
+     "type": "table",
+     "head": [
+      "Filter type",
+      "What it does",
+      "Example"
+     ],
+     "rows": [
+      [
+       "Basic filtering",
+       "Tick boxes for values",
+       "Channel is Dine-in or Takeaway"
+      ],
+      [
+       "Advanced filtering",
+       "Rules joined with And / Or",
+       "Product contains Tea"
+      ],
+      [
+       "Top N",
+       "Keep top or bottom N items by a value",
+       "Top 5 products by SalesAmount"
+      ],
+      [
+       "Relative date (date fields)",
+       "A rolling window",
+       "In the last 3 months"
+      ]
+     ]
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Make sure the Year slicer is on **2025** and the Region and Date slicers are cleared.",
+      "Click your products table (from Day 6) to select it.",
+      "In the **Filters** pane, under **Filters on this visual**, find the **Product** card. If it is not there, drag **Products** > **Product** into **Add data fields here** in that section.",
+      "Click the small arrow on the **Product** card to expand it.",
+      "Open the **Filter type** dropdown and choose **Top N**.",
+      "Next to **Show items**, leave **Top** and type **5** in the box.",
+      "Drag **Sales** > **SalesAmount** from the Data pane into the **By value** box.",
+      "Click **Apply filter** at the bottom right of the card.",
+      "Click the **SalesAmount** column header in the table to sort it from high to low (click again if it sorts low to high)."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: exactly 5 rows. Hazelnut Frappe 281,612.00, Cafe Mocha 240,274.00, Cold Brew 229,880.00, Iced Peach Tea 221,096.00, Cappuccino 206,414.00. Click the 2024 tile: the same five products stay, but Cold Brew moves up to second (Hazelnut Frappe 223,542.00 in 2024). Set it back to 2025."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Click an empty part of the canvas so no visual is selected. Only the page and all-pages sections remain.",
+      "Drag **Sales** > **Channel** into **Add data fields here** under **Filters on this page**.",
+      "In the Channel card (Basic filtering), tick **Dine-in** and **Takeaway**.",
+      "Look at the page: the donut now has two slices and the card has dropped.",
+      "Click another page tab. The Channel filter is not there, because it belongs to Overview only.",
+      "Come back to Overview, hover over the Channel filter card and click its eraser (or X) to remove it."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: with Year 2025 and the page filter on Dine-in plus Takeaway, the card shows about 1.98M (exact 1,975,442.00). After removing the filter it goes back to 2.47M."
+    },
+    {
+     "type": "callout",
+     "tone": "sql",
+     "title": "If you know SQL",
+     "text": "Top N by value is like `GROUP BY Product ORDER BY SUM(SalesAmount) DESC FETCH FIRST 5 ROWS ONLY`. It is recalculated every time a slicer changes, which is why 2024 gave a different order."
+    }
+   ]
+  },
+  {
+   "title": "Sync slicers, clear, lock and hide",
+   "minutes": 15,
+   "in_one_line": "Carry a slicer across pages, reset selections quickly, and lock or hide filters before sharing.",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "Slicers belong to one page. Move to another page and the Year choice is left behind. **Sync slicers** links a slicer across pages, like one TV remote that works in every room."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Click the **+** next to the page tabs at the bottom to add a page. Double-click the new tab and name it **Details**.",
+      "On Details, add a **Table** visual with **Stores** > **StoreName** and **Sales** > **SalesAmount**.",
+      "Go back to **Overview** and click the Year slicer to select it.",
+      "Top ribbon, **View** tab, in the panes group click **Sync slicers**. A Sync slicers pane opens beside the Filters pane.",
+      "In the pane, find the row for **Details**. Tick the box in the sync column (circular arrows) and the box in the visible column (eye).",
+      "Click the **Details** page tab. A copy of the Year slicer is there, already set to 2025.",
+      "Click **2024** on Details, then go back to Overview: it shows 2024 too. Set it back to **2025**."
+     ]
+    },
+    {
+     "type": "screen",
+     "label": "Sync slicers pane (View > Sync slicers)",
+     "areas": [
+      {
+       "name": "Slicer name",
+       "where": "top of the pane",
+       "what": "Shows which slicer you are configuring. Select a different slicer on the canvas to change it."
+      },
+      {
+       "name": "Page list",
+       "where": "left column",
+       "what": "Every page in the report."
+      },
+      {
+       "name": "Sync column",
+       "where": "circular arrows heading",
+       "what": "Ticked means this page follows the same selection."
+      },
+      {
+       "name": "Visible column",
+       "where": "eye heading",
+       "what": "Ticked means a copy of the slicer is shown on that page."
+      },
+      {
+       "name": "Advanced options",
+       "where": "bottom of the pane",
+       "what": "Group names for syncing different slicers together. Not needed today."
+      }
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: on Details with 2025 selected, the table total is 2,470,158.10 and the top store is Kettle & Co Bandra with 336,571.10."
+    },
+    {
+     "type": "callout",
+     "tone": "tip",
+     "title": "Sync without showing",
+     "text": "Tick sync but untick the eye to let Overview's slicer silently filter Details. It is powerful but can confuse viewers, so add a text box on the page that says what is filtered. Another shortcut: copy a slicer (Ctrl+C) and paste it on another page (Ctrl+V); Power BI asks whether to sync the copy."
+    },
+    {
+     "type": "list",
+     "items": [
+      "**Clear a slicer**: hover over it and click the eraser icon (**Clear selections**) in its top-right corner.",
+      "**Clear a click selection** on a chart: click the selected item again, or click an empty area of the visual.",
+      "**Lock a filter**: in the Filters pane, hover a filter card and click the lock icon. Viewers can see it but not change it.",
+      "**Hide a filter**: click the eye icon on the card. Viewers will not see it at all, but it still filters."
+     ]
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Go to **Overview** and click the products table to select it.",
+      "In the **Filters** pane, hover over the **Product** card (your Top 5 filter).",
+      "Click the lock icon on the card.",
+      "Press **Ctrl+S** to save."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: the Product card shows a lock symbol. In Desktop you, the author, can still edit it. Lock and hide matter after you publish to the Power BI Service on Day 14, where viewers only get the reading view."
+    },
+    {
+     "type": "callout",
+     "tone": "why",
+     "title": "Why lock and hide?",
+     "text": "Lock the rules that define the page (Top 5 means Top 5). Hide technical filters that would only confuse a reader. Leave unlocked the filters you want people to explore."
+    }
+   ]
+  }
+ ],
+ "exercise": {
+  "title": "Make the Overview page explorable",
+  "brief": "Add one more slicer, tune an interaction and try two more filter types, with less hand-holding. Keep the Year slicer on 2025 unless a task says otherwise.",
+  "tasks": [
+   "Add a slicer for **Sales** > **PaymentMode** in **Tile** style on the Overview page and click **UPI**. Note the card, then clear it.",
+   "Select the Year slicer, turn on **Edit interactions**, and set the matrix (Store by Year) to **None**, so it always shows both years.",
+   "Change the Top N filter on the products table to **Bottom 3** by SalesAmount.",
+   "Add a page-level **Advanced filtering** rule on **Products** > **Product**: contains `Tea`. Note the card and which products appear, then remove the filter.",
+   "Sync the Region slicer to the Details page as well (sync and visible).",
+   "Set the products table back to **Top 5** and save."
+  ],
+  "expected": [
+   "UPI in 2025: the card shows about 1.52M (exact 1,519,699.20).",
+   "The matrix keeps both the 2024 and 2025 columns whatever the Year slicer says, while every other visual follows the slicer.",
+   "Bottom 3 for 2025: Veg Puff 45,468.00, Gulab Jamun (2 pcs) 34,993.00, Kettle Mug 32,490.00.",
+   "Contains Tea in 2025: about 524.47K (exact 524,469.10) from Ginger Lemon Tea, Iced Peach Tea, Green Tea and Tea Gift Box. Masala Chai and Kashmiri Kahwa are missing because their names do not contain the word Tea. Lesson: filter by Category, not by text in a name.",
+   "Picking West on the Details page also picks West on Overview."
+  ]
+ },
+ "quiz": [
+  {
+   "q": "You click Delivery on the donut. The Region column chart keeps full-height columns but darkens part of each. What is this called?",
+   "options": [
+    "Cross-filter",
+    "Cross-highlight",
+    "Drill-down",
+    "Top N"
+   ],
+   "answer": 1,
+   "why": "Highlighting keeps the whole bar visible and darkens the matching part. Filtering would redraw shorter bars."
+  },
+  {
+   "q": "Where do you find Edit interactions?",
+   "options": [
+    "Home tab, always visible",
+    "Format tab, which appears when a visual is selected",
+    "View tab, Sync slicers",
+    "File > Options"
+   ],
+   "answer": 1,
+   "why": "Edit interactions sits on the contextual Format tab, which only shows when a visual is selected."
+  },
+  {
+   "q": "Your Year slicer shows a slider with two handles. What is the simplest fix?",
+   "options": [
+    "Delete the Date table",
+    "Change the slicer Style to Tile or Vertical list",
+    "Change Year to text in Power Query",
+    "Use the Filters pane instead"
+   ],
+   "answer": 1,
+   "why": "Numbers default to a range slider. Changing the Style under Slicer settings > Options gives clickable values."
+  },
+  {
+   "q": "Which filter level affects every visual on every page?",
+   "options": [
+    "Filters on this visual",
+    "Filters on this page",
+    "Filters on all pages",
+    "A slicer"
+   ],
+   "answer": 2,
+   "why": "Filters on all pages is the report level. A slicer affects only its own page unless you sync it."
+  },
+  {
+   "q": "You want a table to show only the 5 best-selling products. Which filter type do you use?",
+   "options": [
+    "Basic filtering",
+    "Advanced filtering",
+    "Top N",
+    "Relative date"
+   ],
+   "answer": 2,
+   "why": "Top N keeps the top or bottom N items ranked by a value field such as SalesAmount."
+  },
+  {
+   "q": "You set the sales card to None while the donut was the source. What happens when you click a bar in the Region chart?",
+   "options": [
+    "The card ignores it too",
+    "The card still reacts, because interactions are set per source visual",
+    "The Region chart stops working",
+    "All interactions reset"
+   ],
+   "answer": 1,
+   "why": "Each source visual has its own interaction settings. Donut to Card says nothing about Region chart to Card."
+  },
+  {
+   "q": "What does ticking sync but unticking visible do in the Sync slicers pane?",
+   "options": [
+    "Deletes the slicer",
+    "Filters that page silently without showing the slicer there",
+    "Shows the slicer but does not filter",
+    "Locks the slicer"
+   ],
+   "answer": 1,
+   "why": "Sync passes the selection to the page; the eye controls whether a copy of the slicer is shown."
+  }
+ ],
+ "if_stuck": [
+  {
+   "problem": "I don't see the Format tab or Edit interactions.",
+   "fix": "Click a visual on the canvas first. The Format tab is contextual and only appears while a visual is selected."
+  },
+  {
+   "problem": "My Year slicer shows a slider, or shows 2,025 with a comma.",
+   "fix": "Set Style to Tile under Format visual > Visual > Slicer settings > Options. For the comma, select Date > Year in the Data pane and turn off the thousands separator on the Column tools tab. Also set its Summarization to Don't summarize."
+  },
+  {
+   "problem": "Selecting a Region does not change my products table.",
+   "fix": "The relationship path is broken. Open Model view and check that Sales is linked to Stores (StoreID) and to Products (ProductID), as on Day 5. Also check Edit interactions is not set to None."
+  },
+  {
+   "problem": "Everything went blank.",
+   "fix": "Two slicers or filters probably disagree, for example Year 2025 with dates in 2024. Hover each slicer and click its eraser, and check the Filters pane for leftover page filters."
+  },
+  {
+   "problem": "My Top N table shows more than 5 rows or the wrong products.",
+   "fix": "Make sure SalesAmount is in the By value box and that you clicked Apply filter. Rows can exceed 5 only if two products tie at the cut-off."
+  }
+ ],
+ "recap": [
+  "Explain the difference between cross-filtering and cross-highlighting, and multi-select with Ctrl+click.",
+  "Use Format > Edit interactions to set Filter, Highlight or None for each receiver visual.",
+  "Add slicers in Tile, Dropdown and Between styles, and clear them with the eraser.",
+  "Use the Filters pane at visual, page and report level with Basic, Advanced and Top N types.",
+  "Sync a slicer across pages with View > Sync slicers.",
+  "Lock or hide filters before sharing a report."
+ ],
+ "next": "Tomorrow you start DAX. You will replace the automatic Sum of SalesAmount with your own measures such as Total Sales, Orders and Profit Margin %, and every slicer you built today will drive them.",
+ "resources": [
+  {
+   "title": "Change how visuals interact in a report",
+   "url": "https://learn.microsoft.com/en-us/power-bi/create-reports/service-reports-visual-interactions"
+  },
+  {
+   "title": "Slicers in Power BI",
+   "url": "https://learn.microsoft.com/en-us/power-bi/visuals/power-bi-visualization-slicers"
+  },
+  {
+   "title": "Add a filter to a report",
+   "url": "https://learn.microsoft.com/en-us/power-bi/create-reports/power-bi-report-add-filter"
+  },
+  {
+   "title": "Sync and use slicers on other pages",
+   "url": "https://learn.microsoft.com/en-us/power-bi/visuals/power-bi-visualization-slicers#sync-and-use-slicers-on-other-pages"
+  }
+ ]
+}

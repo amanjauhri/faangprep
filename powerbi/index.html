@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#1f1a10">
+<title>Power BI in 15 Days</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='14' width='6' height='14' rx='2' fill='%23c98a00'/%3E%3Crect x='13' y='8' width='6' height='20' rx='2' fill='%23e0a800'/%3E%3Crect x='22' y='3' width='6' height='25' rx='2' fill='%23f2c811'/%3E%3C/svg%3E">
+<style>
+/* IDEA: a hands-on workbook beside Power BI Desktop. Warm amber accent, calm paper, big tap targets, one column on phones. */
+:root{color-scheme:light dark;
+--bg:light-dark(#fffdf8,#14120d);--paper:light-dark(#f7f2e6,#1e1b14);--card:light-dark(#ffffff,#1a1711);--line:light-dark(#e5dcc6,#3a3427);
+--ink:light-dark(#1f1a10,#f3eee2);--ink2:light-dark(#554b36,#cbc2ad);--muted:light-dark(#7a6f57,#a59c87);
+--amber:#e0a800;--amberD:light-dark(#8a5a00,#f2c811);--amberT:light-dark(#fff4cf,#3a2f0c);
+--green:light-dark(#0f7a43,#5fd39a);--greenT:light-dark(#e3f6ec,#11301f);--red:light-dark(#b42318,#ff8a80);--redT:light-dark(#fde8e6,#3a1512);
+--blue:light-dark(#1d4ed8,#93b4ff);--blueT:light-dark(#e8efff,#152140);--violet:light-dark(#6d28d9,#c4a8ff);--violetT:light-dark(#f1eaff,#241a3d);
+--code:light-dark(#f3efe4,#0f0d09)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:70px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,Inter,Arial,sans-serif;overflow-x:clip}
+h1,h2,h3,h4{line-height:1.2;margin:0;text-wrap:balance}
+h1{font-size:clamp(26px,5vw,40px);letter-spacing:-.02em}h2{font-size:clamp(21px,3.4vw,27px);letter-spacing:-.01em}h3{font-size:18px}
+a{color:var(--amberD);font-weight:600}
+button{font:inherit;color:inherit}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.9em;background:var(--code);border:1px solid var(--line);border-radius:5px;padding:0 5px;overflow-wrap:anywhere}
+b,strong{font-weight:650}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar{max-width:1100px;margin:0 auto;padding:8px max(4vw,14px);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:9px;text-decoration:none;color:var(--ink);font-weight:750;font-size:18px;margin-right:auto}
+.logo{display:inline-flex;align-items:flex-end;gap:2px;height:22px}.logo i{width:6px;border-radius:2px;display:block}
+.logo i:nth-child(1){height:11px;background:#c98a00}.logo i:nth-child(2){height:16px;background:#e0a800}.logo i:nth-child(3){height:22px;background:#f2c811}
+nav.main{display:flex;gap:4px;flex-wrap:wrap}
+nav.main a{text-decoration:none;color:var(--ink);font-size:14.5px;font-weight:600;padding:8px 12px;border-radius:999px;min-height:40px;display:inline-flex;align-items:center}
+nav.main a.on{background:var(--ink);color:var(--bg)}
+main{max-width:1100px;margin:0 auto;padding:20px max(4vw,14px) 90px}
+.hero{border-radius:20px;padding:clamp(18px,4vw,34px);background:linear-gradient(135deg,var(--amberT),var(--paper));border:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:center}
+@media(max-width:620px){.hero{grid-template-columns:1fr}.ring{justify-self:start}}
+.eyebrow{font-size:13px;font-weight:750;letter-spacing:.06em;text-transform:uppercase;color:var(--amberD);margin:0 0 8px}
+.lead{font-size:17.5px;color:var(--ink2);max-width:720px;margin:10px 0 0}
+.ring{width:120px;height:120px;position:relative}.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring b{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:28px;font-weight:800}.ring b small{font-size:12px;font-weight:600;color:var(--muted)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 18px;border-radius:12px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);font-weight:700;text-decoration:none;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink)}.btn.amber{background:var(--amber);border-color:var(--amber);color:#1f1a10}
+.btn.small{min-height:38px;padding:6px 12px;font-size:14px;border-radius:10px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.panel{border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin-top:18px;background:var(--card)}
+.panel.soft{background:var(--paper)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px;margin-top:16px}
+.dcard{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--card);text-decoration:none;color:var(--ink);position:relative}
+.dcard:hover{border-color:var(--amber)}
+.dcard .k{display:flex;justify-content:space-between;gap:8px;font-size:13px;font-weight:700;color:var(--muted)}
+.dcard h3{font-size:17px}.dcard p{margin:0;font-size:14.5px;color:var(--ink2)}
+.dcard.done{background:var(--greenT);border-color:color-mix(in srgb,var(--green) 40%,transparent)}
+.dcard.next{border:2px solid var(--amber);box-shadow:0 0 0 4px var(--amberT)}
+.tag{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--paper);border:1px solid var(--line);color:var(--ink2);white-space:nowrap}
+.tag.ok{background:var(--greenT);color:var(--green);border-color:transparent}
+.tag.lv-Beginner{background:var(--greenT);color:var(--green);border-color:transparent}
+.tag.lv-Intermediate{background:var(--blueT);color:var(--blue);border-color:transparent}
+.tag.lv-Advanced{background:var(--violetT);color:var(--violet);border-color:transparent}
+.phase-h{margin:26px 0 0;font-size:15px;font-weight:750;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+/* lesson */
+.lhead{border-radius:20px;padding:clamp(18px,4vw,30px);background:linear-gradient(135deg,var(--amberT),var(--paper));border:1px solid var(--line)}
+.lhead .meta{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
+.toc{position:sticky;top:57px;z-index:10;background:var(--bg);margin:14px calc(-1*max(4vw,14px)) 0;padding:8px max(4vw,14px);border-bottom:1px solid var(--line);display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin}
+.toc a{flex:none;text-decoration:none;font-size:13.5px;font-weight:650;color:var(--ink);padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);white-space:nowrap}
+.planbar{display:flex;height:12px;border-radius:999px;overflow:hidden;margin:10px 0 6px;border:1px solid var(--line)}
+.planbar i{display:block;height:100%}
+.planlist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.planlist li{display:flex;gap:10px;align-items:baseline;font-size:15px}.planlist .m{flex:none;width:58px;font-weight:750;color:var(--amberD)}
+.terms{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:10px;margin-top:10px}
+.term{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card)}.term b{display:block;margin-bottom:2px}.term span{font-size:14.5px;color:var(--ink2)}
+section.les{margin-top:28px;scroll-margin-top:110px}
+section.les>header{display:flex;gap:12px;align-items:flex-start;padding-bottom:10px;border-bottom:2px solid var(--amber)}
+section.les>header .n{flex:none;width:34px;height:34px;border-radius:10px;background:var(--amber);color:#1f1a10;font-weight:800;display:grid;place-items:center}
+section.les>header .sub{font-size:14.5px;color:var(--ink2);margin-top:4px}
+.blk{margin-top:14px}
+.blk p{margin:0}
+ol.steps{list-style:none;margin:0;padding:0;display:grid;gap:8px;counter-reset:s}
+ol.steps li{counter-increment:s;display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:start;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer;user-select:text}
+ol.steps li::before{content:counter(s);width:28px;height:28px;border-radius:50%;border:2px solid var(--amber);display:grid;place-items:center;font-weight:800;font-size:13.5px;color:var(--amberD)}
+ol.steps li.ok{background:var(--greenT);border-color:transparent}
+ol.steps li.ok::before{content:"\2713";background:var(--green);border-color:var(--green);color:#fff}
+ol.steps li.ok>span{color:var(--ink2)}
+.hint{font-size:12.5px;color:var(--muted);margin:4px 0 0}
+ul.dots{margin:0;padding-left:22px;display:grid;gap:4px}
+.ui{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:10px 12px;border-radius:12px;background:var(--paper);border:1px dashed var(--line)}
+.ui .lab{font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-right:4px}
+.ui kbd{font:650 14px/1.2 system-ui,sans-serif;background:var(--card);border:1px solid var(--line);border-bottom-width:3px;border-radius:8px;padding:5px 9px}
+.ui .ar{color:var(--muted);font-weight:700}
+.ui .note{flex-basis:100%;font-size:13.5px;color:var(--ink2)}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--paper);font-weight:700;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+pre{margin:0;position:relative;background:var(--code);border:1px solid var(--line);border-radius:12px;padding:14px 14px 12px;overflow-x:auto;font:13.5px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre}
+pre .lang{position:absolute;top:6px;right:8px;display:flex;gap:6px;align-items:center}
+pre .lang span{font:700 11px system-ui;color:var(--muted);text-transform:uppercase}
+pre .lang button{font:650 12px system-ui;border:1px solid var(--line);background:var(--card);border-radius:7px;padding:3px 8px;cursor:pointer}
+pre code{background:none;border:0;padding:0;font-size:inherit}
+.call{border-radius:12px;padding:12px 14px;border-left:5px solid var(--c);background:var(--t)}
+.call b.t{display:block;margin-bottom:2px}
+.call.tip{--c:var(--amber);--t:var(--amberT)}.call.warn{--c:var(--red);--t:var(--redT)}.call.sql{--c:var(--blue);--t:var(--blueT)}.call.why{--c:var(--violet);--t:var(--violetT)}
+.call .ic{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--c)}
+.chk{border-radius:12px;padding:12px 14px;background:var(--greenT);border:1px solid color-mix(in srgb,var(--green) 35%,transparent)}
+.chk .ic{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--green)}
+.scr{border:2px solid var(--ink);border-radius:14px;overflow:hidden;background:var(--card)}
+.scr .tl{background:var(--ink);color:var(--bg);font-weight:700;font-size:14px;padding:7px 12px;display:flex;gap:8px;align-items:center}
+.scr .tl i{width:9px;height:9px;border-radius:50%;background:var(--amber);display:inline-block}
+.scr .ar{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:1px;background:var(--line)}
+.scr .ar div{background:var(--card);padding:10px 12px}
+.scr .ar b{display:block}.scr .ar em{font-style:normal;font-size:12px;font-weight:750;color:var(--amberD);text-transform:uppercase;letter-spacing:.04em}
+.scr .ar span{display:block;font-size:14px;color:var(--ink2);margin-top:2px}
+.ex .task{display:flex;gap:12px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.ex .task input{width:22px;height:22px;flex:none;margin-top:2px;accent-color:var(--green)}
+.ex .task.ok span{text-decoration:line-through;color:var(--muted)}
+.quiz{display:grid;gap:14px}
+.q{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--card)}
+.q .opts{display:grid;gap:8px;margin-top:10px}
+.q .opts button{text-align:left;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer;min-height:44px}
+.q .opts button.right{background:var(--greenT);border-color:var(--green);font-weight:650}
+.q .opts button.wrong{background:var(--redT);border-color:var(--red)}
+.q .why{margin-top:10px;font-size:14.5px;color:var(--ink2);display:none}.q.answered .why{display:block}
+.stuck details{border:1px solid var(--line);border-radius:12px;padding:0 14px;background:var(--card);margin-top:8px}
+.stuck summary{cursor:pointer;font-weight:650;padding:12px 0;list-style-position:outside}
+.stuck details p{margin:0 0 12px;color:var(--ink2)}
+.done-bar{position:sticky;bottom:0;z-index:15;margin:28px calc(-1*max(4vw,14px)) 0;padding:10px max(4vw,14px) calc(10px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(8px);border-top:1px solid var(--line);display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.prog{height:8px;border-radius:999px;background:var(--paper);border:1px solid var(--line);overflow:hidden;flex:1;min-width:120px}.prog i{display:block;height:100%;background:var(--green)}
+.files{display:grid;gap:8px}
+.file{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--card)}
+.file small{display:block;color:var(--ink2)}
+.search{width:100%;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px 14px;font:inherit}
+.gl{display:grid;gap:8px;margin-top:14px}
+.gl .term small{color:var(--muted);font-weight:650}
+.muted{color:var(--muted)}
+.foot{max-width:1100px;margin:0 auto;padding:0 max(4vw,14px) 40px;font-size:13px;color:var(--muted)}
+@media print{.top,.toc,.done-bar,.noprint{display:none!important}body{font-size:12pt}ol.steps li,.q,.panel{break-inside:avoid}.q .why{display:block}}
+</style>
+</head>
+<body>
+<header class="top"><div class="bar">
+  <a class="brand" href="#/"><span class="logo"><i></i><i></i><i></i></span>Power BI in 15 Days</a>
+  <nav class="main" id="nav">
+    <a href="#/" data-r="home">Today</a>
+    <a href="#/days" data-r="days">All days</a>
+    <a href="#/data" data-r="data">Practice data</a>
+    <a href="#/glossary" data-r="glossary">Glossary</a>
+    <a href="#/dax" data-r="dax">Formulas</a>
+  </nav>
+</div></header>
+<main id="app"><p class="muted">Loading…</p></main>
+<div class="foot">Built for Aastha. Practice data is made up (Kettle &amp; Co is not a real company). Your progress is saved in this browser on this device.</div>
+<script>
+const N=15, KEY="pbi15:";
+const PHASE_COL={"Foundations":"#e0a800","Power Query":"#0f7a43","Data modelling":"#0e7490","Visuals and interactivity":"#1d4ed8","DAX":"#6d28d9","Polish and navigation":"#be123c","Share and secure":"#c2410c","Capstone":"#1f1a10"};
+const FILES=[
+ ["sales_2025.csv","Sales lines for 2025 (12,439 rows). Used from Day 1."],
+ ["products.csv","20 products with category, price and cost. Day 2."],
+ ["stores.csv","12 cafes with city, state and region. Day 2."],
+ ["customers.csv","1,500 loyalty customers. Day 2."],
+ ["returns_messy.csv","A deliberately messy returns export to clean. Day 3."],
+ ["sales_2024.csv","Sales lines for 2024 (10,634 rows). Day 4."],
+ ["targets_2025.csv","Monthly sales targets per store, in a wide layout. Day 4."]];
+const cache={};
+const st={get(k,d){try{const v=localStorage.getItem(KEY+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(KEY+k,JSON.stringify(v))}catch(e){}}};
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const md=s=>esc(s).replace(/`([^`]+)`/g,"<code>$1</code>").replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>");
+const pad=n=>String(n).padStart(2,"0");
+async function lesson(n){if(!cache[n]){const r=await fetch(`lessons/day-${pad(n)}.json`,{cache:"no-cache"});if(!r.ok)throw new Error("Could not load Day "+n);cache[n]=await r.json()}return cache[n]}
+async function all(){return Promise.all(Array.from({length:N},(_,i)=>lesson(i+1)))}
+const done=()=>st.get("done",{});
+function nextDay(){const d=done();for(let i=1;i<=N;i++)if(!d[i])return i;return N}
+function ring(pct){const r=52,c=2*Math.PI*r;return `<div class="ring" aria-label="${Math.round(pct)}% complete"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--line)" stroke-width="12"/><circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--amber)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-pct/100)}"/></svg><b>${Object.keys(done()).length}/${N}<small>days done</small></b></div>`}
+function dayCard(L){const d=done(),nx=nextDay();const cls=d[L.day]?"done":(L.day===nx?"next":"");
+ return `<a class="dcard ${cls}" href="#/day/${L.day}"><div class="k"><span>Day ${L.day} · ${L.minutes} min</span>${d[L.day]?'<span class="tag ok">Done</span>':(L.day===nx?'<span class="tag">Up next</span>':`<span class="tag lv-${esc(L.level)}">${esc(L.level)}</span>`)}</div><h3>${md(L.title)}</h3><p>${md(L.subtitle)}</p></a>`}
+function setNav(r){document.querySelectorAll("#nav a").forEach(a=>a.classList.toggle("on",a.dataset.r===r))}
+const app=document.getElementById("app");
+async function home(){setNav("home");const Ls=await all();const nx=nextDay(),L=Ls[nx-1],pct=Object.keys(done()).length/N*100,allDone=Object.keys(done()).length===N;
+ app.innerHTML=`<div class="hero"><div><p class="eyebrow">Hands-on in Power BI Desktop · 1.5 to 2 hours a day</p><h1>${allDone?"You finished all 15 days":"Hi Aastha, Day "+nx+" is ready"}</h1><p class="lead">${allDone?"Go back to any day, retry the quizzes, or rebuild the capstone from scratch to keep the skills sharp.":"Open Power BI Desktop on one side and this page on the other. Follow the steps, tick them off as you go, and check your numbers against the green boxes."}</p><div class="row" style="margin-top:16px"><a class="btn amber" href="#/day/${nx}">${done()[nx]?"Open":"Start"} Day ${nx}: ${esc(L.title)}</a><a class="btn ghost" href="#/days">See all 15 days</a></div></div>${ring(pct)}</div>
+ <div class="panel"><p class="eyebrow">Today · Day ${nx} · ${esc(L.phase)}</p><h2>${md(L.title)}</h2><p class="lead" style="font-size:16px">${md(L.goal)}</p>${planHTML(L)}<p style="margin:12px 0 0"><b>You will build:</b> ${md(L.you_will_build)}</p></div>
+ ${nx===1&&!st.get("seenStart",false)?`<div class="panel soft"><h3>Before Day 1</h3><ul class="dots" style="margin-top:8px"><li>Use a laptop or desktop with Power BI Desktop for the hands-on part. Your phone is fine for reading ahead, the glossary and the quizzes.</li><li>Make a folder <code>Documents\\PowerBI-15-days\\data</code> and download the files from <a href="#/data">Practice data</a> into it. Day 1 walks you through this.</li><li>Every day ends with a short exercise and a quiz. Your ticks and answers are saved in this browser.</li></ul></div>`:""}
+ <h2 style="margin-top:28px">Your path</h2><div class="grid">${Ls.map(dayCard).join("")}</div>`}
+function planHTML(L){const tot=L.plan.reduce((a,p)=>a+p.minutes,0);const cols=["#e0a800","#0f7a43","#1d4ed8","#6d28d9","#be123c","#0e7490","#c2410c","#7a6f57"];
+ return `<div class="planbar" aria-hidden="true">${L.plan.map((p,i)=>`<i style="width:${p.minutes/tot*100}%;background:${cols[i%cols.length]}"></i>`).join("")}</div><ul class="planlist">${L.plan.map(p=>`<li><span class="m">${p.minutes} min</span><span>${md(p.label)}</span></li>`).join("")}</ul>`}
+async function days(){setNav("days");const Ls=await all();let html=`<h1>All 15 days</h1><p class="lead">From your first click to a full dashboard. Each day builds on the one before, in one file called KettleCo.pbix. Day 15 is a capstone where you build everything again from a blank file.</p>`;let ph="";
+ for(const L of Ls){if(L.phase!==ph){if(ph)html+=`</div>`;ph=L.phase;html+=`<p class="phase-h" style="color:${PHASE_COL[ph]||"var(--muted)"}">${esc(ph)}</p><div class="grid" style="margin-top:10px">`}html+=dayCard(L)}
+ html+=`</div><div class="row noprint" style="margin-top:24px"><button class="btn ghost small" id="reset">Reset all progress</button></div>`;app.innerHTML=html;
+ document.getElementById("reset").onclick=()=>{if(confirm("Clear all ticks, quiz answers and done days on this device?")){Object.keys(localStorage).filter(k=>k.startsWith(KEY)).forEach(k=>localStorage.removeItem(k));days()}}}
+function block(b,id){
+ switch(b.type){
+ case"p":return `<p>${md(b.text)}</p>`;
+ case"steps":{const s=st.get("s:"+id,{});return `<ol class="steps">${b.items.map((t,i)=>`<li data-k="${id}" data-i="${i}" class="${s[i]?"ok":""}"><span>${md(t)}</span></li>`).join("")}</ol><p class="hint">Tap a step when you have done it.</p>`}
+ case"ui":return `<div class="ui"><span class="lab">Click</span>${b.path.map(p=>`<kbd>${md(p)}</kbd>`).join('<span class="ar">›</span>')}${b.note?`<span class="note">${md(b.note)}</span>`:""}</div>`;
+ case"list":return `<ul class="dots">${b.items.map(t=>`<li>${md(t)}</li>`).join("")}</ul>`;
+ case"table":return `<div class="tw"><table><thead><tr>${b.head.map(h=>`<th>${md(h)}</th>`).join("")}</tr></thead><tbody>${b.rows.map(r=>`<tr>${r.map(c=>`<td>${md(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+ case"code":return `<pre><span class="lang"><span>${b.lang==="m"?"Power Query M":"DAX"}</span><button class="copy">Copy</button></span><code>${esc(b.code)}</code></pre>`;
+ case"callout":{const lab={tip:"Tip",warn:"Watch out",sql:"If you know SQL",why:"Why this matters"}[b.tone]||"Note";return `<div class="call ${b.tone}"><span class="ic">${lab}</span><b class="t">${md(b.title)}</b>${md(b.text)}</div>`}
+ case"check":return `<div class="chk"><span class="ic">Check</span><div>${md(b.text.replace(/^What you should see:\s*/i,""))}</div></div>`;
+ case"screen":return `<div class="scr"><div class="tl"><i></i>${md(b.label)}</div><div class="ar">${b.areas.map(a=>`<div>${a.where?`<em>${md(a.where)}</em>`:""}<b>${md(a.name)}</b><span>${md(a.what||"")}</span></div>`).join("")}</div></div>`;
+ default:return ""}}
+async function day(n){setNav("days");n=Math.max(1,Math.min(N,n|0));const L=await lesson(n);st.set("last",n);if(n===1)st.set("seenStart",true);
+ const ex=st.get("ex:"+n,{}),qz=st.get("q:"+n,{});
+ let h=`<div class="lhead"><p class="eyebrow" style="color:${PHASE_COL[L.phase]||"var(--amberD)"}">Day ${n} of ${N} · ${esc(L.phase)}</p><h1>${md(L.title)}</h1><p class="lead">${md(L.subtitle)}</p><div class="meta"><span class="tag">${L.minutes} minutes</span><span class="tag lv-${esc(L.level)}">${esc(L.level)}</span>${done()[n]?'<span class="tag ok">Done</span>':""}</div></div>`;
+ h+=`<nav class="toc" aria-label="Sections"><a href="#s-plan">Plan</a><a href="#s-terms">Terms</a>${L.sections.map((s,i)=>`<a href="#s-${i}">${i+1}. ${esc(s.title)}</a>`).join("")}<a href="#s-ex">Exercise</a><a href="#s-quiz">Quiz</a><a href="#s-stuck">If stuck</a></nav>`;
+ h+=`<div class="panel" id="s-plan"><h3>Today's goal</h3><p style="margin:6px 0 0">${md(L.goal)}</p><p style="margin:8px 0 0"><b>You will build:</b> ${md(L.you_will_build)}</p><p style="margin:8px 0 0" class="muted"><b>Builds on:</b> ${md(L.builds_on)}</p><h3 style="margin-top:16px">Time plan</h3>${planHTML(L)}</div>`;
+ if(L.files&&L.files.length)h+=`<div class="panel soft"><h3>Files for today</h3><div class="files" style="margin-top:10px">${L.files.map(f=>`<div class="file"><div><b>${esc(f.name)}</b><small>${md(f.note)}</small></div>${/\.csv$/i.test(f.name)?`<a class="btn small" href="data/${encodeURIComponent(f.name)}" download>Download</a>`:""}</div>`).join("")}</div></div>`;
+ h+=`<div class="panel" id="s-terms"><h3>New words today</h3><div class="terms">${L.terms.map(t=>`<div class="term"><b>${md(t.term)}</b><span>${md(t.meaning)}</span></div>`).join("")}</div></div>`;
+ L.sections.forEach((s,i)=>{h+=`<section class="les" id="s-${i}"><header><span class="n">${i+1}</span><div><h2>${md(s.title)}</h2><div class="sub">${s.minutes?s.minutes+" min · ":""}${md(s.in_one_line)}</div></div></header>${s.blocks.map((b,j)=>`<div class="blk">${block(b,`${n}-${i}-${j}`)}</div>`).join("")}</section>`});
+ const E=L.exercise;h+=`<section class="les ex" id="s-ex"><header><span class="n">✎</span><div><h2>Your turn: ${md(E.title)}</h2><div class="sub">${md(E.brief)}</div></div></header><div class="blk">${E.tasks.map((t,i)=>`<label class="task ${ex[i]?"ok":""}"><input type="checkbox" data-i="${i}" ${ex[i]?"checked":""}><span>${md(t)}</span></label>`).join("")}</div>${E.expected&&E.expected.length?`<div class="blk"><details class="chk"><summary><b>Show what you should see</b></summary><ul class="dots" style="margin-top:8px">${E.expected.map(t=>`<li>${md(t)}</li>`).join("")}</ul></details></div>`:""}</section>`;
+ h+=`<section class="les" id="s-quiz"><header><span class="n">?</span><div><h2>Check yourself</h2><div class="sub">Tap an answer. You'll see why straight away.</div></div></header><div class="blk quiz">${L.quiz.map((q,i)=>{const a=qz[i];return `<div class="q ${a!==undefined?"answered":""}" data-i="${i}"><b>${i+1}. ${md(q.q)}</b><div class="opts">${q.options.map((o,j)=>`<button data-j="${j}" class="${a!==undefined?(j===q.answer?"right":(j===a?"wrong":"")):""}">${md(o)}</button>`).join("")}</div><div class="why">${a!==undefined?(a===q.answer?"<b>Right.</b> ":"<b>Not quite.</b> "):""}${md(q.why)}</div></div>`}).join("")}</div><p class="muted" id="score" style="margin-top:10px"></p></section>`;
+ h+=`<section class="les stuck" id="s-stuck"><header><span class="n">!</span><div><h2>If you get stuck</h2><div class="sub">Common problems on this day and how to fix them.</div></div></header><div class="blk">${L.if_stuck.map(p=>`<details><summary>${md(p.problem)}</summary><p>${md(p.fix)}</p></details>`).join("")}</div></section>`;
+ h+=`<section class="les"><header><span class="n">✓</span><div><h2>What you can do now</h2></div></header><div class="blk"><ul class="dots">${L.recap.map(t=>`<li>${md(t)}</li>`).join("")}</ul></div><div class="blk call why"><span class="ic">Next</span>${md(L.next)}</div>${L.resources&&L.resources.length?`<div class="blk"><h3>Read more (optional)</h3><ul class="dots" style="margin-top:6px">${L.resources.map(r=>`<li><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title)}</a></li>`).join("")}</ul></div>`:""}</section>`;
+ h+=`<div class="done-bar"><div class="row" style="flex:1;min-width:200px"><span class="muted" id="pg" style="font-size:13.5px"></span><div class="prog"><i id="pgb"></i></div></div><div class="row">${n>1?`<a class="btn ghost small" href="#/day/${n-1}">‹ Day ${n-1}</a>`:""}<button class="btn small ${done()[n]?"ghost":"amber"}" id="mark">${done()[n]?"Done ✓ (undo)":"Mark Day "+n+" done"}</button>${n<N?`<a class="btn ghost small" href="#/day/${n+1}">Day ${n+1} ›</a>`:""}<button class="btn ghost small" onclick="print()">Print</button></div></div>`;
+ app.innerHTML=h;window.scrollTo(0,0);
+ const upd=()=>{const tot=document.querySelectorAll("ol.steps li").length,ok=document.querySelectorAll("ol.steps li.ok").length;document.getElementById("pg").textContent=`${ok} of ${tot} steps ticked`;document.getElementById("pgb").style.width=(tot?ok/tot*100:0)+"%";
+  const q=st.get("q:"+n,{}),ans=Object.keys(q).length,right=L.quiz.filter((x,i)=>q[i]===x.answer).length;document.getElementById("score").textContent=ans?`Score: ${right} of ${L.quiz.length} right${ans<L.quiz.length?` (${L.quiz.length-ans} to go)`:""}. Retry any time from the Reset link on All days.`:""};
+ upd();
+ app.querySelectorAll("ol.steps li").forEach(li=>li.addEventListener("click",e=>{if(e.target.closest("a")||getSelection().toString())return;const k="s:"+li.dataset.k,s=st.get(k,{});s[li.dataset.i]=!s[li.dataset.i];st.set(k,s);li.classList.toggle("ok",!!s[li.dataset.i]);upd()}));
+ app.querySelectorAll(".ex input").forEach(c=>c.addEventListener("change",()=>{const s=st.get("ex:"+n,{});s[c.dataset.i]=c.checked;st.set("ex:"+n,s);c.closest(".task").classList.toggle("ok",c.checked)}));
+ app.querySelectorAll(".q").forEach(qe=>qe.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{const i=+qe.dataset.i,j=+b.dataset.j,Q=L.quiz[i];const s=st.get("q:"+n,{});if(s[i]!==undefined)return;s[i]=j;st.set("q:"+n,s);qe.classList.add("answered");qe.querySelectorAll("button").forEach((x,k)=>{if(k===Q.answer)x.classList.add("right");else if(k===j)x.classList.add("wrong")});qe.querySelector(".why").innerHTML=(j===Q.answer?"<b>Right.</b> ":"<b>Not quite.</b> ")+md(Q.why);upd()})));
+ app.querySelectorAll("button.copy").forEach(b=>b.addEventListener("click",()=>{const t=b.closest("pre").querySelector("code").textContent;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{b.textContent="Copied";setTimeout(()=>b.textContent="Copy",1500)}).catch(()=>{const r=document.createRange();r.selectNodeContents(b.closest("pre").querySelector("code"));getSelection().removeAllRanges();getSelection().addRange(r)})}));
+ document.getElementById("mark").onclick=()=>{const d=done();if(d[n])delete d[n];else d[n]=new Date().toISOString().slice(0,10);st.set("done",d);if(d[n]&&n<N)location.hash="#/day/"+(n+1);else day(n)};
+ app.querySelectorAll(".toc a").forEach(a=>a.addEventListener("click",e=>{e.preventDefault();document.querySelector(a.getAttribute("href")).scrollIntoView({behavior:"smooth"})}));}
+function data(){setNav("data");app.innerHTML=`<h1>Practice data</h1><p class="lead">All the files are for a made-up chain of 12 tea and coffee cafes called Kettle &amp; Co. Save them into <code>Documents\\PowerBI-15-days\\data</code> on your computer and don't move them afterwards: Power BI remembers where each file lives.</p>
+ <div class="row" style="margin-top:14px"><a class="btn amber" href="data/kettleco-data.zip" download>Download all files (zip)</a></div>
+ <div class="files" style="margin-top:16px">${FILES.map(([f,t])=>`<div class="file"><div><b>${f}</b><small>${t}</small></div><a class="btn small" href="data/${f}" download>Download</a></div>`).join("")}</div>
+ <div class="panel soft"><h3>How the tables connect</h3><p style="margin:6px 0 0">Sales is the big table of what was sold. Products, Stores and Customers describe the who and what. You'll join them on Day 5.</p><div class="tw" style="margin-top:10px"><table><thead><tr><th>Table</th><th>One row is</th><th>Key column</th><th>Links to</th></tr></thead><tbody>
+ <tr><td>Sales (2024 + 2025)</td><td>one line of an order</td><td>OrderID + LineNo</td><td>Products, Stores, Customers, Date</td></tr>
+ <tr><td>Products</td><td>one menu item</td><td>ProductID</td><td>Sales, Returns</td></tr>
+ <tr><td>Stores</td><td>one cafe</td><td>StoreID</td><td>Sales, Returns, Targets</td></tr>
+ <tr><td>Customers</td><td>one loyalty member</td><td>CustomerID</td><td>Sales (blank = walk-in)</td></tr>
+ <tr><td>Returns</td><td>one returned item</td><td>ReturnID</td><td>Stores, Products, Date</td></tr>
+ <tr><td>Targets</td><td>one store for one month of 2025</td><td>StoreID + Month</td><td>Stores, Date</td></tr></tbody></table></div></div>
+ <div class="panel"><h3>On a phone?</h3><p style="margin:6px 0 0">Download the files on the computer where Power BI Desktop is installed. Power BI Desktop runs on Windows only.</p></div>`}
+async function glossary(){setNav("glossary");const Ls=await all();const seen=new Map();Ls.forEach(L=>L.terms.forEach(t=>{const k=t.term.toLowerCase();if(!seen.has(k))seen.set(k,{...t,day:L.day})}));const items=[...seen.values()].sort((a,b)=>a.term.localeCompare(b.term));
+ app.innerHTML=`<h1>Glossary</h1><p class="lead">${items.length} Power BI words in plain language, with the day each one is taught.</p><input class="search" id="gq" type="search" placeholder="Search, e.g. measure, slicer, CALCULATE" aria-label="Search glossary" style="margin-top:14px"><div class="gl" id="gl"></div>`;
+ const draw=q=>{q=q.toLowerCase();document.getElementById("gl").innerHTML=items.filter(t=>!q||t.term.toLowerCase().includes(q)||t.meaning.toLowerCase().includes(q)).map(t=>`<div class="term"><b>${md(t.term)} <small>· <a href="#/day/${t.day}">Day ${t.day}</a></small></b><span>${md(t.meaning)}</span></div>`).join("")||'<p class="muted">No match.</p>'};
+ draw("");document.getElementById("gq").addEventListener("input",e=>draw(e.target.value))}
+async function dax(){setNav("dax");const Ls=await all();let h=`<h1>Formulas cheat sheet</h1><p class="lead">Every DAX and Power Query formula from the course in one place, by day. Tap Copy to paste one into Power BI.</p>`;
+ Ls.forEach(L=>{const codes=[];L.sections.forEach(s=>s.blocks.forEach(b=>{if(b.type==="code")codes.push(b)}));if(codes.length)h+=`<h2 style="margin-top:26px">Day ${L.day}: ${md(L.title)}</h2>${codes.map(b=>`<div class="blk">${block(b)}</div>`).join("")}`});
+ app.innerHTML=h;app.querySelectorAll("button.copy").forEach(b=>b.addEventListener("click",()=>{navigator.clipboard&&navigator.clipboard.writeText(b.closest("pre").querySelector("code").textContent).then(()=>{b.textContent="Copied";setTimeout(()=>b.textContent="Copy",1500)})}))}
+async function route(){const h=location.hash.replace(/^#\/?/,"");const [a,b]=h.split("/");
+ try{if(a==="day")await day(+b);else if(a==="days")await days();else if(a==="data")data();else if(a==="glossary")await glossary();else if(a==="dax")await dax();else await home();if(a!=="day")window.scrollTo(0,0)}
+ catch(e){app.innerHTML=`<div class="panel"><h2>Something didn't load</h2><p>${esc(e.message)}. Check your connection and refresh the page.</p></div>`}}
+addEventListener("hashchange",route);route();
+</script>
+</body>
+</html>

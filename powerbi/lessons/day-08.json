@@ -1,0 +1,677 @@
+{
+ "day": 8,
+ "title": "DAX part 1: your first measures",
+ "subtitle": "Write your own calculations in DAX: a measures table, ten core measures, and the difference between row context and filter context.",
+ "phase": "DAX",
+ "level": "Intermediate",
+ "minutes": 110,
+ "goal": "By the end of today you can create, format and organise explicit DAX measures, explain filter context and row context in plain words, and know when to use a calculated column instead of a measure.",
+ "you_will_build": "A _Measures table holding ten reusable measures (Total Sales, Profit Margin %, Orders, Avg Order Value and more), a Day Type calculated column, and an Overview page that uses your measures instead of automatic sums.",
+ "builds_on": "Day 4 (the Cost and Profit columns and the Targets table you shaped), Day 5 (the star schema and Date table that measures filter through) and Day 7 (the slicers that will now drive your measures).",
+ "files": [],
+ "plan": [
+  {
+   "minutes": 10,
+   "label": "What DAX and measures are"
+  },
+  {
+   "minutes": 20,
+   "label": "A _Measures table and your first measure"
+  },
+  {
+   "minutes": 25,
+   "label": "The core measures"
+  },
+  {
+   "minutes": 20,
+   "label": "Filter context, row context and calculated columns"
+  },
+  {
+   "minutes": 15,
+   "label": "Swap automatic sums for your measures"
+  },
+  {
+   "minutes": 20,
+   "label": "Exercise and quiz"
+  }
+ ],
+ "terms": [
+  {
+   "term": "DAX",
+   "meaning": "Data Analysis Expressions, the formula language of Power BI. It looks like Excel formulas but works on whole columns and tables instead of single cells."
+  },
+  {
+   "term": "Measure",
+   "meaning": "A named calculation that is worked out on the fly for every cell of every visual. Like a recipe: written once, cooked fresh with whatever ingredients each cell has."
+  },
+  {
+   "term": "Implicit measure",
+   "meaning": "The automatic calculation Power BI makes when you drag a numeric column into a visual, such as Sum of SalesAmount. Quick, but you cannot reuse it."
+  },
+  {
+   "term": "Explicit measure",
+   "meaning": "A measure you write yourself with New measure and give a name, such as Total Sales. Reusable in every visual and inside other measures."
+  },
+  {
+   "term": "Measure table",
+   "meaning": "An otherwise empty table, here called _Measures, used only as a tidy drawer to keep all your measures in one place."
+  },
+  {
+   "term": "DAX formula bar",
+   "meaning": "The long text box that appears just above the canvas when you create or select a measure or calculated column. You type DAX there."
+  },
+  {
+   "term": "IntelliSense",
+   "meaning": "The pop-up list of suggestions that appears while you type in the formula bar. Press Tab to accept the highlighted suggestion."
+  },
+  {
+   "term": "Home table",
+   "meaning": "The table a measure is listed under in the Data pane. It is only a filing location and does not change the result."
+  },
+  {
+   "term": "Measure tools",
+   "meaning": "The contextual ribbon tab that appears when a measure is selected. It holds the measure's name, format, decimal places and home table."
+  },
+  {
+   "term": "Aggregation function",
+   "meaning": "A function that squeezes many rows into one number, such as SUM, DISTINCTCOUNT or COUNTROWS. Measures almost always use one."
+  },
+  {
+   "term": "Filter context",
+   "meaning": "The set of filters a single cell is looking through: its row and column headers, slicers, Filters pane and clicks. Think of it as the lens each cell looks through."
+  },
+  {
+   "term": "Row context",
+   "meaning": "The idea of the current row. When DAX walks down a table row by row, like a finger moving down a printed list, each step can read that row's values."
+  },
+  {
+   "term": "Calculated column",
+   "meaning": "A new column added with a DAX formula. It is computed once per row when data loads, stored in the file, and can be used on an axis or in a slicer."
+  }
+ ],
+ "sections": [
+  {
+   "title": "What DAX and measures are",
+   "minutes": 10,
+   "in_one_line": "A measure is a reusable formula that every visual cell evaluates for its own slice of the data.",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "Since Day 1 you have dragged SalesAmount into visuals and Power BI quietly wrote Sum of SalesAmount for you. That is an **implicit measure**. Today you write your own, in a language called **DAX**."
+    },
+    {
+     "type": "p",
+     "text": "A measure is like a recipe card. You write the recipe once: add up SalesAmount. Every cell of every visual then cooks it fresh with its own ingredients. The West cell uses West rows, the 2024 cell uses 2024 rows."
+    },
+    {
+     "type": "table",
+     "head": [
+      "",
+      "Implicit measure",
+      "Explicit measure"
+     ],
+     "rows": [
+      [
+       "How you make it",
+       "Drag a Σ column into a visual",
+       "Home > New measure, type a formula"
+      ],
+      [
+       "Name",
+       "Sum of SalesAmount (automatic)",
+       "Total Sales (your choice)"
+      ],
+      [
+       "Reusable in other formulas",
+       "No",
+       "Yes, as [Total Sales]"
+      ],
+      [
+       "Format set once for all visuals",
+       "No",
+       "Yes"
+      ],
+      [
+       "Needed for CALCULATE and time intelligence (Days 9 and 10)",
+       "No",
+       "Yes"
+      ]
+     ]
+    },
+    {
+     "type": "list",
+     "items": [
+      "Reading `Total Sales = SUM ( Sales[SalesAmount] )` from left to right:",
+      "`Total Sales` is the name you choose. Spaces are allowed.",
+      "`=` separates the name from the formula.",
+      "`SUM ( ... )` is a function. It adds up a column.",
+      "`Sales[SalesAmount]` is a column reference: table name, then the column in square brackets.",
+      "A measure is referred to by its name in square brackets alone, for example `[Total Sales]`."
+     ]
+    },
+    {
+     "type": "callout",
+     "tone": "sql",
+     "title": "If you know SQL",
+     "text": "A measure is like the `SUM(SalesAmount)` part of a SELECT, without a fixed GROUP BY or WHERE. The visual supplies the GROUP BY (its axis) and the slicers supply the WHERE, every time it draws."
+    }
+   ]
+  },
+  {
+   "title": "A _Measures table and your first measure",
+   "minutes": 20,
+   "in_one_line": "Create a tidy home for measures, then write, commit and format Total Sales.",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "Measures can live in any table, but pros keep them together in one table that holds nothing else. It is like one drawer for all your tools instead of tools scattered around the house."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Open **KettleCo.pbix** from your `Documents\\PowerBI-15-days` folder.",
+      "Top ribbon, **Home** tab, **Data** group, click **Enter data**. The Create Table dialog opens.",
+      "Do not type anything in the grid. At the bottom, in the **Name** box, type `_Measures` (with the underscore at the start).",
+      "Click **Load**.",
+      "In the **Data** pane on the right, a new table **_Measures** appears with one column called **Column1**."
+     ]
+    },
+    {
+     "type": "screen",
+     "label": "Create Table dialog (Home > Enter data)",
+     "areas": [
+      {
+       "name": "Grid",
+       "where": "centre",
+       "what": "Type or paste small tables here. Leave it empty for a measure table."
+      },
+      {
+       "name": "Plus icons",
+       "where": "right edge and bottom of the grid",
+       "what": "Add columns and rows."
+      },
+      {
+       "name": "Name box",
+       "where": "bottom left",
+       "what": "The table name. Type _Measures."
+      },
+      {
+       "name": "Load / Edit",
+       "where": "bottom right",
+       "what": "Load adds the table to the model. Edit opens Power Query first."
+      }
+     ]
+    },
+    {
+     "type": "steps",
+     "items": [
+      "In the Data pane, click the name **_Measures** once to select the table. New measures go into the selected table.",
+      "Top ribbon, **Home** tab, **Calculations** group, click **New measure**. (Or right-click **_Measures** > **New measure**.)",
+      "A formula bar appears just above the canvas showing `Measure =`. Click in it and select all of that text.",
+      "Type `Total Sales = SUM ( Sal` and pause. An IntelliSense list pops up with `Sales[SalesAmount]` and other columns.",
+      "Use the arrow keys to highlight `Sales[SalesAmount]` and press **Tab**. Type the closing `)`.",
+      "Press **Enter** (or click the tick to the left of the formula bar).",
+      "In the Data pane, **Total Sales** appears under **_Measures** with a small calculator icon."
+     ]
+    },
+    {
+     "type": "code",
+     "lang": "dax",
+     "code": "Total Sales = SUM ( Sales[SalesAmount] )"
+    },
+    {
+     "type": "screen",
+     "label": "DAX formula bar and Measure tools",
+     "areas": [
+      {
+       "name": "Cross and tick",
+       "where": "left end of the formula bar",
+       "what": "Cross cancels your edit, tick commits it (same as Enter)."
+      },
+      {
+       "name": "Formula text",
+       "where": "middle of the formula bar",
+       "what": "Your DAX. Press Shift+Enter for a new line inside a long formula."
+      },
+      {
+       "name": "Expand arrow",
+       "where": "right end of the formula bar",
+       "what": "Makes the bar taller for long formulas."
+      },
+      {
+       "name": "Measure tools tab",
+       "where": "top ribbon, appears when a measure is selected",
+       "what": "Name, Home table, Format (currency, %, comma), decimal places."
+      }
+     ]
+    },
+    {
+     "type": "steps",
+     "items": [
+      "With **Total Sales** selected in the Data pane, click the **Measure tools** tab on the ribbon.",
+      "Open the **Format** currency dropdown (the $ symbol) and pick **₹ English (India)** or the nearest rupee option, then set decimal places to **2**.",
+      "Click **+** at the bottom to add a page and name it **Measures**. You will test measures here.",
+      "Go to **Overview**, select the Year slicer, open **View** > **Sync slicers**, and tick both sync and visible for the **Measures** page (as on Day 7).",
+      "Go back to the **Measures** page, add a **Card** visual and drag **Total Sales** onto it. Set the Year slicer to **2025**."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: the card shows 2.47M (2025 total 2,470,158.10). Clear the Year slicer with its eraser and it shows 4.49M (both years, 4,492,942.50). Set it back to 2025."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Right-click **Column1** under **_Measures** and choose **Hide in report view** (or **Delete**; some versions allow deleting it now that the table holds a measure).",
+      "Press **Ctrl+S**. After saving, or after you reopen the file, **_Measures** may jump to the top of the Data pane with a different icon. That means Power BI sees it as a measure-only table."
+     ]
+    },
+    {
+     "type": "callout",
+     "tone": "tip",
+     "title": "Measure landed in the wrong table?",
+     "text": "Select it in the Data pane, then on **Measure tools** change **Home table** to **_Measures**. The result does not change; only the filing place does."
+    }
+   ]
+  },
+  {
+   "title": "The core measures",
+   "minutes": 25,
+   "in_one_line": "Build nine more measures, most of them one line, and see how measures can reuse other measures.",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "Each measure below is created the same way: select **_Measures** in the Data pane, **Home** > **New measure**, type the line, press **Enter**, then set its format on **Measure tools**."
+    },
+    {
+     "type": "callout",
+     "tone": "warn",
+     "title": "One measure at a time",
+     "text": "Each line in the code boxes below is a separate measure. Do not paste a whole box into one formula bar, or you will get a syntax error. Copy and paste one line, press Enter, repeat."
+    },
+    {
+     "type": "code",
+     "lang": "dax",
+     "code": "Total Cost = SUM ( Sales[Cost] )\nTotal Profit = [Total Sales] - [Total Cost]\nProfit Margin % = DIVIDE ( [Total Profit], [Total Sales] )"
+    },
+    {
+     "type": "code",
+     "lang": "dax",
+     "code": "Orders = DISTINCTCOUNT ( Sales[OrderID] )\nAvg Order Value = DIVIDE ( [Total Sales], [Orders] )\nUnits Sold = SUM ( Sales[Quantity] )"
+    },
+    {
+     "type": "code",
+     "lang": "dax",
+     "code": "Total Refunds = SUM ( Returns[Refund] )\nReturn Count = COUNTROWS ( Returns )\nTotal Target = SUM ( Targets[Target] )"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Function",
+      "What it does in plain words"
+     ],
+     "rows": [
+      [
+       "SUM ( column )",
+       "Adds up every value in the column that the cell can see."
+      ],
+      [
+       "DIVIDE ( a, b )",
+       "a divided by b, but returns blank instead of an error when b is zero or blank. Always prefer it to the / sign for ratios."
+      ],
+      [
+       "DISTINCTCOUNT ( column )",
+       "Counts unique values. 12,439 order lines in 2025 belong to 8,231 different orders."
+      ],
+      [
+       "COUNTROWS ( table )",
+       "Counts the rows of a table that the cell can see."
+      ],
+      [
+       "[Measure name]",
+       "Reuses another measure. Total Profit is built from Total Sales and Total Cost, so if you ever fix Total Sales, everything built on it is fixed too."
+      ]
+     ]
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Format **Total Cost**, **Total Profit**, **Avg Order Value** and **Total Refunds** as rupee currency with 2 decimals (Measure tools > Format).",
+      "Select **Profit Margin %** and click the **%** button on Measure tools; set decimals to **2**.",
+      "Select **Orders**, **Units Sold**, **Return Count** and **Total Target** one at a time and turn on the comma (thousands separator) with **0** decimals.",
+      "On the **Measures** page, click an empty spot and add a **Table** visual.",
+      "Drag all ten measures from **_Measures** into its **Columns** well. You get a single row of totals.",
+      "Make sure the Year slicer shows **2025**."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see for 2025: Total Sales 2,470,158.10; Total Cost 675,619.00; Total Profit 1,794,539.10; Profit Margin % 72.65%; Orders 8,231; Avg Order Value 300.10; Units Sold 20,931; Total Refunds 32,502.60; Return Count 260; Total Target 2,413,000."
+    },
+    {
+     "type": "check",
+     "text": "Now clear the Year slicer (both years): Total Sales 4,492,942.50; Orders 15,291; Avg Order Value 293.83; Profit Margin % 72.13%; Units Sold 38,810. Refunds, Return Count and Target do not change because returns and targets exist only for 2025. Click 2024: those three go blank, which is correct (blank means no data, not zero). Set the slicer back to 2025."
+    },
+    {
+     "type": "callout",
+     "tone": "sql",
+     "title": "If you know SQL",
+     "text": "`Orders` is `COUNT(DISTINCT OrderID)`. `Return Count` is `SELECT COUNT(*) FROM Returns`. `Avg Order Value` is a ratio of two aggregates, not `AVG(SalesAmount)`, which would average order lines (198.58) instead of orders (300.10)."
+    },
+    {
+     "type": "callout",
+     "tone": "tip",
+     "title": "Typing tips",
+     "text": "Spaces and line breaks inside DAX do not matter. If a measure name has a typo, double-click it in the Data pane to rename; every visual and measure using it updates automatically."
+    }
+   ]
+  },
+  {
+   "title": "Filter context, row context and calculated columns",
+   "minutes": 20,
+   "in_one_line": "Each cell computes a measure through its own lens (filter context); a calculated column computes once per row (row context).",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "Two ideas explain almost everything in DAX. **Filter context** is the lens each cell looks through. **Row context** is a finger pointing at one row at a time."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "On the **Measures** page, add a **Matrix** visual.",
+      "Drag **Products** > **Category** into **Rows**.",
+      "Drag **Orders** and **Total Sales** into **Values**.",
+      "Keep the Year slicer on **2025** and read the numbers carefully, especially the Total row."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: Orders by category are Coffee 3,229, Tea 3,872, Snacks 2,952, Desserts 871, Merchandise 145. Add them up and you get 11,069, yet the Total row says 8,231. Total Sales does add up: Coffee 1,066,283.00 is the largest and the total is 2,470,158.10."
+    },
+    {
+     "type": "callout",
+     "tone": "why",
+     "title": "Why the total is not the sum of the rows",
+     "text": "The Coffee cell's lens is: year 2025 and category Coffee. It counts distinct orders it can see. The Total cell's lens is: year 2025, all categories. An order with a coffee and a samosa is counted once in Coffee, once in Snacks, but only once in the Total. Power BI never adds up the rows for a total; it re-runs the measure through the total's own lens."
+    },
+    {
+     "type": "table",
+     "head": [
+      "",
+      "Measure",
+      "Calculated column"
+     ],
+     "rows": [
+      [
+       "When it is computed",
+       "Every time a visual draws",
+       "Once per row, when data loads or refreshes"
+      ],
+      [
+       "Stored in the file",
+       "No",
+       "Yes, uses memory"
+      ],
+      [
+       "What it sees",
+       "Filter context (the cell's lens)",
+       "Row context (the current row)"
+      ],
+      [
+       "Use it for",
+       "Numbers that change with slicers: totals, ratios, counts",
+       "Labels you want on an axis, in a slicer or as a group"
+      ],
+      [
+       "Example",
+       "Profit Margin %",
+       "Day Type (Weekday or Weekend)"
+      ]
+     ]
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Click **Table view** on the left edge (the grid icon) and click the **Date** table in the Data pane.",
+      "On the **Table tools** tab, click **New column**.",
+      "In the formula bar type the formula below and press **Enter**.",
+      "A new column **Day Type** appears at the right of the Date table. Scroll to 2024-01-06 (a Saturday): it says Weekend. 2024-01-08 (a Monday) says Weekday.",
+      "Go back to **Report view**, open the **Measures** page and add a small table with **Date** > **Day Type** and **Total Sales**."
+     ]
+    },
+    {
+     "type": "code",
+     "lang": "dax",
+     "code": "Day Type = IF ( WEEKDAY ( 'Date'[Date], 2 ) > 5, \"Weekend\", \"Weekday\" )"
+    },
+    {
+     "type": "list",
+     "items": [
+      "`WEEKDAY ( date, 2 )` returns a number for the day of the week. With the 2, Monday is 1 and Sunday is 7, so Saturday (6) and Sunday (7) are greater than 5.",
+      "`IF ( test, value if true, value if false )` works just like Excel's IF.",
+      "`'Date'` is in single quotes because Date is also a function name. Always quote the Date table that way."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see for 2025: Weekday 1,639,751.80 and Weekend 830,406.30. Weekends are only 2 days out of 7 but bring 33.62% of sales."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Now a deliberate mistake. Select **_Measures**, click **New measure**, type `Test = Sales[SalesAmount]` and press **Enter**.",
+      "Read the error: a single value for column SalesAmount cannot be determined.",
+      "Click the cross on the formula bar (or delete the measure) to get rid of it."
+     ]
+    },
+    {
+     "type": "callout",
+     "tone": "why",
+     "title": "What that error means",
+     "text": "A measure has no current row, no finger pointing anywhere. It sees thousands of SalesAmount values through its lens and does not know which one you mean. Wrap the column in an aggregation function such as SUM and it works. In a calculated column the same formula is fine, because there the finger is on one row. Rule of thumb: on an axis or slicer, use a column; a number to add up or a ratio, use a measure."
+    },
+    {
+     "type": "callout",
+     "tone": "sql",
+     "title": "If you know SQL",
+     "text": "A calculated column is like a generated (computed) column stored with each row. A measure is like an aggregate in the SELECT list, evaluated once per GROUP BY group and once more for the grand total."
+    }
+   ]
+  },
+  {
+   "title": "Swap automatic sums for your measures",
+   "minutes": 15,
+   "in_one_line": "Point every visual at Total Sales so the whole report uses one definition.",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "Your Overview visuals still use Sum of SalesAmount. Replace it with Total Sales. The numbers will not change, but now one definition drives everything, and Days 9 and 10 can build on it."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Go to the **Overview** page and click the sales card.",
+      "In **Visualizations** > **Build visual**, find **Sum of SalesAmount** in the field well, hover over it and click the **X** to remove it.",
+      "Drag **_Measures** > **Total Sales** into the same well.",
+      "Repeat for the line chart (Y-axis), the Region column chart, the donut (Values), the matrix (Values), the treemap and the products table.",
+      "Click the products table. In the **Filters** pane, expand the locked **Product** Top N card, replace **SalesAmount** in **By value** with **Total Sales**, and click **Apply filter**.",
+      "Add two more cards next to the sales card: one with **Orders**, one with **Profit Margin %**.",
+      "Press **Ctrl+S**."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see with Year 2025: the sales card still says 2.47M, Orders shows 8,231, Profit Margin % shows 72.65%, and the Top 5 products are unchanged. Axis and legend labels now say Total Sales instead of Sum of SalesAmount."
+    },
+    {
+     "type": "callout",
+     "tone": "tip",
+     "title": "Titles that did not change",
+     "text": "Automatic titles update to things like Total Sales by Region. If you typed your own title on Day 6, it stays as you wrote it; edit it in **Format visual** > **General** > **Title**."
+    },
+    {
+     "type": "callout",
+     "tone": "why",
+     "title": "Connecting the dots",
+     "text": "Tomorrow CALCULATE takes a measure like [Total Sales] and changes its lens, for example to Delivery only. On Day 10 time intelligence turns [Total Sales] into last year's sales and year-to-date. None of that works with implicit Sum of SalesAmount."
+    },
+    {
+     "type": "callout",
+     "tone": "tip",
+     "title": "Should I hide the raw columns?",
+     "text": "Many pros hide numeric columns like SalesAmount once measures exist, so nobody drags the raw column by mistake. Leave them visible for now; Day 13 covers tidying the model."
+    }
+   ]
+  }
+ ],
+ "exercise": {
+  "title": "Grow your measure toolkit",
+  "brief": "Write three new measures and one calculated column on your own, then use them in a matrix. Keep the Year slicer on 2025.",
+  "tasks": [
+   "Create `Avg Units per Order = DIVIDE ( [Units Sold], [Orders] )` with 2 decimals.",
+   "Create `Refund Rate % = DIVIDE ( [Total Refunds], [Total Sales] )` formatted as a percentage with 2 decimals.",
+   "Create `Profit per Order = DIVIDE ( [Total Profit], [Orders] )` as rupee currency.",
+   "On the Measures page, build a matrix with **Stores** > **Region** in Rows and Total Sales, Orders, Avg Order Value and Profit Margin % in Values.",
+   "In Table view, add a calculated column to **Products**: `Price Band = IF ( Products[ListPrice] >= 150, \"Premium\", \"Regular\" )`. Show it in a table with Total Sales and Orders.",
+   "In one or two sentences, write why the Orders column in your Price Band table does not add up to the total."
+  ],
+  "expected": [
+   "Avg Units per Order 2.54; Refund Rate % 1.32%; Profit per Order 218.02.",
+   "Region matrix: West 722,196.40 sales, 2,421 orders, AOV 298.30; South 790,957.10, 2,626 orders, AOV 301.20; North 632,561.70, 2,120, AOV 298.38; East 324,442.90, 1,064, AOV 304.93. Margins are all close to 72.6%.",
+   "Price Band: Premium 1,210,545.60 and Regular 1,259,612.50 (they add up to 2,470,158.10). Premium is 7 products: Cappuccino, Cold Brew, Cafe Mocha, Hazelnut Frappe, Paneer Tikka Sandwich, Kettle Mug and Tea Gift Box.",
+   "Orders: Premium 3,272 plus Regular 6,565 is 9,837, but the total is 8,231, because an order containing both a premium and a regular item is counted once in each row and once in the total."
+  ]
+ },
+ "quiz": [
+  {
+   "q": "You drag SalesAmount into a card and it shows Sum of SalesAmount. What kind of measure is that?",
+   "options": [
+    "Explicit measure",
+    "Implicit measure",
+    "Calculated column",
+    "Calculated table"
+   ],
+   "answer": 1,
+   "why": "Power BI created the sum automatically. An explicit measure is one you write and name yourself."
+  },
+  {
+   "q": "Why use DIVIDE ( [Total Profit], [Total Sales] ) instead of [Total Profit] / [Total Sales]?",
+   "options": [
+    "DIVIDE is faster to type",
+    "DIVIDE returns blank instead of an error when the bottom number is zero or blank",
+    "The / sign does not work in DAX",
+    "DIVIDE rounds to 2 decimals"
+   ],
+   "answer": 1,
+   "why": "DIVIDE handles division by zero safely, so empty cells show blank rather than an error."
+  },
+  {
+   "q": "Orders by category add up to 11,069 but the matrix total shows 8,231. Why?",
+   "options": [
+    "A bug in Power BI",
+    "The total re-runs DISTINCTCOUNT through its own filter context, counting each order once",
+    "Some categories are hidden",
+    "The total uses 2024 data"
+   ],
+   "answer": 1,
+   "why": "Totals are recalculated, not summed. An order with items from two categories appears in both rows but only once in the total."
+  },
+  {
+   "q": "Which should be a calculated column rather than a measure?",
+   "options": [
+    "Profit Margin %",
+    "Total Sales",
+    "Day Type (Weekday or Weekend) used in a slicer",
+    "Avg Order Value"
+   ],
+   "answer": 2,
+   "why": "Labels you want on an axis or in a slicer need to exist per row, so they are columns. Numbers that change with filters are measures."
+  },
+  {
+   "q": "You type the measure Test = Sales[SalesAmount] and get an error. What is missing?",
+   "options": [
+    "Quotes around Sales",
+    "An aggregation such as SUM, because a measure has no current row",
+    "A semicolon at the end",
+    "The _Measures table"
+   ],
+   "answer": 1,
+   "why": "A measure sees many rows through its filter context, so it needs a function that turns them into one value."
+  },
+  {
+   "q": "In the Data pane, what does the calculator icon next to a field mean?",
+   "options": [
+    "A numeric column that will be summed",
+    "A measure",
+    "A date column",
+    "A hidden column"
+   ],
+   "answer": 1,
+   "why": "The calculator icon marks measures. The Σ icon marks numeric columns that Power BI will sum automatically."
+  },
+  {
+   "q": "With Year 2024 selected, Total Refunds is blank. What does that tell you?",
+   "options": [
+    "The measure is wrong",
+    "There are no returns dated in 2024; blank means no data",
+    "Refunds were zero rupees",
+    "The Returns relationship is missing"
+   ],
+   "answer": 1,
+   "why": "All returns in this data are from 2025. Blank is DAX's way of saying there was nothing to add up."
+  }
+ ],
+ "if_stuck": [
+  {
+   "problem": "My measure went into the Sales table instead of _Measures.",
+   "fix": "Select the measure in the Data pane and change Home table on the Measure tools tab to _Measures. Next time, click _Measures before New measure."
+  },
+  {
+   "problem": "Error: a single value for column ... cannot be determined.",
+   "fix": "You used a bare column inside a measure. Wrap it in an aggregation, for example SUM ( Sales[SalesAmount] )."
+  },
+  {
+   "problem": "Profit Margin % shows 0.73 instead of 72.65%.",
+   "fix": "Select the measure, click the % button on the Measure tools tab and set 2 decimal places."
+  },
+  {
+   "problem": "The formula bar says the syntax is incorrect.",
+   "fix": "Check that every opening bracket has a closing one, that column names are inside square brackets, that text like \"Weekend\" is in straight double quotes, and that you created one measure per formula bar."
+  },
+  {
+   "problem": "I can't delete Column1 in _Measures.",
+   "fix": "Right-click it and choose Hide in report view instead. It does no harm."
+  },
+  {
+   "problem": "Day Type is missing from the Date table in Report view.",
+   "fix": "Make sure you selected the Date table before clicking New column. If it went into another table, delete it there and create it again on Date."
+  }
+ ],
+ "recap": [
+  "Explain the difference between implicit and explicit measures and why pros use explicit ones.",
+  "Create a _Measures table with Enter data and file measures in it using Home table.",
+  "Write measures with SUM, DIVIDE, DISTINCTCOUNT and COUNTROWS, and build measures from other measures.",
+  "Format measures as currency, percentage or whole numbers on the Measure tools tab.",
+  "Explain filter context (the lens each cell looks through) and row context (the current row).",
+  "Create a calculated column with IF and WEEKDAY and know when a column beats a measure."
+ ],
+ "next": "Tomorrow you learn CALCULATE, the most important function in DAX. It lets a measure change its own lens, which unlocks Delivery-only sales, percentage of total, rankings and sales versus target.",
+ "resources": [
+  {
+   "title": "Create measures for data analysis in Power BI Desktop",
+   "url": "https://learn.microsoft.com/en-us/power-bi/transform-model/desktop-measures"
+  },
+  {
+   "title": "Create calculated columns in Power BI Desktop",
+   "url": "https://learn.microsoft.com/en-us/power-bi/transform-model/desktop-calculated-columns"
+  },
+  {
+   "title": "Tutorial: Create your own measures in Power BI Desktop",
+   "url": "https://learn.microsoft.com/en-us/power-bi/transform-model/desktop-tutorial-create-measures"
+  },
+  {
+   "title": "DAX overview",
+   "url": "https://learn.microsoft.com/en-us/dax/dax-overview"
+  }
+ ]
+}

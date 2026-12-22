@@ -1,0 +1,626 @@
+{
+ "day": 12,
+ "title": "Drill, tooltips, bookmarks and navigation",
+ "subtitle": "Turn pages into an app: hierarchies, drill down, drill-through, tooltip pages, bookmarks, buttons and a page navigator",
+ "phase": "Polish and navigation",
+ "level": "Advanced",
+ "minutes": 115,
+ "goal": "By the end of today you can build a date hierarchy and drill through it, send viewers from any store to a details page, show a mini report page on hover, and use the Selection pane, bookmarks and buttons to make a report feel like an app.",
+ "you_will_build": "A drillable Year > Quarter > Month chart, a hidden **Store Details** drill-through page, a hidden **Region Tooltip** page, a chart/table toggle on **Targets** driven by bookmarks and buttons, and a page navigator on every page.",
+ "builds_on": "Day 5 (Date table columns Year, Quarter, Month), Day 6 (Overview page visuals), Day 7 (filters and slicers), Days 8 to 10 (measures) and Day 11 (the Targets, Analysis and Explore pages).",
+ "files": [],
+ "plan": [
+  {
+   "minutes": 25,
+   "label": "Hierarchies and drilling"
+  },
+  {
+   "minutes": 25,
+   "label": "Drill-through page: Store Details"
+  },
+  {
+   "minutes": 15,
+   "label": "Report page tooltip"
+  },
+  {
+   "minutes": 20,
+   "label": "Selection pane and bookmarks"
+  },
+  {
+   "minutes": 15,
+   "label": "Buttons and page navigator"
+  },
+  {
+   "minutes": 15,
+   "label": "Exercise and quiz"
+  }
+ ],
+ "terms": [
+  {
+   "term": "Hierarchy",
+   "meaning": "An ordered set of levels, like Year > Quarter > Month, stored as one field. Drop it on a chart and viewers can move between levels."
+  },
+  {
+   "term": "Drill down",
+   "meaning": "Click a data point to see the level below for just that point, for example click 2025 to see its four quarters."
+  },
+  {
+   "term": "Drill up",
+   "meaning": "Go back to the level above, for example from months back to quarters."
+  },
+  {
+   "term": "Next level",
+   "meaning": "Show the level below for everything at once, merged, for example Q1 to Q4 across both years added together."
+  },
+  {
+   "term": "Expand all",
+   "meaning": "Show the level below while keeping the level above, for example 2024 Q1 ... 2025 Q4 as eight separate bars."
+  },
+  {
+   "term": "Drill-through",
+   "meaning": "Right-click a data point and jump to another page that is automatically filtered to that item. Like clicking a name in a list to open that person's profile."
+  },
+  {
+   "term": "Drill-through field",
+   "meaning": "The field you put in a page's Drill through well. Any visual using that field gets a Drill through option to this page."
+  },
+  {
+   "term": "Report page tooltip",
+   "meaning": "A small report page that pops up when the viewer hovers over a data point, instead of the plain hover box."
+  },
+  {
+   "term": "Hidden page",
+   "meaning": "A page viewers cannot see in the page tabs, but drill-through and tooltips can still open. Perfect for helper pages."
+  },
+  {
+   "term": "Selection pane",
+   "meaning": "A list of every object on the page, where you can rename them, change which is in front, and hide or show them with an eye icon."
+  },
+  {
+   "term": "Bookmark",
+   "meaning": "A saved snapshot of a page's state: which visuals are visible, and optionally filters and slicers. Clicking it restores that state."
+  },
+  {
+   "term": "Button action",
+   "meaning": "What a button does when pressed: go back, go to a bookmark, go to a page, drill through, and so on."
+  },
+  {
+   "term": "Page navigator",
+   "meaning": "A ready-made set of buttons, one per visible page, that keeps itself up to date as you add or rename pages."
+  }
+ ],
+ "sections": [
+  {
+   "title": "Hierarchies and drilling",
+   "minutes": 25,
+   "in_one_line": "Stack Year, Quarter and Month into one field and move up and down inside a chart.",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "A **hierarchy** is like the folders on your computer: Year contains Quarters, each Quarter contains Months. Put the hierarchy on a chart and viewers can open one folder at a time. On Day 5 you turned off Auto date/time, so Power BI did not make one for you. You build your own from the Date table."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Open **KettleCo.pbix** and go to the **Time** page (from Day 10).",
+      "If the Year slicer on that page has a value ticked, hover over the slicer and click the eraser icon **Clear selections**.",
+      "In the **Data** pane, expand **Date**. Right-click **Year** and choose **Create hierarchy**. A new field **Year Hierarchy** appears, containing Year.",
+      "Right-click **Quarter** and choose **Add to hierarchy** > **Year Hierarchy**.",
+      "Right-click **Month** and choose **Add to hierarchy** > **Year Hierarchy**.",
+      "Right-click **Year Hierarchy** and choose **Rename**. Type `Calendar` and press Enter.",
+      "Expand **Calendar** in the Data pane (stacked-lines icon) and check the order: Year, Quarter, Month."
+     ]
+    },
+    {
+     "type": "callout",
+     "tone": "tip",
+     "title": "Levels in the wrong order, or no 'Add to hierarchy'?",
+     "text": "In some builds you drag the field onto the hierarchy in the Data pane instead. To reorder or fix levels, go to **Model view**, click the hierarchy, and use the **Properties** pane's **Hierarchy** section (pick the column for each level, then click **Apply level changes**). Month keeps its Sort by MonthNo, so months stay in calendar order."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Back in **Report view** on the Time page, make some room (shrink the matrix), click an empty spot and add a **Clustered column chart**.",
+      "Drag the whole **Calendar** hierarchy into **X-axis**. All three levels appear in the well.",
+      "Drag **Total Sales** into **Y-axis**.",
+      "Hover over the chart to see the drill icons in its header (top-right)."
+     ]
+    },
+    {
+     "type": "screen",
+     "label": "Drill icons in the visual header",
+     "areas": [
+      {
+       "name": "Drill up",
+       "where": "up arrow",
+       "what": "Go back one level (greyed out at the top level)"
+      },
+      {
+       "name": "Drill down mode",
+       "where": "down arrow in a circle",
+       "what": "Turns drill mode on: then clicking a bar opens the level below for that bar only"
+      },
+      {
+       "name": "Go to the next level in the hierarchy",
+       "where": "two down arrows",
+       "what": "Shows the next level for everything, merged across the level above"
+      },
+      {
+       "name": "Expand all down one level in the hierarchy",
+       "where": "forked arrow",
+       "what": "Shows the next level while keeping the level above in the labels"
+      },
+      {
+       "name": "More options (...)",
+       "where": "three dots",
+       "what": "Sort axis, Export data, Show as a table"
+      }
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see at the top level: two bars, 2024 at 2.02M (2,022,784.40) and 2025 at 2.47M (2,470,158.10). Hover any icon to read its name."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Click the **Drill down mode** icon (down arrow in a circle). It turns dark to show it is on.",
+      "Click the **2025** bar. You now see 2025's four quarters.",
+      "Click the **Q4** bar. You now see Oct, Nov and Dec 2025.",
+      "Click **Drill up** (up arrow) twice to get back to years.",
+      "Click **Go to the next level in the hierarchy** (two down arrows). Then click **Drill up** to return.",
+      "Click **Expand all down one level in the hierarchy** (forked arrow). Then click **Drill up** to return.",
+      "Click the **Drill down mode** icon again to switch it off."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: 2025 quarters Q1 604.23K, Q2 512.43K, Q3 648.08K, Q4 705.41K. Q4 months: Oct 214.72K, Nov 236.57K, Dec 254.12K. **Next level** shows only four bars (both years merged): Q1 1.10M, Q2 895.39K, Q3 1.18M, Q4 1.31M. **Expand all** shows eight bars, 2024 Q1 to 2025 Q4, with Q2 2024 the lowest (382.96K)."
+    },
+    {
+     "type": "callout",
+     "tone": "tip",
+     "title": "Other ways to drill",
+     "text": "Right-clicking a bar also offers drill options such as **Drill down**. When a chart is selected, the ribbon also shows a contextual **Data / Drill** tab with Drill up, Drill down, Next level and Expand buttons (names vary slightly by version). In a matrix, put Calendar in **Rows** and use the small **+** / **-** next to each year. **Format visual** > **X-axis** > **Concatenate labels** switches between '2024 Q1' labels and grouped labels."
+    },
+    {
+     "type": "callout",
+     "tone": "sql",
+     "title": "If you know SQL",
+     "text": "Each level is like a different GROUP BY: `GROUP BY year`, then `GROUP BY year, quarter WHERE year = 2025` for drill down, or `GROUP BY quarter` (no year) for Next level."
+    }
+   ]
+  },
+  {
+   "title": "Drill-through page: Store Details",
+   "minutes": 25,
+   "in_one_line": "Build one details page that opens filtered to whichever store the viewer right-clicks.",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "**Drill-through** is like clicking a contact in your phone to open their details screen. You build one **Store Details** page, tell it 'I show one store', and every visual in the report that uses StoreName gets a right-click option to open it for that store."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Add a page with the **+** at the bottom and rename it **Store Details**.",
+      "Click an empty part of the canvas so **no visual is selected**.",
+      "In the **Visualizations** pane, **Build visual**, scroll down to the **Drill through** section.",
+      "Drag **Stores[StoreName]** into **Add drill-through fields here**.",
+      "Leave **Keep all filters** On and **Cross-report** Off.",
+      "Look at the top-left corner of the canvas: Power BI has added a **Back** button (a left-arrow icon)."
+     ]
+    },
+    {
+     "type": "callout",
+     "tone": "tip",
+     "title": "Can't see the Drill through section?",
+     "text": "It sits at the bottom of the Build visual pane, under the wells; scroll down. If it only shows when a visual is selected in your version, add any visual first, select it, and drag StoreName into Drill through there; the setting still applies to the whole page."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "In the **Filters** pane, drag **Date[Year]** into **Filters on this page** and tick **2025**, like the Targets page.",
+      "Click **_Measures** in the Data pane, then **Home** > **New measure**, and create the measure below. It returns the store name when exactly one store is in the filter.",
+      "Add a **Card** with **Selected Store** across the top as a page heading.",
+      "Add four cards: **Total Sales**, **Orders**, **Sales vs Target %**, **Profit Margin %**.",
+      "Add a **Line chart**: **Date[Month]** on X-axis, **Total Sales** and **Total Target** on Y-axis.",
+      "Add a **Table** with **Products[Product]** and **Total Sales**; click the Total Sales header to sort high to low.",
+      "Right-click the **Store Details** page tab and choose **Hide page**."
+     ]
+    },
+    {
+     "type": "code",
+     "lang": "dax",
+     "code": "Selected Store = SELECTEDVALUE ( Stores[StoreName], \"All stores\" )"
+    },
+    {
+     "type": "check",
+     "text": "What you should see on Store Details before drilling: the Selected Store card says **All stores** and Total Sales is 2.47M, because nothing has filtered the page yet. The page tab now shows a crossed-out eye icon: viewers will not see it in the tabs, but drill-through still works."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Go to the **Targets** page (Day 11).",
+      "In the store table, right-click the row **Kettle & Co Bandra**.",
+      "Choose **Drill through** > **Store Details**.",
+      "Look at the page, then open the **Filters** pane to see the drill-through filter.",
+      "Hold **Ctrl** and click the **Back** button (top-left) to return to Targets.",
+      "Repeat for **Kettle & Co Salt Lake**."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see for Bandra: Selected Store Kettle & Co Bandra, Total Sales 336.57K (336,571.10), Orders 1,076, Sales vs Target % 109.28%, Profit Margin % 72.60%. Top product Cafe Mocha (37,905) then Hazelnut Frappe (36,478). On the line chart December sales (32,758) sit below December's target (41,000). Filters pane shows StoreName is Kettle & Co Bandra. For Salt Lake: 117.52K, 410 orders, 72.54% of target, top product Hazelnut Frappe (15,686)."
+    },
+    {
+     "type": "callout",
+     "tone": "warn",
+     "title": "Ctrl+click while editing",
+     "text": "In Power BI Desktop's editing view, a normal click on a button only selects it so you can format it. Hold **Ctrl** and click to press it. Viewers in the Power BI Service (Day 14) just click."
+    },
+    {
+     "type": "callout",
+     "tone": "why",
+     "title": "Why one details page beats twelve",
+     "text": "You design the store page once; it works for all 12 stores and for any new store added later. **Keep all filters** also passes on the source page's filters (here Year = 2025), so the numbers match what the viewer was looking at."
+    }
+   ]
+  },
+  {
+   "title": "Report page tooltip",
+   "minutes": 15,
+   "in_one_line": "Make a tiny page that appears when you hover over a region.",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "On Day 11 you added extra numbers to the hover box with the Tooltips well. A **report page tooltip** goes further: the hover shows a whole mini page with cards and a chart, filtered to the point under the mouse."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Add a page and rename it **Region Tooltip**.",
+      "Click an empty part of the canvas so nothing is selected. In **Visualizations**, click the paintbrush, now called **Format page**.",
+      "Expand **Page information** and switch on **Allow use as tooltip**.",
+      "Expand **Canvas settings** and set **Type** to **Tooltip**. The page shrinks to a small 320 x 240 box.",
+      "Add three small cards: **Total Sales**, **Orders**, **Profit Margin %**. Use small fonts so they fit.",
+      "Add a small **Clustered bar chart** with **Products[Category]** on Y-axis and **Total Sales** on X-axis.",
+      "Click the empty canvas, go to **Build visual**, and drag **Stores[Region]** into the **Tooltip** section's field well (below Drill through), if your version shows it.",
+      "Right-click the **Region Tooltip** tab and choose **Hide page**."
+     ]
+    },
+    {
+     "type": "callout",
+     "tone": "tip",
+     "title": "Names differ by version",
+     "text": "Older versions call the switch **Tooltip** (under **Page information**) and put Type under **Page size**. If the page looks huge on screen, use **View** > **Page view** > **Actual size**. The Region field in the tooltip well is optional: it makes the page appear automatically on visuals that use Region; the steps below link it manually anyway."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Go to the **Overview** page and select the column chart of sales by **Region** (Day 6).",
+      "Open **Format visual** > **General** > **Tooltips**.",
+      "Set **Type** to **Report page** and **Page** to **Region Tooltip**.",
+      "If your Year slicer from Day 7 is on this page, select **2025**.",
+      "Hover over the **West** column."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see with 2025 selected: a mini page pops up with Total Sales 722.20K (722,196.40), Orders 2,421, Profit Margin % 72.70%, and a category bar chart where Coffee is the longest bar (308,209). With no year selected it shows both years: 1.32M, 4,454 orders, 72.08%."
+    },
+    {
+     "type": "callout",
+     "tone": "why",
+     "title": "When to use tooltip pages",
+     "text": "They let a busy overview stay clean while still answering 'tell me more about this bar'. Keep them small and fast: 3 to 5 simple visuals."
+    }
+   ]
+  },
+  {
+   "title": "Selection pane and bookmarks",
+   "minutes": 20,
+   "in_one_line": "Stack a chart on the table and save 'show chart' and 'show table' as bookmarks.",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "A **bookmark** is a saved snapshot of the page, like a photo you can return to. Combined with the **Selection pane**, where you hide and show visuals, it lets one spot on the page switch between a chart and a table."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Go to the **Targets** page.",
+      "Click an empty spot and add a **Clustered bar chart**: **Stores[StoreName]** on **Y-axis**, **Sales vs Target %** on **X-axis**.",
+      "Hover the chart, click **More options (...)** > **Sort axis** > **Sales vs Target %**, then **Sort descending**.",
+      "Select the store **table**. Open **Format visual** > **General** > **Properties** and note its **Size** (Height, Width) and **Position** (Horizontal, Vertical).",
+      "Select the new **bar chart** and type the same four numbers in its **Properties**. It now sits exactly on top of the table."
+     ]
+    },
+    {
+     "type": "steps",
+     "items": [
+      "On the **View** tab, click **Selection**. The Selection pane opens on the right.",
+      "Double-click the bar chart's name in the list and rename it `Store chart`. Rename the table `Store table`.",
+      "Click the eye icon next to **Store chart** to hide it. Click it again to show it.",
+      "On the **View** tab, click **Bookmarks**. The Bookmarks pane opens."
+     ]
+    },
+    {
+     "type": "screen",
+     "label": "Selection and Bookmarks panes",
+     "areas": [
+      {
+       "name": "Layer order list",
+       "where": "Selection pane",
+       "what": "Every object on the page; the top of the list is in front"
+      },
+      {
+       "name": "Eye icon",
+       "where": "right of each name",
+       "what": "Hide or show that object on this page"
+      },
+      {
+       "name": "Tab order",
+       "where": "Selection pane, second tab",
+       "what": "Order a keyboard user moves through visuals (Day 13)"
+      },
+      {
+       "name": "Add",
+       "where": "top of Bookmarks pane",
+       "what": "Saves the current page state as a new bookmark"
+      },
+      {
+       "name": "Bookmark list",
+       "where": "Bookmarks pane",
+       "what": "Click a bookmark to apply it; double-click to rename"
+      },
+      {
+       "name": "More options (...)",
+       "where": "next to each bookmark",
+       "what": "Update, Rename, Delete, and tick boxes for Data, Display, Current page, All visuals or Selected visuals"
+      }
+     ]
+    },
+    {
+     "type": "steps",
+     "items": [
+      "In the Selection pane, hide **Store table** and show **Store chart**.",
+      "In the Bookmarks pane click **Add**. Double-click **Bookmark 1** and rename it `Show chart`.",
+      "Now show **Store table** and hide **Store chart**.",
+      "Click **Add** again and rename the new bookmark `Show table`.",
+      "On each bookmark, click **More options (...)** and untick **Data**. Leave **Display** and **Current page** ticked.",
+      "Click **Show chart**, then **Show table** in the Bookmarks pane."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: clicking Show chart shows only the bar chart (Park Street at the top, Salt Lake at the bottom); clicking Show table shows only the colour-coded table. The eye icons in the Selection pane flip each time."
+    },
+    {
+     "type": "callout",
+     "tone": "why",
+     "title": "Why untick Data?",
+     "text": "**Data** makes the bookmark also remember filters, slicer choices and drill state. For a show/hide toggle you want only **Display** (which visuals are visible), so a viewer's filters are not reset when they switch views. A bookmark with Data ticked is great for a 'Reset all filters' button."
+    },
+    {
+     "type": "callout",
+     "tone": "tip",
+     "title": "Change a bookmark later",
+     "text": "Set the page the way you want, then the bookmark's **More options (...)** > **Update**. To make a bookmark touch only some visuals, select them in the Selection pane (Ctrl+click), then choose **Selected visuals** in the bookmark's menu; otherwise it records All visuals on the page."
+    }
+   ]
+  },
+  {
+   "title": "Buttons and page navigator",
+   "minutes": 15,
+   "in_one_line": "Give viewers buttons for the toggle and one-click navigation between pages.",
+   "blocks": [
+    {
+     "type": "ui",
+     "path": [
+      "Insert",
+      "Buttons",
+      "Blank"
+     ],
+     "note": "Top ribbon, Insert tab, Elements group"
+    },
+    {
+     "type": "steps",
+     "items": [
+      "On **Targets**, click **Insert** > **Buttons** > **Blank**. An empty button appears on the canvas and the **Format button** pane opens.",
+      "In **Format button**, under **Button** > **Style**, switch **Text** on and type `Chart`.",
+      "Switch **Action** on. Set **Type** to **Bookmark** and **Bookmark** to **Show chart**.",
+      "Copy the button (**Ctrl+C**) and paste it (**Ctrl+V**). Change the copy's text to `Table` and its bookmark to **Show table**.",
+      "Place both buttons just above the chart/table spot.",
+      "**Ctrl+click** the **Chart** button, then **Ctrl+click** the **Table** button."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: Ctrl+clicking Chart shows the bar chart, Ctrl+clicking Table brings back the table. A plain click just selects the button for formatting. In older versions the text switch is called **Button text**."
+    },
+    {
+     "type": "p",
+     "text": "The **Buttons** menu also has ready-made shapes (Back, Reset, Information, Help, Bookmark) and **Navigator** options that build sets of buttons for you."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Go to the **Overview** page.",
+      "Click **Insert** > **Buttons** > **Navigator** > **Page navigator**.",
+      "Drag and resize it into a strip along the top of the page.",
+      "If it is vertical, open **Format navigator** > **Grid layout** and set **Orientation** to **Horizontal** (names vary slightly by version).",
+      "Copy it (**Ctrl+C**), go to each visible page (Time, Targets, Analysis, Explore) and paste (**Ctrl+V**). It pastes in the same position.",
+      "**Ctrl+click** the **Targets** button in the navigator."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: one button per visible page, with the current page highlighted. Store Details and Region Tooltip are NOT listed because they are hidden. Ctrl+clicking a button jumps to that page. Add or rename a page and the navigator updates by itself."
+    },
+    {
+     "type": "callout",
+     "tone": "tip",
+     "title": "Navigator options",
+     "text": "In **Format navigator** > **Pages** you can choose to show hidden pages or tooltip pages; leave both off. A **Blank** button with Action **Page navigation** goes to one chosen page, and Action **Drill through** opens a drill-through page for the selected item."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Press **Ctrl+S** to save."
+     ]
+    }
+   ]
+  }
+ ],
+ "exercise": {
+  "title": "Wire up more navigation",
+  "brief": "Reuse today's features on other pages, with less guidance. Ctrl+click to test every button.",
+  "tasks": [
+   "On **Explore**, right-click the **Indiranagar** bubble in the decomposition tree (expand to StoreName first) and drill through to **Store Details**.",
+   "On **Targets**, add a **Blank** button with text `Store details`, Action **Drill through**, Destination **Store Details**. Click a store row in the table, then Ctrl+click the button.",
+   "On **Time**, add a **Matrix** with the **Calendar** hierarchy in Rows and **Total Sales** in Values, then use the + / - icons or the expand icon to open 2025 down to months.",
+   "On **Explore**, set the field-parameter column chart (Region on the axis) to use the **Region Tooltip** page: Format visual > General > Tooltips > Type **Report page**.",
+   "On **Overview**, clear all slicers, add a bookmark `Reset` with **Data** ticked, and add **Insert** > **Buttons** > **Reset** with Action **Bookmark** > **Reset**. Pick some slicer values, then Ctrl+click the button."
+  ],
+  "expected": [
+   "Store Details opens for Kettle & Co Indiranagar: Total Sales 296.65K, Orders 983, Sales vs Target % 96.00%.",
+   "The button looks greyed out until exactly one store is selected; then it opens Store Details for that store.",
+   "2025 total 2,470,158.10; Q4 2025 705,411.30; Dec 2025 254,116.50.",
+   "Hovering South (with Total Sales chosen in the Metric slicer) shows 790.96K, 2,626 orders and 72.61% margin in the tooltip page.",
+   "All slicers clear in one press, because the Reset bookmark remembers the Data (filter) state."
+  ]
+ },
+ "quiz": [
+  {
+   "q": "You are at Year level with drill mode on and click the 2025 bar. What do you see?",
+   "options": [
+    "Q1 to Q4 of both years merged",
+    "The four quarters of 2025 only",
+    "All 24 months",
+    "The Store Details page"
+   ],
+   "answer": 1,
+   "why": "Drill down opens the next level for the clicked point only: 2025's quarters."
+  },
+  {
+   "q": "What is the difference between 'Go to the next level' and 'Expand all down one level'?",
+   "options": [
+    "None",
+    "Next level merges across the level above (Q1 to Q4 for both years combined); Expand all keeps it (2024 Q1 ... 2025 Q4)",
+    "Expand all only works on matrices",
+    "Next level removes the hierarchy"
+   ],
+   "answer": 1,
+   "why": "Next level drops the upper level from the grouping; Expand all keeps both levels."
+  },
+  {
+   "q": "Where do you put Stores[StoreName] to make Store Details a drill-through page?",
+   "options": [
+    "The Filters pane, Filters on all pages",
+    "The Drill through well of the Store Details page",
+    "The Tooltips well of the source chart",
+    "The Legend well"
+   ],
+   "answer": 1,
+   "why": "The page's Drill through well defines what the page is about; visuals using that field get the right-click option."
+  },
+  {
+   "q": "How do you press a button while editing in Power BI Desktop?",
+   "options": [
+    "Double-click",
+    "Right-click",
+    "Ctrl+click",
+    "Shift+click"
+   ],
+   "answer": 2,
+   "why": "A plain click selects the button for formatting; Ctrl+click presses it. In the Service a plain click works."
+  },
+  {
+   "q": "Which two settings turn a page into a report page tooltip?",
+   "options": [
+    "Hide page and Keep all filters",
+    "Page information > Allow use as tooltip, and Canvas settings > Type > Tooltip",
+    "Insert > Buttons > Tooltip",
+    "View > Page view > Actual size"
+   ],
+   "answer": 1,
+   "why": "Allow use as tooltip makes it selectable as a tooltip; the Tooltip canvas type sizes it to a small box."
+  },
+  {
+   "q": "For a chart/table toggle bookmark, why untick Data?",
+   "options": [
+    "It makes the file smaller",
+    "So the bookmark changes only which visuals are visible, not the viewer's filters and slicers",
+    "Data bookmarks do not work in Desktop",
+    "To hide the bookmark from viewers"
+   ],
+   "answer": 1,
+   "why": "Display controls visibility; Data would also restore filter and slicer states, undoing the viewer's choices."
+  },
+  {
+   "q": "Why are Store Details and Region Tooltip missing from the page navigator?",
+   "options": [
+    "They are hidden pages, which the navigator skips by default",
+    "They have no visuals",
+    "Navigators show only three pages",
+    "They are in a different file"
+   ],
+   "answer": 0,
+   "why": "Hidden helper pages stay out of the navigator unless you switch on Show hidden pages."
+  }
+ ],
+ "if_stuck": [
+  {
+   "problem": "Right-click shows no Drill through option.",
+   "fix": "The visual must use the exact drill-through field (Stores[StoreName]). Check the Store Details page has StoreName in its Drill through well, and right-click directly on a store's row or bar."
+  },
+  {
+   "problem": "My buttons do nothing when I click them.",
+   "fix": "In Desktop hold Ctrl while clicking. Also check the button's Action is switched on and points to the right bookmark or page."
+  },
+  {
+   "problem": "The tooltip page does not appear when I hover.",
+   "fix": "On the tooltip page check Allow use as tooltip is On. On the source chart set Format visual > General > Tooltips > Type = Report page and Page = Region Tooltip."
+  },
+  {
+   "problem": "The drill icons do not appear on my chart.",
+   "fix": "Drill icons appear only when the axis holds more than one level. Drag the whole Calendar hierarchy into X-axis, not just Year."
+  },
+  {
+   "problem": "My bookmark resets my slicers.",
+   "fix": "Open the bookmark's More options (...) and untick Data, then click Update if needed."
+  },
+  {
+   "problem": "The hierarchy shows Month before Quarter.",
+   "fix": "In Model view select the Calendar hierarchy, reorder the levels in the Properties pane and click Apply level changes, or delete the hierarchy and add the levels again in order."
+  }
+ ],
+ "recap": [
+  "Build a Year > Quarter > Month hierarchy and use drill down, drill up, next level and expand all.",
+  "Create a hidden drill-through page with a Back button that opens for any store.",
+  "Show a store or region name dynamically with SELECTEDVALUE.",
+  "Build a report page tooltip and attach it to a chart.",
+  "Use the Selection pane and bookmarks (Display only) to toggle a chart and a table.",
+  "Add bookmark buttons and a page navigator, and press them with Ctrl+click."
+ ],
+ "next": "Day 13 is about design: the 3-30-300 layout, alignment, colour and accessibility, a phone layout, and the Performance analyzer, all applied to polish the Overview page you have been building since Day 1.",
+ "resources": [
+  {
+   "title": "Set up drillthrough in Power BI reports",
+   "url": "https://learn.microsoft.com/power-bi/create-reports/desktop-drillthrough"
+  },
+  {
+   "title": "Create tooltips based on report pages",
+   "url": "https://learn.microsoft.com/power-bi/create-reports/desktop-tooltips"
+  },
+  {
+   "title": "Create report bookmarks in Power BI",
+   "url": "https://learn.microsoft.com/power-bi/create-reports/desktop-bookmarks"
+  },
+  {
+   "title": "Create buttons in Power BI reports",
+   "url": "https://learn.microsoft.com/power-bi/create-reports/desktop-buttons"
+  }
+ ]
+}

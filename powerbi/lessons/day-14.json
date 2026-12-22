@@ -1,0 +1,770 @@
+{
+ "day": 14,
+ "title": "Share and secure",
+ "subtitle": "The Power BI Service in plain words, licences honestly, row-level security, PDF export, templates and publishing.",
+ "phase": "Share and secure",
+ "level": "Advanced",
+ "minutes": 115,
+ "goal": "By the end of today you can explain how reports get from Power BI Desktop to other people, which licence and account that needs, lock a report so each manager sees only their region, and share it safely as a PDF or template even without a Power BI account.",
+ "you_will_build": "Two security roles (a fixed West Manager role and a dynamic per-email role) tested with View as, a PDF of the report, a reusable KettleCo-template.pbit, a publish-ready file, and (if you have a suitable work account) the report published with a pinned dashboard.",
+ "builds_on": "Day 5 (relationships and filter direction: security filters travel along the same lines), Days 8 to 10 (measures you will check under security), Day 12 (pages and navigation) and Day 13 (mobile layout and a tidy Overview page).",
+ "files": [],
+ "plan": [
+  {
+   "minutes": 15,
+   "label": "The Power BI Service in plain words"
+  },
+  {
+   "minutes": 10,
+   "label": "Accounts and licences, honestly: pick your path"
+  },
+  {
+   "minutes": 20,
+   "label": "Row-level security: the West Manager role"
+  },
+  {
+   "minutes": 15,
+   "label": "Dynamic security: one role, many managers"
+  },
+  {
+   "minutes": 15,
+   "label": "Share without an account: PDF and template"
+  },
+  {
+   "minutes": 25,
+   "label": "Get publish-ready, then publish (Path A) or practise (Path B)"
+  },
+  {
+   "minutes": 15,
+   "label": "Wrap up: exercise, quiz, save"
+  }
+ ],
+ "terms": [
+  {
+   "term": "Power BI Service",
+   "meaning": "The website version of Power BI at app.powerbi.com where reports are shared, refreshed and viewed. Desktop is your workshop; the Service is the shop window."
+  },
+  {
+   "term": "Tenant",
+   "meaning": "Your organisation's own private space in Microsoft's cloud, tied to its work email domain. Everything you publish at work lives in your employer's tenant."
+  },
+  {
+   "term": "Workspace",
+   "meaning": "A folder in the Service that holds reports, semantic models and dashboards. Everyone has a private **My workspace**; shared workspaces are for teams."
+  },
+  {
+   "term": "Semantic model",
+   "meaning": "The data, relationships and measures part of your .pbix once it is published. Older material calls it a dataset. One semantic model can feed many reports."
+  },
+  {
+   "term": "Dashboard",
+   "meaning": "A single Service-only page made of tiles you pin from one or more reports. A tile is one pinned visual; clicking it opens the report behind it. Not the same as a report page."
+  },
+  {
+   "term": "App",
+   "meaning": "A packaged, read-only bundle of reports and dashboards from a shared workspace, published to a chosen audience. The tidy way to hand finished content to many viewers."
+  },
+  {
+   "term": "Licence",
+   "meaning": "What your organisation pays Microsoft for, per person or per capacity, that decides what you can do in the Service: Free, Pro, Premium Per User, or content in a Fabric capacity."
+  },
+  {
+   "term": "Fabric capacity",
+   "meaning": "Computing power an organisation buys for the whole tenant (F sizes such as F2, F64). Content stored there gets bigger limits, and on larger sizes (F64 and up) people with a Free licence can view it."
+  },
+  {
+   "term": "On-premises data gateway",
+   "meaning": "A small Microsoft program installed on a computer that can reach your files or databases. It lets the cloud Service refresh data that lives on that computer or network. Think of it as a secure courier."
+  },
+  {
+   "term": "Scheduled refresh",
+   "meaning": "Telling the Service to re-import the data automatically at set times each day, so the published report stays current without you opening Desktop."
+  },
+  {
+   "term": "Row-level security (RLS)",
+   "meaning": "Rules that hide rows from certain people. The same report shows a West manager only West stores and a South manager only South stores."
+  },
+  {
+   "term": "Role",
+   "meaning": "A named RLS rule set, such as West Manager. In Desktop you define the role and its filter; in the Service you put people into it."
+  },
+  {
+   "term": "USERPRINCIPALNAME",
+   "meaning": "A DAX function that returns the signed-in person's sign-in name (usually their work email). Used for dynamic RLS, where one role works for everyone."
+  },
+  {
+   "term": "Power BI template (.pbit)",
+   "meaning": "A copy of your report with its pages, queries, model and measures but no data. Opening it reloads the data from the sources. Like a recipe card instead of the cooked dish."
+  }
+ ],
+ "sections": [
+  {
+   "title": "The Power BI Service in plain words",
+   "minutes": 15,
+   "in_one_line": "Desktop is where you build; the Service is where other people view, refresh and get alerts.",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "For 13 days you have worked only in Power BI Desktop, on your own computer. Nobody else can see that file unless you email it, and emailing .pbix files around is how companies lose track of which numbers are right."
+    },
+    {
+     "type": "p",
+     "text": "The **Power BI Service** solves this. You publish once, and people open the report in a browser or the phone app, always on the latest version and only with the data they are allowed to see."
+    },
+    {
+     "type": "table",
+     "head": [
+      "Thing",
+      "Lives in",
+      "Plain meaning",
+      "Your KettleCo example"
+     ],
+     "rows": [
+      [
+       "Report",
+       "Desktop and Service",
+       "Your pages of visuals",
+       "Overview, Store Details and the other pages"
+      ],
+      [
+       "Semantic model",
+       "Service",
+       "The data, relationships and measures behind the report",
+       "Sales, Products, Stores, Customers, Returns, Targets, Date, _Measures"
+      ],
+      [
+       "Workspace",
+       "Service",
+       "A folder for reports, models and dashboards",
+       "My workspace (private) or a team workspace"
+      ],
+      [
+       "Dashboard",
+       "Service only",
+       "One page of pinned tiles from one or more reports",
+       "Kettle & Co KPIs: Total Sales, margin, sales vs target"
+      ],
+      [
+       "App",
+       "Service only",
+       "A finished, read-only package for an audience",
+       "Kettle & Co Sales, shared with all store managers"
+      ]
+     ]
+    },
+    {
+     "type": "screen",
+     "label": "app.powerbi.com after signing in (layout varies a little by version)",
+     "areas": [
+      {
+       "name": "Left navigation bar",
+       "where": "left edge",
+       "what": "Home, Create, Browse, OneLake catalog, Apps, Metrics, Monitor, Learn, Workspaces, My workspace."
+      },
+      {
+       "name": "Home",
+       "where": "centre when you first sign in",
+       "what": "Recent and recommended content."
+      },
+      {
+       "name": "Workspace list",
+       "where": "centre, after clicking a workspace",
+       "what": "A list of items with a Type column: Report, Semantic model, Dashboard."
+      },
+      {
+       "name": "Search",
+       "where": "top centre",
+       "what": "Find any report or model you can access."
+      },
+      {
+       "name": "Settings gear and account picture",
+       "where": "top right",
+       "what": "Settings, notifications and which account you are signed in with."
+      },
+      {
+       "name": "Report header (inside a report)",
+       "where": "top of an open report",
+       "what": "File, Export, Share, Edit, and the pin option on each visual."
+      }
+     ]
+    },
+    {
+     "type": "callout",
+     "tone": "tip",
+     "title": "Fabric branding",
+     "text": "Many companies now see a **Microsoft Fabric** home page (app.fabric.microsoft.com). Power BI is part of Fabric; reports, workspaces and semantic models work the same way there."
+    },
+    {
+     "type": "callout",
+     "tone": "sql",
+     "title": "If you know SQL",
+     "text": "A semantic model is like a database with views and stored calculations; reports are like front-end screens that query it. Publishing one model and pointing several reports at it is like several apps sharing one database instead of each keeping its own copy."
+    },
+    {
+     "type": "check",
+     "text": "What you should be able to say in one sentence: \"I build the report and model in Desktop, publish to a workspace in the Service, where the semantic model is refreshed on a schedule, and people view the report, a dashboard of pinned tiles, or an app.\""
+    }
+   ]
+  },
+  {
+   "title": "Accounts and licences, honestly: pick your path",
+   "minutes": 10,
+   "in_one_line": "The Service needs a work or school account and the right licence; decide now whether you can publish today.",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "This is the part most tutorials skip. Read it carefully, because it decides what you can do today."
+    },
+    {
+     "type": "list",
+     "items": [
+      "**Account.** The Power BI Service only accepts a **work or school account** (one issued by an organisation through Microsoft Entra ID, for example name@yourcompany.com). Personal addresses such as Gmail, Outlook.com, Hotmail or Live **cannot** sign up or sign in to the Service.",
+      "**Power BI Desktop itself is free** and needs no account. Everything you did on Days 1 to 13 works without signing in.",
+      "**Your employer's rules come first.** A work account belongs to your employer's tenant. Even though Kettle & Co is fake data, check your company's policy (or ask IT) before you publish anything to the work tenant, use a trial, or install a gateway. Many companies restrict who can publish, require sensitivity labels, or block trials."
+     ]
+    },
+    {
+     "type": "table",
+     "head": [
+      "Licence",
+      "Plain meaning",
+      "What it lets you do"
+     ],
+     "rows": [
+      [
+       "Free (shown as Fabric Free in some admin pages)",
+       "Personal use of the Service",
+       "Publish to and view your own My workspace. Cannot share with others or open content others share, unless that content sits in a large Fabric capacity."
+      ],
+      [
+       "Pro",
+       "The standard paid per-person licence",
+       "Create and use shared workspaces, share reports, publish apps, collaborate. Both the person sharing and the person viewing need Pro (unless the content is in a large capacity). Scheduled refresh up to 8 times a day."
+      ],
+      [
+       "Premium Per User (PPU)",
+       "Pro plus premium features, per person",
+       "Bigger models, more refreshes (up to 48 a day), advanced features. Content in a PPU workspace can only be opened by PPU users."
+      ],
+      [
+       "Fabric capacity (F sizes)",
+       "The organisation buys computing power for everyone",
+       "Large limits and premium features. On F64 and larger, viewers with only a Free licence can open content in that capacity."
+      ]
+     ]
+    },
+    {
+     "type": "callout",
+     "tone": "warn",
+     "title": "Prices and limits change",
+     "text": "Microsoft changes names, prices and limits from time to time. Treat the table as the shape of the system, and check the current licensing page linked in Resources before you plan anything at work."
+    },
+    {
+     "type": "table",
+     "head": [
+      "Your situation",
+      "Your path today"
+     ],
+     "rows": [
+      [
+       "You have a work or school account, Power BI is allowed for you, and your employer is fine with you publishing practice content",
+       "**Path A**: do every section, including publishing in section 6."
+      ],
+      [
+       "Only a personal email, or no permission yet",
+       "**Path B**: do every hands-on section; in section 6 do the readiness work and the extra practice, and read the publish steps so you know them for interviews and later."
+      ]
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should have decided: Path A or Path B. Both paths keep you hands-on for the whole session; the security, PDF and template work is the same for both."
+    }
+   ]
+  },
+  {
+   "title": "Row-level security: the West Manager role",
+   "minutes": 20,
+   "in_one_line": "Create a role that filters Stores to West, and test it with View as.",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "Imagine the West regional manager should see only Mumbai and Pune stores. You could make a separate report for each region, but then you maintain four copies. **Row-level security** keeps one report and hides rows per person."
+    },
+    {
+     "type": "p",
+     "text": "The trick connects straight back to Day 5. You put a filter on the small **Stores** table. That filter flows along the one-to-many relationships, exactly like a slicer, to **Sales**, **Returns** and **Targets**. So one rule secures everything linked to stores."
+    },
+    {
+     "type": "ui",
+     "path": [
+      "Modeling",
+      "Manage roles"
+     ],
+     "note": "Modeling tab on the ribbon, Security group."
+    },
+    {
+     "type": "screen",
+     "label": "Manage security roles dialog (newer versions)",
+     "areas": [
+      {
+       "name": "Roles",
+       "where": "left column",
+       "what": "List of roles with a + New button."
+      },
+      {
+       "name": "Select tables",
+       "where": "middle column",
+       "what": "The tables in your model. Pick the table to filter."
+      },
+      {
+       "name": "Filter data",
+       "where": "right area",
+       "what": "Build a rule with dropdowns: column, condition (Equals), value. An Add button adds more rules."
+      },
+      {
+       "name": "Switch to DAX editor",
+       "where": "right area, a link or button",
+       "what": "Type the rule as a DAX expression instead of using dropdowns."
+      },
+      {
+       "name": "Save / Cancel",
+       "where": "bottom right",
+       "what": "Save stores the roles in the .pbix."
+      }
+     ]
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Open **KettleCo.pbix**. Click **Modeling > Manage roles**.",
+      "Click **+ New**. A role called something like **Untitled** appears. Double-click it (or use the rename option) and type **West Manager**.",
+      "Under **Select tables**, click **Stores**.",
+      "Under **Filter data**, click **Switch to DAX editor**.",
+      "Type the rule shown below exactly, then click **Save**.",
+      "If you prefer the dropdowns: instead of the DAX editor, click **+ Add**, choose column **Region**, condition **Equals**, value **West**, then **Save**. It creates the same rule."
+     ]
+    },
+    {
+     "type": "code",
+     "lang": "dax",
+     "code": "[Region] = \"West\""
+    },
+    {
+     "type": "callout",
+     "tone": "tip",
+     "title": "Older versions look different",
+     "text": "Older Desktop builds show a dialog with **Create** on the left, a **Tables** list, and a box called **Table filter DAX expression**. Click **Create**, name the role, click **Stores**, type the rule in the box, click the tick, then **Save**. The idea is identical."
+    },
+    {
+     "type": "p",
+     "text": "Now pretend to be the West manager. **View as** shows exactly what a person in that role would see."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Go to the **Overview** page and clear all slicers (no year, no region selected).",
+      "Click **Modeling > View as**.",
+      "In the **View as roles** dialog, tick **West Manager** and click **OK**.",
+      "A coloured bar appears at the top of the canvas saying you are viewing as **West Manager**, with a **Stop viewing** button.",
+      "Read Total Sales. Then click **2025** in the Year slicer and read the cards again.",
+      "Open the Region slicer: only **West** is listed. Look at the store matrix: only Bandra, Powai and Koregaon Park.",
+      "Click **Stop viewing** on the bar when you are done."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see as West Manager: with no year selected, Total Sales **1.32M** (1,315,616.40, both years). With Year 2025: Total Sales **722,196.40** (722.20K), Orders **2,421**, Total Target **683,000** (683K), Sales vs Target % **105.74%**, Total Refunds **9,804.00** and Return Count **76**. After Stop viewing, 2025 is back to **2.47M**."
+    },
+    {
+     "type": "callout",
+     "tone": "why",
+     "title": "Why Products and Date are not filtered",
+     "text": "The filter flows from Stores to Sales, but Sales does not filter Products back (Single direction, Day 5). So the Category chart still shows all categories, but each bar holds only West sales. That is exactly what a regional manager needs."
+    },
+    {
+     "type": "callout",
+     "tone": "warn",
+     "title": "Security only applies to viewers",
+     "text": "In the Service, RLS applies to people with the **Viewer** role in a workspace (and app users). Workspace Admins, Members and Contributors see all data. Also, RLS is enforced only when the report is viewed in the Service; anyone who has the .pbix file can open it in Desktop and see everything. So never email a .pbix as a way of sharing secured data."
+    }
+   ]
+  },
+  {
+   "title": "Dynamic security: one role, many managers",
+   "minutes": 15,
+   "in_one_line": "Map emails to regions in a small table and let USERPRINCIPALNAME pick the right rows.",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "With four regions you could make four roles. With 300 store managers that becomes painful. **Dynamic RLS** uses one role plus a small mapping table: email in one column, region in the other. The rule says \"keep the rows whose email matches the person signed in\"."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Click **Home > Enter data**.",
+      "Name the first column **Email** and the second **Region** (double-click a column header to rename it).",
+      "Type four rows: **west.manager@kettleco.example** / **West**, **south.manager@kettleco.example** / **South**, **north.manager@kettleco.example** / **North**, **east.manager@kettleco.example** / **East**.",
+      "At the bottom, set **Name** to **RegionManagers** and click **Load**.",
+      "Click **Model view**. If Power BI already drew a line between RegionManagers and Stores on Region, double-click it to check it. If not, drag **RegionManagers[Region]** onto **Stores[Region]**.",
+      "In the relationship dialog confirm **Cardinality** is **One to many (1:*)** with RegionManagers on the one side, and **Cross filter direction** is **Single**. Click **OK** (or **Save**).",
+      "Right-click the **RegionManagers** table and choose **Hide in report view**, so it does not clutter the Data pane."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see in Model view: RegionManagers with a 1 at its end and a * at the Stores end, and the arrow pointing from RegionManagers towards Stores. Stores still points on to Sales, Returns and Targets."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Click **Modeling > Manage roles** and click **+ New**. Name the role **Region Manager**.",
+      "Select the **RegionManagers** table, click **Switch to DAX editor**, type the rule below and click **Save**.",
+      "Click **Modeling > View as**. Tick **Other user** and type **west.manager@kettleco.example** in its box. Also tick the **Region Manager** role. Untick West Manager. Click **OK**.",
+      "Select **2025** in the Year slicer and read Total Sales.",
+      "Click **View as** again (or use the bar), change the email to **south.manager@kettleco.example**, click **OK**, and read Total Sales.",
+      "Click **Stop viewing**."
+     ]
+    },
+    {
+     "type": "code",
+     "lang": "dax",
+     "code": "[Email] = USERPRINCIPALNAME ()"
+    },
+    {
+     "type": "check",
+     "text": "What you should see for 2025: as west.manager, Total Sales **722,196.40**; as south.manager, **790,957.10**. These match your Region chart from earlier days, which proves the rule works."
+    },
+    {
+     "type": "callout",
+     "tone": "tip",
+     "title": "Two roles at once",
+     "text": "If a person is in two roles, they see the rows allowed by either role (the union). Try **View as** with both West Manager and Region Manager ticked plus the south email: you will see West and South together."
+    },
+    {
+     "type": "callout",
+     "tone": "why",
+     "title": "Why this matters at work",
+     "text": "Real companies keep the mapping in an HR or access table refreshed with the data, so adding a new manager is a data change, not a report change. Interviewers love asking about static vs dynamic RLS."
+    }
+   ]
+  },
+  {
+   "title": "Share without an account: PDF and template",
+   "minutes": 15,
+   "in_one_line": "Export a PDF for people who just need to read, and a .pbit template for people who need to build.",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "Two sharing tools work fully in Desktop, no Service needed. A **PDF** is a printout for reading. A **template** is your report without the data, for a colleague who will plug in their own copy of the data."
+    },
+    {
+     "type": "ui",
+     "path": [
+      "File",
+      "Export",
+      "Export to PDF"
+     ],
+     "note": "File menu at the far left of the ribbon, then Export."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Go to the **Overview** page and set the slicers the way you want readers to see them, for example Year **2025**, no region.",
+      "Click **File > Export > Export to PDF**.",
+      "Wait while Power BI prepares the file. It then opens in your default PDF viewer.",
+      "Scroll through the PDF. Save it as **KettleCo-2025.pdf** in Documents\\PowerBI-15-days."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: one PDF page per visible report page (hidden pages are skipped). The Overview page shows **2.47M** on the Total Sales card because 2025 was selected when you exported. Interactive things (slicers, tooltips, drill) are just pictures now."
+    },
+    {
+     "type": "ui",
+     "path": [
+      "File",
+      "Export",
+      "Power BI template"
+     ],
+     "note": "Same Export menu, second option."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Click **File > Export > Power BI template**.",
+      "In **Export a template**, type a description, for example **Kettle & Co sales report. Needs the 7 CSV files in Documents\\PowerBI-15-days\\data.** Click **OK**.",
+      "Save it as **KettleCo-template.pbit** in Documents\\PowerBI-15-days.",
+      "In File Explorer, compare file sizes: the .pbit is smaller than the .pbix because it holds no data.",
+      "Double-click **KettleCo-template.pbit**. A new Power BI window opens and reloads the data from your CSV files.",
+      "Check the numbers below, then close that window **without saving**. Keep working in KettleCo.pbix."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see in the window opened from the template: the same pages, measures and roles, an untitled file, and Total Sales **4.49M** with no slicer selected (Sales has **23,073** rows again because the queries re-ran)."
+    },
+    {
+     "type": "callout",
+     "tone": "tip",
+     "title": "When templates shine",
+     "text": "Build one monthly report, save a template, and each region or month reuses it with fresh data. Combined with Power Query parameters (for example a folder path parameter), the person opening the template is asked for the value."
+    },
+    {
+     "type": "callout",
+     "tone": "warn",
+     "title": "A PDF is a copy that escapes security",
+     "text": "A PDF shows whatever you saw when you exported it, to anyone who gets the file. Export while viewing as the right person, or filter first, and treat the PDF as you would any confidential printout."
+    }
+   ]
+  },
+  {
+   "title": "Get publish-ready, then publish (Path A) or practise (Path B)",
+   "minutes": 25,
+   "in_one_line": "Tidy the file for strangers; then either publish and pin a dashboard, or do the extra practice and read the publish steps.",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "Everyone does this first part (about 10 minutes). A report that other people open needs to be self-explanatory."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Order the page tabs so **Overview** is first; the report opens on the first page. Drag tabs at the bottom to reorder.",
+      "Hide helper pages (the Day 12 tooltip page and the Store Details drill-through page): right-click the page tab > **Hide page**. Drill-through and tooltips still work.",
+      "In **Model view**, click a measure such as **Profit Margin %**. In the **Properties** pane, fill **Description**: **Total Profit divided by Total Sales.** Do this for 4 or 5 key measures; viewers see it when hovering a field.",
+      "Still in **Properties**, set **Display folder** for your time intelligence measures to **Time intelligence** (select several with Ctrl+click first). The _Measures table now shows a folder.",
+      "Check that key columns in Sales, Returns and Targets are hidden (Day 5) and that RegionManagers is hidden.",
+      "Press **Ctrl+S**."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: Overview is the first tab, hidden pages show a small hidden marker on their tab, hovering a measure in the Data pane shows your description, and the _Measures table has a Time intelligence folder."
+    },
+    {
+     "type": "p",
+     "text": "**Path A: publish (about 15 minutes).** Only if your employer allows it."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Click **Home > Publish** (Share group, right end of the Home tab). Sign in with your work account if asked.",
+      "In **Publish to Power BI**, pick **My workspace** and click **Select**.",
+      "When you see **Success!**, click the link to open the report in Power BI.",
+      "In the browser, check the workspace list shows two items named KettleCo: a **Report** and a **Semantic model**.",
+      "In the report, hover the Total Sales card and click the **pin** icon in its header (in some versions it is under **More options (...)** > **Pin visual**). Choose **New dashboard**, name it **Kettle & Co KPIs**, click **Pin**. Pin two more visuals to the same, now existing, dashboard.",
+      "Open the dashboard from My workspace and click a tile: it takes you to the report.",
+      "In the workspace, open the semantic model's **More options (...)** > **Security**. You will see West Manager and Region Manager. Here you would add people's emails to a role. Use **Test as role** to check, then close.",
+      "Open the semantic model's **Settings** and look at **Gateway and cloud connections** and **Refresh**. Because your data is CSV files on your own computer, the Service says it needs a gateway before scheduled refresh can work. Read it; do not install anything without your employer's approval."
+     ]
+    },
+    {
+     "type": "callout",
+     "tone": "why",
+     "title": "Why a gateway for CSVs",
+     "text": "The cloud cannot see your C: drive. A gateway on a computer that can reach the files carries the data up at refresh time, and that computer must be switched on. Files stored in OneDrive for work or SharePoint can refresh from the cloud without a gateway, which is why many teams keep source files there."
+    },
+    {
+     "type": "callout",
+     "tone": "tip",
+     "title": "Phone app",
+     "text": "Install **Microsoft Power BI** from the App Store or Google Play and sign in with the same work account. Open the report: in portrait it uses the mobile layout you built on Day 13; turn the phone sideways for the full page. Sharing with colleagues and creating an app need a shared workspace and Pro (or capacity) licences."
+    },
+    {
+     "type": "p",
+     "text": "**Path B: practise instead (about 15 minutes).** No account needed."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Build a mobile layout for one more page (for example your Day 11 visuals page): **View > Mobile layout**, add cards, a slicer and one chart, then switch back.",
+      "Add a third role, **Delivery Only**, on the **Sales** table with the rule `[Channel] = \"Delivery\"`. View as Delivery Only with Year 2025.",
+      "Read the Path A steps above once, slowly, and picture each screen. Make a note of the four words you would need in an interview: workspace, semantic model, gateway, app."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see as Delivery Only with 2025: Total Sales **494,716.10** (494.72K). The Channel chart shows only Delivery. Stop viewing returns everything."
+    }
+   ]
+  },
+  {
+   "title": "Wrap up: exercise, quiz, save",
+   "minutes": 15,
+   "in_one_line": "Prove the security works on your own, then check your understanding.",
+   "blocks": [
+    {
+     "type": "steps",
+     "items": [
+      "Make sure you have clicked **Stop viewing** so you are back to normal.",
+      "Press **Ctrl+S** to save **KettleCo.pbix**.",
+      "Do the exercise below.",
+      "Answer the quiz, then read the explanations."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should have now: KettleCo.pbix with roles West Manager and Region Manager (plus Delivery Only on Path B), a hidden RegionManagers table, KettleCo-2025.pdf and KettleCo-template.pbit in your course folder. With no role and no slicer, Total Sales is **4.49M**."
+    },
+    {
+     "type": "callout",
+     "tone": "tip",
+     "title": "Tomorrow is a fresh file",
+     "text": "Day 15 starts from a blank file, so keep today's KettleCo.pbix as your reference copy; you can peek at it if you get stuck."
+    }
+   ]
+  }
+ ],
+ "exercise": {
+  "title": "Secure the report for every region",
+  "brief": "Check that every region's manager sees exactly their region, and that the security reaches Returns and Targets too.",
+  "tasks": [
+   "Use View as with Other user and the Region Manager role for each of the four manager emails, with Year 2025 selected, and write down Total Sales for each.",
+   "For east.manager, also read Total Refunds, Return Count and Sales vs Target %.",
+   "Add a role called South Manager on Stores with [Region] = \"South\" and confirm it gives the same Total Sales as south.manager.",
+   "Export a PDF while viewing as West Manager and check the first page.",
+   "In one or two sentences, write why emailing the .pbix to a store manager would break security."
+  ],
+  "expected": [
+   "2025 Total Sales: West 722,196.40, South 790,957.10, North 632,561.70, East 324,442.90. They add up to 2,470,158.10.",
+   "East: Total Refunds 4,022.60, Return Count 29 and Sales vs Target % 95.99% (East missed its target).",
+   "South Manager gives 790,957.10 for 2025, the same as the dynamic role for south.manager.",
+   "The PDF's Overview page shows only West figures (722.20K for 2025).",
+   "RLS is enforced by the Service; whoever opens the .pbix in Desktop sees all rows."
+  ]
+ },
+ "quiz": [
+  {
+   "q": "Aastha tries to sign in to app.powerbi.com with her personal Gmail address. What happens?",
+   "options": [
+    "It works with a Free licence",
+    "It works after a 60-day trial",
+    "It does not work; the Service needs a work or school account",
+    "It works only on the phone app"
+   ],
+   "answer": 2,
+   "why": "Personal email addresses cannot sign up for or sign in to the Power BI Service. Desktop works without any account."
+  },
+  {
+   "q": "Where do you put a filter so that one RLS rule secures Sales, Returns and Targets at once?",
+   "options": [
+    "On Sales[StoreID]",
+    "On the Stores dimension table, e.g. [Region] = \"West\"",
+    "On the Date table",
+    "On every visual's filter pane"
+   ],
+   "answer": 1,
+   "why": "A filter on a dimension flows along one-to-many relationships to every fact table linked to it."
+  },
+  {
+   "q": "Which item exists only in the Service, not in Desktop?",
+   "options": [
+    "Report page",
+    "Measure",
+    "Dashboard of pinned tiles",
+    "Relationship"
+   ],
+   "answer": 2,
+   "why": "Dashboards are built in the Service by pinning visuals; Desktop has report pages."
+  },
+  {
+   "q": "What does a .pbit file contain?",
+   "options": [
+    "Data only",
+    "Report, model, queries and measures, but no data",
+    "A PDF of every page",
+    "Only the theme"
+   ],
+   "answer": 1,
+   "why": "A template is the recipe without the dish. Opening it reloads data from the sources."
+  },
+  {
+   "q": "The published report reads CSV files on your laptop. What does scheduled refresh need?",
+   "options": [
+    "Nothing extra",
+    "A Premium licence only",
+    "An on-premises data gateway on a computer that can reach the files",
+    "Exporting to PDF first"
+   ],
+   "answer": 2,
+   "why": "The cloud cannot reach local files; a gateway carries the data at refresh time."
+  },
+  {
+   "q": "In a workspace, who is NOT restricted by RLS?",
+   "options": [
+    "Viewers",
+    "App users",
+    "Members and Admins",
+    "Nobody; RLS applies to everyone"
+   ],
+   "answer": 2,
+   "why": "RLS applies to Viewers and app audiences. Admins, Members and Contributors can see all data."
+  },
+  {
+   "q": "Which DAX function makes one role work for many managers?",
+   "options": [
+    "SELECTEDVALUE",
+    "USERPRINCIPALNAME",
+    "RELATED",
+    "ALL"
+   ],
+   "answer": 1,
+   "why": "USERPRINCIPALNAME returns the signed-in user's sign-in name, so the rule [Email] = USERPRINCIPALNAME() matches each person to their rows."
+  }
+ ],
+ "if_stuck": [
+  {
+   "problem": "I can't find Manage roles or View as.",
+   "fix": "They are on the **Modeling** tab, in the Security group, near the right end. If the ribbon is narrow they may collapse into a single **Security** dropdown; widen the window."
+  },
+  {
+   "problem": "View as West Manager still shows 2.47M for 2025.",
+   "fix": "The role filter is not reaching Sales. In Model view, check Stores[StoreID] to Sales[StoreID] is an active one-to-many relationship with the arrow pointing to Sales, and that the rule is on the **Stores** table with exactly West."
+  },
+  {
+   "problem": "View as with the south email shows blank or everything.",
+   "fix": "Check that **Region Manager** is ticked as well as **Other user**, the email has no spaces, and RegionManagers is related to Stores on Region, one to many, Single direction."
+  },
+  {
+   "problem": "Publish says I need to sign in, and my Gmail is rejected.",
+   "fix": "Expected: personal addresses cannot use the Service. Follow Path B. Do not create accounts in your employer's tenant without permission."
+  },
+  {
+   "problem": "The template opens with errors about missing files.",
+   "fix": "The CSVs must be at the same path as when you built the report (Documents\\PowerBI-15-days\\data). Move them back, or in the new window use **Home > Transform data > Data source settings > Change Source**."
+  },
+  {
+   "problem": "The exported PDF is missing a page.",
+   "fix": "Hidden pages are not exported. Unhide the page (right-click the tab > Hide page again to toggle) if you want it in the PDF."
+  }
+ ],
+ "recap": [
+  "Explain Desktop vs Service, workspace, semantic model, report, dashboard and app in plain words.",
+  "Explain the account requirement and Free, Pro, PPU and Fabric capacity at a high level, and why employer rules come first.",
+  "Create a static RLS role on a dimension table and test it with View as.",
+  "Build dynamic RLS with a mapping table and USERPRINCIPALNAME, tested with Other user.",
+  "Export a PDF and a .pbit template, and know what each is for.",
+  "Prepare a report for other people: page order, hidden pages, descriptions, display folders.",
+  "Describe publishing, pinning to a dashboard, gateways and scheduled refresh."
+ ],
+ "next": "Tomorrow is the capstone: you rebuild a complete Kettle & Co report from a blank file in about two hours, check it against target numbers, score it with a rubric, and practise interview questions.",
+ "resources": [
+  {
+   "title": "Row-level security (RLS) with Power BI",
+   "url": "https://learn.microsoft.com/power-bi/enterprise/service-admin-rls"
+  },
+  {
+   "title": "Power BI license types and capabilities",
+   "url": "https://learn.microsoft.com/power-bi/fundamentals/service-features-license-type"
+  },
+  {
+   "title": "Export reports from Power BI Desktop to PDF",
+   "url": "https://learn.microsoft.com/power-bi/create-reports/desktop-export-to-pdf"
+  },
+  {
+   "title": "Create and use report templates in Power BI Desktop",
+   "url": "https://learn.microsoft.com/power-bi/create-reports/desktop-templates"
+  }
+ ]
+}

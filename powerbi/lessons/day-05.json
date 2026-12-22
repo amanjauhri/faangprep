@@ -1,0 +1,742 @@
+{
+ "day": 5,
+ "title": "Data modelling: star schema and a Date table",
+ "subtitle": "Connect your tables the way professionals do, build a proper calendar with DAX and make filters flow correctly.",
+ "phase": "Data modelling",
+ "level": "Beginner",
+ "minutes": 110,
+ "goal": "By the end of today you can explain a star schema, set up and fix relationships in Model view, build and mark a Date table with DAX, and tidy the model so report building is easy and correct.",
+ "you_will_build": "A clean star-shaped model: three fact tables (Sales, Returns, Targets) linked to four dimension tables (Products, Stores, Customers, Date), proved by a matrix that splits sales into 2024 and 2025 by category.",
+ "builds_on": "Day 2 (the Model view peek and auto-detected relationships), Day 3 (Returns) and Day 4 (Sales with both years, Targets). Today fixes the mixed-year totals you saw at the end of Day 4.",
+ "files": [],
+ "plan": [
+  {
+   "minutes": 15,
+   "label": "Why a model: the star schema in plain words"
+  },
+  {
+   "minutes": 25,
+   "label": "Check and fix relationships in Model view"
+  },
+  {
+   "minutes": 25,
+   "label": "Build the Date table with DAX"
+  },
+  {
+   "minutes": 20,
+   "label": "Mark it, sort months, connect dates, turn off Auto date/time"
+  },
+  {
+   "minutes": 15,
+   "label": "Hide keys and test the model with a matrix"
+  },
+  {
+   "minutes": 10,
+   "label": "Do-it-yourself exercise and quiz"
+  }
+ ],
+ "terms": [
+  {
+   "term": "Data model",
+   "meaning": "All your tables plus the relationships between them. It is the engine behind every visual: if the model is right, the numbers are right."
+  },
+  {
+   "term": "Fact table",
+   "meaning": "A long table of events that happened, with numbers to add up: sales lines, returns, monthly targets. Usually many rows."
+  },
+  {
+   "term": "Dimension table",
+   "meaning": "A short lookup table that describes things: products, stores, customers, dates. You slice and group by its columns."
+  },
+  {
+   "term": "Star schema",
+   "meaning": "Fact tables in the middle, dimension tables around them, each dimension joined to the fact by one line. Drawn out, it looks like a star. Microsoft recommends it for Power BI."
+  },
+  {
+   "term": "Grain",
+   "meaning": "What one row of a fact table means. Sales: one order line. Returns: one return. Targets: one store in one month."
+  },
+  {
+   "term": "Primary key and foreign key",
+   "meaning": "The primary key is the unique ID column in a dimension (Products[ProductID]). The foreign key is the same ID used in a fact table (Sales[ProductID]), where it repeats."
+  },
+  {
+   "term": "Cardinality",
+   "meaning": "How many rows on each side can match. Many to one (*:1) means many sales lines point to one product. This is the normal kind."
+  },
+  {
+   "term": "Cross-filter direction",
+   "meaning": "Which way a filter travels along a relationship. Single means from the dimension (the 1 side) to the fact (the * side). Keep Single unless you have a strong reason."
+  },
+  {
+   "term": "Active and inactive relationship",
+   "meaning": "Only one path between two tables can be active (solid line). Extra ones are inactive (dotted) and are used only when DAX asks for them."
+  },
+  {
+   "term": "DAX",
+   "meaning": "Data Analysis Expressions, Power BI's formula language for tables, columns and measures. It looks like Excel formulas. Day 8 goes deep; today you write a few simple ones."
+  },
+  {
+   "term": "Calculated table and calculated column",
+   "meaning": "A table or column created by a DAX formula inside the model (not loaded from a file). Today the Date table and its Year, Month columns are these."
+  },
+  {
+   "term": "Date table",
+   "meaning": "A dimension with one row per day and no gaps, plus helpful columns like Year and Month. All date filtering goes through it."
+  },
+  {
+   "term": "Sort by column",
+   "meaning": "A setting that tells Power BI to order one column by another, so Month (Jan, Feb...) sorts by MonthNo (1, 2...) instead of alphabetically."
+  },
+  {
+   "term": "Auto date/time",
+   "meaning": "A Power BI option that secretly builds a hidden date table for every date column. Convenient for beginners, messy for real models; we switch it off."
+  }
+ ],
+ "sections": [
+  {
+   "title": "Why a model: the star schema in plain words",
+   "minutes": 15,
+   "in_one_line": "Sort your seven tables into facts and dimensions and see why the star shape gives correct, fast answers.",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "On Day 2 you saw that a chart showed the same number on every bar when a relationship was missing. Relationships are how a filter on one table (Category = Coffee) reaches the numbers in another table (SalesAmount). Today you set them up properly."
+    },
+    {
+     "type": "p",
+     "text": "Think of a shop's bill book. Each bill line is an **event** (fact). The product catalogue, the list of branches and the customer list **describe** things (dimensions). You never copy the whole catalogue onto each bill line; you write the product code and look it up."
+    },
+    {
+     "type": "table",
+     "head": [
+      "Table",
+      "Type",
+      "Grain (one row is...)",
+      "Rows"
+     ],
+     "rows": [
+      [
+       "Sales",
+       "Fact",
+       "one order line",
+       "23,073"
+      ],
+      [
+       "Returns",
+       "Fact",
+       "one return",
+       "260"
+      ],
+      [
+       "Targets",
+       "Fact",
+       "one store in one month",
+       "144"
+      ],
+      [
+       "Products",
+       "Dimension",
+       "one product",
+       "20"
+      ],
+      [
+       "Stores",
+       "Dimension",
+       "one cafe",
+       "12"
+      ],
+      [
+       "Customers",
+       "Dimension",
+       "one loyalty customer",
+       "1,500"
+      ],
+      [
+       "Date",
+       "Dimension (built today)",
+       "one calendar day",
+       "731"
+      ]
+     ]
+    },
+    {
+     "type": "list",
+     "items": [
+      "Each dimension has a **unique** ID column (primary key): ProductID, StoreID, CustomerID, Date.",
+      "Each fact table holds those IDs many times (foreign keys).",
+      "Relationship lines go from the dimension (1 side) to the fact (* side), and filters flow the same way: pick Coffee in Products, and only Coffee rows in Sales are added up.",
+      "Dimensions never connect to each other, and facts never connect to each other. Returns and Sales meet only through shared dimensions (Stores, Products, Date)."
+     ]
+    },
+    {
+     "type": "callout",
+     "tone": "sql",
+     "title": "If you know SQL",
+     "text": "This is the classic dimensional model. A relationship is like a foreign key constraint plus a pre-declared JOIN: when a visual groups Sales by Products[Category], Power BI effectively runs `SELECT p.Category, SUM(s.SalesAmount) FROM Sales s LEFT JOIN Products p ON s.ProductID = p.ProductID GROUP BY p.Category`, but you never write it."
+    },
+    {
+     "type": "callout",
+     "tone": "why",
+     "title": "Why not one giant flat table?",
+     "text": "Flat tables repeat text (Kettle & Co Bandra written 5,000 times), get slow, and make it hard to compare Sales with Targets, which have different grains. A star keeps each fact at its own grain and lets them share the same filters."
+    },
+    {
+     "type": "check",
+     "text": "Before moving on, you should be able to say in one sentence: Sales, Returns and Targets are facts; Products, Stores, Customers and Date are dimensions; filters flow from dimensions to facts."
+    }
+   ]
+  },
+  {
+   "title": "Check and fix relationships in Model view",
+   "minutes": 25,
+   "in_one_line": "Review what Power BI guessed on Day 2, delete anything wrong and create the six relationships the star needs.",
+   "blocks": [
+    {
+     "type": "steps",
+     "items": [
+      "Open **KettleCo.pbix**.",
+      "On the left icon bar click **Model view** (the icon that looks like three connected boxes, usually third from the top). Hover to see the name.",
+      "Drag the table boxes by their title bar into a star: Sales in the centre, Products, Stores and Customers around it; Returns and Targets below Stores. It does not change any data, it just helps you see.",
+      "Use the zoom slider at the bottom right, or **Fit to screen**, if boxes are off screen."
+     ]
+    },
+    {
+     "type": "screen",
+     "label": "Model view",
+     "areas": [
+      {
+       "name": "Canvas",
+       "where": "centre",
+       "what": "Each table is a box (card) listing its columns. Lines between boxes are relationships."
+      },
+      {
+       "name": "Relationship line",
+       "where": "between boxes",
+       "what": "A 1 at the dimension end, a * at the fact end, and a small arrow in the middle showing filter direction. Solid = active, dotted = inactive."
+      },
+      {
+       "name": "Properties pane",
+       "where": "right",
+       "what": "Shows settings of whatever you click: a table, a column or a relationship."
+      },
+      {
+       "name": "Data pane",
+       "where": "far right",
+       "what": "The same table list as in Report view; you can hide columns here too."
+      },
+      {
+       "name": "Layout tabs",
+       "where": "bottom",
+       "what": "All tables tab, plus + to add custom layouts for big models."
+      },
+      {
+       "name": "Ribbon",
+       "where": "top",
+       "what": "Home > Manage relationships lives here; also Modeling tab commands."
+      }
+     ]
+    },
+    {
+     "type": "p",
+     "text": "Now open the full list of relationships."
+    },
+    {
+     "type": "ui",
+     "path": [
+      "Home",
+      "Manage relationships"
+     ],
+     "note": "In Model view it is on the Home tab, Relationships group. It is also on the Modeling tab."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Click **Home** > **Manage relationships**. A dialog lists every relationship as From table (column) and To table (column), with an Active tick.",
+      "Compare the list with the table below. For any relationship that is NOT in the table (for example one using City or State, or one directly between Sales and Returns), select it and click **Delete**.",
+      "For any relationship that IS in the table, select it, click **Edit**, and check: **Cardinality** = Many to one (*:1), **Cross filter direction** = Single, **Make this relationship active** ticked. Click **OK** (or **Save**).",
+      "Close the dialog. Newer versions show the same settings in the **Properties** pane when you click a line."
+     ]
+    },
+    {
+     "type": "table",
+     "head": [
+      "Fact (many side)",
+      "Dimension (one side)",
+      "Cardinality",
+      "Cross filter"
+     ],
+     "rows": [
+      [
+       "Sales[ProductID]",
+       "Products[ProductID]",
+       "Many to one (*:1)",
+       "Single"
+      ],
+      [
+       "Sales[StoreID]",
+       "Stores[StoreID]",
+       "Many to one (*:1)",
+       "Single"
+      ],
+      [
+       "Sales[CustomerID]",
+       "Customers[CustomerID]",
+       "Many to one (*:1)",
+       "Single"
+      ],
+      [
+       "Returns[StoreID]",
+       "Stores[StoreID]",
+       "Many to one (*:1)",
+       "Single"
+      ],
+      [
+       "Returns[ProductID]",
+       "Products[ProductID]",
+       "Many to one (*:1)",
+       "Single"
+      ],
+      [
+       "Targets[StoreID]",
+       "Stores[StoreID]",
+       "Many to one (*:1)",
+       "Single"
+      ]
+     ]
+    },
+    {
+     "type": "p",
+     "text": "Create whichever of the six are missing. Dragging is the quickest way."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "In the Returns box, press and hold on **StoreID**, drag it onto **StoreID** in the Stores box and let go.",
+      "Depending on your version the line appears at once, or a **New relationship** dialog or pane opens. If it opens, check the two columns, Many to one, Single, Active, then click **OK** or **Save**.",
+      "Repeat for any other missing relationship from the table above.",
+      "Alternative way: **Manage relationships** > **New** (or **New relationship**), pick the fact table and its column at the top, the dimension and its column at the bottom, set the options, click **OK**.",
+      "Double-click any line to reopen its **Edit relationship** dialog and confirm the settings."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: six solid lines, each with 1 at Products, Stores or Customers and * at Sales, Returns or Targets. Stores has three lines (to Sales, Returns, Targets); Products has two (Sales, Returns); Customers has one (Sales)."
+    },
+    {
+     "type": "callout",
+     "tone": "warn",
+     "title": "Power BI says Many to many, or will not let you pick Many to one",
+     "text": "That means the column on the one side has duplicates or blanks. Check you dragged onto the dimension (Products, Stores, Customers), not between two facts. In Day 3 you trimmed and upper-cased Returns StoreID; if a value like kc04 slipped through, fix it in Power Query."
+    },
+    {
+     "type": "callout",
+     "tone": "tip",
+     "title": "Walk-in customers",
+     "text": "Sales[CustomerID] is blank for walk-in customers (2,461 lines in 2025). That is fine. Those rows have no match in Customers, so customer visuals show them under (Blank). You will see it in the test at the end."
+    },
+    {
+     "type": "callout",
+     "tone": "why",
+     "title": "Why Single, not Both?",
+     "text": "Both lets filters flow backwards from facts into dimensions. It can create ambiguous paths (for example Returns filtering Sales through Stores) and slows the model. Microsoft's guidance: use Single by default."
+    }
+   ]
+  },
+  {
+   "title": "Build the Date table with DAX",
+   "minutes": 25,
+   "in_one_line": "Create a calendar table of every day in 2024 and 2025 with Year, MonthNo, Month, Quarter and YearMonth columns.",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "Sales, Returns and Targets each have their own date column but no shared calendar. A **Date table** is that shared calendar: one row per day, no gaps, with friendly columns to group by; time intelligence on Day 10 depends on it. You build it with the **DAX** function CALENDAR, which lists every date from 1 January 2024 to 31 December 2025."
+    },
+    {
+     "type": "ui",
+     "path": [
+      "Modeling",
+      "New table"
+     ],
+     "note": "Modeling tab, Calculations group. In Table view, Table tools > New table does the same."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Click **Report view** or **Table view** (the grid icon) on the left. Table view lets you see the result immediately.",
+      "Click the **Modeling** tab > **New table**. A formula bar opens above the grid with Table = .",
+      "Select all the text in the formula bar and type the formula below exactly.",
+      "Press **Enter** (or click the tick mark at the left of the formula bar).",
+      "In the Data pane, click the new **Date** table. Click its **Date** column. On the **Column tools** tab set **Data type** to **Date** (it may show Date/time). If asked to confirm, click **Yes**.",
+      "Still on Column tools, open the **Format** dropdown and pick a date style you like, for example 14-03-2001 style."
+     ]
+    },
+    {
+     "type": "code",
+     "lang": "dax",
+     "code": "Date = CALENDAR ( DATE ( 2024, 1, 1 ), DATE ( 2025, 12, 31 ) )"
+    },
+    {
+     "type": "check",
+     "text": "What you should see: a table called **Date** with one column, also called Date, starting 01-01-2024 and ending 31-12-2025. The status bar at the bottom says the table has 731 rows (366 days in 2024 because it is a leap year, plus 365 in 2025)."
+    },
+    {
+     "type": "p",
+     "text": "Now add the helper columns. Each is a **calculated column**: a DAX formula that runs once for every row of the Date table. Columns in a table named Date are written 'Date'[Date]; the quotes are needed because Date is also a function name."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Make sure the **Date** table is selected in the Data pane (click its name). New columns are added to whichever table is selected.",
+      "Click **Table tools** > **New column** (or **Modeling** > **New column**).",
+      "Type the Year formula below and press Enter.",
+      "Repeat **New column** for MonthNo, Month, Quarter and YearMonth, one formula each.",
+      "Click the **Year** column, then **Column tools** > **Summarization** > **Don't summarize**. Do the same for **MonthNo**."
+     ]
+    },
+    {
+     "type": "code",
+     "lang": "dax",
+     "code": "Year = YEAR ( 'Date'[Date] )\n\nMonthNo = MONTH ( 'Date'[Date] )\n\nMonth = FORMAT ( 'Date'[Date], \"MMM\" )\n\nQuarter = \"Q\" & QUARTER ( 'Date'[Date] )\n\nYearMonth = FORMAT ( 'Date'[Date], \"yyyy-MM\" )"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Column",
+      "What it returns",
+      "Example for 15 Aug 2025"
+     ],
+     "rows": [
+      [
+       "Year",
+       "Whole number",
+       "2025"
+      ],
+      [
+       "MonthNo",
+       "Whole number 1 to 12",
+       "8"
+      ],
+      [
+       "Month",
+       "Short month name (text)",
+       "Aug"
+      ],
+      [
+       "Quarter",
+       "Text",
+       "Q3"
+      ],
+      [
+       "YearMonth",
+       "Text that sorts correctly",
+       "2025-08"
+      ]
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: the Date table now has 6 columns. Row 1 reads 01-01-2024, 2024, 1, Jan, Q1, 2024-01. In the Data pane, Year and MonthNo no longer show the sigma symbol after you set Don't summarize."
+    },
+    {
+     "type": "callout",
+     "tone": "why",
+     "title": "Why Don't summarize on Year?",
+     "text": "Year is a number, so Power BI would happily add it up: put Year in a table and you would see 1,479,909 instead of a year label. Don't summarize tells Power BI it is a label, not an amount."
+    },
+    {
+     "type": "callout",
+     "tone": "tip",
+     "title": "Red squiggly line or an error?",
+     "text": "Check the quotes: table names use single quotes ('Date'), text uses double quotes (\"MMM\"). Also check every bracket is closed. If your keyboard inserts curly quotes, retype them in the formula bar."
+    }
+   ]
+  },
+  {
+   "title": "Mark it, sort months, connect dates, turn off Auto date/time",
+   "minutes": 20,
+   "in_one_line": "Tell Power BI this is THE calendar, make Jan to Dec sort correctly, connect it to all three facts and remove the hidden auto tables.",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "Four quick settings turn the Date table from just a table into the model's official calendar."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "**Sort months.** In Table view click the **Month** column of the Date table. On **Column tools** click **Sort by column** and choose **MonthNo**.",
+      "**Mark as date table.** Click the **Date** table name in the Data pane. On **Table tools** click **Mark as date table**. In the dialog choose the **Date** column (newer versions: switch on **Mark as a date table**, then pick the Date column). Click **OK** or **Save**.",
+      "**Connect dates.** Go to **Model view**. Drag **Date** from the Date box onto **OrderDate** in the Sales box. Confirm Many to one from Sales to Date, Single, Active.",
+      "Drag **Date**[Date] onto **Returns**[ReturnDate], then onto **Targets**[Month], confirming the same settings each time."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: Power BI accepts the Date table without an error (it checks there is one row per day and no gaps). In Model view the Date box has three lines, with 1 at Date and * at Sales, Returns and Targets. The model now has nine relationships."
+    },
+    {
+     "type": "callout",
+     "tone": "tip",
+     "title": "Mark as date table is greyed out or fails",
+     "text": "Select the table itself (click its name), not a column. The Date column must be Date or Date/time type with no blanks and no duplicates. Our CALENDAR table meets that. In some versions the button is under right-click on the table in the Data pane > Mark as date table."
+    },
+    {
+     "type": "callout",
+     "tone": "why",
+     "title": "Why does Targets[Month] work with a daily Date table?",
+     "text": "On Day 4 you made each target month the first day of the month (1 Jan 2025, 1 Feb 2025...). Those dates exist in the Date table, so Targets links on the first of each month and still filters correctly by Year, Quarter and Month."
+    },
+    {
+     "type": "p",
+     "text": "Now switch off **Auto date/time**. With it on, Power BI quietly builds a hidden mini calendar for every date column (OrderDate, ReturnDate, OpenDate, JoinDate, Month...). With your own Date table they are just clutter and make the file bigger."
+    },
+    {
+     "type": "ui",
+     "path": [
+      "File",
+      "Options and settings",
+      "Options",
+      "CURRENT FILE",
+      "Data Load",
+      "Auto date/time"
+     ],
+     "note": "In the Options window, the left list has GLOBAL at the top and CURRENT FILE below it."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Click **File** > **Options and settings** > **Options**.",
+      "In the left list, under **CURRENT FILE**, click **Data Load**.",
+      "Under **Time intelligence**, untick **Auto date/time**. Click **OK**.",
+      "Optional: under **GLOBAL** > **Data Load**, untick **Auto date/time for new files** so future files start clean."
+     ]
+    },
+    {
+     "type": "callout",
+     "tone": "warn",
+     "title": "A Day 1 or Day 2 visual changed",
+     "text": "If a visual used OrderDate and showed Year, Quarter, Month, Day automatically, it now shows plain dates. That is expected. Remove that field from the visual and drag in 'Date'[Year] or 'Date'[Month] instead."
+    },
+    {
+     "type": "check",
+     "text": "What you should see: in the Data pane, date columns such as Sales[OrderDate] no longer have a small expandable Date Hierarchy under them. The Date table shows a small calendar badge or icon in newer versions, meaning it is marked."
+    }
+   ]
+  },
+  {
+   "title": "Hide keys and test the model with a matrix",
+   "minutes": 15,
+   "in_one_line": "Hide the ID and date columns in fact tables so nobody builds visuals from the wrong field, then prove the model with three quick tests.",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "Report builders should slice by dimension columns (Products[Category], 'Date'[Year]), never by the foreign keys in fact tables. Hiding those keys removes the temptation. Hidden columns still work in relationships and DAX."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "In **Model view** (or the Data pane in Report view), right-click **Sales[ProductID]** > **Hide in report view**. It turns grey with a crossed-out eye.",
+      "Hide **Sales[StoreID]** and **Sales[CustomerID]** the same way.",
+      "Hide **Returns[StoreID]**, **Returns[ProductID]** and **Targets[StoreID]**.",
+      "Also hide the fact date columns **Sales[OrderDate]**, **Returns[ReturnDate]** and **Targets[Month]**: from now on always use the Date table for dates.",
+      "Optional: hide **'Date'[MonthNo]**; it only exists to sort Month."
+     ]
+    },
+    {
+     "type": "callout",
+     "tone": "tip",
+     "title": "Several at once",
+     "text": "In Model view you can Ctrl+click several columns in one box, then right-click > Hide in report view. In the Data pane, the eye icon next to a field also toggles it (you may need to turn on View hidden from the pane's ... menu to see hidden ones)."
+    },
+    {
+     "type": "p",
+     "text": "Now test. Go to **Report view**, click **+** at the bottom to add a page and double-click its tab to rename it **Model test**."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "In the **Visualizations** pane click the **Matrix** icon (a small grid, near Table).",
+      "From the Data pane drag **'Date'[Year]** into **Rows**.",
+      "Drag **Products[Category]** into **Columns**.",
+      "Drag **Sales[SalesAmount]** into **Values** (it shows as Sum of SalesAmount).",
+      "Stretch the matrix wider by dragging its right edge."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: two rows, 2024 and 2025, with different numbers. The Total column reads 2024 = 2,022,784.40 and 2025 = 2,470,158.10; the grand total is 4,492,942.50. Coffee 2025 = 1,066,283.00 and Coffee 2024 = 833,061.00. If every row shows the same number, a Date relationship is missing."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Test 2: replace Year in Rows with **'Date'[Month]** (drag Year out, drag Month in). Keep the rest.",
+      "Test 3: click empty canvas and add a second **Matrix**.",
+      "Put **Customers[Segment]** in Rows, **'Date'[Year]** in Columns and **Sales[SalesAmount]** in Values."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see in test 2: months in calendar order Jan, Feb, Mar ... Dec (not Apr, Aug, Dec alphabetical), proving Sort by column works; Dec total = 473,503.00 (both years). In test 3, the 2025 column shows Working Professional 826,552.20, Student 557,260.30, (Blank) 497,089.20, Family 336,309.00, Senior 252,947.40. (Blank) is walk-in customers without a loyalty ID."
+    },
+    {
+     "type": "callout",
+     "tone": "why",
+     "title": "Connect the dots",
+     "text": "This matrix is the proof that filters flow from Date and Products into Sales. On Day 6 you build real visuals on this model, on Day 7 a Year slicer uses 'Date'[Year], and on Day 10 time intelligence relies on the marked Date table. Press **Ctrl+S** to save."
+    }
+   ]
+  }
+ ],
+ "exercise": {
+  "title": "Prove the model on your own",
+  "brief": "Build a few quick visuals on the Model test page that each depend on a different relationship. If a number looks wrong, the relationship behind it is the suspect.",
+  "tasks": [
+   "Make a table visual with Stores[StoreName] and Targets[Target] (Sum). This uses Targets to Stores.",
+   "Make a matrix with Stores[Region] in Rows, 'Date'[Quarter] in Columns and Sum of SalesAmount in Values. This uses Sales to Stores and Sales to Date.",
+   "Make a table visual with Products[Category] and Count of Returns[ReturnID]. This uses Returns to Products.",
+   "Make a matrix with Customers[LoyaltyTier] in Rows, 'Date'[Year] in Columns and Sum of SalesAmount.",
+   "Open Manage relationships and count the relationships. Write down which ones Date has.",
+   "In one or two sentences, explain to yourself why selecting a product filters Sales but selecting a sales row does not filter Products."
+  ],
+  "expected": [
+   "Twelve stores with different targets; the total is 2,413,000. Bandra (KC01) is 308,000 and Indiranagar (KC04) is 309,000.",
+   "Four regions by Q1 to Q4 (both years). South total 1,476,158.80, West 1,315,616.40, North 1,159,811.40, East 541,355.90; grand total 4,492,942.50.",
+   "Tea 97, Coffee 73, Snacks 72, Desserts 16, Merchandise 2; total 260.",
+   "2025 column: Bronze 1,082,573.10, Silver 593,632.10, (Blank) 497,089.20, Gold 296,863.70.",
+   "Nine relationships: six to Products, Stores and Customers, three from Date (to Sales[OrderDate], Returns[ReturnDate], Targets[Month]). All Many to one, Single, Active.",
+   "Filters flow from the one side (dimension) to the many side (fact) because cross-filter direction is Single."
+  ]
+ },
+ "quiz": [
+  {
+   "q": "Which of these is a dimension table in our model?",
+   "options": [
+    "Sales",
+    "Returns",
+    "Stores",
+    "Targets"
+   ],
+   "answer": 2,
+   "why": "Stores describes cafes, one row each. Sales, Returns and Targets record events or values per period, so they are facts."
+  },
+  {
+   "q": "A relationship Sales[ProductID] to Products[ProductID] should normally be:",
+   "options": [
+    "One to one, Both",
+    "Many to one, Single",
+    "Many to many, Both",
+    "One to many from Sales to Products"
+   ],
+   "answer": 1,
+   "why": "Many sales lines share one product, and filters should flow from Products into Sales only."
+  },
+  {
+   "q": "Your bar chart of SalesAmount by Category shows the same value on every bar. Most likely cause?",
+   "options": [
+    "The Date table is not marked",
+    "Auto date/time is off",
+    "There is no active relationship between Sales and Products",
+    "Category is text"
+   ],
+   "answer": 2,
+   "why": "Without a relationship the Category filter cannot reach Sales, so every bar shows the grand total."
+  },
+  {
+   "q": "Why do we set Sort by column on 'Date'[Month]?",
+   "options": [
+    "To make months show Jan to Dec instead of alphabetically",
+    "To make the Date table faster",
+    "So Month can be used in relationships",
+    "To hide MonthNo"
+   ],
+   "answer": 0,
+   "why": "Month is text, so it sorts alphabetically (Apr, Aug, Dec...) unless you sort it by MonthNo."
+  },
+  {
+   "q": "How many rows does CALENDAR ( DATE ( 2024, 1, 1 ), DATE ( 2025, 12, 31 ) ) return?",
+   "options": [
+    "730",
+    "731",
+    "732",
+    "24"
+   ],
+   "answer": 1,
+   "why": "2024 is a leap year with 366 days, plus 365 in 2025."
+  },
+  {
+   "q": "What does turning off Auto date/time do?",
+   "options": [
+    "Deletes your Date table",
+    "Stops Power BI creating hidden date tables for every date column",
+    "Breaks time intelligence",
+    "Removes all date columns"
+   ],
+   "answer": 1,
+   "why": "With your own marked Date table, the hidden auto tables are unnecessary and bloat the model."
+  },
+  {
+   "q": "Why hide Sales[StoreID] in report view?",
+   "options": [
+    "It is not needed for the relationship",
+    "So report builders use Stores columns instead of the fact table's key",
+    "Hidden columns load faster",
+    "Hiding deletes the column"
+   ],
+   "answer": 1,
+   "why": "Slicing by the dimension's columns gives correct, readable results; the hidden key still powers the relationship."
+  }
+ ],
+ "if_stuck": [
+  {
+   "problem": "I can't find Model view.",
+   "fix": "Look at the thin vertical icon bar on the far left. Hover over each icon; Model view looks like three small connected boxes. In older versions it is the third icon."
+  },
+  {
+   "problem": "My new column went into the wrong table.",
+   "fix": "New column adds to the table selected in the Data pane. Delete it (right-click > Delete from model), click the Date table name, then New column again."
+  },
+  {
+   "problem": "The DAX formula shows an error like Cannot find table Date.",
+   "fix": "Check the table is named exactly Date and that you wrote 'Date'[Date] with straight single quotes. If you named the table something else, rename it: double-click the table name in the Data pane."
+  },
+  {
+   "problem": "Months still sort alphabetically in my visual.",
+   "fix": "Check Month's Sort by column is MonthNo. Then in the visual, click More options (...) > Sort axis (or Sort by) > Month, and choose Sort ascending."
+  },
+  {
+   "problem": "Dragging Date onto OrderDate gives Many to many or a warning.",
+   "fix": "Make sure you are linking 'Date'[Date] (unique) to Sales[OrderDate]. Both should be Date type: check Sales[OrderDate] in Column tools and set Data type to Date if it says text."
+  },
+  {
+   "problem": "Year shows a huge number like 1,479,909.",
+   "fix": "Year is being summed. Select 'Date'[Year] > Column tools > Summarization > Don't summarize, or in the visual's well click the arrow next to Year > Don't summarize."
+  }
+ ],
+ "recap": [
+  "Explain fact vs dimension tables, grain and the star schema.",
+  "Review, delete, edit and create relationships with the right cardinality and direction.",
+  "Build a Date table with CALENDAR and add Year, MonthNo, Month, Quarter, YearMonth columns.",
+  "Mark the Date table, sort Month by MonthNo and connect Date to all three facts.",
+  "Turn off Auto date/time and hide fact-table keys.",
+  "Prove a model is wired correctly with a quick matrix."
+ ],
+ "next": "Tomorrow (Day 6) you put this model to work: choose the right chart for each question and build and format a proper Overview page with cards, a line chart by month, a donut, a matrix and more.",
+ "resources": [
+  {
+   "title": "Understand star schema and its importance for Power BI",
+   "url": "https://learn.microsoft.com/power-bi/guidance/star-schema"
+  },
+  {
+   "title": "Create and manage relationships in Power BI Desktop",
+   "url": "https://learn.microsoft.com/power-bi/transform-model/desktop-create-and-manage-relationships"
+  },
+  {
+   "title": "Set and use date tables in Power BI Desktop",
+   "url": "https://learn.microsoft.com/power-bi/transform-model/desktop-date-tables"
+  },
+  {
+   "title": "CALENDAR function (DAX)",
+   "url": "https://learn.microsoft.com/dax/calendar-function-dax"
+  }
+ ]
+}

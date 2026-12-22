@@ -1,0 +1,826 @@
+{
+ "day": 15,
+ "title": "Capstone: build it end to end",
+ "subtitle": "Rebuild a complete Kettle & Co report from a blank file in about two hours, then check, score and explain it.",
+ "phase": "Capstone",
+ "level": "Advanced",
+ "minutes": 120,
+ "goal": "By the end of today you have built a full report on your own, from raw CSV files to a secured, phone-ready, three-page report, checked it against known numbers, and practised explaining your choices the way an interviewer would ask.",
+ "you_will_build": "KettleCo-Capstone.pbix: cleaned and combined data, a star schema with a date table, 10+ measures, and three pages (Executive overview, Stores vs target, Products and returns) with slicers, drill-through, bookmarks, conditional formatting and a mobile layout.",
+ "builds_on": "Everything: Days 1 to 2 (loading), Days 3 to 4 (Power Query), Day 5 (model and date table), Days 6 to 7 (visuals and filters), Days 8 to 10 (DAX), Days 11 to 13 (formatting, navigation, design, mobile, performance) and Day 14 (security and sharing).",
+ "files": [
+  {
+   "name": "sales_2025.csv",
+   "note": "Main fact data for 2025, from your data folder."
+  },
+  {
+   "name": "sales_2024.csv",
+   "note": "Last year's sales, to append under 2025."
+  },
+  {
+   "name": "products.csv",
+   "note": "Product dimension, and UnitCost for the merge."
+  },
+  {
+   "name": "stores.csv",
+   "note": "Store dimension with City and Region."
+  },
+  {
+   "name": "customers.csv",
+   "note": "Customer dimension (segment and loyalty tier)."
+  },
+  {
+   "name": "targets_2025.csv",
+   "note": "Wide monthly targets that need unpivoting."
+  },
+  {
+   "name": "returns_messy.csv",
+   "note": "The messy returns export to clean again."
+  }
+ ],
+ "plan": [
+  {
+   "minutes": 10,
+   "label": "Brief, requirements and ground rules"
+  },
+  {
+   "minutes": 25,
+   "label": "Sprint 1: load, clean and combine"
+  },
+  {
+   "minutes": 15,
+   "label": "Sprint 2: model and date table"
+  },
+  {
+   "minutes": 15,
+   "label": "Sprint 3: measures"
+  },
+  {
+   "minutes": 30,
+   "label": "Sprint 4: build the three pages"
+  },
+  {
+   "minutes": 15,
+   "label": "Sprint 5: interactivity, polish and mobile"
+  },
+  {
+   "minutes": 10,
+   "label": "Self-check, rubric, interview prep and what next"
+  }
+ ],
+ "terms": [
+  {
+   "term": "Time box",
+   "meaning": "A fixed amount of time for a task. When the time is up you move on, even if it is not perfect. It stops you spending an hour on one chart colour."
+  },
+  {
+   "term": "Rubric",
+   "meaning": "A scoring sheet that lists what good looks like for each part of the work, so you can mark yourself fairly."
+  },
+  {
+   "term": "Roche's maxim",
+   "meaning": "A Power BI rule of thumb: do data shaping as far upstream as possible, and only as far downstream as necessary. In practice: source system first, then Power Query, then DAX columns last."
+  },
+  {
+   "term": "ADDCOLUMNS",
+   "meaning": "A DAX function that takes a table and adds calculated columns to it in one go. Today you use it to build the whole Date table in one formula."
+  },
+  {
+   "term": "Import mode",
+   "meaning": "What you have used all along: Power BI copies the data into the .pbix and its in-memory engine answers queries. Fast, but needs refreshing."
+  },
+  {
+   "term": "DirectQuery",
+   "meaning": "A connection mode where Power BI stores no data and sends queries to the source database every time a visual loads. Always current, usually slower. Common with big SQL databases."
+  },
+  {
+   "term": "Composite model",
+   "meaning": "A model that mixes Import tables and DirectQuery tables, for example small dimensions imported and a huge fact table in DirectQuery."
+  },
+  {
+   "term": "Incremental refresh",
+   "meaning": "A Service feature that refreshes only recent data (say the last 7 days) instead of reloading years of history every time."
+  },
+  {
+   "term": "Calculation group",
+   "meaning": "An advanced modelling feature that applies one calculation pattern (like YTD or LY) to any measure, so you do not write YTD versions of 20 measures."
+  },
+  {
+   "term": "PL-300",
+   "meaning": "Microsoft's exam for the Power BI Data Analyst Associate certification. It covers preparing data, modelling, visualising and analysing, and managing and securing."
+  },
+  {
+   "term": "Microsoft Learn",
+   "meaning": "Microsoft's free official training and documentation site (learn.microsoft.com), with learning paths that match the PL-300 skills."
+  }
+ ],
+ "sections": [
+  {
+   "title": "Brief, requirements and ground rules",
+   "minutes": 10,
+   "in_one_line": "Read the brief like a real ticket, set up the file, and agree the rules for the next two hours.",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "Today there is no new feature. You are the analyst, and the Kettle & Co leadership team has sent a brief. You build the whole thing from a blank file, mostly from memory, peeking at earlier days only when stuck."
+    },
+    {
+     "type": "callout",
+     "tone": "why",
+     "title": "The brief",
+     "text": "\"We need one report that tells us how the business did in 2025 compared with 2024, which stores are beating their targets, and which products sell and get returned. Regional managers will read it on their phones. Keep it simple and correct.\""
+    },
+    {
+     "type": "table",
+     "head": [
+      "Area",
+      "Requirement (tick when done)",
+      "Day to peek at"
+     ],
+     "rows": [
+      [
+       "Data",
+       "All 7 CSVs loaded; Returns cleaned to 260 rows; 2024 appended to 2025 as Sales (23,073 rows), helper query not loaded; UnitCost merged; Cost and Profit columns; Targets unpivoted to 144 rows",
+       "Days 3 and 4"
+      ],
+      [
+       "Model",
+       "Star schema with 6 relationships; Date table (731 rows) marked as date table with 3 date relationships; Auto date/time off; key columns hidden",
+       "Day 5"
+      ],
+      [
+       "Measures",
+       "At least 10 measures in a _Measures table, formatted, including YoY % and Sales vs Target %",
+       "Days 8 to 10"
+      ],
+      [
+       "Pages",
+       "Executive overview, Stores vs target, Products and returns",
+       "Days 6 and 11"
+      ],
+      [
+       "Interactivity",
+       "Year and Region slicers synced across pages; drill-through from a store to Products and returns; a bookmark toggle; conditional formatting on Sales vs Target %",
+       "Days 7, 11 and 12"
+      ],
+      [
+       "Polish",
+       "3-30-300 layout, titles that state the insight, alt text on cards, mobile layout for Executive overview",
+       "Day 13"
+      ],
+      [
+       "Bonus",
+       "West Manager RLS role tested with View as",
+       "Day 14"
+      ]
+     ]
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Open Power BI Desktop. If a report opens, use **File > New** to get a blank file.",
+      "Press **Ctrl+S** and save as **KettleCo-Capstone.pbix** in Documents\\PowerBI-15-days.",
+      "Before loading anything, open **File > Options and settings > Options > CURRENT FILE > Data Load** and untick **Auto date/time**. Click **OK**.",
+      "Set a timer for each sprint. When it rings, move on; unfinished items go on a \"later\" list."
+     ]
+    },
+    {
+     "type": "callout",
+     "tone": "tip",
+     "title": "Ground rules",
+     "text": "Save after every sprint (Ctrl+S). Peek at old lessons or your KettleCo.pbix if you are stuck for more than 3 minutes. Do not polish colours until Sprint 5. Correct numbers first, pretty second."
+    },
+    {
+     "type": "check",
+     "text": "What you should have: an empty, saved KettleCo-Capstone.pbix with Auto date/time off, and the requirements table open next to Power BI."
+    }
+   ]
+  },
+  {
+   "title": "Sprint 1: load, clean and combine",
+   "minutes": 25,
+   "in_one_line": "Bring all seven files into Power Query and shape them into Sales, Products, Stores, Customers, Returns and Targets.",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "Go straight to Power Query this time: choose **Transform Data** in the CSV preview instead of Load. You will load everything once, at the end."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "**Home > Get data > Text/CSV**, pick **sales_2025.csv** from your data folder, click **Transform Data**.",
+      "In Power Query, use **Home > New Source > Text/CSV** to add **sales_2024.csv**, **products.csv**, **stores.csv**, **customers.csv**, **targets_2025.csv** and **returns_messy.csv**. For each, click **OK** in the preview.",
+      "Rename queries in the **Queries** pane (right-click > Rename): **products** to **Products**, **stores** to **Stores**, **customers** to **Customers**.",
+      "Clean **returns_messy** with the Day 3 recipe: delete any automatic Promoted Headers or Changed Type steps, **Remove Rows > Remove Top Rows** (3), **Use First Row as Headers**, **Remove Blank Rows**, **Remove Duplicates** (select all columns first with Ctrl+A).",
+      "Still in returns: Store column **Format > Trim** then **UPPERCASE**; Refund column **Replace Values** \"Rs \" with nothing and \",\" with nothing, then type **Decimal Number**; Reason **Trim** then **Capitalize Each Word**; **Split Column > By Delimiter** on Location by comma, then Trim both parts; remove Notes.",
+      "Rename the returns columns to **ReturnID, ReturnDate, StoreID, ProductID, Qty, Refund, Reason, City, State**, set ReturnDate to **Date** and Qty to **Whole Number**, and rename the query **Returns**.",
+      "Select **sales_2025**, click **Home > Append Queries** (not as New), append **sales_2024**. Rename sales_2025 to **Sales**. Right-click **sales_2024** and untick **Enable load**.",
+      "With **Sales** selected: **Home > Merge Queries**, match **ProductID** to **Products[ProductID]**, **Left Outer**. Expand the new column and tick only **UnitCost** (untick Use original column name as prefix).",
+      "**Add Column > Custom Column** twice, using the formulas below. Set both new columns to **Decimal Number**.",
+      "Select **targets_2025**, click the **StoreID** header, then **Transform > Unpivot Columns > Unpivot Other Columns**. Rename Attribute to **Month** (type **Date**) and Value to **Target** (type **Whole Number**). Rename the query **Targets**.",
+      "Click **Close & Apply**."
+     ]
+    },
+    {
+     "type": "code",
+     "lang": "m",
+     "code": "// Custom Column 1, name: Cost\n[Quantity] * [UnitCost]\n\n// Custom Column 2, name: Profit\n[SalesAmount] - [Cost]"
+    },
+    {
+     "type": "callout",
+     "tone": "tip",
+     "title": "Optional slimming",
+     "text": "Once Cost exists you can remove UnitCost from Sales (select it, **Home > Remove Columns**), as on Day 13. Products keeps its own UnitCost."
+    },
+    {
+     "type": "check",
+     "text": "What you should see: in **Table view**, the status line at the bottom shows Sales with **23,073** rows, Returns **260** rows, Targets **144** rows, Products 20, Stores 12, Customers 1,500. In the Data pane, sales_2024 and targets_2025 do not appear (only Sales and Targets)."
+    },
+    {
+     "type": "callout",
+     "tone": "warn",
+     "title": "If Returns is not 260",
+     "text": "Go back to Power Query and click each Applied Step in Returns. The usual causes: the junk title row was promoted to headers before Remove Top Rows, or Remove Duplicates ran on one column instead of all columns."
+    }
+   ]
+  },
+  {
+   "title": "Sprint 2: model and date table",
+   "minutes": 15,
+   "in_one_line": "Connect the tables in a star, add a one-formula Date table, and mark it.",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "Open **Model view**. Power BI may have auto-created some lines. Check every one against the table below; delete anything extra or wrong in **Home > Manage relationships**."
+    },
+    {
+     "type": "table",
+     "head": [
+      "From (many side)",
+      "To (one side)",
+      "Cardinality",
+      "Cross filter"
+     ],
+     "rows": [
+      [
+       "Sales[ProductID]",
+       "Products[ProductID]",
+       "Many to one",
+       "Single"
+      ],
+      [
+       "Sales[StoreID]",
+       "Stores[StoreID]",
+       "Many to one",
+       "Single"
+      ],
+      [
+       "Sales[CustomerID]",
+       "Customers[CustomerID]",
+       "Many to one",
+       "Single"
+      ],
+      [
+       "Returns[StoreID]",
+       "Stores[StoreID]",
+       "Many to one",
+       "Single"
+      ],
+      [
+       "Returns[ProductID]",
+       "Products[ProductID]",
+       "Many to one",
+       "Single"
+      ],
+      [
+       "Targets[StoreID]",
+       "Stores[StoreID]",
+       "Many to one",
+       "Single"
+      ]
+     ]
+    },
+    {
+     "type": "p",
+     "text": "Now the Date table. On Day 5 you added the columns one by one. A pro does it in one formula with **ADDCOLUMNS**."
+    },
+    {
+     "type": "code",
+     "lang": "dax",
+     "code": "Date =\nADDCOLUMNS (\n    CALENDAR ( DATE ( 2024, 1, 1 ), DATE ( 2025, 12, 31 ) ),\n    \"Year\", YEAR ( [Date] ),\n    \"MonthNo\", MONTH ( [Date] ),\n    \"Month\", FORMAT ( [Date], \"MMM\" ),\n    \"Quarter\", \"Q\" & QUARTER ( [Date] ),\n    \"YearMonth\", FORMAT ( [Date], \"YYYY-MM\" )\n)"
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Click **Modeling > New table**, paste the formula above and press **Enter**.",
+      "In **Table view**, select the **Month** column and click **Column tools > Sort by column > MonthNo**.",
+      "Select the Date table, click **Table tools > Mark as date table**, choose the **Date** column and confirm.",
+      "In **Model view**, drag **'Date'[Date]** onto **Sales[OrderDate]**, then onto **Returns[ReturnDate]**, then onto **Targets[Month]**.",
+      "Hide the key columns on the many side (right-click > **Hide in report view**): Sales[ProductID], Sales[StoreID], Sales[CustomerID], Sales[OrderDate], Returns[StoreID], Returns[ProductID], Returns[ReturnDate], Targets[StoreID], Targets[Month].",
+      "On a blank report page, build a quick matrix: rows **'Date'[Year]**, columns **Products[Category]**, values **Sales[SalesAmount]**. Delete it after checking."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: Date has **731** rows. The test matrix totals **2,022,784.40** for 2024 and **2,470,158.10** for 2025, and the Category columns show different numbers (if every cell is the same, a relationship is missing). Model view shows a star: Sales, Returns and Targets in the middle area, dimensions around them, all lines with single arrows."
+    },
+    {
+     "type": "callout",
+     "tone": "sql",
+     "title": "If you know SQL",
+     "text": "Each relationship is a foreign key from a fact table to a dimension's primary key. Marking the date table is like telling the engine \"this is my calendar dimension, use it for date arithmetic\", which the time intelligence functions in the next sprint rely on."
+    }
+   ]
+  },
+  {
+   "title": "Sprint 3: measures",
+   "minutes": 15,
+   "in_one_line": "Create a _Measures table and at least 10 explicit, formatted measures.",
+   "blocks": [
+    {
+     "type": "steps",
+     "items": [
+      "**Home > Enter data**, leave the one empty column, name the table **_Measures**, click **Load**.",
+      "Right-click **_Measures > New measure**. Create each measure below one at a time (one measure per formula bar entry, press Enter after each).",
+      "When at least one measure exists, delete the default **Column1** in _Measures (right-click > Delete from model).",
+      "Format with **Measure tools**: currency (₹) with 0 or 2 decimals for money; percentage with 2 decimals for the % measures; whole number with thousands separator for Orders and Return Count."
+     ]
+    },
+    {
+     "type": "code",
+     "lang": "dax",
+     "code": "Total Sales = SUM ( Sales[SalesAmount] )\n\nTotal Cost = SUM ( Sales[Cost] )\n\nTotal Profit = [Total Sales] - [Total Cost]\n\nProfit Margin % = DIVIDE ( [Total Profit], [Total Sales] )\n\nOrders = DISTINCTCOUNT ( Sales[OrderID] )\n\nAvg Order Value = DIVIDE ( [Total Sales], [Orders] )\n\nTotal Target = SUM ( Targets[Target] )\n\nSales vs Target % = DIVIDE ( [Total Sales], [Total Target] )\n\nSales LY = CALCULATE ( [Total Sales], SAMEPERIODLASTYEAR ( 'Date'[Date] ) )\n\nYoY % = DIVIDE ( [Total Sales] - [Sales LY], [Sales LY] )\n\nSales YTD = TOTALYTD ( [Total Sales], 'Date'[Date] )\n\nTotal Refunds = SUM ( Returns[Refund] )\n\nReturn Count = COUNTROWS ( Returns )\n\nRefund % of Sales = DIVIDE ( [Total Refunds], [Total Sales] )\n\nProduct Rank = RANKX ( ALL ( Products ), [Total Sales] )"
+    },
+    {
+     "type": "callout",
+     "tone": "warn",
+     "title": "Targets exist only for 2025",
+     "text": "With no year filter, Total Sales covers both years but Total Target only 2025, so Sales vs Target % looks far too high (about 186%). Always read it with Year 2025. In Sprint 4 you will lock the Stores vs target page to 2025 with a page filter."
+    },
+    {
+     "type": "p",
+     "text": "Quick test: drop a **Table** visual on a blank page with **'Date'[Year]** and the measures Total Sales, Total Profit, Profit Margin %, Orders, Avg Order Value, YoY %, Sales vs Target %, Refund % of Sales. Delete it after checking."
+    },
+    {
+     "type": "check",
+     "text": "What you should see on the 2025 row: Total Sales **2,470,158.10**, Total Profit **1,794,539.10**, Profit Margin % **72.65%**, Orders **8,231**, Avg Order Value **300.10**, YoY % **22.12%**, Sales vs Target % **102.37%**, Refund % of Sales **1.32%**. The 2024 row: Total Sales **2,022,784.40** and YoY % blank (no 2023 data)."
+    },
+    {
+     "type": "callout",
+     "tone": "tip",
+     "title": "Organise as you go",
+     "text": "In **Model view**, select the three time-related measures (Ctrl+click) and set **Display folder** to **Time intelligence** in the Properties pane, as on Day 14."
+    }
+   ]
+  },
+  {
+   "title": "Sprint 4: build the three pages",
+   "minutes": 30,
+   "in_one_line": "Executive overview, Stores vs target and Products and returns, each answering one question.",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "Ten minutes per page. Use the 3-30-300 layout from Day 13: cards on top, trends in the middle, detail at the bottom. Rename page tabs by double-clicking them."
+    },
+    {
+     "type": "p",
+     "text": "**Page 1: Executive overview** (question: how did we do in 2025 vs 2024?)"
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Add a **Slicer** with **'Date'[Year]**, set its style to **Tile** (**Format visual > Visual > Slicer settings > Options > Style**; newer builds also offer a separate Button slicer visual, which is fine too). Add a second slicer with **Stores[Region]** as **Dropdown**.",
+      "Add six cards: **Total Sales**, **Total Profit**, **Profit Margin %**, **Orders**, **Avg Order Value**, **YoY %**. Line them up across the top.",
+      "Add a **Line chart**: X-axis **'Date'[Month]**, Y-axis **Total Sales**, Legend **'Date'[Year]**.",
+      "Add a **Clustered column chart**: X-axis **Stores[Region]**, Y-axis **Total Sales**, sorted descending.",
+      "Add a **Clustered bar chart**: Y-axis **Sales[Channel]**, X-axis **Total Sales**, with data labels on."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see with Year 2025 selected: cards **2.47M**, **1.79M**, **72.65%**, **8,231**, **300.10**, **22.12%**. The 2025 line peaks in **Dec** (254.12K). South is the tallest region column (790.96K), East the shortest (324.44K). Dine-in is the longest channel bar (1.21M). Remember 1M is 10 lakh."
+    },
+    {
+     "type": "p",
+     "text": "**Page 2: Stores vs target** (question: which stores beat their target in 2025?)"
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Add a new page. In the **Filters** pane, drag **'Date'[Year]** into **Filters on this page** and tick **2025** only.",
+      "Add a **Matrix**: Rows **Stores[StoreName]**, Values **Total Sales**, **Total Target**, **Sales vs Target %**.",
+      "On **Sales vs Target %** in the matrix: Values well dropdown > **Conditional formatting > Background color** > Format style **Rules**: if value is less than 1 (Number) a soft red; if greater than or equal to 1 a soft green. Add **Icons** as well so colour is not the only signal.",
+      "Add a **Clustered bar chart**: Y-axis **Stores[StoreName]**, X-axis **Sales vs Target %**, sorted descending.",
+      "With the bar chart selected, open the **Analytics** pane and add a **Constant line** with value **1** (that is 100%), labelled Target.",
+      "Give the bar chart a title that states the insight, for example **Park Street leads at 118% of target; Salt Lake trails at 73%**."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: matrix total Sales vs Target % **102.37%** (Total Sales 2,470,158.10 vs Total Target 2,413,000). Top of the bar chart **Kettle & Co Park Street 117.57%**, bottom **Kettle & Co Salt Lake 72.54%**. Five stores end before the 100% line: Salt Lake (72.54%), Jubilee Hills (92.51%), Koregaon Park (95.15%), Indiranagar (96.00%) and Hazratganj (97.48%)."
+    },
+    {
+     "type": "p",
+     "text": "**Page 3: Products and returns** (question: what sells, and what comes back?)"
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Add a new page. Add cards **Total Refunds**, **Return Count**, **Refund % of Sales**.",
+      "Add a **Table** visual: **Products[Product]**, **Products[Category]**, **Total Sales**, **Product Rank**. Sort by Total Sales descending.",
+      "Add a **Clustered column chart**: X-axis **Returns[Reason]**, Y-axis **Return Count**.",
+      "Add a **Clustered bar chart**: Y-axis **Products[Category]**, X-axis **Total Refunds**.",
+      "In the **Build visual** pane with nothing selected on this page, drag **Stores[StoreName]** into the **Drill through** well, as on Day 12. A back-arrow button appears top-left."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see with Year 2025: Total Refunds **32,502.60** (32.50K), Return Count **260**, Refund % of Sales **1.32%**. Hazelnut Frappe is Product Rank **1** with **281,612**. Return reasons: Wrong Item **69**, Quality Issue **67**, Damaged **66**, Late Delivery **58**. Coffee has the highest refunds (13,361.50)."
+    }
+   ]
+  },
+  {
+   "title": "Sprint 5: interactivity, polish and mobile",
+   "minutes": 15,
+   "in_one_line": "Sync slicers, test drill-through, add a bookmark toggle and a phone layout, then tidy.",
+   "blocks": [
+    {
+     "type": "steps",
+     "items": [
+      "Copy the Year and Region slicers from Executive overview (Ctrl+C) and paste them on Products and returns (Ctrl+V). If Power BI asks, choose **Sync**. Then open **View > Sync slicers** and confirm both slicers are synced on all three pages (on Stores vs target the page filter keeps 2025 anyway).",
+      "On **Stores vs target**, right-click **Kettle & Co Park Street** in the matrix > **Drill through > Products and returns**.",
+      "On Products and returns, select the products table, press **Ctrl+C**, **Ctrl+V** to copy it, and change the copy to a **Clustered bar chart** of Total Sales by Product. Place it exactly on top of the table.",
+      "Open **View > Selection** and **View > Bookmarks**. Hide the table (eye icon), click **Add** in Bookmarks, rename it **Show chart**. Show the table and hide the chart, add another bookmark, **Show table**.",
+      "For both bookmarks, open **More options (...)** and untick **Data** so the bookmarks only switch visuals and do not freeze slicer choices.",
+      "**Insert > Buttons > Blank**, set the button text to **Chart**, and under **Action** set Type **Bookmark**, Bookmark **Show chart**. Make a second button **Table** for **Show table**. Test with **Ctrl+click**.",
+      "Add alt text to the Executive overview cards (Format visual > General > Alt text) and set the tab order in the Selection pane.",
+      "**View > Mobile layout** on Executive overview: Year slicer, four cards in two rows, the line chart. Switch back.",
+      "Bonus: **Modeling > Manage roles**, role **West Manager** on **Stores** with `[Region] = \"West\"`, then **Modeling > View as** to test. **Stop viewing** afterwards.",
+      "Press **Ctrl+S**."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: drilling through to Park Street with 2025 shows Total Refunds **1,857.50**, Return Count **18**, and Hazelnut Frappe as rank 1 for that store (**28,014**). The back arrow returns you to Stores vs target. The Chart and Table buttons swap the two visuals. As West Manager with 2025, Executive overview Total Sales is **722,196.40**."
+    },
+    {
+     "type": "callout",
+     "tone": "tip",
+     "title": "Out of time?",
+     "text": "Skip the bookmark and mobile layout first; they are worth fewer rubric points than correct numbers and a working drill-through."
+    },
+    {
+     "type": "callout",
+     "tone": "warn",
+     "title": "Bookmarks that fight your slicers",
+     "text": "If clicking a button changes your Year selection, the bookmark still has **Data** ticked. Update it: set things as you want, then in the Bookmarks pane use **More options (...) > Update**, with Data unticked."
+    }
+   ]
+  },
+  {
+   "title": "Self-check, rubric, interview prep and what next",
+   "minutes": 10,
+   "in_one_line": "Compare your numbers, score yourself honestly, practise explaining, and plan the next month.",
+   "blocks": [
+    {
+     "type": "table",
+     "head": [
+      "Check (Year 2025 unless stated)",
+      "Expected"
+     ],
+     "rows": [
+      [
+       "Sales rows / Returns rows / Targets rows / Date rows",
+       "23,073 / 260 / 144 / 731"
+      ],
+      [
+       "Total Sales, no year filter",
+       "4,492,942.50 (4.49M)"
+      ],
+      [
+       "Total Sales 2025 and 2024",
+       "2,470,158.10 and 2,022,784.40"
+      ],
+      [
+       "Total Profit and Profit Margin %",
+       "1,794,539.10 and 72.65%"
+      ],
+      [
+       "Orders and Avg Order Value",
+       "8,231 and 300.10"
+      ],
+      [
+       "YoY %",
+       "22.12%"
+      ],
+      [
+       "Best month and its sales",
+       "December, 254,116.50"
+      ],
+      [
+       "Sales vs Target % (total, best, worst)",
+       "102.37%, Park Street 117.57%, Salt Lake 72.54%"
+      ],
+      [
+       "Channel split",
+       "Dine-in 1,211,756.30, Takeaway 763,685.70, Delivery 494,716.10"
+      ],
+      [
+       "Top product",
+       "Hazelnut Frappe 281,612.00"
+      ],
+      [
+       "Total Refunds, Return Count, Refund % of Sales",
+       "32,502.60, 260, 1.32%"
+      ],
+      [
+       "West Manager role",
+       "722,196.40"
+      ]
+     ]
+    },
+    {
+     "type": "table",
+     "head": [
+      "Area",
+      "0 points",
+      "1 point",
+      "2 points"
+     ],
+     "rows": [
+      [
+       "Data preparation",
+       "Row counts wrong",
+       "Counts right, some manual fixes",
+       "All counts right, clean Applied Steps, helper query not loaded"
+      ],
+      [
+       "Model",
+       "Missing or wrong relationships",
+       "Works, but autodetected extras or both-direction lines",
+       "Clean star, marked Date table, keys hidden"
+      ],
+      [
+       "DAX",
+       "Fewer than 10 measures or wrong numbers",
+       "10+ measures, a few unformatted",
+       "10+ correct, formatted, organised measures"
+      ],
+      [
+       "Accuracy",
+       "Several checks off",
+       "One or two checks off",
+       "Every self-check matches"
+      ],
+      [
+       "Visual design",
+       "Cluttered, default titles",
+       "Tidy but generic",
+       "3-30-300 layout, insight titles, consistent colours"
+      ],
+      [
+       "Interactivity",
+       "Slicers only",
+       "Slicers plus drill-through or bookmarks",
+       "Synced slicers, drill-through, bookmarks, conditional formatting"
+      ],
+      [
+       "Accessibility and mobile",
+       "None",
+       "Alt text or mobile layout",
+       "Alt text, tab order and mobile layout"
+      ],
+      [
+       "Time management",
+       "Over 3 hours",
+       "2.5 to 3 hours",
+       "About 2 hours"
+      ]
+     ]
+    },
+    {
+     "type": "p",
+     "text": "Score out of 16. **13 to 16**: you can build a solid report independently. **9 to 12**: redo the weakest sprint tomorrow. **Below 9**: repeat the capstone in 2 or 3 days; it will be much faster the second time."
+    },
+    {
+     "type": "list",
+     "items": [
+      "**1. Calculated column vs measure?** A calculated column is computed row by row at refresh and stored, like a new column in a table; use it to slice or filter by the value. A measure is computed at query time in the current filter context and not stored; use it for aggregations like Total Sales or margin.",
+      "**2. What is a star schema and why use it?** A central fact table of events (Sales) linked to dimension tables that describe them (Products, Stores, Date) with one-to-many relationships. It gives simple, single-direction filter paths, correct totals, small models and fast queries.",
+      "**3. Row context vs filter context, and what CALCULATE does?** Row context is \"the current row\" when iterating, as in calculated columns or SUMX. Filter context is the set of filters from slicers, visuals and rows of a matrix. CALCULATE evaluates an expression in a modified filter context, adding, replacing or removing filters, and turns row context into filter context.",
+      "**4. Why a marked date table?** Time intelligence functions such as TOTALYTD and SAMEPERIODLASTYEAR need a continuous calendar with one row per day and no gaps. Marking it tells Power BI to use it for date logic, and you can turn off Auto date/time.",
+      "**5. Power Query or DAX for a transformation?** Follow Roche's maxim: as far upstream as possible. Cleaning, combining and fixed columns like Cost belong in Power Query or the source; DAX is for calculations that must respond to filters.",
+      "**6. Merge vs Append?** Append stacks tables with the same columns on top of each other (2024 under 2025), like UNION ALL. Merge adds columns from another table by matching a key, like a LEFT JOIN (UnitCost from Products).",
+      "**7. How do you implement RLS?** Define roles in Desktop with DAX filters on dimension tables, test with View as, publish, then add users or groups to roles in the semantic model's Security settings. Static: one role per region. Dynamic: a mapping table and USERPRINCIPALNAME(). RLS applies to viewers, not workspace admins or members.",
+      "**8. A report is slow. What do you do?** Use Performance analyzer to find the slow visual and whether the time is DAX query, visual display or waiting. Copy the query to DAX query view to test. Then reduce visuals per page, simplify measures, remove high-cardinality and unused columns, avoid both-direction relationships, and keep a star schema.",
+      "**9. Report vs dashboard vs app?** A report is multi-page and interactive, built in Desktop. A dashboard is a single Service page of pinned tiles from one or more reports. An app packages a workspace's reports and dashboards for a wider read-only audience.",
+      "**10. Why might a total not equal the sum of the rows above it?** Totals are evaluated in their own filter context, not by adding visible rows. DISTINCTCOUNT of orders, averages and ratios such as margin or Avg Order Value are recalculated over all rows at the total level, which is usually what you want."
+     ]
+    },
+    {
+     "type": "table",
+     "head": [
+      "What to learn next",
+      "Why",
+      "How"
+     ],
+     "rows": [
+      [
+       "PL-300 certification",
+       "A recognised proof of Power BI skills for job applications",
+       "Read the official PL-300 study guide, follow the Microsoft Learn paths, take the free practice assessment"
+      ],
+      [
+       "DirectQuery and composite models",
+       "Most company data lives in big databases such as Postgres, Oracle or SQL Server",
+       "Connect to a local database you already know; compare Import vs DirectQuery speed"
+      ],
+      [
+       "Deeper DAX",
+       "Calculation groups, advanced time intelligence, virtual tables",
+       "Rebuild your Day 10 measures with variables and DAX query view tests"
+      ],
+      [
+       "Service skills",
+       "Workspaces, apps, deployment pipelines, incremental refresh",
+       "Only with an approved work account and your employer's permission"
+      ],
+      [
+       "Your own data",
+       "Real practice sticks best",
+       "Use non-confidential data: your own expenses, fitness logs, or public datasets. Never company data on a personal setup."
+      ]
+     ]
+    },
+    {
+     "type": "callout",
+     "tone": "tip",
+     "title": "Practise out loud",
+     "text": "Pick three interview questions a day and answer them aloud in under a minute each, using your Kettle & Co report as the example. Interviewers remember a concrete story (\"Salt Lake reached only 72.54% of target; it is our newest store, opened in June 2024\") more than definitions."
+    }
+   ]
+  }
+ ],
+ "exercise": {
+  "title": "Stretch goals",
+  "brief": "If you finished early, or on a second attempt later this week, add these advanced pieces to KettleCo-Capstone.pbix without looking at earlier lessons.",
+  "tasks": [
+   "Add Sales Prev Month, MoM % and Rolling 3M measures and show them in a matrix by 'Date'[Year] and 'Date'[Month].",
+   "Add a field parameter that switches the Executive overview line chart between Total Sales, Total Profit and Orders.",
+   "Add a dynamic title to the Executive overview line chart that shows the selected year and YoY %.",
+   "Run Performance analyzer on Executive overview and write down the slowest visual and its DAX query time.",
+   "Export the report to PDF and save it as a template (.pbit)."
+  ],
+  "expected": [
+   "For December 2025: MoM % 7.42% and Rolling 3M 705,411.30; YoY % for December 2025 is 15.83%.",
+   "The field parameter slicer swaps the line chart's measure and its axis title.",
+   "With 2025 selected, the title reads something like Sales in 2025: ₹2,470,158, +22.1% on last year.",
+   "Every visual is listed in Performance analyzer; on this data all load in well under a few seconds.",
+   "A PDF with one page per visible report page, and a .pbit that reopens with Total Sales 4.49M."
+  ]
+ },
+ "quiz": [
+  {
+   "q": "Interview: you need UnitCost from Products on every Sales row before calculating Cost. Which Power Query operation?",
+   "options": [
+    "Append Queries",
+    "Merge Queries with a Left Outer join on ProductID",
+    "Unpivot Other Columns",
+    "Group By"
+   ],
+   "answer": 1,
+   "why": "Merge adds columns from another table by matching a key, like a LEFT JOIN. Append stacks rows."
+  },
+  {
+   "q": "Interview: which is the best home for a Cost column (Quantity x UnitCost) that never changes with filters?",
+   "options": [
+    "A measure",
+    "Power Query (or the source system)",
+    "A visual-level filter",
+    "A bookmark"
+   ],
+   "answer": 1,
+   "why": "Roche's maxim: shape data as far upstream as possible. Fixed row-level values belong in Power Query or the source."
+  },
+  {
+   "q": "Interview: TOTALYTD returns wrong or blank values. What do you check first?",
+   "options": [
+    "The theme",
+    "That a continuous Date table is related to the fact table and marked as a date table",
+    "That the visual is a line chart",
+    "That RLS is off"
+   ],
+   "answer": 1,
+   "why": "Time intelligence relies on a proper, marked date table related to the fact table."
+  },
+  {
+   "q": "Interview: what does CALCULATE ( [Total Sales], Sales[Channel] = \"Delivery\" ) do?",
+   "options": [
+    "Adds a Delivery column to Sales",
+    "Evaluates Total Sales with the channel filter set to Delivery",
+    "Deletes non-Delivery rows",
+    "Sorts by channel"
+   ],
+   "answer": 1,
+   "why": "CALCULATE changes the filter context for one expression; the data itself is untouched."
+  },
+  {
+   "q": "Interview: Sales vs Target % shows about 186% when no year is selected, but 102.37% for 2025. Why?",
+   "options": [
+    "A bug in DIVIDE",
+    "Targets exist only for 2025, while Total Sales without a year filter includes 2024 too",
+    "The Date table is not marked",
+    "Conditional formatting changed the value"
+   ],
+   "answer": 1,
+   "why": "The numerator covers two years and the denominator one. Lock that page to 2025 with a page filter."
+  },
+  {
+   "q": "Interview: a regional manager must see only their region in the published report. What do you use?",
+   "options": [
+    "A page filter",
+    "Row-level security roles assigned in the Service",
+    "A hidden page",
+    "A separate PDF for each region only"
+   ],
+   "answer": 1,
+   "why": "RLS enforces the filter for the person viewing; page filters can be changed by viewers and PDFs do not scale."
+  },
+  {
+   "q": "Interview: in Performance analyzer most of a visual's time is Other. What is happening?",
+   "options": [
+    "The DAX is slow",
+    "The visual waited for other visuals to finish loading",
+    "The data source is offline",
+    "The gateway is missing"
+   ],
+   "answer": 1,
+   "why": "Other is mostly queueing time; reducing the number of visuals on the page helps most."
+  },
+  {
+   "q": "Interview: which one is computed at query time and not stored in the model?",
+   "options": [
+    "Calculated column",
+    "Calculated table",
+    "Measure",
+    "Imported column"
+   ],
+   "answer": 2,
+   "why": "Measures are evaluated on demand in the current filter context. Columns and tables are stored at refresh."
+  }
+ ],
+ "if_stuck": [
+  {
+   "problem": "Returns has more or fewer than 260 rows.",
+   "fix": "Check the Returns Applied Steps in order: remove the automatic Promoted Headers step, Remove Top Rows 3, Use First Row as Headers, Remove Blank Rows, then Remove Duplicates with ALL columns selected."
+  },
+  {
+   "problem": "Every category or region shows the same number.",
+   "fix": "A relationship is missing or inactive (dotted line). Open Model view and check the six relationships plus the three Date relationships."
+  },
+  {
+   "problem": "Month names sort alphabetically (Apr, Aug, Dec...).",
+   "fix": "Select 'Date'[Month] in Table view and use Column tools > Sort by column > MonthNo."
+  },
+  {
+   "problem": "The Date relationship will not create, or YoY % is blank for 2025.",
+   "fix": "Check Sales[OrderDate], Returns[ReturnDate] and Targets[Month] are Date type in Power Query, and that the Date table is marked as a date table on its Date column."
+  },
+  {
+   "problem": "Drill through does not appear when I right-click a store.",
+   "fix": "On Products and returns, Stores[StoreName] must be in the Drill through well, and you must right-click a visual that uses Stores[StoreName] (the matrix or bar chart on Stores vs target)."
+  },
+  {
+   "problem": "I am running out of time.",
+   "fix": "Finish correct numbers on all three pages first. Bookmarks, mobile layout and RLS are last. A time box means stopping, then coming back another day."
+  }
+ ],
+ "recap": [
+  "Build a complete Power BI report from raw files without step-by-step help.",
+  "Clean, append, merge and unpivot data in Power Query and keep helper queries out of the model.",
+  "Model a star schema with a one-formula Date table and correct relationships.",
+  "Write and format 10+ measures including time intelligence, targets and returns.",
+  "Design three focused pages with synced slicers, drill-through, bookmarks, conditional formatting and a mobile layout.",
+  "Check your work against known numbers and score it with a rubric.",
+  "Answer common Power BI interview questions with concrete examples from your own report."
+ ],
+ "next": "There is no Day 16. Redo the capstone in a few days and aim for 90 minutes, then start the PL-300 study guide and practise with your own non-confidential data.",
+ "resources": [
+  {
+   "title": "Study guide for Exam PL-300: Microsoft Power BI Data Analyst",
+   "url": "https://learn.microsoft.com/credentials/certifications/resources/study-guides/pl-300"
+  },
+  {
+   "title": "Microsoft Certified: Power BI Data Analyst Associate",
+   "url": "https://learn.microsoft.com/credentials/certifications/data-analyst-associate/"
+  },
+  {
+   "title": "Understand star schema and the importance for Power BI",
+   "url": "https://learn.microsoft.com/power-bi/guidance/star-schema"
+  },
+  {
+   "title": "Use DirectQuery in Power BI Desktop",
+   "url": "https://learn.microsoft.com/power-bi/connect-data/desktop-use-directquery"
+  }
+ ]
+}

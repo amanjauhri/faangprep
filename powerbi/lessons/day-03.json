@@ -1,0 +1,869 @@
+{
+ "day": 3,
+ "title": "Power Query part 1: cleaning messy data",
+ "subtitle": "Open the Power Query Editor and turn a messy returns export into a clean Returns table, one recorded step at a time.",
+ "phase": "Power Query",
+ "level": "Beginner",
+ "minutes": 120,
+ "goal": "By the end of today you can find your way around the Power Query Editor and clean a messy file: skip junk lines, promote headers, remove blank and duplicate rows, trim and fix text, convert text to numbers, split a column, set data types and rename. You will also know how to read and edit the Applied Steps.",
+ "you_will_build": "A clean Returns table (260 rows, refunds totalling ₹32,502.60) loaded into KettleCo.pbix, plus a Returns page with a refund card and a table of return reasons.",
+ "builds_on": "Day 1's Get data and its preview dialog (today you click Transform Data's big brother), and Day 2's idea of data types and the Table view row count you use to check your work.",
+ "files": [
+  {
+   "name": "returns_messy.csv",
+   "note": "A deliberately messy export of 2025 product returns from the cafes' till system. Today's cleaning target."
+  }
+ ],
+ "plan": [
+  {
+   "minutes": 10,
+   "label": "What Power Query is"
+  },
+  {
+   "minutes": 15,
+   "label": "Tour the Power Query Editor"
+  },
+  {
+   "minutes": 15,
+   "label": "Bring in the messy file and fix the headers"
+  },
+  {
+   "minutes": 10,
+   "label": "Remove junk rows: blanks and duplicates"
+  },
+  {
+   "minutes": 25,
+   "label": "Clean text and numbers"
+  },
+  {
+   "minutes": 15,
+   "label": "Split, remove and rename"
+  },
+  {
+   "minutes": 15,
+   "label": "Check, read the steps, Close & Apply"
+  },
+  {
+   "minutes": 15,
+   "label": "Exercise and quiz"
+  }
+ ],
+ "terms": [
+  {
+   "term": "Power Query",
+   "meaning": "The data preparation engine inside Power BI (and Excel). It connects to sources and cleans and reshapes data before it reaches your model."
+  },
+  {
+   "term": "Power Query Editor",
+   "meaning": "The separate window where you use Power Query. You open it with Home > Transform data."
+  },
+  {
+   "term": "Query",
+   "meaning": "One recipe in Power Query that produces one table. Each table you load (sales_2025, Products...) has its own query."
+  },
+  {
+   "term": "Transformation",
+   "meaning": "One cleaning action, such as removing a column or trimming spaces."
+  },
+  {
+   "term": "Applied Steps",
+   "meaning": "The ordered list of every transformation in a query, shown on the right. Power Query replays it top to bottom on every refresh, like a recorded macro."
+  },
+  {
+   "term": "M",
+   "meaning": "The formula language Power Query writes behind each step. You can read it in the formula bar or the Advanced Editor, but you rarely need to type it."
+  },
+  {
+   "term": "Promote headers",
+   "meaning": "Turning the first row of data into column names. Power Query calls it Use First Row as Headers; the step is named Promoted Headers."
+  },
+  {
+   "term": "Trim",
+   "meaning": "Removing spaces from the start and end of text, so ' kc04 ' becomes 'kc04'. Spaces in the middle stay."
+  },
+  {
+   "term": "Duplicate row",
+   "meaning": "A row whose values are exactly the same as another row's in the columns you check. Usually caused by an export glitch."
+  },
+  {
+   "term": "Null",
+   "meaning": "Power Query's word for 'no value at all'. Different from 0 or an empty text, though both often need cleaning."
+  },
+  {
+   "term": "Column quality",
+   "meaning": "A small bar under each column header showing the share of Valid, Error and Empty values. A quick health check."
+  },
+  {
+   "term": "Column distribution",
+   "meaning": "A mini chart under each header with the count of distinct values (different values) and unique values (values that appear only once)."
+  },
+  {
+   "term": "Close & Apply",
+   "meaning": "The button that closes Power Query and loads the cleaned results into your semantic model."
+  }
+ ],
+ "sections": [
+  {
+   "title": "What Power Query is",
+   "minutes": 10,
+   "in_one_line": "Power Query is the prep kitchen where raw data is cleaned before it is served in reports.",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "A cafe does not serve vegetables straight off the truck. Someone washes, peels and chops them first. **Power Query** is that prep kitchen for data, and it writes down every step so the same prep happens automatically every day."
+    },
+    {
+     "type": "list",
+     "items": [
+      "It never changes your original file. It reads the file and applies your steps to a copy.",
+      "Every click you make becomes a step in **Applied Steps**.",
+      "When you press **Refresh** (Day 2), Power Query re-reads the file and replays all the steps. Clean once, reuse forever.",
+      "On Day 1 you clicked **Load** in the CSV preview. The button next to it, **Transform Data**, opens Power Query instead."
+     ]
+    },
+    {
+     "type": "p",
+     "text": "Today's file, returns_messy.csv, is a typical real-world export. Here is what is wrong with it, and the fix you will apply."
+    },
+    {
+     "type": "table",
+     "head": [
+      "Problem in the file",
+      "Today's fix"
+     ],
+     "rows": [
+      [
+       "3 junk lines at the top (a title, 'Generated from POS on 2026-01-02', a blank line)",
+       "Remove Top Rows, then Use First Row as Headers"
+      ],
+      [
+       "3 completely blank rows in the middle",
+       "Remove Blank Rows"
+      ],
+      [
+       "6 rows exported twice",
+       "Remove Duplicates"
+      ],
+      [
+       "Store codes like ' kc04 ', 'KC10 ', 'kc08'",
+       "Trim, then UPPERCASE"
+      ],
+      [
+       "Refund stored as text like 'Rs 115.00'",
+       "Replace Values, then change type to Decimal Number"
+      ],
+      [
+       "Reasons like 'damaged', 'DAMAGED', ' damaged', 'Wrong Item '",
+       "Trim, then Capitalize Each Word"
+      ],
+      [
+       "Location 'Mumbai, Maharashtra' in one column",
+       "Split Column by comma into City and State"
+      ],
+      [
+       "A Notes column that is mostly empty",
+       "Remove it"
+      ],
+      [
+       "Column names with spaces and brackets",
+       "Rename them"
+      ]
+     ]
+    },
+    {
+     "type": "callout",
+     "tone": "sql",
+     "title": "If you know SQL",
+     "text": "Power Query is your ETL layer. Choosing columns is SELECT, filtering rows is WHERE, Remove Duplicates is SELECT DISTINCT. Applied Steps are like a chain of CTEs: each step reads the result of the step above it."
+    },
+    {
+     "type": "callout",
+     "tone": "why",
+     "title": "Why today matters",
+     "text": "Clean data is the base of everything later. Day 4 combines and reshapes tables in Power Query, Day 5 links the Returns table to Stores and Products, and Day 8 builds measures such as Total Refunds on it."
+    }
+   ]
+  },
+  {
+   "title": "Tour the Power Query Editor",
+   "minutes": 15,
+   "in_one_line": "Open the editor and learn its five areas using a query you already have.",
+   "blocks": [
+    {
+     "type": "steps",
+     "items": [
+      "Open **KettleCo.pbix**.",
+      "Click **Home** > **Transform data** (the top half of the button, in the **Queries** group). A new window called **Power Query Editor** opens.",
+      "Maximise the new window. Your report window stays open behind it.",
+      "In the **Queries** list on the left, click **sales_2025**."
+     ]
+    },
+    {
+     "type": "screen",
+     "label": "Power Query Editor",
+     "areas": [
+      {
+       "name": "Ribbon",
+       "where": "top",
+       "what": "Tabs **File**, **Home**, **Transform**, **Add Column**, **View**, **Tools**, **Help**. Home has the most-used buttons. Transform changes existing columns; Add Column makes new ones (Day 4)."
+      },
+      {
+       "name": "Close & Apply",
+       "where": "far left of the Home tab",
+       "what": "Closes the editor and loads your changes into the model. Its small arrow offers **Apply** (load but stay open) and **Close** (leave without loading)."
+      },
+      {
+       "name": "Queries pane",
+       "where": "left",
+       "what": "One entry per query: Customers, Products, sales_2025, Stores. Click one to see its data. Right-click for Rename, Duplicate, Reference, Delete and **Enable load**."
+      },
+      {
+       "name": "Formula bar",
+       "where": "above the grid",
+       "what": "Shows the M formula of the selected step. If it is hidden, turn it on with **View** > **Formula Bar**."
+      },
+      {
+       "name": "Data preview grid",
+       "where": "centre",
+       "what": "A preview of the query's data at the selected step. Each column header has a small **type icon** on its left: **ABC** text, **123** whole number, **1.2** decimal number, a calendar for date. Click the icon to change the type. Right-click a header for the column menu."
+      },
+      {
+       "name": "Query Settings pane",
+       "where": "right",
+       "what": "**Properties** > **Name** (the table's name) and **Applied Steps**. Click a step to see the data at that point, the **X** to delete it, the gear icon to change its settings."
+      },
+      {
+       "name": "Status bar",
+       "where": "very bottom",
+       "what": "'N COLUMNS, M ROWS' on the left; on the right, 'Column profiling based on top 1000 rows' (click it to switch to the entire data set)."
+      }
+     ]
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Look at **Applied Steps** for sales_2025: usually **Source**, **Promoted Headers**, **Changed Type**.",
+      "Click **Source**. The headers become Column1, Column2... and the first data row reads OrderID, LineNo, OrderDate... This is the file before headers were promoted.",
+      "Click **Changed Type** (the last step) to return to the finished state.",
+      "Turn on **View** > **Formula Bar** if you cannot see a formula above the grid.",
+      "On the **View** tab, tick **Column quality** and **Column distribution**. Small bars appear under each header."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: at Source, 12 columns named Column1 to Column12; at Changed Type, the proper names with type icons (ABC on OrderID, a calendar on OrderDate, 1.2 on SalesAmount). Under each header, Valid 100% (CustomerID shows some Empty)."
+    },
+    {
+     "type": "callout",
+     "tone": "warn",
+     "title": "Always click the LAST step before adding a new one",
+     "text": "If a middle step is selected when you click a button, Power Query inserts the new step there and asks you to confirm with **Insert Step**. That can break the steps after it. Leave sales_2025 unchanged today; Day 4 works on it."
+    },
+    {
+     "type": "callout",
+     "tone": "tip",
+     "title": "Two windows",
+     "text": "Power BI now has two windows: the report and the Power Query Editor. If you lose one, use the taskbar or Alt+Tab. You cannot edit the report while the editor is open; close it with Close & Apply (or Close) when you are done."
+    }
+   ]
+  },
+  {
+   "title": "Bring in the messy file and fix the headers",
+   "minutes": 15,
+   "in_one_line": "Load returns_messy.csv into Power Query, undo any wrong header guess, skip the junk lines and promote the real header.",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "First, look at the raw file yourself so you know what Power Query is dealing with."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "In File Explorer, open your data folder, right-click **returns_messy.csv** > **Open with** > **Notepad** (if Notepad is not listed, choose **Choose another app**).",
+      "Read the top: line 1 is a title, line 2 'Generated from POS on 2026-01-02', line 3 only commas (blank), line 4 the real header: Return ID, Return Date, Store, Product Code, Qty Returned, Refund (Rs), Reason, Location, Notes.",
+      "Close Notepad without saving."
+     ]
+    },
+    {
+     "type": "ui",
+     "path": [
+      "Power Query Editor",
+      "Home",
+      "New Source (click its arrow)",
+      "Text/CSV"
+     ],
+     "note": "Inside the Power Query Editor window, not the report window."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "In the Power Query Editor, click the arrow on **Home** > **New Source** and choose **Text/CSV**.",
+      "Open **returns_messy.csv** from your data folder.",
+      "In the preview, notice the title text in the first column and the empty columns. Click **OK** (if your version shows **Load** and **Transform Data**, choose **Transform Data**).",
+      "A new query, **returns_messy**, appears in the Queries pane and is selected."
+     ]
+    },
+    {
+     "type": "callout",
+     "tone": "warn",
+     "title": "The header gotcha: check this before anything else",
+     "text": "Power Query tries to guess the header row. With junk lines on top it often guesses wrong. Look at the first column header. **Case A:** headers are Column1 to Column9 and row 1 reads 'Kettle & Co - Store returns export'. **Case B:** the first header itself reads 'Kettle & Co - Store returns export' (others Column2, Column3...) and row 1 reads 'Generated from POS on 2026-01-02'. In Case B, Power Query promoted the junk title to headers."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Look at **Applied Steps**. Delete everything below **Source**, starting from the bottom: click the **X** next to **Changed Type**, then (Case B only) the **X** next to **Promoted Headers**.",
+      "Click **Source**. You should now have only one step."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: only **Source** in Applied Steps, headers **Column1** to **Column9**, row 1 'Kettle & Co - Store returns export', row 4 'Return ID, Return Date, Store...'. Status bar: **9 COLUMNS, 273 ROWS**."
+    },
+    {
+     "type": "p",
+     "text": "Now skip the three junk lines and promote the real header."
+    },
+    {
+     "type": "ui",
+     "path": [
+      "Home",
+      "Reduce Rows group",
+      "Remove Rows",
+      "Remove Top Rows"
+     ]
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Click **Home** > **Remove Rows** > **Remove Top Rows**.",
+      "Type `3` in **Number of rows** and click **OK**. Row 1 now reads Return ID, Return Date, Store...",
+      "Click **Home** > **Use First Row as Headers** (it is also on the Transform tab).",
+      "Power Query adds two steps: **Promoted Headers** and a **Changed Type** it guessed by itself. Click the **X** next to that new **Changed Type**. We set types ourselves later, once the data is clean, because guessing on dirty data can cause errors."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: Applied Steps **Source**, **Removed Top Rows**, **Promoted Headers**. Headers Return ID, Return Date, Store, Product Code, Qty Returned, Refund (Rs), Reason, Location, Notes, all with the ABC (text) icon. Status bar: **9 COLUMNS, 269 ROWS**."
+    }
+   ]
+  },
+  {
+   "title": "Remove junk rows: blanks and duplicates",
+   "minutes": 10,
+   "in_one_line": "Drop the 3 blank rows and the 6 duplicated rows to reach 260.",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "A blank row is a row with nothing in any column. A duplicate is a row exported twice. Both inflate counts and totals, so they go."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Make sure **Promoted Headers** (the last step) is selected.",
+      "Click **Home** > **Remove Rows** > **Remove Blank Rows**.",
+      "Check the status bar: it drops by 3."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: a new step **Removed Blank Rows** and **266 ROWS** in the status bar."
+    },
+    {
+     "type": "p",
+     "text": "Before deleting duplicates, it is good practice to look at them."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Click the **Return ID** header, then hold **Shift** and click the **Notes** header. All nine columns are now selected (highlighted).",
+      "Click **Home** > **Keep Rows** > **Keep Duplicates**. You see only the rows that have an identical twin.",
+      "Read them: 12 rows, six pairs (RT0018, RT0037, RT0058, RT0089, RT0206, RT0253 each appear twice).",
+      "Delete this **Kept Duplicates** step with its **X**; it was only for looking.",
+      "With all nine columns still selected (reselect with Return ID, Shift+click Notes if needed), click **Home** > **Remove Rows** > **Remove Duplicates**."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: a step **Removed Duplicates** and **260 ROWS**. That is the true number of returns."
+    },
+    {
+     "type": "callout",
+     "tone": "warn",
+     "title": "Which columns you select matters",
+     "text": "Remove Duplicates only compares the columns you selected. With all columns selected, a row goes only if every value matches another row. Select just one column, and Power Query keeps the first row for each value of that column and drops the rest, which can delete real data. Here Return ID is unique after cleaning, but get into the habit of checking."
+    },
+    {
+     "type": "callout",
+     "tone": "sql",
+     "title": "If you know SQL",
+     "text": "Remove Duplicates on all columns is `SELECT DISTINCT *`. Keep Duplicates is like `GROUP BY all columns HAVING COUNT(*) > 1`, but returning every copy."
+    }
+   ]
+  },
+  {
+   "title": "Clean text and numbers",
+   "minutes": 25,
+   "in_one_line": "Fix the store codes, turn Refund into a real number, set types, and tidy the reasons.",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "**Store codes.** Look at the distribution bar under **Store**: dozens of distinct values (59) for what should be 12 stores. ' kc04 ', 'KC04' and 'kc04' look different to a computer. Two clicks fix it."
+    },
+    {
+     "type": "ui",
+     "path": [
+      "Transform",
+      "Text Column group",
+      "Format",
+      "Trim / UPPERCASE"
+     ]
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Click the **Store** header to select only that column.",
+      "Click **Transform** > **Format** > **Trim**. Leading and trailing spaces disappear.",
+      "Click **Transform** > **Format** > **UPPERCASE**."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: steps **Trimmed Text** and **Uppercased Text**. Store values look like KC01 to KC12, and the distribution bar under Store says **12 distinct**."
+    },
+    {
+     "type": "p",
+     "text": "**Refund.** It holds text like 'Rs 115.00'. You cannot add up text, so remove the 'Rs ' prefix and any thousands commas, then make it a number."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Click the **Refund (Rs)** header.",
+      "Click **Home** > **Replace Values** (also on the Transform tab, or right-click the header > **Replace Values**).",
+      "In **Value To Find**, type `Rs ` : capital R, small s, then one space. Leave **Replace With** empty. Click **OK**.",
+      "Do it again: **Replace Values**, Value To Find `,` (a comma), Replace With empty, **OK**. This file has no refunds above 999, so there are no commas today, but next month's export might; the step makes the query future-proof."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: steps **Replaced Value** and **Replaced Value1**, and Refund values like 115.00, 65.00, 216.00 (still left-aligned text for now)."
+    },
+    {
+     "type": "p",
+     "text": "**Data types.** Now that values are clean, tell Power Query what each column is. Click the small type icon on the LEFT of each header and choose the type."
+    },
+    {
+     "type": "table",
+     "head": [
+      "Column",
+      "Click the icon and choose",
+      "Icon afterwards"
+     ],
+     "rows": [
+      [
+       "Return ID",
+       "Text",
+       "ABC"
+      ],
+      [
+       "Return Date",
+       "Date",
+       "Calendar"
+      ],
+      [
+       "Store",
+       "Text",
+       "ABC"
+      ],
+      [
+       "Product Code",
+       "Text",
+       "ABC"
+      ],
+      [
+       "Qty Returned",
+       "Whole Number",
+       "123"
+      ],
+      [
+       "Refund (Rs)",
+       "Decimal Number",
+       "1.2"
+      ]
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: one step **Changed Type** (Power Query groups type changes made one after another into one step). Refund numbers are right-aligned. Column quality under Return Date, Qty Returned and Refund (Rs) shows **Valid 100%**, no Error."
+    },
+    {
+     "type": "callout",
+     "tone": "tip",
+     "title": "A box says Replace current or Add new step?",
+     "text": "It appears when you change a type that a previous Changed Type step already set. **Add new step** is always safe."
+    },
+    {
+     "type": "callout",
+     "tone": "warn",
+     "title": "Errors in Refund after changing the type?",
+     "text": "Check the first Replace Values step: the text to find must be exactly `Rs ` with the space. If your Windows uses a comma as the decimal mark, right-click the header > **Change Type** > **Using Locale**, choose **Decimal Number** and locale **English (India)**."
+    },
+    {
+     "type": "p",
+     "text": "**Reasons.** The Reason column has 14 spellings of 4 reasons. Same two-click idea, different format."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Click the **Reason** header.",
+      "Click **Transform** > **Format** > **Trim**.",
+      "Click **Transform** > **Format** > **Capitalize Each Word**."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: steps **Trimmed Text1** and **Capitalized Each Word**. The Reason distribution bar shows **4 distinct**: Wrong Item, Quality Issue, Damaged, Late Delivery."
+    }
+   ]
+  },
+  {
+   "title": "Split, remove and rename",
+   "minutes": 15,
+   "in_one_line": "Split Location into City and State, drop Notes, and give every column and the query clean names.",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "'Mumbai, Maharashtra' is two facts in one cell. Splitting it lets you chart returns by city or by state."
+    },
+    {
+     "type": "ui",
+     "path": [
+      "Home",
+      "Transform group",
+      "Split Column",
+      "By Delimiter"
+     ]
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Click the **Location** header.",
+      "Click **Home** > **Split Column** > **By Delimiter**.",
+      "In the dialog, set **Select or enter delimiter** to **Comma**, and **Split at** to **Each occurrence of the delimiter**. Click **OK**.",
+      "Two columns appear: **Location.1** (city) and **Location.2** (state). Power Query adds a Changed Type step for them automatically; that is fine.",
+      "State values start with a space (' Maharashtra'). Select **Location.1**, Ctrl+click **Location.2**, then **Transform** > **Format** > **Trim**."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: Location.1 values like Bengaluru, Lucknow, Mumbai and Location.2 values like Karnataka, Uttar Pradesh, Maharashtra with no leading space."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Click the **Notes** header. Its column quality shows about 85% Empty.",
+      "Click **Home** > **Remove Columns** (or right-click the header > **Remove**, or press **Delete**)."
+     ]
+    },
+    {
+     "type": "p",
+     "text": "Now rename the columns so they are short, have no spaces and match the other tables (StoreID and ProductID, exactly like in sales_2025, Stores and Products). Double-click a header, type the new name, press **Enter**."
+    },
+    {
+     "type": "table",
+     "head": [
+      "Old name",
+      "New name"
+     ],
+     "rows": [
+      [
+       "Return ID",
+       "ReturnID"
+      ],
+      [
+       "Return Date",
+       "ReturnDate"
+      ],
+      [
+       "Store",
+       "StoreID"
+      ],
+      [
+       "Product Code",
+       "ProductID"
+      ],
+      [
+       "Qty Returned",
+       "Qty"
+      ],
+      [
+       "Refund (Rs)",
+       "Refund"
+      ],
+      [
+       "Reason",
+       "Reason (no change)"
+      ],
+      [
+       "Location.1",
+       "City"
+      ],
+      [
+       "Location.2",
+       "State"
+      ]
+     ]
+    },
+    {
+     "type": "p",
+     "text": "Finally, name the query itself. The query name becomes the table name in your report."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "In **Query Settings** on the right, under **Properties**, click the **Name** box.",
+      "Replace returns_messy with `Returns` and press **Enter**. (Or right-click the query in the Queries pane > **Rename**.)"
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: a query called **Returns** with 9 columns in this order: ReturnID, ReturnDate, StoreID, ProductID, Qty, Refund, Reason, City, State. Status bar **9 COLUMNS, 260 ROWS**. The renames show as a single **Renamed Columns** step."
+    },
+    {
+     "type": "callout",
+     "tone": "sql",
+     "title": "If you know SQL",
+     "text": "Renaming here is like `AS` aliases in a view, except it is stored once and every report uses the new names. Matching names (StoreID, ProductID) across tables also help relationships, as you saw with autodetect on Day 2."
+    }
+   ]
+  },
+  {
+   "title": "Check, read the steps, Close & Apply",
+   "minutes": 15,
+   "in_one_line": "Health-check the result, read your recipe, load it, and verify the totals in the report.",
+   "blocks": [
+    {
+     "type": "steps",
+     "items": [
+      "On the **View** tab, tick **Column profile**, then click the **Reason** header. A panel at the bottom shows column statistics and a value distribution chart.",
+      "Read the bottom-right status bar: **Column profiling based on top 1000 rows**. Profiling looks at the first 1,000 rows only. This table has 260, so it sees everything. On big tables click that text and choose **Column profiling based on entire data set**.",
+      "Look at the column quality bars: every column should show **Valid 100%**, no Error, no Empty."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: Reason's value distribution shows four bars (hover a bar to see its count): Wrong Item 69, Quality Issue 67, Damaged 66, Late Delivery 58. Column statistics show Count 260."
+    },
+    {
+     "type": "p",
+     "text": "Your Applied Steps are now the full recipe. Click a few to watch the data change, then click the last one again. They should read roughly like this (names can differ slightly by version):"
+    },
+    {
+     "type": "list",
+     "items": [
+      "Source, Removed Top Rows, Promoted Headers",
+      "Removed Blank Rows, Removed Duplicates",
+      "Trimmed Text, Uppercased Text, Replaced Value, Replaced Value1, Changed Type",
+      "Trimmed Text1, Capitalized Each Word",
+      "Split Column by Delimiter, Changed Type1, Trimmed Text2, Removed Columns, Renamed Columns"
+     ]
+    },
+    {
+     "type": "p",
+     "text": "Curious what Power Query wrote? Click **Home** > **Advanced Editor** (or View > Advanced Editor). You will see M code like this. Read it, do not edit it, and click **Cancel** or **Done**. Your file path will show your own user name."
+    },
+    {
+     "type": "code",
+     "lang": "m",
+     "code": "let\n    Source = Csv.Document(File.Contents(\"C:\\Users\\YourName\\Documents\\PowerBI-15-days\\data\\returns_messy.csv\"), [Delimiter = \",\", Columns = 9, Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),\n    #\"Removed Top Rows\" = Table.Skip(Source, 3),\n    #\"Promoted Headers\" = Table.PromoteHeaders(#\"Removed Top Rows\", [PromoteAllScalars = true]),\n    #\"Removed Blank Rows\" = Table.SelectRows(#\"Promoted Headers\", each not List.IsEmpty(List.RemoveMatchingItems(Record.FieldValues(_), {\"\", null}))),\n    #\"Removed Duplicates\" = Table.Distinct(#\"Removed Blank Rows\"),\n    #\"Trimmed Text\" = Table.TransformColumns(#\"Removed Duplicates\", {{\"Store\", Text.Trim, type text}}),\n    #\"Uppercased Text\" = Table.TransformColumns(#\"Trimmed Text\", {{\"Store\", Text.Upper, type text}}),\n    #\"Replaced Value\" = Table.ReplaceValue(#\"Uppercased Text\", \"Rs \", \"\", Replacer.ReplaceText, {\"Refund (Rs)\"}),\n    #\"Replaced Value1\" = Table.ReplaceValue(#\"Replaced Value\", \",\", \"\", Replacer.ReplaceText, {\"Refund (Rs)\"}),\n    #\"Changed Type\" = Table.TransformColumnTypes(#\"Replaced Value1\", {{\"Return ID\", type text}, {\"Return Date\", type date}, {\"Store\", type text}, {\"Product Code\", type text}, {\"Qty Returned\", Int64.Type}, {\"Refund (Rs)\", type number}}),\n    #\"Trimmed Text1\" = Table.TransformColumns(#\"Changed Type\", {{\"Reason\", Text.Trim, type text}}),\n    #\"Capitalized Each Word\" = Table.TransformColumns(#\"Trimmed Text1\", {{\"Reason\", Text.Proper, type text}}),\n    #\"Split Column by Delimiter\" = Table.SplitColumn(#\"Capitalized Each Word\", \"Location\", Splitter.SplitTextByDelimiter(\",\", QuoteStyle.Csv), {\"Location.1\", \"Location.2\"}),\n    #\"Changed Type1\" = Table.TransformColumnTypes(#\"Split Column by Delimiter\", {{\"Location.1\", type text}, {\"Location.2\", type text}}),\n    #\"Trimmed Text2\" = Table.TransformColumns(#\"Changed Type1\", {{\"Location.1\", Text.Trim, type text}, {\"Location.2\", Text.Trim, type text}}),\n    #\"Removed Columns\" = Table.RemoveColumns(#\"Trimmed Text2\", {\"Notes\"}),\n    #\"Renamed Columns\" = Table.RenameColumns(#\"Removed Columns\", {{\"Return ID\", \"ReturnID\"}, {\"Return Date\", \"ReturnDate\"}, {\"Store\", \"StoreID\"}, {\"Product Code\", \"ProductID\"}, {\"Qty Returned\", \"Qty\"}, {\"Refund (Rs)\", \"Refund\"}, {\"Location.1\", \"City\"}, {\"Location.2\", \"State\"}})\nin\n    #\"Renamed Columns\""
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Click **Home** > **Close & Apply** (far left). The editor closes and the report window loads the new table.",
+      "Open **Table view**, click **Returns** in the Data pane and read the status bar.",
+      "Click the **Refund** column and give it the ₹ currency format with Column tools, as on Day 2.",
+      "Go to **Report view**, add a new page with **+** and rename it `Returns`.",
+      "Build a **Card** with **Returns** > **Refund**.",
+      "Build a **Table** with **Reason**, **ReturnID** and **Refund**. In the Columns well, click the arrow next to **ReturnID** and choose **Count**.",
+      "Press **Ctrl+S**."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: Table view says **Returns (260 rows)**. The card shows about **₹32.5K** (Sum of Refund, exactly ₹32,502.60). The table (rows may be in a different order): Damaged 66 / ₹8,573.00, Late Delivery 58 / ₹7,614.50, Quality Issue 67 / ₹8,616.10, Wrong Item 69 / ₹7,699.00; Total **260** / **₹32,502.60**."
+    },
+    {
+     "type": "callout",
+     "tone": "tip",
+     "title": "New lines in Model view?",
+     "text": "Because Returns has StoreID and ProductID columns, autodetect may have linked it to Stores and Products. Leave whatever you see; Day 5 checks every relationship properly."
+    },
+    {
+     "type": "callout",
+     "tone": "tip",
+     "title": "Need to change something later?",
+     "text": "Click **Home** > **Transform data**, select the **Returns** query, click the step to change, and use its gear icon or the X. Then Close & Apply again."
+    }
+   ]
+  }
+ ],
+ "exercise": {
+  "title": "Explore your clean Returns table",
+  "brief": "Prove the recipe works step by step, then answer a few questions with visuals on the Returns page.",
+  "tasks": [
+   "Open the Power Query Editor, select the **Returns** query and click each Applied Step from Source to Renamed Columns. Note the row count in the status bar at Source, Removed Top Rows, Promoted Headers, Removed Blank Rows and Removed Duplicates.",
+   "Right-click the **Removed Top Rows** step > **Rename** and call it `Skip 3 junk lines`. Click the last step again, then Close & Apply.",
+   "On the Returns page, build a **Clustered column chart** of Count of ReturnID by **Returns** > **StoreID**. Which store has the most returns and which the fewest?",
+   "Add a card with Sum of **Qty**.",
+   "Build a bar chart of Count of ReturnID by **Returns** > **City**.",
+   "Save with Ctrl+S."
+  ],
+  "expected": [
+   "Row counts: 273 at Source, 270 after Removed Top Rows, 269 after Promoted Headers, 266 after Removed Blank Rows, 260 after Removed Duplicates.",
+   "The renamed step shows as 'Skip 3 junk lines' and the query still returns 260 rows.",
+   "Most returns: **KC08** with 42 (Connaught Place, New Delhi). Fewest: **KC05** with 9 (HSR Layout, Bengaluru).",
+   "Sum of Qty: **274** items returned.",
+   "City bars: Mumbai 58 is the longest, New Delhi 42 next, Lucknow 11 the shortest."
+  ]
+ },
+ "quiz": [
+  {
+   "q": "Does Power Query change your original CSV file?",
+   "options": [
+    "Yes, every step edits the file",
+    "No, it applies the steps to a copy every time it loads",
+    "Only when you click Close & Apply",
+    "Only Replace Values does"
+   ],
+   "answer": 1,
+   "why": "The source file is never touched. Power Query replays the Applied Steps on fresh data each refresh."
+  },
+  {
+   "q": "After loading returns_messy.csv, the first column header reads 'Kettle & Co - Store returns export'. What should you do first?",
+   "options": [
+    "Rename the column",
+    "Remove the top 2 rows",
+    "Delete the Changed Type and Promoted Headers steps, then remove the top 3 rows and promote headers",
+    "Remove blank rows"
+   ],
+   "answer": 2,
+   "why": "Power Query promoted the junk title line to headers. Undo that by deleting those steps, then skip the 3 junk lines and promote the real header row."
+  },
+  {
+   "q": "Which removes spaces at the start and end of text?",
+   "options": [
+    "Clean",
+    "Trim",
+    "UPPERCASE",
+    "Split Column"
+   ],
+   "answer": 1,
+   "why": "Trim removes leading and trailing spaces. Clean removes non-printing characters."
+  },
+  {
+   "q": "Why change the Refund column type only after Replace Values?",
+   "options": [
+    "Replace Values only works on numbers",
+    "Text like 'Rs 115.00' cannot become a number, so the conversion would give errors",
+    "Types must always be the last step",
+    "It makes refresh faster"
+   ],
+   "answer": 1,
+   "why": "A number type cannot hold 'Rs '. Clean the text first, then convert, and every value converts cleanly."
+  },
+  {
+   "q": "You select only the Reason column and click Remove Duplicates. What happens?",
+   "options": [
+    "Nothing",
+    "Exact duplicate rows are removed",
+    "Only one row per reason is kept, so you lose most of your data",
+    "Reasons are trimmed"
+   ],
+   "answer": 2,
+   "why": "Remove Duplicates compares only the selected columns. With just Reason selected, you would keep 4 rows."
+  },
+  {
+   "q": "The status bar says 'Column profiling based on top 1000 rows'. What does that mean?",
+   "options": [
+    "Only 1000 rows will load",
+    "Quality and distribution bars look at the first 1000 rows only",
+    "The file is limited to 1000 rows",
+    "Close & Apply loads 1000 rows at a time"
+   ],
+   "answer": 1,
+   "why": "Profiling is a preview statistic. All rows still load. Switch to the entire data set for exact profiles on big tables."
+  },
+  {
+   "q": "Where do you see, reorder or delete the transformations of a query?",
+   "options": [
+    "The Data pane",
+    "Applied Steps in the Query Settings pane",
+    "The Filters pane",
+    "Model view"
+   ],
+   "answer": 1,
+   "why": "Applied Steps lists every transformation in order. Click to view, X to delete, gear to edit."
+  },
+  {
+   "q": "What does Close & Apply do?",
+   "options": [
+    "Discards your changes",
+    "Closes the editor and loads the query results into the model",
+    "Publishes the report",
+    "Saves the .pbix file"
+   ],
+   "answer": 1,
+   "why": "It applies the queries and loads the tables. You still need Ctrl+S to save the file."
+  }
+ ],
+ "if_stuck": [
+  {
+   "problem": "After Use First Row as Headers, my headers are 'Generated from POS...' or blank.",
+   "fix": "You removed too few or too many rows, or the header gotcha happened. Delete steps from the bottom until only Source is left, check headers are Column1 to Column9, then Remove Top Rows 3 and Use First Row as Headers."
+  },
+  {
+   "problem": "A box asks me to Insert Step.",
+   "fix": "You had a middle step selected. Click Cancel, click the last step in Applied Steps, then repeat the action."
+  },
+  {
+   "problem": "Refund shows Error after changing it to Decimal Number.",
+   "fix": "Click the Error cell to read the message. Usually 'Rs ' was not fully removed (check the space) or a locale issue: use Change Type > Using Locale > Decimal Number, English (India)."
+  },
+  {
+   "problem": "I have 266 rows instead of 260.",
+   "fix": "Remove Duplicates was skipped or only some columns were selected. Select all nine columns (Return ID, then Shift+click the last column) and Remove Duplicates again, or check the step order."
+  },
+  {
+   "problem": "I can't see the formula bar or the quality bars.",
+   "fix": "Power Query Editor > View tab > tick Formula Bar, Column quality and Column distribution."
+  },
+  {
+   "problem": "I closed the Power Query window and lost my work.",
+   "fix": "If you clicked Close & Apply, it is loaded; just save the .pbix. If you chose Close without applying, Power BI shows a yellow bar 'pending changes'; click Apply changes."
+  }
+ ],
+ "recap": [
+  "Explain what Power Query is and why its steps replay on every refresh.",
+  "Find the Queries pane, formula bar, preview grid, type icons, Applied Steps and status bar in the Power Query Editor.",
+  "Spot and undo a wrong header guess, then Remove Top Rows and Use First Row as Headers.",
+  "Remove blank rows and duplicates, and know why the selected columns matter.",
+  "Trim, change case, replace values, set data types, split a column, remove and rename columns.",
+  "Read data profiling (quality, distribution, profile) and confirm results with row counts and totals."
+ ],
+ "next": "Tomorrow you stay in Power Query and combine tables: append 2024 sales under 2025, merge product costs into sales, add calculated columns such as Profit, and unpivot the wide targets file.",
+ "resources": [
+  {
+   "title": "What is Power Query?",
+   "url": "https://learn.microsoft.com/power-query/power-query-what-is-power-query"
+  },
+  {
+   "title": "Query overview in Power BI Desktop",
+   "url": "https://learn.microsoft.com/power-bi/transform-model/desktop-query-overview"
+  },
+  {
+   "title": "Using the data profiling tools",
+   "url": "https://learn.microsoft.com/power-query/data-profiling-tools"
+  }
+ ]
+}

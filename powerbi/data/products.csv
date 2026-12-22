@@ -1,0 +1,21 @@
+ProductID,Product,Category,ListPrice,UnitCost
+P001,Masala Chai,Tea,60,14
+P002,Ginger Lemon Tea,Tea,70,16
+P003,Kashmiri Kahwa,Tea,110,30
+P004,Iced Peach Tea,Tea,140,38
+P005,Green Tea,Tea,80,18
+P006,Filter Coffee,Coffee,80,20
+P007,Cappuccino,Coffee,160,42
+P008,Cold Brew,Coffee,190,48
+P009,Cafe Mocha,Coffee,180,50
+P010,Hazelnut Frappe,Coffee,220,64
+P011,Samosa (2 pcs),Snacks,50,14
+P012,Vada Pav,Snacks,45,12
+P013,Paneer Tikka Sandwich,Snacks,150,52
+P014,Veg Puff,Snacks,40,11
+P015,Masala Fries,Snacks,120,30
+P016,Chocolate Brownie,Desserts,130,40
+P017,Gulab Jamun (2 pcs),Desserts,70,20
+P018,Blueberry Muffin,Desserts,120,38
+P019,Kettle Mug,Merchandise,450,180
+P020,Tea Gift Box,Merchandise,899,420

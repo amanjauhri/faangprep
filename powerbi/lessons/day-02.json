@@ -1,0 +1,728 @@
+{
+ "day": 2,
+ "title": "Load more data and explore it",
+ "subtitle": "Add three more tables, read raw data in Table view, fix types and formats, and peek at how tables connect.",
+ "phase": "Foundations",
+ "level": "Beginner",
+ "minutes": 110,
+ "goal": "By the end of today you can load several files, inspect any table row by row in Table view, set data types, rupee and percentage formats, default summarization and data categories, and recognise a relationship line in Model view.",
+ "you_will_build": "KettleCo.pbix with four tables (sales_2025, Products, Stores, Customers), money shown in ₹, and a new Explore page charting sales by product category and by region.",
+ "builds_on": "Day 1: Get data > Text/CSV, the Data pane, building a visual by picking a type and ticking fields, and the KettleCo.pbix file.",
+ "files": [
+  {
+   "name": "products.csv",
+   "note": "The 20 items on the menu: name, category, list price and unit cost."
+  },
+  {
+   "name": "stores.csv",
+   "note": "The 12 cafes: name, city, state, region, opening date and size."
+  },
+  {
+   "name": "customers.csv",
+   "note": "1,500 loyalty members: segment, loyalty tier, home city and join date."
+  }
+ ],
+ "plan": [
+  {
+   "minutes": 15,
+   "label": "Load three more tables"
+  },
+  {
+   "minutes": 15,
+   "label": "Table view: look at your data"
+  },
+  {
+   "minutes": 20,
+   "label": "Data types and formats with Column tools"
+  },
+  {
+   "minutes": 20,
+   "label": "Peek at Model view: relationships"
+  },
+  {
+   "minutes": 10,
+   "label": "Enter data: type a small table yourself"
+  },
+  {
+   "minutes": 10,
+   "label": "Refresh and find fields fast"
+  },
+  {
+   "minutes": 20,
+   "label": "Exercise and quiz"
+  }
+ ],
+ "terms": [
+  {
+   "term": "Table view",
+   "meaning": "The view that shows a table's raw rows, like a read-only spreadsheet. Older versions call it Data view."
+  },
+  {
+   "term": "Model view",
+   "meaning": "The view that shows each table as a box and the lines that connect them. It is the map of your semantic model."
+  },
+  {
+   "term": "Data type",
+   "meaning": "What a column really is: Text, Whole number, Decimal number, Date and so on. It decides what you can do with it (you can add numbers, not text)."
+  },
+  {
+   "term": "Format",
+   "meaning": "How a value looks on screen: ₹ sign, commas, %, decimal places. Changing the format never changes the value itself."
+  },
+  {
+   "term": "Default summarization",
+   "meaning": "The aggregation Power BI uses when you drop a column into a visual (Sum, Average, Count, or Don't summarize). You set it once per column."
+  },
+  {
+   "term": "Data category",
+   "meaning": "Extra meaning you give a column, such as City, State or Province, or Web URL. It helps maps and some visuals understand the values."
+  },
+  {
+   "term": "Relationship",
+   "meaning": "A link between two tables through a shared column, such as ProductID. It lets a chart use a column from one table to split numbers from another."
+  },
+  {
+   "term": "Key column",
+   "meaning": "An ID column that names exactly one row in its own table, like ProductID in Products (P001 is Masala Chai and nothing else)."
+  },
+  {
+   "term": "Autodetect",
+   "meaning": "Power BI's habit of creating relationships by itself after loading, by matching columns with the same name and type. Handy, but always check it."
+  },
+  {
+   "term": "Refresh",
+   "meaning": "Re-reading every table from its source files so the report shows the latest data."
+  },
+  {
+   "term": "Enter data",
+   "meaning": "A button that lets you type or paste a small table straight into Power BI, with no file needed."
+  },
+  {
+   "term": "(Blank)",
+   "meaning": "How Power BI labels a missing value in a visual. In this data, sales with no CustomerID (walk-in customers) appear as (Blank)."
+  }
+ ],
+ "sections": [
+  {
+   "title": "Load three more tables",
+   "minutes": 15,
+   "in_one_line": "Bring in products, stores and customers the same way you loaded sales on Day 1.",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "Yesterday's sales table says a customer bought **P006** at store **KC01**. That is not very human. The three new files explain those codes: P006 is Filter Coffee, KC01 is the Bandra cafe in Mumbai. Loading them lets you chart sales by product, city or customer type."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Open **KettleCo.pbix**: double-click it in `Documents\\PowerBI-15-days`, or in Power BI Desktop use **File** > **Open** and pick it from the recent list (or **Browse this device**).",
+      "Click **Home** > the small arrow under **Get data** > **Text/CSV**.",
+      "Open `products.csv` from your data folder. In the preview, check you see ProductID, Product, Category, ListPrice and UnitCost, then click **Load**.",
+      "Repeat for `stores.csv` and click **Load**.",
+      "Repeat for `customers.csv` and click **Load**."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: the **Data** pane now lists four tables: **customers**, **products**, **sales_2025** and **stores** (alphabetical). Expand **stores** with its **>** to see StoreID, StoreName, City, State, Region, OpenDate and StoreSize."
+    },
+    {
+     "type": "p",
+     "text": "Power BI names each table after its file. Give the three new ones proper capitalised names now, because every later lesson and formula uses them. Leave sales_2025 alone; Day 4 renames it."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "In the Data pane, right-click **products** > **Rename**.",
+      "Type `Products` and press **Enter**.",
+      "Do the same: **stores** becomes `Stores`, **customers** becomes `Customers`."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: Customers, Products, sales_2025, Stores in the Data pane."
+    },
+    {
+     "type": "callout",
+     "tone": "tip",
+     "title": "Lowercase in other lessons?",
+     "text": "If a later lesson or article writes products with a small p, it means this same table. Table names are not case-sensitive in Power BI, but tidy names make formulas easier to read."
+    },
+    {
+     "type": "callout",
+     "tone": "tip",
+     "title": "Faster next time",
+     "text": "**Home** > **Recent sources** lists files you used before. Handy when you reload something."
+    }
+   ]
+  },
+  {
+   "title": "Table view: look at your data",
+   "minutes": 15,
+   "in_one_line": "Switch to Table view to see real rows, row counts and distinct values.",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "Report view shows totals. Table view shows the actual rows underneath, so you can check what is really there. Think of it as opening the spreadsheet behind the chart."
+    },
+    {
+     "type": "ui",
+     "path": [
+      "Left edge icon bar",
+      "Table view (second icon, looks like a grid)"
+     ],
+     "note": "Older versions call it Data view. Hover the icons to see their names."
+    },
+    {
+     "type": "screen",
+     "label": "Table view",
+     "areas": [
+      {
+       "name": "Data grid",
+       "where": "centre",
+       "what": "The rows of the selected table. Read-only: you cannot type into cells here."
+      },
+      {
+       "name": "Column headers",
+       "where": "top of the grid",
+       "what": "Click a header to select that column. The small arrow on a header sorts or filters what you see (view only, the data is untouched)."
+      },
+      {
+       "name": "Data pane",
+       "where": "right side",
+       "what": "Click a table name here to show that table in the grid."
+      },
+      {
+       "name": "Status bar",
+       "where": "bottom left",
+       "what": "Shows the table name and its **row count**, and for the selected column its number of **distinct values**. Your quickest sanity check."
+      },
+      {
+       "name": "Contextual ribbon tabs",
+       "where": "top ribbon",
+       "what": "**Table tools** appears when a table is selected; **Column tools** appears when a column is selected. Today's formatting buttons live in Column tools."
+      },
+      {
+       "name": "View switcher",
+       "where": "left edge",
+       "what": "Click the top icon (Report view) to go back to your pages."
+      }
+     ]
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Click the **Table view** icon on the left edge.",
+      "In the Data pane, click **sales_2025**. Its rows fill the grid.",
+      "Look at the status bar at the bottom left. It shows the table name and row count.",
+      "Click the **Channel** column header. The status bar adds the number of distinct values in Channel.",
+      "Scroll right to **CustomerID**. Notice many empty cells: these are walk-in customers without a loyalty ID.",
+      "Click the arrow on the **SalesAmount** header > **Sort descending** to see the biggest order lines first. Then the arrow again > **Clear sort**.",
+      "Click **Products**, **Stores** and **Customers** in the Data pane one at a time and read their row counts."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: sales_2025 **12,439 rows**; Channel has **3** distinct values; Products **20 rows**; Stores **12 rows**; Customers **1,500 rows**. Sorted descending, the biggest single line is **920**: four Hazelnut Frappes (P010) at 220 each."
+    },
+    {
+     "type": "callout",
+     "tone": "sql",
+     "title": "If you know SQL",
+     "text": "The status bar is a free `SELECT COUNT(*)` and `COUNT(DISTINCT col)`. Sorting a header here is like adding ORDER BY to a preview query: it changes the view, not the table."
+    },
+    {
+     "type": "callout",
+     "tone": "warn",
+     "title": "You cannot edit cells here",
+     "text": "If a value is wrong, you do not fix it by typing in Table view. You fix it at the source or in Power Query (Day 3), so the fix repeats every refresh."
+    }
+   ]
+  },
+  {
+   "title": "Data types and formats with Column tools",
+   "minutes": 20,
+   "in_one_line": "Check each column's type, then make money show in rupees, discounts as percentages and stop Power BI adding up things that should not be added.",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "Two different ideas get mixed up a lot. **Data type** is what a value IS. **Format** is how it LOOKS. Your birthday is a date whether you write 05/01 or 5 January; that is type versus format."
+    },
+    {
+     "type": "p",
+     "text": "Select any column (click its header in Table view, or click the field name in the Data pane in any view) and the **Column tools** tab appears on the ribbon. Its main buttons:"
+    },
+    {
+     "type": "table",
+     "head": [
+      "Column tools button",
+      "What it does"
+     ],
+     "rows": [
+      [
+       "**Name**",
+       "Rename the column."
+      ],
+      [
+       "**Data type**",
+       "Change what the column is (Text, Whole number, Decimal number, Date...)."
+      ],
+      [
+       "**Format** group: the **$** dropdown, **%**, comma **,** and decimal places box",
+       "How numbers look: currency symbol, percentage, thousands separator, decimals."
+      ],
+      [
+       "**Summarization**",
+       "The default aggregation when the column is dropped into a visual."
+      ],
+      [
+       "**Data category**",
+       "Tell Power BI the column holds cities, states, URLs and so on."
+      ],
+      [
+       "**Sort by column**",
+       "Sort one column by another (Day 5 uses it for month names)."
+      ]
+     ]
+    },
+    {
+     "type": "steps",
+     "items": [
+      "In Table view, show **sales_2025** and click each column header in turn. Read the **Data type** box on Column tools.",
+      "Compare with the table below. Power BI guessed these on load; they should all match."
+     ]
+    },
+    {
+     "type": "table",
+     "head": [
+      "Column",
+      "Data type it should have",
+      "Why"
+     ],
+     "rows": [
+      [
+       "OrderID, StoreID, ProductID, CustomerID, Channel, PaymentMode",
+       "Text",
+       "Codes and labels. Never add them up."
+      ],
+      [
+       "OrderDate",
+       "Date",
+       "So you can group by month and year."
+      ],
+      [
+       "LineNo, Quantity, UnitPrice",
+       "Whole number",
+       "No decimals in the file."
+      ],
+      [
+       "DiscountPct, SalesAmount",
+       "Decimal number",
+       "They have decimals (0.1, 85.0)."
+      ]
+     ]
+    },
+    {
+     "type": "p",
+     "text": "Now the formats. Money first."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Click the **SalesAmount** header.",
+      "On **Column tools**, in the Format area, click the small arrow next to the **$** button.",
+      "Pick a rupee entry such as **₹ English (India)**. (The list is long; the ₹ entries are grouped together.)",
+      "Make sure the decimal places box shows **2**.",
+      "Click **UnitPrice** and give it the same ₹ format.",
+      "Click **DiscountPct** and click the **%** button. Set decimal places to **0**."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: SalesAmount shows a ₹ sign (for example ₹85.00) and DiscountPct shows 0%, 10% or 20%. Go to Report view: the Overview card now reads **₹2.47M** and the table shows **₹2,470,158.10** total (or ₹24,70,158.10 if your Windows uses Indian digit grouping; same number)."
+    },
+    {
+     "type": "p",
+     "text": "Next, **summarization**. Adding up LineNo (1, 2, 3...) or unit prices makes no sense, yet Power BI will happily Sum them. Fix the default once:"
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Click the **LineNo** column (Table view header or Data pane).",
+      "On Column tools, open **Summarization** and choose **Don't summarize**.",
+      "Do the same for **UnitPrice**.",
+      "Leave **Quantity**, **SalesAmount** and **DiscountPct** as they are."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: in the Data pane, the **Σ** symbol has disappeared from LineNo and UnitPrice. Quantity and SalesAmount still have it."
+    },
+    {
+     "type": "p",
+     "text": "Last, **data categories**, which tell maps that a column holds places."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Show the **Stores** table. Click the **City** column.",
+      "On Column tools, open **Data category** and choose **City**.",
+      "Click **State** and choose **State or Province**.",
+      "Show **Customers**, click **HomeCity** and choose **City**."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: a small globe icon next to City, State and HomeCity in the Data pane."
+    },
+    {
+     "type": "callout",
+     "tone": "tip",
+     "title": "Can't find a button?",
+     "text": "If the ribbon is narrow, groups shrink into a single dropdown. Widen the window, or look for the group name with a small arrow. You can also type the button name (for example Summarization) into the **Search** box in the title bar."
+    }
+   ]
+  },
+  {
+   "title": "Peek at Model view: relationships",
+   "minutes": 20,
+   "in_one_line": "See how Power BI linked your tables, and test the links with a chart.",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "A **relationship** is like the index at the back of a book. The sales row only says P006; the relationship tells Power BI to look up P006 in Products and find Filter Coffee, Coffee category. With that link, a chart can split sales by Category even though Category is not in the sales table."
+    },
+    {
+     "type": "ui",
+     "path": [
+      "Left edge icon bar",
+      "Model view (third icon, three connected boxes)"
+     ]
+    },
+    {
+     "type": "screen",
+     "label": "Model view",
+     "areas": [
+      {
+       "name": "Table boxes",
+       "where": "centre",
+       "what": "Each table is a box (card) with its name on top and its columns listed below. Drag a box by its title to move it."
+      },
+      {
+       "name": "Relationship lines",
+       "where": "between the boxes",
+       "what": "A line joins two tables. A **1** sits at the end where each value appears once (Products), and a star symbol (*), meaning many, sits at the end where it repeats (sales_2025). A small arrow in the middle shows which way filters flow."
+      },
+      {
+       "name": "Properties pane",
+       "where": "right side",
+       "what": "Shows settings for whatever you click: a table, a column or a line."
+      },
+      {
+       "name": "Data pane",
+       "where": "right side",
+       "what": "The same field list as in other views."
+      },
+      {
+       "name": "Zoom and fit",
+       "where": "bottom right",
+       "what": "Zoom slider and a **Fit to screen** button if boxes are off screen."
+      },
+      {
+       "name": "Layout tabs",
+       "where": "bottom left",
+       "what": "**All tables** (and any layouts you add). One is enough for this course."
+      }
+     ]
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Click the **Model view** icon.",
+      "Click **Fit to screen** (bottom right) if you cannot see all four boxes.",
+      "Drag the boxes so **sales_2025** is in the middle and Products, Stores and Customers sit around it.",
+      "Hover over each line. Power BI highlights the two columns it joins.",
+      "Count the lines. Do not edit anything today; Day 5 covers relationships properly."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: usually three lines from sales_2025: to **Products** on ProductID, to **Stores** on StoreID and to **Customers** on CustomerID, each with 1 on the small table's side and a star (*, many) on the sales side. Autodetect made them because the column names match."
+    },
+    {
+     "type": "p",
+     "text": "Now prove the links work with a chart that mixes tables."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Go back to **Report view** (top icon on the left edge).",
+      "Click **+** next to the page tabs to add a page. Double-click its tab and rename it `Explore`.",
+      "Click an empty spot, then click **Clustered bar chart** in the Visualizations pane.",
+      "In the Data pane expand **Products** and tick **Category**. Then expand **sales_2025** and tick **SalesAmount**.",
+      "Turn on **Data labels** (Format visual > Visual > Data labels).",
+      "Click an empty spot and build a **Clustered column chart** with **Stores** > **Region** and **sales_2025** > **SalesAmount**."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: Category bars **Coffee** ₹1.07M, **Tea** ₹0.72M, **Snacks** ₹0.44M, **Desserts** ₹0.15M, **Merchandise** ₹0.09M (exact: 1,066,283.00 / 717,716.50 / 437,799.00 / 153,479.00 / 94,880.60). Region columns **South** ₹0.79M, **West** ₹0.72M, **North** ₹0.63M, **East** ₹0.32M."
+    },
+    {
+     "type": "callout",
+     "tone": "warn",
+     "title": "Every bar shows the same number?",
+     "text": "If every Category bar shows ₹2.47M, the relationship is missing, so Products cannot filter sales. Quick fix: in Model view, drag **ProductID** from the sales_2025 box onto **ProductID** in the Products box. A line appears (if a dialog or the Properties pane asks you to confirm, check both columns say ProductID and click **Save** or **OK**). Same idea for StoreID and CustomerID."
+    },
+    {
+     "type": "callout",
+     "tone": "sql",
+     "title": "If you know SQL",
+     "text": "A relationship is a foreign key that Power BI joins for you on demand. The Category chart runs roughly `SELECT p.Category, SUM(s.SalesAmount) FROM sales_2025 s LEFT JOIN Products p ON s.ProductID = p.ProductID GROUP BY p.Category`."
+    }
+   ]
+  },
+  {
+   "title": "Enter data: type a small table yourself",
+   "minutes": 10,
+   "in_one_line": "Create a tiny table by typing, use it in a chart, then remove it.",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "Sometimes you need a small lookup that exists nowhere, for example how the business groups channels. **Enter data** lets you type it in. Here we group Takeaway and Delivery as Off-premise."
+    },
+    {
+     "type": "ui",
+     "path": [
+      "Home",
+      "Data group",
+      "Enter data"
+     ]
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Click **Home** > **Enter data**. A **Create Table** window opens with an empty grid.",
+      "Double-click the header **Column1** and type `Channel`. Click the **+** (or the empty column to its right) to add a second column, and name it `ChannelGroup`.",
+      "Type three rows: `Dine-in` / `In-store`, `Takeaway` / `Off-premise`, `Delivery` / `Off-premise`. Spell the channels exactly as in the data, with the hyphen in Dine-in.",
+      "In the **Name** box at the bottom, type `ChannelGroup`.",
+      "Click **Load**.",
+      "Open **Model view**. If autodetect did not draw a line between ChannelGroup and sales_2025, drag **Channel** from sales_2025 onto **Channel** in ChannelGroup.",
+      "Back in Report view, on the **Explore** page build a **Clustered bar chart** with **ChannelGroup** > **ChannelGroup** and **sales_2025** > **SalesAmount**."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: two bars: **Off-premise** about ₹1.26M (1,258,401.80) and **In-store** about ₹1.21M (1,211,756.30). Together they make the familiar ₹2.47M."
+    },
+    {
+     "type": "p",
+     "text": "That was practice. The rest of the course does not use this table, so remove it to keep your model matching the lessons:"
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Select the ChannelGroup bar chart and press **Delete**.",
+      "In the Data pane, right-click **ChannelGroup** > **Delete from model** (older versions: **Delete**). Confirm with **Yes** or **Delete**."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: the Data pane is back to four tables, and the Explore page shows only the Category and Region charts."
+    }
+   ]
+  },
+  {
+   "title": "Refresh and find fields fast",
+   "minutes": 10,
+   "in_one_line": "Reload data from the files with Refresh, and search the Data pane instead of scrolling.",
+   "blocks": [
+    {
+     "type": "p",
+     "text": "Your report holds a copy of the CSV data. When the files change (imagine the till exports a new day's sales), **Refresh** reads them again. Nothing else changes: your visuals stay, they just show new numbers."
+    },
+    {
+     "type": "ui",
+     "path": [
+      "Home",
+      "Queries group",
+      "Refresh"
+     ]
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Click **Home** > **Refresh**. A small box lists each table as it reloads.",
+      "When it closes, check your Overview card still says ₹2.47M (the files did not change, so the numbers should not either)."
+     ]
+    },
+    {
+     "type": "callout",
+     "tone": "warn",
+     "title": "If refresh says it cannot find a file",
+     "text": "Power BI stores the full path of every file. If you moved or renamed the data folder, go to **Home** > arrow under **Transform data** > **Data source settings**, select the file, click **Change Source** and browse to its new place. Easier: do not move the folder."
+    },
+    {
+     "type": "p",
+     "text": "With more tables the Data pane gets long. Use the **search box** at the top of the Data pane."
+    },
+    {
+     "type": "steps",
+     "items": [
+      "Click the search box at the top of the Data pane and type `amount`. Only SalesAmount remains.",
+      "Clear it and type `date`. You see OrderDate, OpenDate and JoinDate from three different tables.",
+      "Clear the search box so all fields show again.",
+      "Press **Ctrl+S** to save."
+     ]
+    },
+    {
+     "type": "check",
+     "text": "What you should see: the search filters fields across all tables as you type, and the title bar still says KettleCo after saving."
+    }
+   ]
+  }
+ ],
+ "exercise": {
+  "title": "Explore customers and cities",
+  "brief": "Use the new tables to answer two business questions on your Explore page, then tidy a few more columns. No step-by-step this time.",
+  "tasks": [
+   "Build a bar chart of SalesAmount by **Customers** > **Segment**. Find out what the (Blank) bar means.",
+   "Build a table of **Stores** > **City** and SalesAmount, sorted with the biggest city first (click the SalesAmount column header in the table visual to sort).",
+   "Format **Products** > **ListPrice** and **UnitCost** as ₹ currency.",
+   "In Table view, find how many distinct values **Customers** > **LoyaltyTier** has.",
+   "Search the Data pane for `id` and count how many ID columns you have across all tables.",
+   "Save with Ctrl+S."
+  ],
+  "expected": [
+   "Segment bars: Working Professional about ₹0.83M (826,552.20), Student ₹0.56M (557,260.30), **(Blank)** ₹0.50M (497,089.20), Family ₹0.34M (336,309.00), Senior ₹0.25M (252,947.40). (Blank) is walk-in sales with no CustomerID, so there is no customer row to look up.",
+   "City table: Mumbai ₹538,549.90 first, then Bengaluru ₹422,939.20 and Kolkata ₹324,442.90; Lucknow ₹118,922.50 last. Total ₹2,470,158.10.",
+   "ListPrice and UnitCost show ₹ (for example Masala Chai ₹60.00 and ₹14.00).",
+   "LoyaltyTier has 3 distinct values: Bronze, Silver, Gold.",
+   "ID columns: OrderID, StoreID, ProductID, CustomerID in sales_2025, plus ProductID, StoreID and CustomerID in their own tables."
+  ]
+ },
+ "quiz": [
+  {
+   "q": "You change DiscountPct to show as a percentage. What happens to the stored value 0.1?",
+   "options": [
+    "It becomes 10",
+    "It stays 0.1; it just displays as 10%",
+    "It becomes text",
+    "It is rounded to 0"
+   ],
+   "answer": 1,
+   "why": "Format only changes the look. The data type and value stay the same."
+  },
+  {
+   "q": "Where do you see how many rows a table has, without building a visual?",
+   "options": [
+    "The Filters pane",
+    "The status bar at the bottom of Table view",
+    "File > Info",
+    "The Model view lines"
+   ],
+   "answer": 1,
+   "why": "Table view's status bar shows the table's row count and the selected column's distinct values."
+  },
+  {
+   "q": "Why set LineNo to Don't summarize?",
+   "options": [
+    "To make it a date",
+    "Adding up line numbers is meaningless",
+    "To hide it",
+    "To make it a key"
+   ],
+   "answer": 1,
+   "why": "Default summarization decides what happens when you drop a column into a visual. Summing 1, 2, 3 line numbers gives nonsense."
+  },
+  {
+   "q": "Every bar of your Category chart shows the same total. What is the likely cause?",
+   "options": [
+    "The chart type is wrong",
+    "The data has duplicates",
+    "There is no relationship between sales_2025 and Products",
+    "The format is wrong"
+   ],
+   "answer": 2,
+   "why": "Without a relationship, Products cannot filter sales, so every category gets the grand total."
+  },
+  {
+   "q": "In Model view, which end of the Products to sales_2025 line shows 1?",
+   "options": [
+    "The Products end",
+    "The sales_2025 end",
+    "Both ends",
+    "Neither"
+   ],
+   "answer": 0,
+   "why": "Each ProductID appears once in Products (the 1 side) and many times in sales (the many side)."
+  },
+  {
+   "q": "What does Refresh do?",
+   "options": [
+    "Redraws the page colours",
+    "Re-reads every table from its source files",
+    "Deletes old visuals",
+    "Publishes the report"
+   ],
+   "answer": 1,
+   "why": "Refresh reloads data from the sources. Visuals stay and show the latest numbers."
+  },
+  {
+   "q": "Why does the Segment chart show a (Blank) bar?",
+   "options": [
+    "A Segment value is misspelt",
+    "Walk-in sales have no CustomerID, so there is no customer to look up",
+    "Power BI could not load customers.csv",
+    "Blank means zero sales"
+   ],
+   "answer": 1,
+   "why": "Rows with an empty CustomerID cannot match a customer, so their sales are grouped under (Blank)."
+  }
+ ],
+ "if_stuck": [
+  {
+   "problem": "I don't see the Column tools tab.",
+   "fix": "It appears only when a column is selected. Click a column header in Table view, or click the field name (not its tick box) in the Data pane."
+  },
+  {
+   "problem": "The ₹ symbol is not in the currency list.",
+   "fix": "Scroll the $ dropdown; currencies are listed by symbol and language. Any ₹ entry works. If none shows, choose Format > Currency and then pick ₹ from the currency dropdown."
+  },
+  {
+   "problem": "Model view shows no lines at all.",
+   "fix": "Autodetect may be off in your settings. Drag sales_2025 ProductID onto Products ProductID, StoreID onto Stores StoreID, and CustomerID onto Customers CustomerID. Day 5 explains these settings."
+  },
+  {
+   "problem": "Model view boxes are tiny or off screen.",
+   "fix": "Click Fit to screen at the bottom right, or use the zoom slider."
+  },
+  {
+   "problem": "Refresh shows an error about a file path.",
+   "fix": "You moved or renamed a file. Put it back in Documents\\PowerBI-15-days\\data, or use Transform data > Data source settings > Change Source."
+  }
+ ],
+ "recap": [
+  "Load several CSV files and rename tables in the Data pane.",
+  "Use Table view to read rows, row counts and distinct values, and know you cannot edit cells there.",
+  "Explain data type versus format, and set ₹ currency, percentage, summarization and data category with Column tools.",
+  "Read Model view: boxes, relationship lines, the 1 and many ends, and spot a missing relationship from a chart.",
+  "Create a small table with Enter data, and delete a table from the model.",
+  "Refresh data and search the Data pane."
+ ],
+ "next": "Tomorrow you open Power Query, the cleaning workshop behind Get data, and turn a really messy returns export into a clean Returns table, step by recorded step.",
+ "resources": [
+  {
+   "title": "Data types in Power BI Desktop",
+   "url": "https://learn.microsoft.com/power-bi/connect-data/desktop-data-types"
+  },
+  {
+   "title": "Create and manage relationships in Power BI Desktop",
+   "url": "https://learn.microsoft.com/power-bi/transform-model/desktop-create-and-manage-relationships"
+  },
+  {
+   "title": "Create tables with Enter data",
+   "url": "https://learn.microsoft.com/power-bi/connect-data/desktop-enter-data-directly-into-desktop"
+  }
+ ]
+}
